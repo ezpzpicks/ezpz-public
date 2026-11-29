@@ -1633,6 +1633,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261129_ncaam_401911189_total_over_153_5",
+      "sport": "NCAAM",
+      "game": "Memphis @ Dayton",
+      "gameTime": "2026-11-29T18:00:00.000Z",
+      "market": "Total",
+      "selection": "Over 153.5",
+      "line": 153.5,
+      "odds": null,
+      "date": "2026-11-29",
+      "approvedAt": "2026-11-29T17:45:18.886Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
