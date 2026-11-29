@@ -1,3 +1,4 @@
+import { verifiedNflWeek12FlexClock } from "./nflWeek12Flex";
 import {
   type FootballSport,
   type SheetRow,
@@ -599,7 +600,7 @@ function coverageGameKey(
 }
 
 function rowEventTime(row: SheetRow) {
-  return String(
+  const stored = String(
     row["Game Time"] ||
     row["Game Time ET"] ||
     row["Kickoff Time"] ||
@@ -607,6 +608,12 @@ function rowEventTime(row: SheetRow) {
     row.Time ||
     "",
   ).trim();
+  // Repair the schedule clock before binding fresh consensus quotes. This
+  // does not edit archived quotes, times of observation, or locked results.
+  return verifiedNflWeek12FlexClock(
+    String(row["Game ID"] || ""), canonicalScheduleDate(row),
+    String(row["Away Team"] || ""), String(row["Home Team"] || ""), stored, nflMarketTeamCode, nflKickoffIso,
+  ) ?? stored;
 }
 
 function expectedActiveGames(
