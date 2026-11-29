@@ -2,8 +2,14 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
-const load = require("./load-typescript.cjs");
-const { verifiedNflWeek12FlexClock: resolve } = load(path.join(__dirname, "../lib/nflWeek12Flex.ts"));
+const vm = require("node:vm");
+const ts = require("typescript");
+const source = fs.readFileSync(path.join(__dirname, "../lib/footballWeeklyMarket.ts"), "utf8");
+const api = {};
+vm.runInNewContext(ts.transpileModule(source, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: api, require: () => ({}) });
+const resolve = api.verifiedNflWeek12FlexClock;
 const day = "2026-11-29", team = value => value.trim().toUpperCase();
 const wall = (date, clock) => `${date}T${clock}:00-05:00`;
 const fixtures = [
@@ -25,7 +31,6 @@ for (const [id, espn, away, home, old, correct] of fixtures) {
   });
 }
 test("collector applies the corrected schedule clock when binding and when writing new sides", () => {
-  const source = fs.readFileSync(path.join(__dirname, "../lib/footballWeeklyMarket.ts"), "utf8");
   assert.match(source, /function rowEventTime[\s\S]*?return verifiedNflWeek12FlexClock\(/);
   assert.match(source, /const matchedEventTime = rowEventTime\(matched\)/);
   assert.match(source, /const gameTime = nflKickoffIso\(split.date, rowEventTime\(scheduleRow \|\| \{\}\) \|\| split.eventTime\)/);
