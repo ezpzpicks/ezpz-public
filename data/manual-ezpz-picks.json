@@ -1650,6 +1650,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261129_nfl_401873091_total_under_40_5",
+      "sport": "NFL",
+      "game": "Seattle Seahawks @ San Francisco 49ers",
+      "gameTime": "2026-11-29T21:25:00.000Z",
+      "market": "Total",
+      "selection": "Under 40.5",
+      "line": 40.5,
+      "odds": null,
+      "date": "2026-11-29",
+      "approvedAt": "2026-11-29T21:10:49.901Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
