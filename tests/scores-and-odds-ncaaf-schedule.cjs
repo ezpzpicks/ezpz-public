@@ -121,6 +121,7 @@ test("the public feed accepts upcoming games and retains its date-match guard", 
     "./ncaafEzpzPolicy": {},
     "./ncaafTrendRecordPolicy": {},
     "./nflTrendIdentity": {},
+    "./nflPropMatchupResearch": {},
     "./footballWeeklyMarket": {},
     "./scoresAndOddsBettingSplits": {
       ...parser,
