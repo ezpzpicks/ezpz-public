@@ -1,5 +1,6 @@
 "use client";
 
+import RecordsSurface from "./RecordsSurface";
 import { formatFullSlateDate } from "../lib/fullSlateDate";
 import CompactMatchup, { savedNumber } from "./CompactMatchup";
 import FootballBoard from "./FootballBoard";
@@ -7616,14 +7617,13 @@ export default function Home() {
         <button type="button" className="fullSlateShortcut" onClick={() => changeTab("Full Slate")}>View Projections</button>
       </div> : null}
 
-      {active === "Records" ? <>
-        <ManualEzpzRecords key={activeSport} sport={activeSport} />
+      {active === "Records" ? <RecordsSurface sport={activeSport} official={<ManualEzpzRecords key={activeSport} sport={activeSport} />}>
         <details className="ep-method">
           <summary>Model and signal history</summary>
           {content}
           <SignalResearch key={activeSport} board={signalBoard} />
         </details>
-      </> : content}
+      </RecordsSurface> : content}
 
       <footer className="siteFooter">
         <div>

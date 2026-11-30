@@ -1,0 +1,26 @@
+name: Editorial prop records
+on:
+  pull_request:
+    paths: ['data/editorial-prop-finals.json','lib/editorialPropRecords.ts','scripts/editorial-*.mjs','app/api/editorial-prop-records/**','app/RecordsSurface.tsx','tests/editorial-prop-records.test.mjs','.github/workflows/editorial-prop-records.yml']
+permissions:
+  contents: read
+jobs:
+  records:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/editorial-prop-records.test.mjs tests/nba-withdrawals.test.mjs tests/nfl-withdrawals.test.mjs tests/nfl-practice-replay.test.mjs
+      - name: Recheck exact additions and immutable prefix
+        run: |
+          if git cat-file -e origin/main:data/editorial-prop-finals.json; then
+            git show origin/main:data/editorial-prop-finals.json > "$RUNNER_TEMP/previous.json"
+          else
+            echo '[]' > "$RUNNER_TEMP/previous.json"
+          fi
+          node scripts/editorial-prop-finals.mjs check-hosted "$RUNNER_TEMP/previous.json"
