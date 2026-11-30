@@ -65,6 +65,14 @@ def verify(p, event, book, now):
                 **teams,source=source,gamebook=league)
 
 
+def confirm_pending(p):
+    api="https://ezpzpicks.com/api/ezpz-picks?"+urlencode(dict(sport="NFL",date=p["date"]))
+    board=json.loads(get(api))
+    live,=[x for x in board["picks"] if x["id"]==p["id"]]
+    require(board["ok"] and board["selectionPolicy"]=="manually-approved-only" and live["pickCategory"]=="manual" and
+            live["result"]=="PENDING" and all(live[k]==p[k] for k in ("sport","date","game","gameTime","market","selection","line","odds","approvedAt","status")), "public approval missing, settled or changed")
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="mode",required=True)
@@ -80,6 +88,7 @@ def main():
         require(rows[:len(old)]==old,"deployed prefix changed")
         for r in rows[len(old):]:
             p,=[x for x in picks if x["id"]==r["pickId"]]
+            confirm_pending(p)
             expected=verify(p,r["gameId"],r["gamebook"].split("/")[-1].removesuffix(".pdf"),now)
             require(instant(p["gameTime"])<instant(r["observedAt"])<=now and r==dict(expected,observedAt=r["observedAt"]),"invalid receipt")
         return
@@ -90,11 +99,7 @@ def main():
     if previous:
         require(previous==[dict(expected,observedAt=previous[0]["observedAt"])],"conflicting receipt")
         print("Already verified");return
-    api="https://ezpzpicks.com/api/ezpz-picks?"+urlencode(dict(sport="NFL",date=p["date"]))
-    board=json.loads(get(api))
-    live,=[x for x in board["picks"] if x["id"]==p["id"]]
-    require(board["ok"] and board["selectionPolicy"]=="manually-approved-only" and live["pickCategory"]=="manual" and
-            live["result"]=="PENDING" and all(live[k]==p[k] for k in ("sport","date","game","gameTime","market","selection","line","odds","approvedAt","status")), "public approval missing, settled or changed")
+    confirm_pending(p)
     rows.append(dict(expected,observedAt=datetime.now(timezone.utc).isoformat()))
     with NamedTemporaryFile(mode="w",dir=DATA,delete=False) as tmp:
         json.dump(rows,tmp,indent=2);tmp.write("\n")
