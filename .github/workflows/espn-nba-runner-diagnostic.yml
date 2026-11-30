@@ -1,0 +1,42 @@
+name: Read-only ESPN NBA source diagnostic
+on:
+  push:
+    branches: ['diagnostic/espn-nba-runner']
+permissions: {}
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify scheduled event and roster on ESPN
+        run: |
+          python - <<'PY'
+          import json, urllib.request
+          from datetime import datetime, timezone
+          root="https://site.api.espn.com/apis/site/v2/sports/basketball/nba/"
+          def get(path):
+              with urllib.request.urlopen(root+path,timeout=15) as resp:
+                  assert resp.status==200 and resp.geturl()==root+path
+                  return json.load(resp)
+          def teams(c):
+              return {x["homeAway"]:x["team"]["abbreviation"] for x in c["competitors"]}
+          def scheduled(c):
+              s=c["status"]
+              assert s["type"]["state"]=="pre" and s["type"]["name"]=="STATUS_SCHEDULED" and s["type"]["completed"] is False and s["period"]==0
+              assert all(not x.get("linescores") and str(x.get("score","0"))=="0" for x in c["competitors"])
+          slate=get("scoreboard?dates=20261130")
+          events=[e for e in slate["events"] if teams(e["competitions"][0])=={"away":"WSH","home":"CHA"} and e["date"]=="2026-12-01T00:00Z"]
+          assert len(events)==1
+          e=events[0]; c=e["competitions"][0]; scheduled(c)
+          detail=get("summary?event="+e["id"])
+          h=detail["header"]; sc=h["competitions"][0]; scheduled(sc)
+          assert h["id"]==e["id"] and sc["id"]==c["id"] and teams(sc)==teams(c) and sc["date"]==c["date"] and not detail.get("plays")
+          t=next(x["team"] for x in c["competitors"] if x["homeAway"]=="home")
+          r=get("teams/"+t["id"]+"/roster")
+          assert h["season"]["current"] and r["season"]["year"]==h["season"]["year"] and r["team"]["id"]==t["id"] and r["team"]["abbreviation"]=="CHA"
+          players=[a for a in r["athletes"] if a["fullName"]=="Brandon Miller"]
+          assert len(players)==1
+          a=players[0]; assert a["id"].isdigit() and a["uid"]=="s:40~l:46~a:"+a["id"] and sum(b["id"]==a["id"] for b in r["athletes"])==1
+          assert datetime.now(timezone.utc)<datetime.fromisoformat(e["date"].replace("Z","+00:00"))
+          print("Verified ESPN event",e["id"],teams(c),e["date"],"season",r["season"]["year"],"team",t["id"],"athlete",a["id"],"UID",a["uid"])
+          PY
