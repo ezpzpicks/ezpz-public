@@ -3,7 +3,7 @@ import { parseNflPropResearch, type NflPropResearch } from "./nflPropMatchupRese
 export type NflPropRow = Record<string, string>;
 export type NflPlayerProp = {
   id: string; gameId: string; game: string; gameTime: string;
-  player: string; team: string; market: string; projection: number | null;
+  playerId?: string; player: string; team: string; market: string; projection: number | null;
   line: number | null; overOdds: number | null; underOdds: number | null;
   pick: string; pickOdds: number | null; probability: number | null;
   grade: string; qualified: boolean; phase: "early" | "pregame" | "saved";
@@ -70,6 +70,7 @@ export function buildNflPlayerProps(locked: NflPropRow[], previews: NflPropRow[]
     const prop: NflPlayerProp = {
       id, gameId: key(row), game: row.Game || game?.Game || key(row),
       gameTime: row["Game Time"] || game?.["Game Time"] || "",
+      playerId: /^00-\d{7}$/.test(row["Player ID"] || "") ? row["Player ID"] : undefined,
       player: row.Player, team: row.Team || "", market: row.Market,
       projection: number(row.Projection), line: number(row["Market Line"]),
       overOdds: number(row["Over Odds"]), underOdds: number(row["Under Odds"]),
