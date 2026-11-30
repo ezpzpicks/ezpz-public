@@ -1,0 +1,22 @@
+[
+  {
+    "pickId": "manual_20261129_nfl_401873091_total_under_40_5",
+    "sport": "NFL",
+    "date": "2026-11-29",
+    "gameId": "401873091",
+    "gameTime": "2026-11-29T21:25:00.000Z",
+    "completed": true,
+    "status": "STATUS_FINAL",
+    "away": {
+      "name": "Seattle Seahawks",
+      "score": 17
+    },
+    "home": {
+      "name": "San Francisco 49ers",
+      "score": 20
+    },
+    "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873091",
+    "gamebook": "https://static.www.nfl.com/gamecenter/abdfdd00-4feb-11f1-abca-2c54536568a9.pdf",
+    "observedAt": "2026-11-30T21:41:34.914255+00:00"
+  }
+]
