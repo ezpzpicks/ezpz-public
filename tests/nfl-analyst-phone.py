@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory() as d:
     site=Path(d)/"site"
     shutil.copytree(root,site,ignore=shutil.ignore_patterns(".git",".next","node_modules","*.tsbuildinfo"))
     (site/"node_modules").symlink_to((root/"node_modules").resolve())
+    for name in ["nfl-practice-replays","nfl-editorial-findings","nfl-analyst-ledger","nfl-prop-observations"]:
+        (site/"data"/(name+".json")).write_text("[]")
     now=datetime.now(timezone.utc)
     stamp=lambda dt:dt.isoformat()
     start=now+timedelta(hours=2)
@@ -35,6 +37,12 @@ with tempfile.TemporaryDirectory() as d:
     for event in [finding,{**finding,"id":"finding_watch","playerId":"00-9999002","player":"Second Receiver","team":"TB","rank":2,"grade":"B+","support":"Conditional"}]:
         draft.write_text(json.dumps(event))
         subprocess.run(["node","scripts/append-nfl-analyst.mjs",str(draft)],cwd=site,check=True)
+    common={"eventId":contract["eventId"],"kickoff":stamp(start),"observedAt":stamp(now-timedelta(minutes=3)),"source":"https://example.org/source","receipt":"first"}
+    weather={**common,"kind":"weather","venue":"Fixture Stadium","roof":"open","issuedAt":stamp(now-timedelta(hours=2)),"validFrom":stamp(start),"validUntil":stamp(start+timedelta(hours=1)),"temperatureF":58,"windMph":9}
+    market={**common,"kind":"market","book":"Fixture book","playerId":contract["playerId"],"market":"Receptions","designation":"main","thesis":"Over","threshold":3.5,"status":"verified-main"}
+    for observation in [weather,market,{**market,"receipt":"second","threshold":4.5,"observedAt":stamp(now-timedelta(minutes=1))}]:
+        draft.write_text(json.dumps(observation))
+        subprocess.run(["node","scripts/nfl-prop-observation.mjs","append",str(draft)],cwd=site,check=True)
     schedule={"NO_CIN":"18:00","BAL_HOU":"18:00","NYG_IND":"18:00","TEN_JAX":"18:00","NYJ_MIA":"18:00","ATL_MIN":"18:00","NE_LAC":"21:05","WAS_ARI":"21:25","SEA_SF":"21:25","LV_CLE":"01:20"}
     replay={"mode":"retrospective-practice-replay","date":"2026-11-29","generatedAt":stamp(now),"reviewer":"Fixture reviewer","historyThroughWeek":11,"targetGamesExcluded":True,"games":[]}
     for teams,clock in schedule.items():
@@ -88,6 +96,7 @@ with tempfile.TemporaryDirectory() as d:
                     if url.hostname=="a.espncdn.com":
                         return route.fulfill(content_type="image/png",body=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII="))
                     if url.hostname!="127.0.0.1": return route.abort()
+                    if url.path=="/api/team-logos": return route.fulfill(json={"logos":{"cle":"/ezpz_logo.png","tb":"/ezpz_logo.png"}})
                     if url.path=="/api/nfl-player-props": return route.fulfill(json={"ok":True,"props":[]})
                     if url.path.startswith("/api/") and url.path!="/api/nfl-analyst-picks": return route.fulfill(status=503,json={"ok":False})
                     return route.continue_()
@@ -116,13 +125,19 @@ with tempfile.TemporaryDirectory() as d:
                 first.get_by_text("Analyst Pick · Over 3.5 Receptions").wait_for()
                 first.get_by_text("Short-area catches").wait_for()
                 first.get_by_label("Matchup grade A",exact=True).wait_for()
-                first.locator("img").wait_for()
-                assert first.locator("img").get_attribute("src").endswith("/123.png")
-                first.locator("img").dispatch_event("error")
-                assert first.get_by_text("FR",exact=True).is_visible()
+                first.locator("img[alt='']").wait_for()
+                assert first.locator("img[alt='']").get_attribute("src").endswith("/123.png")
+                first.locator("img[alt='']").dispatch_event("error")
+                first.locator("img[alt='CLE logo']").wait_for()
+                assert not first.get_by_text("FR",exact=True).count()
+                section.get_by_role("complementary",name="Kickoff weather").get_by_text("58°F · Wind 9 mph").wait_for()
+                first.locator("summary").get_by_text("↑ with Over").wait_for()
+                first.get_by_text("Fixture book · 4.5 · Verified main line",exact=False).first.click()
+                first.get_by_text("Movement shows market agreement",exact=False).wait_for()
                 second=section.locator("article").nth(1)
                 second.get_by_text("Watch · No confirmed line").wait_for()
-                assert second.locator("img").count()==0
+                assert second.locator("img[alt='']").count()==0
+                second.locator("img[alt='TB logo']").wait_for()
                 first.get_by_text("Why it fits").click()
                 first.get_by_role("table",name="What TB allows").wait_for()
                 first.get_by_role("table",name="Fixture Receiver usage").wait_for()

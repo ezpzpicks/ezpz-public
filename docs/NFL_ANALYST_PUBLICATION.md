@@ -43,3 +43,18 @@ The exact schema and schedule are in lib/nflPracticeReplay.ts. Submit a single r
 3. Extract the released archive using `git show DEPLOYED_SHA:data/nfl-practice-replays.json > /tmp/deployed-nfl-practice.json`. Run `node scripts/check-nfl-analyst-append.mjs /tmp/deployed-nfl-practice.json data/nfl-practice-replays.json practice`. Compare the proposed archive with the approved source, reviewing game IDs, evidence timing and total published angles.
 4. After authorized promotion of that single ledger diff, GET the dated endpoint. Verify the full replay matches the supplied review (including generatedAt, reviewer, all ten event IDs and all 25 angles for the supplied payload). The existing picks and live finding records should be identical before and after. On the dated public page confirm the retrospective label and generation time, ten game groups, ranks, grades, caveats, sources, player-usage and defense tables, and absence of result grading for the replay.
 5. The phone/browser test accepts `PRACTICE_FIXTURE_PATH=/absolute/path/to/publish-replay.json` and `CHROMIUM_PATH=/path/to/chromium` for readback in a disposable site copy. Run tests/nfl-practice-replay.test.mjs for coverage, exclusion attestations, evidence dates and immutable historical scope.
+
+## Hourly source observations
+
+Use data/nfl-prop-observations.json for additional observations on an already reviewed game or exact player-market angle. The app reads this ledger. Hourly research and publishing run separately. Never add weather or markets to the retrospective archive. Append one JSON object with Node 24:
+
+    node scripts/nfl-prop-observation.mjs append /path/to/observation.json
+    node scripts/nfl-prop-observation.mjs check /path/to/deployed-observations.json data/nfl-prop-observations.json
+
+Use [] as the deployed prefix for the first release if that file is absent at the deployed SHA. Serialize promotions and run the prefix comparison immediately before publishing. Check the dated GET's observations array and the mobile card. Existing selections, results, findings and practice archives stay separate.
+
+Common fields: kind, eventId, kickoff, source (public HTTPS), observedAt (review time), and receipt (stable identifier of the original capture). Reuse the same ID for the same cached content. No observation means no row; never carry a quote forward as an hourly check.
+
+Weather fields: venue, roof (outdoor/open/closed/dome/unknown), issuedAt, validFrom and validUntil. The forecast interval must contain kickoff. Optional temperatureF, windMph, gustMph and precipPct must come from that interval. Any impact statement requires impactSource. The reviewer verifies venue, roof and units. Closed roofs and domes hide outdoor values. Only the latest qualifying forecast is displayed.
+
+Market fields: playerId (GSIS), market, book, designation (main), status (verified-main/reported-main/closed/unavailable), optional thesis (Over/Under), optional capturedAt, and threshold only for available main quotes. Optional overOdds and underOdds must be signed American prices from that source. If the main designation or book attribution is uncertain, withhold the threshold. Label aggregator reports as reported. A repeated cached capture cannot corroborate. Compare verified main thresholds within a book only. A closure or outage resets the baseline. Green agrees with the thesis, red opposes; odds changes alone never trigger an arrow. Market observations do not promote a watch.

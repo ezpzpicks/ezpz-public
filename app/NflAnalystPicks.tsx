@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useState} from "react";
+import {GameWeather,LineHistory} from "./NflPropContext";
+import type {Observation} from "../lib/nflPropObservations";
 import type {Replay} from "../lib/nflPracticeReplay";
 import type {Focus,EvidenceBlock} from "../lib/nflEditorialFindings";
 import PlayerPortrait from "./PlayerPortrait";
@@ -13,6 +15,7 @@ function Metrics({title,block,retrievedAt}:{title:string;block:EvidenceBlock;ret
   </table>;
 }
 export default function NflAnalystPicks({date,revision}:{date:string;revision:number}) {
+  const [observations,setObservations]=useState<Observation[]>([]);
   const [archive,setArchive]=useState<{replay:Replay;images:Record<string,string>}|null>(null);
   const [rows,setRows]=useState<Focus[]|null>(null),[failed,setFailed]=useState(false);
   useEffect(()=>{
@@ -22,7 +25,7 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
         const body=await response.json();
         if(!response.ok || !body.ok || body.date!==date || !Array.isArray(body.rows) ||
           body.rows.some((r:Focus)=>(r.finding?.date??r.pick?.date)!==date)) throw Error();
-        if(!controller.signal.aborted){setRows(body.rows);setArchive(body.replay?{replay:body.replay,images:body.replayImages??{}}:null);setFailed(false);}
+        if(!controller.signal.aborted){setRows(body.rows);setObservations(body.observations??[]);setArchive(body.replay?{replay:body.replay,images:body.replayImages??{}}:null);setFailed(false);}
       }).catch(()=>{if(!controller.signal.aborted){setRows(null);setArchive(null);setFailed(true);}});
     return ()=>controller.abort();
   },[date,revision]);
@@ -38,7 +41,7 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
       <p>This reconstruction uses pregame evidence. The workflow first recorded these angles after kickoff. Practice angles have no pick record or settlement.</p>
       {[...archive.replay.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff) || a.eventId.localeCompare(b.eventId)).map(g=><section key={g.eventId}><h4>{g.eventId.split("_").slice(2).join(" at ")} <small>{time(g.kickoff)}</small></h4>
       {g.passReason?<p>Reviewed · {g.passReason}</p>:<ol>{[...g.findings].sort((a,b)=>a.rank-b.rank).map(f=><li key={f.rank} value={f.rank}><article>
-      <header><PlayerPortrait name={f.player} id={f.playerId} image={archive.images[g.eventId+"|"+f.playerId]}/><div className="identity"><strong>{f.player}</strong><span>{f.angle}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
+      <header><PlayerPortrait team={f.team} name={f.player} id={f.playerId} image={archive.images[g.eventId+"|"+f.playerId]}/><div className="identity"><strong>{f.player}</strong><span>{f.angle}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
       <div className="labels"><span>{f.support}</span><span>Practice angle</span></div><details><summary>Why it fits</summary><p>{f.why}</p>
       <Metrics title={"What "+g.eventId.split("_").slice(2).find(t=>t!==f.team)+" allows"} block={{...f.defense,observedAt:f.defense.asOf}} retrievedAt={f.defense.retrievedAt}/>
       <Metrics title={f.player+" usage"} block={{...f.usage,observedAt:f.usage.asOf}} retrievedAt={f.usage.retrievedAt}/>
@@ -47,12 +50,14 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
     {failed?<p role="alert">Scouting is unavailable.</p>:rows===null?<p role="status">Loading scouting…</p>:!rows.length?(archive?null:<p>No reviewed matchup findings or picks for this date.</p>):
     [...groups.entries()].map(([event,group])=><section className="game" key={event}>
       <h4>{event.split("_").slice(2).join(" at ")} <small>{time(group[0].kickoff)}</small></h4>
-      <ol>{group.map(({finding:f,pick:p,player,playerId,image})=><li key={f?.id??p!.id} value={f?.rank}>
-        <article><header><PlayerPortrait id={playerId} name={player} image={image}/>
+      <GameWeather observations={observations} eventId={event}/>
+      <ol>{group.map(({finding:f,pick:p,player,playerId,image,team})=><li key={f?.id??p!.id} value={f?.rank}>
+        <article><header><PlayerPortrait team={team} id={playerId} name={player} image={image}/>
           <div className="identity"><strong>{player}</strong><span>{f?.angle??p!.market}</span></div>
           {f ? <b aria-label={"Matchup grade "+f.grade}>{f.grade}</b> : <small>Ungraded</small>}</header>
           <div className="labels">{f && <span>{f.support}</span>}
-            {p?<span>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</span>:<span>Watch · No confirmed line</span>}</div>
+            {p?<span>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</span>:<span>Watch{observations.some(o=>o.kind==="market" && o.eventId===event && o.playerId===playerId && o.market===f?.market)?"":" · No confirmed line"}</span>}</div>
+          <LineHistory observations={observations} eventId={event} playerId={playerId} market={f?.market??p!.market}/>
           <details><summary>Why it fits</summary>
             <p>{f?.why??p!.why}</p><p>{f?.sample??p!.evidence.sample}</p>
             {f && <><Metrics title={"What "+event.split("_").slice(2).find(t=>t!==f.team)+" allows"} block={f.defense}/><Metrics title={player+" usage"} block={f.usage}/><p><strong>Caveat</strong> · {f.caveat}</p><p><a href={f.source}>Scouting reference</a> · {time(f.observedAt)}<br/>Reviewed by {f.reviewer} · {time(f.reviewedAt)}</p></>}
