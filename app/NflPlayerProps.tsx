@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { TeamLogoName, MatchupWithLogos } from "./TeamLogoName";
 import { nflPropsDate, upcomingNflProps, validNflPropsDate, type NflPlayerProp } from "../lib/nflPlayerProps";
+import NflPropMatchup from "./NflPropMatchup";
 
 function numeric(value: number | null) { return value == null ? "—" : value.toFixed(1); }
 function odds(value: number | null) { return value == null ? "—" : `${value > 0 ? "+" : ""}${value}`; }
@@ -68,6 +69,7 @@ export default function NflPlayerProps({ pendingOnly = false }: { pendingOnly?: 
         <div className="prop-values"><div><span>Projection</span><strong>{numeric(prop.projection)}</strong></div><div><span>Saved line</span><strong>{numeric(prop.line)}</strong></div><div><span>Model %</span><strong>{prop.probability == null ? "—" : `${(prop.probability * 100).toFixed(1)}%`}</strong></div></div>
         <div className="prop-pick"><strong>{prop.pick}</strong>{prop.pickOdds != null ? <span>{odds(prop.pickOdds)}</span> : null}</div>
         <div className="prop-prices">Over {odds(prop.overOdds)} · Under {odds(prop.underOdds)}</div>
+        <NflPropMatchup research={prop.research} reasoning={prop.reasoning} />
         <div className="prop-saved"><span>{Date.parse(prop.gameTime) <= now ? "Started" : prop.phase === "early" ? "Pending • pregame checks" : "Finalized"}{time(prop.builtAt) ? ` · ${time(prop.builtAt)}` : ""}</span>{time(prop.quoteObservedAt) ? <span>Saved quote {time(prop.quoteObservedAt)}</span> : null}</div>
       </article>)}</div>}
     </>}

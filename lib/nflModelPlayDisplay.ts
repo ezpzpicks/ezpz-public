@@ -1,6 +1,7 @@
 import type { NflPendingGame } from "./nflPendingGames";
 import { upcomingNflProps, type NflPlayerProp } from "./nflPlayerProps";
 import { nflTrendGameIdentity } from "./nflTrendIdentity";
+import type { NflPropResearch } from "./nflPropMatchupResearch";
 
 export type NflModelPlay = {
   game?: string;
@@ -21,6 +22,8 @@ export type NflModelPlay = {
   modelProjectionAdjustment?: number;
   marketLine?: number;
   modelEdge?: number;
+  propResearch?: NflPropResearch | null;
+  propReasoning?: string;
 };
 
 function text(value: unknown) {
@@ -58,6 +61,7 @@ export function mergeNflPendingModelPlays<T extends NflModelPlay>(
       propLine: prop.line ?? undefined, propProjection: prop.projection ?? undefined,
       score: prop.probability ?? undefined,
       marketOdds: prop.pickOdds == null ? "" : String(prop.pickOdds), pending: true,
+      propResearch: prop.research, propReasoning: prop.reasoning,
     });
   }
   const seen = new Set(saved.map(identity));

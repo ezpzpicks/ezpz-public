@@ -11,6 +11,7 @@ import {
 import { isValidNcaafFinalSnapshot, isValidNflFinalSnapshot, nflKickoffIso, readWeeklyFootballMarket } from "./footballWeeklyMarket";
 import { isVerifiedNcaafTrendRecord, NCAAF_TREND_RECORD_POLICY } from "./ncaafTrendRecordPolicy";
 import { nflTrendTeamKey } from "./nflTrendIdentity";
+import { parseNflPropResearch } from "./nflPropMatchupResearch";
 import {
   SCORES_AND_ODDS_SOURCE,
   assessScoresAndOddsMarketCoverage,
@@ -1935,6 +1936,10 @@ function nflPlayerPropBestPlays(propRows: SheetRow[], slate: SheetRow[], today: 
         selectedProbability: row["Model Probability"],
         modelVersion: row["Model Version"],
         role: `Player Prop • ${market}`,
+        playerName: player, playerTeam: String(row.Team || ""), propMarket: market,
+        propSide: /^under/i.test(pick) ? "Under" : /^over/i.test(pick) ? "Over" : "",
+        propLine: String(row["Market Line"] || ""), propProjection: String(row.Projection || ""),
+        propResearch: parseNflPropResearch(row), propReasoning: String(row.Confluence || ""),
       };
     })
     .sort((a, b) => {

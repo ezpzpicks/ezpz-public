@@ -1,3 +1,5 @@
+import { parseNflPropResearch, type NflPropResearch } from "./nflPropMatchupResearch";
+
 export type NflPropRow = Record<string, string>;
 export type NflPlayerProp = {
   id: string; gameId: string; game: string; gameTime: string;
@@ -6,6 +8,7 @@ export type NflPlayerProp = {
   pick: string; pickOdds: number | null; probability: number | null;
   grade: string; qualified: boolean; phase: "early" | "pregame" | "saved";
   builtAt: string; quoteObservedAt: string; lineSource: string;
+  research: NflPropResearch | null; reasoning: string;
 };
 
 export function nflPropsDate(now = new Date()) {
@@ -77,6 +80,7 @@ export function buildNflPlayerProps(locked: NflPropRow[], previews: NflPropRow[]
       phase: row["Build Phase"] === "early" ? "early" : row["Build Phase"] === "pregame" ? "pregame" : "saved",
       builtAt: row["Build At"] || "", quoteObservedAt: row["Quote Observed At"] || "",
       lineSource: row["Line Source"] || "",
+      research: parseNflPropResearch(row), reasoning: row.Confluence || "",
     };
     // The preview dataset is always a preview, including older backfilled rows.
     if (!finalGames.has(key(row))) prop.phase = "early";
