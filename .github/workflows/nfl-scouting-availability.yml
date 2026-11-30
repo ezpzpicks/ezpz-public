@@ -1,0 +1,26 @@
+name: NFL scouting availability
+on:
+  pull_request:
+    paths: ['data/nfl-prop-withdrawals.json','scripts/nfl-withdrawal.mjs','lib/nflScoutingAvailability.ts','tests/nfl-withdrawals.test.mjs','app/api/nfl-analyst-picks/route.ts','.github/workflows/nfl-scouting-availability.yml']
+permissions:
+  contents: read
+jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - run: node --test tests/nfl-withdrawals.test.mjs tests/nfl-analyst-ledger.test.mjs tests/nfl-editorial-findings.test.mjs tests/nfl-prop-observations.test.mjs tests/nfl-practice-replay.test.mjs tests/nba-withdrawals.test.mjs
+      - name: Verify prefix and independently re-read official game status for additions
+        run: |
+          if git cat-file -e origin/main:data/nfl-prop-withdrawals.json; then
+            git show origin/main:data/nfl-prop-withdrawals.json > "$RUNNER_TEMP/previous.json"
+          else
+            echo '[]' > "$RUNNER_TEMP/previous.json"
+          fi
+          node scripts/nfl-withdrawal.mjs check-prefix "$RUNNER_TEMP/previous.json"

@@ -58,3 +58,21 @@ Common fields: kind, eventId, kickoff, source (public HTTPS), observedAt (review
 Weather fields: venue, roof (outdoor/open/closed/dome/unknown), issuedAt, validFrom and validUntil. The forecast interval must contain kickoff. Optional temperatureF, windMph, gustMph and precipPct must come from that interval. Any impact statement requires impactSource. The reviewer verifies venue, roof and units. Closed roofs and domes hide outdoor values. Only the latest qualifying forecast is displayed.
 
 Market fields: playerId (GSIS), market, book, designation (main), status (verified-main/reported-main/closed/unavailable), optional thesis (Over/Under), optional capturedAt, and threshold only for available main quotes. Optional overOdds and underOdds must be signed American prices from that source. If the main designation or book attribution is uncertain, withhold the threshold. Label aggregator reports as reported. A repeated cached capture cannot corroborate. Compare verified main thresholds within a book only. A closure or outage resets the baseline. Green agrees with the thesis, red opposes; odds changes alone never trigger an arrow. Market observations do not promote a watch.
+
+### Official NFL Out withdrawals
+
+From the exact production prefix with Node 24 and project dependencies installed, run:
+
+```sh
+node scripts/nfl-withdrawal.mjs append EVENT_ID GSIS_ID
+```
+
+Use the canonical scouting event and GSIS ID. The command derives the league’s weekly report URL. It checks the ordered matchup, Eastern game date and kickoff time, team table, unique full player name, NFL profile link and explicit **Out** in the Game Status column. The reviewed finding binds this identity to the GSIS ID. If the report is unavailable, ambiguous, or lists only a practice designation or uncertain game status, hold the withdrawal. A team article or screenshot alone is outside this command’s supported evidence.
+
+Publish only the appended record in `data/nfl-prop-withdrawals.json` through a serialized PR. CI verifies the deployed prefix and independently reads the official report. Check the READY dated preview, then immediately before expected-head merge run:
+
+```sh
+node scripts/nfl-withdrawal.mjs check EVENT_ID GSIS_ID
+```
+
+Verify the dated production API and NFL → More → Player Props. The live scouting finding and its attached quotes are suppressed for this event. Weather, separate official selections and settlement, and archived practice replays retain their own records. Reinstatement requires manual review of an official correction and a separately reviewed append-only change. Retain the original withdrawal.
