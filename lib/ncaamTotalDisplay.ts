@@ -1,3 +1,4 @@
+import { NCAAM_CONFERENCE_HYBRID_MODEL } from "./ncaamConferenceHybrid";
 import { NCAAM_MARKET_TRACKING, NCAAM_REVERSED_SPREAD_FROM, NCAAM_REVERSED_TOTAL_FROM, NCAAM_REVERSED_SPREAD_MODEL, NCAAM_REVERSED_TOTAL_MODEL } from "./ncaamMarketTrackingPolicy";
 import { ncaamProjectionAdjustments } from "./ncaamProjectionAdjustments";
 
@@ -8,6 +9,7 @@ const easternDate = new Intl.DateTimeFormat("en-CA", {
 
 /** Presentation only. Never pass the returned view into grading, records or storage. */
 export function ncaamReversedTotalView(forecast: Record<string, any> | undefined) {
+  if (forecast?.modelVersion === NCAAM_CONFERENCE_HYBRID_MODEL) return null;
   const original = ncaamProjectionAdjustments(forecast);
   const tip = Date.parse(forecast?.tipoff || "");
   if (!original || !Number.isFinite(tip) || easternDate.format(tip) < NCAAM_REVERSED_TOTAL_DISPLAY_FROM_ET) return null;
@@ -35,6 +37,7 @@ export function ncaamReversedTotalView(forecast: Record<string, any> | undefined
 
 /** Read-only spread bridge for approved Projections slates. The v0.19 view uses the same-line original spread shadow. */
 export function ncaamSpreadDisplay<T extends Record<string, any>>(saved: T, game?: Record<string, string>): T {
+  if (saved.modelVersion === NCAAM_CONFERENCE_HYBRID_MODEL) return saved;
   const adjustments = ncaamProjectionAdjustments(saved), tip = Date.parse(saved.tipoff);
   if (!adjustments || !Number.isFinite(tip)
     || easternDate.format(tip)<NCAAM_REVERSED_TOTAL_DISPLAY_FROM_ET) return saved;

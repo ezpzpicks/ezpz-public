@@ -15,7 +15,7 @@ const readModule = (file, imports = {}) => {
 };
 const core = load(path.join(root,'lib/ncaamMarketCore.ts'));
 const {bucketNcaamEspnSchedule,createNcaamEspnScheduleReader} =
-  readModule('lib/ncaamEspnSchedule.ts', {'./ncaamMarketCore': core});
+  readModule('lib/ncaamEspnSchedule.ts', {'./ncaamMarketCore': core, './ncaamConferenceHybrid':load(path.join(root,'lib/ncaamConferenceHybrid.ts'))});
 const first = '2026-11-24', second = '2026-11-25';
 const now = Date.parse('2026-11-24T12:00:00Z');
 const game = (id, date, completed = false) => {
@@ -105,4 +105,23 @@ test('schedule and posted-game storage never let stale status regress a saved fi
   existing=[stale];
   await store.saveNcaamMarketRows('schedule',[final]);
   assert.doesNotMatch(commits[1][1], /AND NOT/);
+});
+
+test('scoreboard conference evidence stays bound to the event and rejects contradictory adjacent copies', async () => {
+  const matchup = structuredClone(rollover);
+  matchup.competitions[0].competitors[0].team.conferenceId=29;
+  matchup.competitions[0].competitors[1].team.conferenceId="8";
+  const event = (await makeReader({[first]:[matchup],[second]:[]})(second)).games[0];
+  assert.equal(event.conferenceEvidence.providerDate,first);
+  assert.equal(event.conferenceEvidence.season,2027);
+  assert.equal(event.conferenceEvidence.gameId,matchup.id);
+  assert.equal(event.conferenceEvidence.awayTeamId,"2250");
+  assert.equal(event.conferenceEvidence.homeTeamId,"2306");
+  assert.equal(event.conferenceEvidence.awayConferenceId,"29");
+  assert.equal(event.conferenceEvidence.homeConferenceId,"8");
+  const conflicting=structuredClone(matchup);
+  conflicting.competitions[0].competitors[0].team.conferenceId="7";
+  const unverified=(await makeReader({[first]:[matchup],[second]:[conflicting]})(second)).games[0];
+  assert.equal(unverified.conferenceEvidence.awayConferenceId,null);
+  assert.equal(unverified.conferenceEvidence.homeConferenceId,null);
 });

@@ -1,3 +1,4 @@
+import { NCAAM_CONFERENCE_HYBRID_MODEL, isConferenceHybridDisplay } from "./ncaamConferenceHybrid";
 import { nbaNormalDisplay } from "./normalMarketDisplay";
 import { ncaamNormalDisplay } from "./ncaamTotalDisplay";
 import { NCAAM_REVERSED_SPREAD_MODEL } from "./ncaamMarketTrackingPolicy";
@@ -21,8 +22,12 @@ export function completedBasketballProjection<T extends Row>(rows: T[], game: Re
     if (!(published===Date.parse(saved.lockedAt) && quote<=published && published<tip && Date.parse(t.baseline_captured_at)<=published)) continue;
     if (t.final_pregame && (!(tip-quote>=600000 && tip-quote<=1200000) || Date.parse(t.baseline_captured_at)>quote)) continue;
     if (sport==="NCAAM") {
-      const view=ncaamNormalDisplay(saved,game);
-      if (saved.modelVersion!==NCAAM_REVERSED_SPREAD_MODEL || !view.normalTotal || !view.normalSpread) continue;
+      if (saved.modelVersion === NCAAM_CONFERENCE_HYBRID_MODEL) {
+        if (!isConferenceHybridDisplay(saved,game)) continue;
+      } else {
+        const view=ncaamNormalDisplay(saved,game);
+        if (saved.modelVersion!==NCAAM_REVERSED_SPREAD_MODEL || !view.normalTotal || !view.normalSpread) continue;
+      }
     } else if (nbaNormalDisplay(saved,game)===saved) continue;
     if (!best || Number(t.final_pregame)>Number(best.frozen) || (t.final_pregame===best.frozen && published>best.published))
       best={saved,label:pregameAdjustmentLabel(t.final_pregame,t.published_at),frozen:t.final_pregame,published};

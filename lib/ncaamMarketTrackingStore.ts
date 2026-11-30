@@ -1,18 +1,14 @@
-import { createHash } from "node:crypto";
+import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL, NCAAM_CONFERENCE_HYBRID_FROM, NCAAM_CONFERENCE_HYBRID_FROM_ET, type ConferenceEvidence } from "./ncaamConferenceHybrid";
 import { readTursoDatasetByDateKeys, runTursoSql, runTursoAtomicSql, invalidateTursoDatasetReadCache, type TursoRow } from "./tursoStore";
 import { ncaamDate, ncaamTeamKey } from "./ncaamMarketCore";
-import { ncaamTrackingInputs, ncaamBaselineTrackingInputs, ncaamTrackingFingerprint, buildNcaamTrackedForecast, validNcaamTrackingForecast, NcaamTrackingDataPending } from "./ncaamMarketTracking";
+import { ncaamTrackingInputs, ncaamBaselineTrackingInputs, ncaamTrackingFingerprint, ncaamTrackingDigest, buildNcaamTrackedForecast, validNcaamTrackingForecast, NcaamTrackingDataPending } from "./ncaamMarketTracking";
 import { NCAAM_MARKET_TRACKING as P, NCAAM_REVERSED_SPREAD_FROM, NCAAM_REVERSED_SPREAD_MODEL, NCAAM_REVERSED_TOTAL_MODEL, NCAAM_REVERSED_TOTAL_FROM, NCAAM_TRACKING_ACTIVATION_TAB, NCAAM_TRACKING_FORECAST_TAB,
   type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
 import { marketCapPolicyForNewCapture, marketTime } from "./ncaamMarketFlow";
+export { ncaamTrackingDigest } from "./ncaamMarketTracking";
 type Row = Record<string, any>;
 const q = (value: unknown) => `'${String(value ?? "").replaceAll("'", "''")}'`;
 const parse = (rows: TursoRow[]) => rows.flatMap(row => { try { return [JSON.parse(row["Details JSON"])]; } catch { return []; } });
-function canonical(value: any): string {
-  return Array.isArray(value) ? `[${value.map(canonical).join(",")}]` : value && typeof value === "object"
-    ? `{${Object.keys(value).sort().map(k=>`${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}` : JSON.stringify(value);
-}
-export const ncaamTrackingDigest = (value: unknown) => createHash("sha256").update(canonical(value)).digest("hex");
 /** Read only the latest payload per game; all earlier audit snapshots stay saved. */
 export async function readNcaamTrackingLatestRows(date: string): Promise<TursoRow[]> {
   const selector = `sport='NCAAM' AND dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND date_key=${q(date)}`;
@@ -54,7 +50,7 @@ export function reversedTotalForNewCapture(observed: number) {
 export function reversedSpreadForNewCapture(observed: number) {
   return reversedTotalForNewCapture(observed) && process.env.NCAAM_SPREAD_REVERSAL_DISABLED !== "1" && observed >= Date.parse(NCAAM_REVERSED_SPREAD_FROM);
 }
-export async function refreshNcaamMarketTracking(date: string, schedule: TursoRow[], now: number) {
+export async function refreshNcaamMarketTracking(date: string, schedule: TursoRow[], now: number, conferenceEvidence = new Map<string, ConferenceEvidence | undefined>()) {
   const capPolicy = marketCapPolicyForNewCapture();
   const activation = await activate(now);
   const [baseRows, splits, savedRows] = await Promise.all([
@@ -85,12 +81,17 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
       if (now-marketTime(inputs.observedAt)>P.maximum_market_age_minutes*60_000) { waitingForFreshMarket++; continue; }
       // Leave the established final window intact if the collector missed it.
       if (marketTime(game["Game Time"])-now<10*60_000 && !inputs.finalPregame) continue;
-      const digest = ncaamTrackingDigest(ncaamTrackingFingerprint(base,inputs,capPolicy));
-      const reversed = reversedTotalForNewCapture(marketTime(inputs.observedAt));
-      const reversedSpread = reversedSpreadForNewCapture(marketTime(inputs.observedAt));
-      const id = `${gid}|${reversedSpread ? NCAAM_REVERSED_SPREAD_MODEL : reversed ? NCAAM_REVERSED_TOTAL_MODEL : P.model_version}|${digest}`;
+      const policyEnabled = process.env.NCAAM_CONFERENCE_HYBRID_DISABLED !== "1";
+      const evidence = conferenceEvidence.get(gid);
+      const hybrid = policyEnabled && conferenceHybridActive(base.tipoff,now)
+        ? conferenceHybridDecision({gameId:gid,tipoff:base.tipoff}, evidence?.awayTeamId === game["Away Team ID"]
+          && evidence?.homeTeamId === game["Home Team ID"] ? evidence : undefined) : undefined;
+      const digest = ncaamTrackingDigest(ncaamTrackingFingerprint(base,inputs,capPolicy,hybrid));
+      const reversed = !hybrid && reversedTotalForNewCapture(marketTime(inputs.observedAt));
+      const reversedSpread = !hybrid && reversedSpreadForNewCapture(marketTime(inputs.observedAt));
+      const id = `${gid}|${hybrid ? NCAAM_CONFERENCE_HYBRID_MODEL : reversedSpread ? NCAAM_REVERSED_SPREAD_MODEL : reversed ? NCAAM_REVERSED_TOTAL_MODEL : P.model_version}|${digest}`;
       if (identities.has(id)) continue;
-      const forecast = buildNcaamTrackedForecast(base,inputs,activation,now,digest,capPolicy,reversed,reversedSpread);
+      const forecast = buildNcaamTrackedForecast(base,inputs,activation,now,digest,capPolicy,reversed,reversedSpread,hybrid);
       newRows.push({ Date:date,"Game Key":`${date}|ncaam|${gid}`,"Game ID":gid,Game:`${base.away_team} @ ${base.home_team}`,Market:"Forecast",Selection:forecast.recordId,"Snapshot Time ET":forecast.lockedAt,"Updated At":forecast.lockedAt,"Details JSON":JSON.stringify(forecast) });
     } catch (error) {
       if (error instanceof NcaamTrackingDataPending) waitingForFreshMarket++;
@@ -98,7 +99,7 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     }
   }
   await appendNcaamTrackingRows(NCAAM_TRACKING_FORECAST_TAB,newRows);
-  const modelVersion = reversedSpreadForNewCapture(now) ? NCAAM_REVERSED_SPREAD_MODEL : reversedTotalForNewCapture(now) ? NCAAM_REVERSED_TOTAL_MODEL : P.model_version;
+  const modelVersion = process.env.NCAAM_CONFERENCE_HYBRID_DISABLED !== "1" && date >= NCAAM_CONFERENCE_HYBRID_FROM_ET && now >= Date.parse(NCAAM_CONFERENCE_HYBRID_FROM) ? NCAAM_CONFERENCE_HYBRID_MODEL : reversedSpreadForNewCapture(now) ? NCAAM_REVERSED_SPREAD_MODEL : reversedTotalForNewCapture(now) ? NCAAM_REVERSED_TOTAL_MODEL : P.model_version;
   console.info("[ncaam-market-projection]",JSON.stringify({date,model:modelVersion,captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors}));
-  return { modelVersion,activatedAt:activation.activatedAt,spreadPolicyEffectiveAt:NCAAM_REVERSED_SPREAD_FROM,totalPolicyEffectiveAt:NCAAM_REVERSED_TOTAL_FROM,gradingStatus:"ungraded",captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors };
+  return { modelVersion,activatedAt:activation.activatedAt,spreadPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_SPREAD_FROM,totalPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_TOTAL_FROM,gradingStatus:"ungraded",captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors };
 }

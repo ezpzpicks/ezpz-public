@@ -256,3 +256,60 @@ test('v0.19 inverts only the sized spread and retains frozen v0.18 totals and bo
   process.env.NCAAM_SPREAD_REVERSAL_DISABLED='1';assert.equal(store.reversedSpreadForNewCapture(at),false);assert.equal(store.reversedTotalForNewCapture(at),true);
  } finally { if(prior===undefined) delete process.env.NCAAM_SPREAD_REVERSAL_DISABLED; else process.env.NCAAM_SPREAD_REVERSAL_DISABLED=prior; }
 });
+
+test("NCAAM conference hybrid is prospective, uses canonical sizing once, and survives the public Projections display",()=>{
+ const hy=require("../lib/ncaamConferenceHybrid.ts");
+ const display=require("../lib/ncaamTotalDisplay.ts");
+ const completed=require("../lib/completedProjectionDisplay.ts");
+ const arrows=require("../lib/ncaamProjectionAdjustments.ts");
+ const offset=16*86400_000;
+ const shift=obj=>JSON.parse(JSON.stringify(obj),(_,v)=>typeof v==='string' && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v)) ? iso(Date.parse(v)+offset) : v);
+ const base=shift(source), active=shift(activation), day=iso(Date.parse(base.tipoff)).slice(0,10);
+ base.matchup_projection.market_models.spread.calibration.parameters=structuredClone(source.matchup_projection.market_models.spread.calibration.parameters);
+ const newGame={...shift(game),Date:day,"Away Team ID":"66","Home Team ID":"150"};
+ const publish=clock+offset, inputs=core.ncaamTrackingInputs(newGame,shift(splitRows()),publish);
+ const evidence={providerDate:day,season:2027,gameId:base.gameId,tipoff:base.tipoff,awayTeamId:"66",homeTeamId:"150",awayConferenceId:"10",homeConferenceId:"18"};
+ const digest=decision=>store.ncaamTrackingDigest(core.ncaamTrackingFingerprint(base,inputs,"uncapped-v1",decision));
+ const old=core.buildNcaamTrackedForecast(base,inputs,active,publish,digest(), "uncapped-v1",true,true);
+ const utc=Date.parse(hy.NCAAM_CONFERENCE_HYBRID_FROM);
+ assert.equal(hy.conferenceHybridActive("2026-11-30T04:59:59Z",utc),false);
+ assert.equal(hy.conferenceHybridActive(base.tipoff,utc-1),false);
+ assert.equal(hy.conferenceHybridActive(base.tipoff,utc),true);
+ assert.equal(hy.conferenceHybridActive(base.tipoff,Date.parse(base.tipoff)),false);
+ for (const [caseEvidence,scale,reason] of [[evidence,-2,"both_outside_big_five"],
+   ...["2","4","7","8","23"].map(id=>[{...evidence,homeConferenceId:id},2,"big_five_present"]),
+   [{...evidence,homeConferenceId:null},2,"unknown_or_ambiguous"],
+   [{...evidence,homeConferenceId:undefined},2,"unknown_or_ambiguous"],
+   [{...evidence,season:2026},2,"unknown_or_ambiguous"],
+   [{...evidence,gameId:"bad"},2,"unknown_or_ambiguous"],
+   [null,2,"unknown_or_ambiguous"]]) {
+   const decision=hy.conferenceHybridDecision(base,caseEvidence);
+   assert.equal(decision.reason,reason);
+   assert.equal(decision.multiplier,scale);
+   const f=core.buildNcaamTrackedForecast(base,inputs,active,publish,digest(decision),"uncapped-v1",false,false,decision);
+   const t=f.market_tracking;
+   assert.equal(f.modelVersion,hy.NCAAM_CONFERENCE_HYBRID_MODEL);
+   assert.equal(f.official_pick_eligible,false);
+   assert.equal(t.original_spread_shadow.adjustment,old.market_tracking.original_spread_shadow.adjustment);
+   assert.equal(t.original_total_shadow.adjustment,old.market_tracking.original_total_shadow.adjustment);
+   assert.notEqual(t.original_total_shadow.adjustment,0);
+   assert.notEqual(t.original_spread_shadow.adjustment,0);
+   close(t.spread_adjustment,scale*t.original_spread_shadow.adjustment,"same-input spread");
+   close(t.total_adjustment,scale*t.original_total_shadow.adjustment,"same-input total");
+   close(f.home_score-f.away_score,t.baseline_margin+t.spread_adjustment,"display margin");
+   close(f.home_score+f.away_score,t.baseline_total+t.total_adjustment,"display total");
+   for (const [name,n] of [["flipped_x2",-2],["normal_x2",2]]) {
+     close(t.conference_hybrid_comparators[name].spread_adjustment,n*t.original_spread_shadow.adjustment,"spread comparator");
+     close(t.conference_hybrid_comparators[name].total_adjustment,n*t.original_total_shadow.adjustment,"total comparator");
+   }
+   assert.equal(display.ncaamNormalDisplay(f,newGame).forecast,f);
+   assert.equal(display.ncaamReversedTotalView(f),null);
+   assert.equal(completed.completedBasketballProjection([f,old],newGame,"NCAAM").saved,f);
+   assert.equal(arrows.ncaamProjectionAdjustments(f).total,t.total_adjustment);
+   assert.equal(core.validNcaamTrackingForecast(f,base,active,publish),true);
+   const wrong=structuredClone(f);wrong.market_tracking.conference_hybrid_comparators.normal_x2.total++;
+   assert.equal(core.validNcaamTrackingForecast(wrong,base,active,publish),false);
+ }
+ assert.equal(old.modelVersion,policy.NCAAM_REVERSED_SPREAD_MODEL);
+ assert.equal(core.validNcaamTrackingForecast(old,base,active,publish),true);
+});

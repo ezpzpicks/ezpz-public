@@ -58,7 +58,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     await saveNcaamMarketRows("weekly_market_trends", advanced.latest);
     await saveNcaamMarketRows("odds_snapshot", advanced.history, true);
     await saveNcaamMarketRows("public_split_snapshots", advanced.finals);
-    marketTracking = await refreshNcaamMarketTracking(date, schedule, capturedAt);
+    marketTracking = await refreshNcaamMarketTracking(date, schedule, capturedAt, new Map(games.map(g => [g.gameId, g.conferenceEvidence])));
     analysis = await refreshNcaamAnalysis(date, schedule, capturedAt, refresh, readSchedule);
     lineups = await refreshNcaamLineups(date, games, persist, capturedAt);
   }

@@ -1,3 +1,4 @@
+import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import type { ScoresAndOddsMarketSplit } from "./scoresAndOddsBettingSplits";
 import type { TursoRow } from "./tursoStore";
 import { ncaamDivisionOneMatchup } from "./ncaamDivisionOne";
@@ -7,6 +8,7 @@ export const NCAAM_MARKET_POLICY = "ncaam-scoresandodds-2026-11-01-v1";
 export const NCAAM_MARKET_SOURCE = "ScoresAndOdds";
 export const NCAAM_ASSUMED_ODDS = "-110";
 export type NcaamGame = {
+  conferenceEvidence?: ConferenceEvidence;
   gameId: string; date: string; tipoff: string; away: string; home: string;
   awayId: string; homeId: string; status: string; completed: boolean;
   awayScore: number | null; homeScore: number | null; neutralSite: boolean | null; season: number; aliases: { away: string[]; home: string[] };

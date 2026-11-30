@@ -1,3 +1,4 @@
+import { espnConferenceId } from "./ncaamConferenceHybrid";
 import { ncaamDate, normalizeNcaamSlate, type NcaamGame } from "./ncaamMarketCore";
 
 export const shiftNcaamScheduleDate = (date: string, days: number) =>
@@ -20,7 +21,17 @@ export function bucketNcaamEspnSchedule(payload: any, providerDate: string): Map
     events.set(date, [...(events.get(date) || []), event]);
   }
   // Reuse the existing strict competition, identity, D1, and score validation.
-  return new Map([...events].map(([date, grouped]) => [date, normalizeNcaamSlate({ events: grouped }, date)]));
+  return new Map([...events].map(([date, grouped]) => {
+    const byId = new Map(grouped.map(event => [String(event.id), event]));
+    return [date, normalizeNcaamSlate({ events: grouped }, date).map(game => {
+      const competitors = byId.get(game.gameId)?.competitions?.[0]?.competitors || [];
+      const conference = (side: "away" | "home", id: string) => espnConferenceId(competitors.find((p: any) =>
+        p.homeAway === side && String(p.team?.id) === id)?.team?.conferenceId);
+      return {...game, conferenceEvidence: {providerDate, season:game.season, gameId:game.gameId, tipoff:game.tipoff,
+        awayTeamId:game.awayId, homeTeamId:game.homeId,
+        awayConferenceId:conference("away",game.awayId), homeConferenceId:conference("home",game.homeId)}};
+    })];
+  }));
 }
 
 export function mergeNcaamEspnGames(previous: NcaamGame[], current: NcaamGame[]): NcaamGame[] {
@@ -33,7 +44,12 @@ export function mergeNcaamEspnGames(previous: NcaamGame[], current: NcaamGame[])
       throw new Error(`Conflicting NCAAM ESPN game identity or final score: ${game.gameId}.`);
     }
     // A stale adjacent copy must not replace a validated final.
-    if (!old?.completed || game.completed) merged.set(game.gameId, game);
+    if (!old?.completed || game.completed) {
+      const a = old?.conferenceEvidence, b = game.conferenceEvidence;
+      const conflict = a && b && (["awayConferenceId", "homeConferenceId"] as const)
+        .some(k => a[k] && b[k] && a[k] !== b[k]);
+      merged.set(game.gameId, conflict ? {...game, conferenceEvidence:{...b, awayConferenceId:null, homeConferenceId:null}} : game);
+    }
   }
   return [...merged.values()].sort((a, b) => Date.parse(a.tipoff) - Date.parse(b.tipoff));
 }
