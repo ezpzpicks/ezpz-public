@@ -6798,6 +6798,7 @@ export default function Home() {
     ? data.ezpzRecords || buildNflEzpzRecords(data.aiPickRecordRows || [], data.today)
     : null, [activeSport, data]);
   const [active, setActive] = useState<Tab>("Full Slate");
+  const editorialTab = activeSport === "NFL" && active === "Player Props";
   const [selectedSignalDate, setSelectedSignalDate] = useState("");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -6933,7 +6934,7 @@ export default function Home() {
   }, [activeSport]);
 
   useEffect(() => {
-    if (!sportReady) return;
+    if (!sportReady || editorialTab) return;
     void loadData();
 
     const isAutoRefreshWindowET = () => {
@@ -6964,7 +6965,7 @@ export default function Home() {
       activeLoadControllerRef.current = null;
       activeLoadRef.current = null;
     };
-  }, [loadData, sportReady]);
+  }, [loadData, sportReady, editorialTab]);
 
   const trackerTodayRecordSummary = useMemo(
     () => calculateTrackerRecordSummary(data?.betTrackerRows, "today", data?.today || ""),
@@ -7595,16 +7596,16 @@ export default function Home() {
 
   return (
     <main className="shell ez-mobile-shell ez-sitewide">
-      <SiteHeader sport={activeSport} onSportChange={changeSport} dates={signalPage ? signalDates : []} date={signalDate} onDateChange={setSelectedSignalDate} refreshing={refreshing} onRefresh={() => void loadData(false, true)} />
+      <SiteHeader sport={activeSport} onSportChange={changeSport} dates={signalPage ? signalDates : []} date={signalDate} onDateChange={setSelectedSignalDate} refreshing={!editorialTab && refreshing} onRefresh={() => editorialTab ? window.dispatchEvent(new Event("refresh-nfl-scouting")) : void loadData(false, true)} />
       <SiteNavigation active={active} onChange={changeTab} sport={activeSport} />
 
-      {error && data && active !== "EZPZ Picks" && active !== "Records" ? (
+      {!editorialTab && error && data && active !== "EZPZ Picks" && active !== "Records" ? (
         <div className="staleBanner">
           Showing the last successful update. Refresh failed: {error}
         </div>
       ) : null}
 
-      {data?.publicBoard?.stale && !error && active !== "EZPZ Picks" && active !== "Records" ? (
+      {!editorialTab && data?.publicBoard?.stale && !error && active !== "EZPZ Picks" && active !== "Records" ? (
         <div className="staleBanner" role="status">
           Showing the saved {activeSport} board for {data.publicBoard.sourceDate}. A background update is pending.
         </div>

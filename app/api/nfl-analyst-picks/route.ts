@@ -1,14 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
+import practice from "../../../data/nfl-practice-replays.json";
+import {readReplay} from "../../../lib/nflPracticeReplay";
+import findings from "../../../data/nfl-editorial-findings.json";
+import {focusRows,readFindings} from "../../../lib/nflEditorialFindings";
+import {editorialHeadshot} from "../../../lib/footballPublicDataLegacy";
 import ledger from "../../../data/nfl-analyst-ledger.json";
 import { readLedger } from "../../../lib/nflAnalystLedger";
 import { validNflPropsDate } from "../../../lib/nflPlayerProps";
 export const dynamic="force-dynamic";
-export function GET(request:NextRequest) {
+export async function GET(request:NextRequest) {
   const date=request.nextUrl.searchParams.get("date") || "";
   const headers={"Cache-Control":"no-store"};
   if(!validNflPropsDate(date)) return NextResponse.json({ok:false},{status:400,headers});
   try {
-    return NextResponse.json({ok:true,date,picks:readLedger(ledger).filter(p=>p.date===date)},{headers});
+    const picks=readLedger(ledger).filter(p=>p.date===date);
+    const rows=focusRows(readFindings(findings).filter(f=>f.date===date),picks);
+    await Promise.all(rows.map(async row=>{row.image=await editorialHeadshot(row.team,row.player);}));
+    const replay=date==="2026-11-29"?readReplay(practice):null;
+    const replayImages:Record<string,string>={};
+    if(replay) await Promise.all(replay.games.flatMap(g=>g.findings.map(async f=>{
+      const image=await editorialHeadshot(f.team,f.player);
+      if(image) replayImages[g.eventId+"|"+f.playerId]=image;
+    })));
+    return NextResponse.json({ok:true,date,picks,rows,replay,replayImages},{headers});
   } catch {
     return NextResponse.json({ok:false},{status:503,headers});
   }

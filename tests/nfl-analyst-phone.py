@@ -2,7 +2,9 @@
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
-import json,os,subprocess,tempfile,time,shutil,signal,socket
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from threading import Thread
+import base64,json,os,subprocess,tempfile,time,shutil,signal,socket
 from urllib.request import urlopen
 from urllib.parse import urlsplit
 from playwright.sync_api import sync_playwright
@@ -27,6 +29,40 @@ with tempfile.TemporaryDirectory() as d:
     subprocess.run(["node","scripts/append-nfl-analyst.mjs",str(draft)],cwd=site,check=True)
     assert subprocess.run(["node","scripts/append-nfl-analyst.mjs",str(draft)],cwd=site,capture_output=True).returncode!=0
     assert json.loads((site/"data/nfl-analyst-ledger.json").read_text())==[pick]
+    finding=dict(kind="finding",id="finding_receiver",eventId=contract["eventId"],team="CLE",playerId=pick["playerId"],player=pick["player"],date=date,kickoff=pick["kickoff"],market="Receptions",angle="Short-area catches",grade="A",support="Strong",rank=1,why=pick["why"],sample=pick["evidence"]["sample"],caveat="Target share depends on receiver availability.",source=pick["evidence"]["source"],observedAt=pick["evidence"]["observedAt"],reviewedAt=pick["reviewedAt"],reviewer=pick["reviewer"])
+    finding["defense"]={"source":finding["source"],"observedAt":finding["observedAt"],"metrics":[{"label":"WR catch rate allowed","value":"70%","sample":"100 prior WR targets","rank":6,"outOf":32}]}
+    finding["usage"]={"source":finding["source"],"observedAt":finding["observedAt"],"metrics":[{"label":"Short-area targets","value":"19","sample":"4 prior games"}]}
+    for event in [finding,{**finding,"id":"finding_watch","playerId":"00-9999002","player":"Second Receiver","team":"TB","rank":2,"grade":"B+","support":"Conditional"}]:
+        draft.write_text(json.dumps(event))
+        subprocess.run(["node","scripts/append-nfl-analyst.mjs",str(draft)],cwd=site,check=True)
+    schedule={"NO_CIN":"18:00","BAL_HOU":"18:00","NYG_IND":"18:00","TEN_JAX":"18:00","NYJ_MIA":"18:00","ATL_MIN":"18:00","NE_LAC":"21:05","WAS_ARI":"21:25","SEA_SF":"21:25","LV_CLE":"01:20"}
+    replay={"mode":"retrospective-practice-replay","date":"2026-11-29","generatedAt":stamp(now),"reviewer":"Fixture reviewer","historyThroughWeek":11,"targetGamesExcluded":True,"games":[]}
+    for teams,clock in schedule.items():
+        game={"eventId":"2026_12_"+teams,"kickoff":("2026-11-30" if teams=="LV_CLE" else "2026-11-29")+"T"+clock+":00Z","findings":[]}
+        if teams=="LV_CLE":
+            angle={k:finding[k] for k in ["playerId","player","team","market","angle","grade","support","rank","why","caveat"]}
+            for key in ["usage","defense"]:
+                angle[key]={"metrics":finding[key]["metrics"],"source":finding["source"],"asOf":"2026-11-25T18:00:00Z","retrievedAt":stamp(now-timedelta(minutes=1))}
+            game["findings"]=[angle]
+        else: game["passReason"]="Fixture review found insufficient prior usage."
+        replay["games"].append(game)
+    if os.environ.get("PRACTICE_FIXTURE_PATH"):
+        replay=json.loads(Path(os.environ["PRACTICE_FIXTURE_PATH"]).read_text())[0]
+    draft.write_text(json.dumps([replay]))
+    subprocess.run(["node","scripts/append-nfl-analyst.mjs",str(draft)],cwd=site,check=True)
+    calls=[]
+    class Roster(BaseHTTPRequestHandler):
+        def do_GET(self):
+            calls.append(self.path)
+            team=self.path.split("/")[-2]
+            athletes=[{"fullName":"Fixture Receiver","id":"123"}] if team=="cle" else [{"fullName":"Second Receiver","id":"124"},{"fullName":"Second Receiver","id":"125"}]
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(json.dumps({"team":{"abbreviation":team},"athletes":[{"items":athletes}]}).encode())
+    roster=ThreadingHTTPServer(("127.0.0.1",0),Roster)
+    Thread(target=roster.serve_forever,daemon=True).start()
+    module=site/"lib/footballPublicDataLegacy.ts"
+    module.write_text(module.read_text().replace("https://site.api.espn.com/apis/site/v2/sports/football/nfl/teams/",f"http://127.0.0.1:{roster.server_port}/teams/"))
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         port=sock.getsockname()[1]
@@ -36,17 +72,21 @@ with tempfile.TemporaryDirectory() as d:
         try:
             for _ in range(90):
                 try:
-                    with urlopen(base+"/api/nfl-analyst-picks?date="+date,timeout=10) as r:
-                        assert json.load(r)["picks"][0]["player"]==pick["player"]
+                    with urlopen(base+"/api/nfl-analyst-picks?date="+other,timeout=10) as r:
+                        assert json.load(r)["rows"]==[] and not calls
                     break
                 except OSError:
                     if server.poll() is not None: raise
                     time.sleep(1)
             with sync_playwright() as pw:
-                b=pw.chromium.launch(executable_path="/tmp/chromium",args=["--no-sandbox"])
+                b=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or shutil.which("chromium"),args=["--no-sandbox"])
                 page=b.new_page(viewport={"width":375,"height":812},is_mobile=True)
+                requests=[]
                 def offline(route):
                     url=urlsplit(route.request.url)
+                    requests.append(url.path)
+                    if url.hostname=="a.espncdn.com":
+                        return route.fulfill(content_type="image/png",body=base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Y9Zl1sAAAAASUVORK5CYII="))
                     if url.hostname!="127.0.0.1": return route.abort()
                     if url.path=="/api/nfl-player-props": return route.fulfill(json={"ok":True,"props":[]})
                     if url.path.startswith("/api/") and url.path!="/api/nfl-analyst-picks": return route.fulfill(status=503,json={"ok":False})
@@ -66,38 +106,61 @@ with tempfile.TemporaryDirectory() as d:
                 link=page.get_by_role("button",name="Player Props",exact=True)
                 link.wait_for()
                 assert link.count()==1
+                requests.clear()
                 link.click()
-                section=page.get_by_role("region",name="Analyst Picks",exact=True)
-                section.get_by_text("Fixture Receiver").wait_for()
-                for label in ["Over 3.5 · Receptions","Pregame","Why it fits","Caught 15 of 19 prior targets.","Line reference","Scouting reference"]:
-                    section.get_by_text(label,exact=True).wait_for()
-                assert "Model" not in section.inner_text() and "Ryan" not in section.inner_text()
-                assert section.locator("article").evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth")
-                assert section.get_by_text("FR",exact=True).is_visible()
-                section.get_by_text("Inside the matchup",exact=True).click()
-                section.get_by_text("Last 4 appearances, 19 targets").wait_for()
+                section=page.get_by_role("region",name="Matchup shortlist",exact=True)
+                section.get_by_text("Fixture Receiver",exact=True).wait_for()
+                assert section.locator("article").count()==2
+                assert not page.get_by_role("button",name="All Props").count()
+                first=section.locator("article").first
+                first.get_by_text("Analyst Pick · Over 3.5 Receptions").wait_for()
+                first.get_by_text("Short-area catches").wait_for()
+                first.get_by_label("Matchup grade A",exact=True).wait_for()
+                first.locator("img").wait_for()
+                assert first.locator("img").get_attribute("src").endswith("/123.png")
+                first.locator("img").dispatch_event("error")
+                assert first.get_by_text("FR",exact=True).is_visible()
+                second=section.locator("article").nth(1)
+                second.get_by_text("Watch · No confirmed line").wait_for()
+                assert second.locator("img").count()==0
+                first.get_by_text("Why it fits").click()
+                first.get_by_role("table",name="What TB allows").wait_for()
+                first.get_by_role("table",name="Fixture Receiver usage").wait_for()
+                first.get_by_text("Last 4 appearances, 19 targets").wait_for()
+                first.get_by_text("Target share depends on receiver availability.",exact=False).wait_for()
                 page.set_viewport_size({"width":320,"height":760})
-                assert section.locator("article").evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth")
+                assert first.evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth"), first.evaluate("(e)=>[e.scrollWidth,e.clientWidth,e.getBoundingClientRect().right,innerWidth,document.documentElement.clientWidth,document.body.scrollWidth]")
                 page.set_viewport_size({"width":375,"height":812})
                 if os.environ.get("ANALYST_RENDER_PATH"):
                     section.screenshot(path=os.environ["ANALYST_RENDER_PATH"])
-                page.get_by_role("button",name="All Props",exact=True).click()
-                page.get_by_role("heading",name="Model props",exact=True).wait_for()
-                page.get_by_text("No NFL player props are saved for "+date+" yet.",exact=True).wait_for()
-                page.get_by_role("button",name="Analyst Picks",exact=True).click()
                 page.get_by_label("Game date").fill(other)
-                section.get_by_text("No reviewed analyst picks for this date.").wait_for()
-                assert not section.get_by_text("Fixture Receiver").count()
+                section.get_by_text("No reviewed matchup findings or picks for this date.").wait_for()
+                assert not section.get_by_text("Fixture Receiver",exact=True).count()
+                page.get_by_label("Game date").fill("2026-11-29")
+                archive=page.get_by_role("region",name="Retrospective practice replay")
+                archive.get_by_text("Practice angle",exact=True).first.wait_for()
+                assert archive.locator("article").count()==sum(len(g["findings"]) for g in replay["games"])
+                assert archive.locator("section").count()==10
+                for g in replay["games"]:
+                    for f in g["findings"]:
+                        archive.get_by_text(f["player"],exact=True).first.wait_for()
+                expected_pass=sum(not g["findings"] for g in replay["games"])
+                assert archive.locator("p").filter(has_text="Reviewed · ").count()==expected_pass
+                assert archive.get_by_text("Analyst Pick",exact=False).count()==0
+                archive.get_by_text("Why it fits",exact=True).first.click()
+                archive.get_by_role("table").first.wait_for()
                 page.route("**/api/nfl-analyst-picks?*",lambda r:r.fulfill(json={"ok":True,"date":other,"picks":[]}))
                 page.get_by_label("Game date").fill(date)
                 section.get_by_role("alert").wait_for()
                 desk=b.new_page(viewport={"width":1366,"height":900})
                 desk.route("**/*",offline)
                 desk.goto(base+"/?sport=NFL&tab=Player+Props&date="+date,wait_until="domcontentloaded")
-                desk.get_by_role("region",name="Analyst Picks").get_by_text("Fixture Receiver").wait_for()
+                desk.get_by_role("region",name="Matchup shortlist").get_by_text("Fixture Receiver",exact=True).wait_for()
                 assert desk.locator("body").evaluate("(el)=>el.scrollWidth<=innerWidth")
+                assert len(calls)==len(set(calls)) and "/teams/cle/roster" in calls and "/teams/tb/roster" in calls,calls
+                assert not set(requests).intersection({"/api/nfl-player-props","/api/sport-public-data","/api/nba-public-data"}),requests
                 b.close()
-                print("PASS: real analyst GET, reviewed no-price card, grade separation, empty date, mismatched response, 375px card layout")
+                print("PASS: real analyst GET, reviewed no-price card, grade separation, empty date, mismatched response, mobile More, direct desktop, ranked grades, linked exact line, watch, shared roster cache and ambiguous-name fallback")
         except Exception:
             log.seek(0)
             print(log.read()[-1500:])

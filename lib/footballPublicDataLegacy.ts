@@ -158,7 +158,7 @@ const NFL_TEAM_ALIASES: Record<string, string[]> = {
   kc: ["KC", "Kansas City Chiefs", "Chiefs", "Kansas City"],
   lv: ["LV", "Las Vegas Raiders", "Raiders", "Las Vegas"],
   lac: ["LAC", "Los Angeles Chargers", "LA Chargers", "Chargers"],
-  lar: ["LAR", "Los Angeles Rams", "LA Rams", "Rams"],
+  lar: ["LA", "LAR", "Los Angeles Rams", "LA Rams", "Rams"],
   mia: ["MIA", "Miami Dolphins", "Dolphins", "Miami"],
   min: ["MIN", "Minnesota Vikings", "Vikings", "Minnesota"],
   ne: ["NE", "New England Patriots", "Patriots", "New England"],
@@ -406,7 +406,20 @@ function flattenRosterAthletes(payload: any) {
   }
   return athletes;
 }
-async function rosterHeadshots(slug: string) {
+const pendingRosters=new Map<string,Promise<Map<string,string>>>();
+async function rosterHeadshots(slug:string) {
+  if(!Object.prototype.hasOwnProperty.call(NFL_TEAM_ALIASES,slug)) return new Map<string,string>();
+  const pending=pendingRosters.get(slug);
+  if(pending) return pending;
+  const request=loadRoster(slug).finally(()=>pendingRosters.delete(slug));
+  pendingRosters.set(slug,request);
+  return request;
+}
+export async function editorialHeadshot(team:string,player:string) {
+  const slug=teamSlug(team);
+  return (await rosterHeadshots(slug)).get(textKey(player)) || undefined;
+}
+async function loadRoster(slug: string) {
   if (!slug) return new Map<string, string>();
   const cached = rosterCache.get(slug);
   if (cached && Date.now() - cached.savedAt < ROSTER_CACHE_MS) return cached.players;
@@ -419,12 +432,21 @@ async function rosterHeadshots(slug: string) {
     });
     if (response.ok) {
       const payload = await response.json() as any;
+      const ids=new Map<string,string>();
+      const ambiguous=new Set<string>();
+      if(payload?.team?.abbreviation && teamSlug(payload.team.abbreviation)!==slug) return players;
       for (const athlete of flattenRosterAthletes(payload)) {
         const name = String(athlete?.fullName || athlete?.displayName || athlete?.shortName || "").trim();
         if (!name) continue;
         const id = String(athlete?.id || "").trim();
         const url = String(athlete?.headshot?.href || (id ? `https://a.espncdn.com/i/headshots/nfl/players/full/500/${id}.png` : "")).trim();
-        if (url) players.set(textKey(name), url);
+        if(athlete?.team?.abbreviation && teamSlug(athlete.team.abbreviation)!==slug) continue;
+        const key=textKey(name);
+        if(ids.has(key) && ids.get(key)!==id) ambiguous.add(key);
+        ids.set(key,id);
+        const photo=/^https:\/\/a\.espncdn\.com\/i\/headshots\/nfl\/players\/full\/(?:500\/)?(\d+)\.png$/.exec(url);
+        if(photo && photo[1]===id && !ambiguous.has(key)) players.set(key,url);
+        else players.delete(key);
       }
     }
   } catch {

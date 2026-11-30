@@ -1,50 +1,66 @@
 "use client";
 import {useEffect,useState} from "react";
+import type {Replay} from "../lib/nflPracticeReplay";
+import type {Focus,EvidenceBlock} from "../lib/nflEditorialFindings";
 import PlayerPortrait from "./PlayerPortrait";
-import type {Pick} from "../lib/nflAnalystLedger";
-function time(s:string) {
-  return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(s));
+function time(stamp:string) {
+  return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(stamp));
+}
+function Metrics({title,block,retrievedAt}:{title:string;block:EvidenceBlock;retrievedAt?:string}) {
+  return <table><caption>{title}</caption><tbody>{block.metrics.map((m,i)=><tr key={i}><th scope="row">{m.label}</th><td>{m.value}{m.rank!==undefined && ` · #${m.rank} of ${m.outOf}`}<small>{m.sample}</small></td></tr>)}</tbody>
+    <tfoot><tr><td colSpan={2}><a href={block.source}>Source</a> · {retrievedAt?"Evidence through ":""}{time(block.observedAt)}{retrievedAt && <small>Retrieved {time(retrievedAt)}</small>}</td></tr></tfoot>
+    <style jsx>{`table{min-width:0;max-width:100%;width:100%;table-layout:fixed;border-collapse:collapse;margin:12px 0;text-align:left;font-size:.84rem}caption{text-align:left;font-weight:750;margin-bottom:4px}th,td{min-width:0;white-space:normal;text-overflow:clip;overflow-wrap:anywhere;vertical-align:top;padding:5px 3px;border-top:1px solid var(--ez-border)}th{width:45%}small{display:block;color:var(--ez-muted)}tfoot{font-size:.72rem}a{text-decoration:underline}`}</style>
+  </table>;
 }
 export default function NflAnalystPicks({date,revision}:{date:string;revision:number}) {
-  const [rows,setRows]=useState<Pick[]|null>(null),[failed,setFailed]=useState(false);
-  const [game,setGame]=useState(""),[market,setMarket]=useState(""),[book,setBook]=useState("");
-  const filtered=(rows ?? []).filter(p=>(!game || p.game===game) && (!market || p.market===market) && (!book || (p.book ?? "No quoted price")===book));
+  const [archive,setArchive]=useState<{replay:Replay;images:Record<string,string>}|null>(null);
+  const [rows,setRows]=useState<Focus[]|null>(null),[failed,setFailed]=useState(false);
   useEffect(()=>{
     const controller=new AbortController();
     fetch("/api/nfl-analyst-picks?date="+encodeURIComponent(date),{cache:"no-store",signal:controller.signal})
       .then(async response=>{
         const body=await response.json();
-        if(!response.ok || body.ok!==true || body.date!==date || !Array.isArray(body.picks) || body.picks.some((p:Pick)=>p.date!==date)) throw Error();
-        if(!controller.signal.aborted){setRows(body.picks);setFailed(false);}
-      }).catch(()=>{if(!controller.signal.aborted){setRows(null);setFailed(true);}});
+        if(!response.ok || !body.ok || body.date!==date || !Array.isArray(body.rows) ||
+          body.rows.some((r:Focus)=>(r.finding?.date??r.pick?.date)!==date)) throw Error();
+        if(!controller.signal.aborted){setRows(body.rows);setArchive(body.replay?{replay:body.replay,images:body.replayImages??{}}:null);setFailed(false);}
+      }).catch(()=>{if(!controller.signal.aborted){setRows(null);setArchive(null);setFailed(true);}});
     return ()=>controller.abort();
   },[date,revision]);
-  return <section aria-label="Analyst Picks"><h2>Analyst Picks</h2>
-    {failed?<p role="alert">Analyst picks are unavailable.</p>:rows===null?<p role="status">Loading analyst picks…</p>:!rows.length?<p>No reviewed analyst picks for this date.</p>:
-    <><div className="filters">{[{label:"Games",all:"All games",items:rows.map(r=>r.game),value:game,set:setGame},
-      {label:"Markets",all:"All markets",items:rows.map(r=>r.market),value:market,set:setMarket},
-      {label:"Books",all:"All books",items:rows.map(r=>r.book ?? "No quoted price"),value:book,set:setBook}].map(f=>
-        <select key={f.label} aria-label={f.label} value={f.value} onChange={e=>f.set(e.target.value)}><option value="">{f.all}</option>
-          {[...new Set(f.items)].sort().map(v=><option key={v}>{v}</option>)}</select>)}</div>
-    {!filtered.length && <p>No reviewed picks match these filters.</p>}
-    <div className="cards">{filtered.map(p=><article key={p.id}>
-      <header><div className="identity"><PlayerPortrait name={p.player} id={p.playerId}/><h3>{p.player}</h3></div><span>{p.status}</span></header>
-      <strong>{p.side} {p.line} · {p.market}</strong>
-      {p.odds!==undefined && <div>{p.odds>0?"+":""}{p.odds} · {p.book}</div>}
-      <p>{p.game} · {time(p.kickoff)}</p>
-      <h4>Why it fits</h4><p>{p.why}</p>
-      <details><summary>Inside the matchup</summary><p>{p.evidence.sample}</p></details>
-      <footer>Selected by {p.analyst} · Reviewed by {p.reviewer} · {time(p.reviewedAt)}
-        <div><a href={p.source}>Line reference</a> · {time(p.quotedAt)}</div>
-        <div><a href={p.evidence.source}>Scouting reference</a> · {time(p.evidence.observedAt)}</div>
-        {p.resultSource && <div><a href={p.resultSource}>Result reference</a> · {p.actual==null?p.voidReason:`Final stat ${p.actual}`} · {p.resultReviewer} · {time(p.resultAt!)}</div>}
-      </footer>
-    </article>)}</div></>}
-    <style jsx>{`
-      .filters{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.filters select{min-height:44px;max-width:100%;color:inherit;background:var(--ez-panel);border:1px solid var(--ez-border);border-radius:9px;padding:5px 8px}.identity{display:flex;align-items:center;gap:10px}.cards article{background:linear-gradient(145deg,var(--ez-panel),var(--ez-panel-2))}header span{border:1px solid var(--ez-border);padding:4px 8px;border-radius:8px}h2,h3,h4{margin:0}h2{margin-bottom:12px}.cards{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))}
-      article{min-width:0;overflow-wrap:anywhere;padding:16px;border:1px solid var(--ez-border);border-radius:18px;background:var(--ez-panel)}
-      header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:8px}header span,footer{color:var(--ez-muted);font-size:.78rem}
-      summary{min-height:44px;align-content:center;cursor:pointer}strong{color:#9ccaff;font-size:1.25rem}p,footer{line-height:1.5}footer{padding-top:10px;border-top:1px solid var(--ez-border)}a{text-decoration:underline}
-    `}</style>
+  const groups=new Map<string,Focus[]>();
+  for(const row of rows??[]) {
+    const group=groups.get(row.eventId);
+    if(group) group.push(row); else groups.set(row.eventId,[row]);
+  }
+  return <section aria-label="Matchup shortlist"><h3>What to focus on</h3>
+    <p className="hint">Letter grades describe matchup fit. Win probability and betting value require separate analysis.</p>
+    {archive && <section className="archive" aria-label="Retrospective practice replay">
+      <h4>Retrospective practice replay</h4><p>Slate {archive.replay.date} · Generated {time(archive.replay.generatedAt)} · Reviewed by {archive.replay.reviewer}</p>
+      <p>This reconstruction uses pregame evidence. The workflow first recorded these angles after kickoff. Practice angles have no pick record or settlement.</p>
+      {[...archive.replay.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff) || a.eventId.localeCompare(b.eventId)).map(g=><section key={g.eventId}><h4>{g.eventId.split("_").slice(2).join(" at ")} <small>{time(g.kickoff)}</small></h4>
+      {g.passReason?<p>Reviewed · {g.passReason}</p>:<ol>{[...g.findings].sort((a,b)=>a.rank-b.rank).map(f=><li key={f.rank} value={f.rank}><article>
+      <header><PlayerPortrait name={f.player} id={f.playerId} image={archive.images[g.eventId+"|"+f.playerId]}/><div className="identity"><strong>{f.player}</strong><span>{f.angle}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
+      <div className="labels"><span>{f.support}</span><span>Practice angle</span></div><details><summary>Why it fits</summary><p>{f.why}</p>
+      <Metrics title={"What "+g.eventId.split("_").slice(2).find(t=>t!==f.team)+" allows"} block={{...f.defense,observedAt:f.defense.asOf}} retrievedAt={f.defense.retrievedAt}/>
+      <Metrics title={f.player+" usage"} block={{...f.usage,observedAt:f.usage.asOf}} retrievedAt={f.usage.retrievedAt}/>
+      <p><strong>Caveat</strong> · {f.caveat}</p></details></article></li>)}</ol>}</section>)}</section>}
+    {archive && !!rows?.length && <h4>Pregame editorial record</h4>}
+    {failed?<p role="alert">Scouting is unavailable.</p>:rows===null?<p role="status">Loading scouting…</p>:!rows.length?(archive?null:<p>No reviewed matchup findings or picks for this date.</p>):
+    [...groups.entries()].map(([event,group])=><section className="game" key={event}>
+      <h4>{event.split("_").slice(2).join(" at ")} <small>{time(group[0].kickoff)}</small></h4>
+      <ol>{group.map(({finding:f,pick:p,player,playerId,image})=><li key={f?.id??p!.id} value={f?.rank}>
+        <article><header><PlayerPortrait id={playerId} name={player} image={image}/>
+          <div className="identity"><strong>{player}</strong><span>{f?.angle??p!.market}</span></div>
+          {f ? <b aria-label={"Matchup grade "+f.grade}>{f.grade}</b> : <small>Ungraded</small>}</header>
+          <div className="labels">{f && <span>{f.support}</span>}
+            {p?<span>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</span>:<span>Watch · No confirmed line</span>}</div>
+          <details><summary>Why it fits</summary>
+            <p>{f?.why??p!.why}</p><p>{f?.sample??p!.evidence.sample}</p>
+            {f && <><Metrics title={"What "+event.split("_").slice(2).find(t=>t!==f.team)+" allows"} block={f.defense}/><Metrics title={player+" usage"} block={f.usage}/><p><strong>Caveat</strong> · {f.caveat}</p><p><a href={f.source}>Scouting reference</a> · {time(f.observedAt)}<br/>Reviewed by {f.reviewer} · {time(f.reviewedAt)}</p></>}
+            {p && <><p>{p.status} · Selected by {p.analyst} · Reviewed by {p.reviewer} · {time(p.reviewedAt)}</p>
+            <p><a href={p.source}>Line reference</a> · {time(p.quotedAt)}<br/><a href={p.evidence.source}>Selection evidence</a> · {time(p.evidence.observedAt)}</p>
+            {p.resultSource && <p><a href={p.resultSource}>Result reference</a> · {p.actual==null?p.voidReason:`Final stat ${p.actual}`} · {p.resultReviewer} · {time(p.resultAt!)}</p>}</>}
+          </details>
+        </article></li>)}</ol></section>)}
+    <style jsx>{`section,ol,li,article{min-width:0;max-width:100%;box-sizing:border-box}section[aria-label="Matchup shortlist"]{width:100%;overflow-wrap:anywhere}.archive{border-left:2px solid #597b98;padding-left:10px}.archive>h4{text-transform:uppercase;letter-spacing:.045em}h3{margin:20px 0 4px}.hint,small{color:var(--ez-muted);font-weight:500}.hint{font-size:.84rem}.game h4{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}ol{padding-left:1.65rem}li{margin:8px 0}li::marker{color:var(--ez-muted);font-weight:750}article{min-width:0;overflow-wrap:anywhere;border:1px solid var(--ez-border);border-radius:14px;padding:12px;background:var(--ez-panel)}header{display:flex;gap:10px;align-items:center}.identity{flex:1;min-width:0;display:grid;gap:2px}.identity span{color:#a6c8e8}.labels{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.labels span,b{border:1px solid var(--ez-border);border-radius:8px;padding:3px 7px}.labels span{font-size:.77rem}b{color:#abefce}summary{min-height:44px;align-content:center;cursor:pointer}details p{margin:4px 0 10px}a{text-decoration:underline}small{font-size:.78rem}`}</style>
   </section>;
 }

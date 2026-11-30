@@ -9,10 +9,10 @@ export type Selection = Contract & {
 };
 type Result = {kind:"result"; id:string; eventId:string; playerId:string; market:Market; final:true;
   actual:number|null; voidReason?:string; source:string; recordedAt:string; reviewer:string};
-export type Pick = {playerId:string; id:string; date:string; player:string; game:string; kickoff:string; market:Market; side:string; line:number;
+export type Pick = {eventId:string;team:string;playerId:string; id:string; date:string; player:string; game:string; kickoff:string; market:Market; side:string; line:number;
   why:string; analyst:string; reviewer:string; reviewedAt:string; evidence:Selection["evidence"]; source:string; quotedAt:string;
   book?:string; odds?:number; status:string; resultSource?:string; actual?:number|null; voidReason?:string; resultReviewer?:string; resultAt?:string};
-const teams=new Set("ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split(" "));
+export const teams=new Set("ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LA LAC LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split(" "));
 const text=(s:unknown)=>typeof s==="string" && s.trim().length>0 && s.length<=600;
 function stamp(s:string) {
   if(typeof s!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)$/.test(s) || !Number.isFinite(Date.parse(s))) throw Error("Invalid timestamp");
@@ -48,7 +48,7 @@ export function readLedger(input:unknown,now=Date.now()):Pick[] {
       const contract=[s.eventId,s.playerId,s.market].join("|");
       if(picks.has(s.id) || contracts.has(contract) || (games.has(s.eventId) && games.get(s.eventId)!==s.kickoff)) return invalid("duplicate or conflicting event");
       games.set(s.eventId,s.kickoff); contracts.add(contract); selections.set(s.id,s);
-      picks.set(s.id,{playerId:s.playerId,id:s.id,date,player:s.player,game:s.away+" at "+s.home,kickoff:s.kickoff,market:s.market,side:s.side,line:s.line,
+      picks.set(s.id,{eventId:s.eventId,team:s.team,playerId:s.playerId,id:s.id,date,player:s.player,game:s.away+" at "+s.home,kickoff:s.kickoff,market:s.market,side:s.side,line:s.line,
         why:s.why,analyst:s.analyst,reviewer:s.reviewer,reviewedAt:s.reviewedAt,evidence:{source:s.evidence.source,observedAt:s.evidence.observedAt,sample:s.evidence.sample},
         source:q.source,quotedAt:q.observedAt,odds:q.odds,book:q.odds===undefined?undefined:q.book,
         status:now<start?"Pregame":"Awaiting result"});
