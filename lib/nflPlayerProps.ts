@@ -67,6 +67,10 @@ export function buildNflPlayerProps(locked: NflPropRow[], previews: NflPropRow[]
     const id = `${date}|${key(row)}|${row.Player.toLowerCase()}|${row.Market.toLowerCase()}`;
     const game = slate.find(g => key(g) === key(row));
     const grade = nflPropDisplayGrade(row);
+    const isFinal = finalGames.has(key(row));
+    const isEarlyRow = row["Build Phase"]?.trim().toLowerCase() === "early";
+    // Do not display analysis from a snapshot in the wrong phase dataset.
+    const phaseMatchesDataset = isFinal ? !isEarlyRow : isEarlyRow;
     const prop: NflPlayerProp = {
       id, gameId: key(row), game: row.Game || game?.Game || key(row),
       gameTime: row["Game Time"] || game?.["Game Time"] || "",
@@ -80,10 +84,11 @@ export function buildNflPlayerProps(locked: NflPropRow[], previews: NflPropRow[]
       phase: row["Build Phase"] === "early" ? "early" : row["Build Phase"] === "pregame" ? "pregame" : "saved",
       builtAt: row["Build At"] || "", quoteObservedAt: row["Quote Observed At"] || "",
       lineSource: row["Line Source"] || "",
-      research: parseNflPropResearch(row), reasoning: row.Confluence || "",
+      research: phaseMatchesDataset ? parseNflPropResearch(row) : null,
+      reasoning: row.Confluence || "",
     };
     // The preview dataset is always a preview, including older backfilled rows.
-    if (!finalGames.has(key(row))) prop.phase = "early";
+    if (!isFinal) prop.phase = "early";
     const previous = unique.get(id);
     if (!previous || (Date.parse(prop.builtAt) || 0) >= (Date.parse(previous.builtAt) || 0)) unique.set(id, prop);
   }
