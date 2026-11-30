@@ -1,3 +1,4 @@
+import { NCAAM_CONFERENCE_HYBRID_MODEL } from "./ncaamConferenceHybrid";
 // Fixed rollout parameters; checked against the JSON config and Python parity fixtures.
 const parameters = {
   "model_version": "ncaam-v0.17-market-tracking-2026-11-22",
@@ -51,6 +52,6 @@ export const NCAAM_REVERSED_TOTAL_MODEL = "ncaam-v0.18-total-reversal-2026-11-25
 export const NCAAM_REVERSED_SPREAD_MODEL = "ncaam-v0.19-spread-reversal-2026-11-25";
 export const NCAAM_REVERSED_SPREAD_FROM = "2026-11-25T21:45:00.000Z";
 export const NCAAM_REVERSED_TOTAL_FROM = "2026-11-25T21:30:00.000Z";
-export const isNcaamMarketTracked = (forecast: Record<string, any> | undefined) => forecast?.modelVersion === NCAAM_MARKET_TRACKING_MODEL || forecast?.modelVersion === NCAAM_REVERSED_TOTAL_MODEL || forecast?.modelVersion === NCAAM_REVERSED_SPREAD_MODEL;
+export const isNcaamMarketTracked = (forecast: Record<string, any> | undefined) => forecast?.modelVersion === NCAAM_MARKET_TRACKING_MODEL || forecast?.modelVersion === NCAAM_REVERSED_TOTAL_MODEL || forecast?.modelVersion === NCAAM_REVERSED_SPREAD_MODEL || forecast?.modelVersion === NCAAM_CONFERENCE_HYBRID_MODEL;
 export const ncaamTrackingGradesPending = (forecast: Record<string, any> | undefined) =>
   isNcaamMarketTracked(forecast) || forecast?.grading_status === "awaiting_market_tracking_grades";

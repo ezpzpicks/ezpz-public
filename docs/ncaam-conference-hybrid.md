@@ -1,0 +1,9 @@
+# NCAAM conference hybrid market adjustments
+
+For new captures of games dated November 30, 2026 Eastern or later, at or after midnight Eastern on that date, the NCAAM collector applies one multiplier to both existing, unflipped market movements. If both matched ESPN scoreboard teams are positively classified outside the ACC (2), Big East (4), Big Ten (7), Big 12 (8) and SEC (23), the multiplier is −2. If either belongs to those conferences, or if either team's evidence is missing or contradictory, the multiplier is +2. No additional external request is needed: source metadata is read from the existing ESPN schedule response for that collection. No team names or spread thresholds are used to infer conference.
+
+The collector appends the new version (v0.20). It never updates prior-version captures, recalculates finished games, or replaces an existing valid final. Market sizing, baseline scoring, cap rollback, official grading, collection cadence and other sports are unchanged. The historical v0.19 read-only normal display bridge remains intact; the live and completed Projections views use stored v0.20 values as published, without applying the sign again.
+
+The tracking payload includes its bound event/team/season evidence and source URL within `conference_hybrid`, both original sized delta shadows, both ±2 alternatives in `conference_hybrid_comparators`, and the unchanged baseline. Use the same verified frozen quote and line to compare variants. Pick evaluation can use the new canonical signed edges, after separate final-snapshot provenance checks. The pre-rollout comparison and published pick history stay separate.
+
+Operational rollback: `NCAAM_CONFERENCE_HYBRID_DISABLED=1` prevents **new** v0.20 captures. Do not edit old capture records to roll back. This switch does not remove existing v0.20 captures or redo a locked final.

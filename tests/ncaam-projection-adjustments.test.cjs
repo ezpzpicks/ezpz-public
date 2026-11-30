@@ -209,3 +209,22 @@ test('completed slate prefers an exact frozen capture and otherwise labels the l
  bad.market_tracking.original_spread_shadow.home_line+=1;
  assert.equal(select([bad],game,'NCAAM'),undefined);
 });
+
+test('mobile NCAAM Projections renders stored conference hybrid scores and arrows with no read-side sign change',()=>{
+ const {NCAAM_CONFERENCE_HYBRID_MODEL}=require('../lib/ncaamConferenceHybrid.ts');
+ const canonical={...forecast(-6,8),modelVersion:NCAAM_CONFERENCE_HYBRID_MODEL,tipoff:'2026-11-30T23:00:00Z',
+  lockedAt:'2026-11-30T22:45:00Z',total:158,away_score:76,home_score:82,fair_home_spread:-6,
+  home_spread_edge:-4,spread_pick:'Away +10',total_edge:8,total_pick:'Over 150',
+  market_tracking:{...forecast(-6,8).market_tracking,baseline_margin:12,baseline_total:150}};
+ const clock=Date.now;
+ let markup;
+ try { Date.now=()=>Date.parse('2026-11-30T22:46:00Z'); markup=slate(canonical); }
+ finally { Date.now=clock; }
+ assert.match(markup,/Away \+10/);
+ assert.match(markup,/Over 150/);
+ assert.match(markup,/158\.0/);
+ assert.match(markup,/Away strength increased by 6\.0/);
+ assert.match(markup,/total increased by 8\.0/);
+ assert.match(markup,/Home score increased by 1\.0/);
+ assert.match(markup,/Away score increased by 7\.0/);
+});
