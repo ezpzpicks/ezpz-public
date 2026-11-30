@@ -4,6 +4,20 @@ import { settleApprovedManualPick, type ManualFinal } from "./manualEzpzSettleme
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import type { McpSport } from "./ezpzMcpPicks";
 
+import verifiedNflFinals from "../data/nfl-approved-game-finals.json";
+
+/** Use the reviewed final only for its original approval. A conflicting stored final requires review. */
+export function withApprovedNflFinal(pick: ManualApprovedPick, stored: ManualFinal[], now: number) {
+  const receipt = verifiedNflFinals.find(r => r.pickId === pick.id);
+  if (pick.sport !== "NFL" || !receipt) return settleApprovedManualPick(pick, stored, now);
+  const sameEvent = stored.filter(f => f.sport === "NFL" && f.gameId === receipt.gameId && f.completed);
+  if (sameEvent.some(f => f.date !== receipt.date || Date.parse(f.gameTime) !== Date.parse(receipt.gameTime)
+      || f.away.score !== receipt.away.score || f.home.score !== receipt.home.score)) return pick;
+  const current = settleApprovedManualPick(pick, stored, now);
+  if (current.result && current.result !== "PENDING") return current;
+  return settleApprovedManualPick(pick, [{...receipt, sport:"NFL"}], now);
+}
+
 const scores = new Map<string, { at: number; value: Promise<ManualFinal[]> }>();
 function number(value: unknown) {
   return value == null || String(value).trim() === "" ? NaN : Number(value);
@@ -40,7 +54,7 @@ export async function readApprovedManualPickResults(sport: McpSport, date?: stri
     const finals: ManualFinal[] = [];
     for (let offset = 0; offset < dates.length; offset += 30)
       finals.push(...await savedFinals(sport, dates.slice(offset, offset + 30), now));
-    return picks.map(pick => standardOfficialTracking(settleApprovedManualPick(pick, finals, now)));
+    return picks.map(pick => standardOfficialTracking(withApprovedNflFinal(pick, finals, now)));
   } catch {
     // A results outage cannot hide an approved selection or fabricate a settlement.
     return picks.map(standardOfficialTracking);

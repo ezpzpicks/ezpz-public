@@ -188,3 +188,13 @@ test('both dated official routes expose only individually approved game markets 
     }
   }
 });
+
+test('verified NFL final is scoped to the frozen approval and conflicts stay pending',()=>{
+  const receipt={...final,pickId:pick.id};
+  const read=loader({'../data/nfl-approved-game-finals.json':[receipt]})('lib/manualEzpzResults.ts').withApprovedNflFinal;
+  assert.equal(read(pick,[],now).result,'W');
+  assert.equal(read({...pick,id:pick.id+'_other'},[],now).result,'PENDING');
+  assert.equal(read({...pick,result:'L'},[],now).result,'L');
+  assert.equal(read(pick,[{...final,home:{...final.home,score:22}}],now).result,'PENDING');
+  assert.equal(read(pick,[],Date.parse(pick.approvedAt)).result,'PENDING');
+});

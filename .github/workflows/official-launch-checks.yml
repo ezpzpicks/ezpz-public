@@ -1,7 +1,7 @@
 name: Official picks and launch checks
 on:
   pull_request:
-    paths: ['lib/manualEzpz*.ts', 'lib/officialTracking.ts', 'app/ManualEzpz*.tsx', 'app/api/ezpz-picks/**', 'app/api/ezpz-results/**', 'app/layout.tsx', 'app/share-image/**', 'app/page.tsx', 'app/SiteNavigation.tsx', 'tests/manual-ezpz*.cjs', '.github/workflows/official-launch-checks.yml']
+    paths: ['data/nfl-approved-game-finals.json','scripts/nfl-approved-final.py','lib/manualEzpz*.ts', 'lib/officialTracking.ts', 'app/ManualEzpz*.tsx', 'app/api/ezpz-picks/**', 'app/api/ezpz-results/**', 'app/layout.tsx', 'app/share-image/**', 'app/page.tsx', 'app/SiteNavigation.tsx', 'tests/manual-ezpz*.cjs', '.github/workflows/official-launch-checks.yml']
   push:
     branches: [main]
     paths: ['lib/manualEzpz*.ts', 'lib/officialTracking.ts', 'app/ManualEzpz*.tsx', 'app/api/ezpz-picks/**', 'app/api/ezpz-results/**', 'app/layout.tsx', 'app/share-image/**', 'app/page.tsx', 'app/SiteNavigation.tsx', 'tests/manual-ezpz*.cjs', '.github/workflows/official-launch-checks.yml']
@@ -13,6 +13,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Verify appended NFL finals against both sources
+        if: github.event_name == 'pull_request'
+        run: |
+          if git cat-file -e origin/main:data/nfl-approved-game-finals.json; then
+            git show origin/main:data/nfl-approved-game-finals.json > "$RUNNER_TEMP/previous.json"
+          else
+            echo '[]' > "$RUNNER_TEMP/previous.json"
+          fi
+          command -v pdftotext || sudo apt-get install -y poppler-utils
+          python3 scripts/nfl-approved-final.py check "$RUNNER_TEMP/previous.json"
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

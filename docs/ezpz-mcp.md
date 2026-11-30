@@ -92,3 +92,8 @@ The recap uses one overall official EZPZ record and lists each verified actually
 - https://developers.openai.com/plugins/build/mcp-events
 - https://developers.openai.com/api/docs/guides/custom-mcp-server
 - https://developers.buffer.com/guides/integrations/mcp.html
+
+### Missing approved NFL game final
+
+For a still-pending approved NFL game pick with an embedded ESPN event ID, run
+`python3 scripts/nfl-approved-final.py append PICK_ID NFL_GAMEBOOK_UUID` from the current production prefix (Python 3.11+, curl and Poppler). The intake checks the live public approval, ESPN final, and official NFL gamebook matchup, local kickoff and line score. It appends score evidence for that approval only. A repeated matching receipt is a no-op. An existing conflicting receipt or a conflicting completed schedule score requires review. A normal reviewed PR verifies the immutable prefix and both sources. The two public APIs read saved evidence and use the existing grader. Audit other pending picks with dated GETs; this importer supports NFL game markets only.
