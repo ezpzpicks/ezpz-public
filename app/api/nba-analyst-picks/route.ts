@@ -1,0 +1,21 @@
+import {NextRequest,NextResponse} from "next/server";
+import ledger from "../../../data/nba-prop-editorial.json";
+import portraits from "../../../data/nba-approved-portraits.json";
+import {readBoard} from "../../../lib/nbaPropEditorial";
+import {validNflPropsDate as validDate} from "../../../lib/nflPlayerProps";
+export const dynamic="force-dynamic";
+export function GET(request:NextRequest){
+  const date=request.nextUrl.searchParams.get("date")??"";
+  const headers={"Cache-Control":"no-store"};
+  if(!validDate(date)) return NextResponse.json({ok:false},{status:400,headers});
+  try{
+    const board=readBoard(ledger);
+    const rows=board.findings.filter(f=>f.date===date).sort((a,b)=>Date.parse(a.tip)-Date.parse(b.tip)||a.rank-b.rank).map(f=>{
+      const asset=(portraits as {playerId:string;team:string;path:string;rightsReference:string}[]).find(a=>a.playerId===f.playerId&&a.team===f.team&&a.rightsReference.trim()&&a.path==="/players/nba/"+f.playerId+".webp");
+      return {...f,image:asset?.path};
+    });
+    const tips=new Map(rows.map(f=>[f.eventId,f.tip]));
+    const observations=board.quotes.filter(q=>tips.has(q.eventId)).map(q=>({...q,kickoff:tips.get(q.eventId)!}));
+    return NextResponse.json({ok:true,date,rows,observations},{headers});
+  }catch{return NextResponse.json({ok:false},{status:503,headers});}
+}

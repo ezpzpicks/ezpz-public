@@ -1,0 +1,25 @@
+name: NBA scouting publication
+on:
+  pull_request:
+    paths: ['data/nba-prop-editorial.json','lib/nbaPropEditorial.ts','scripts/nba-prop-editorial.mjs','tests/nba-prop-editorial.test.mjs','.github/workflows/nba-prop-editorial.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/nba-prop-editorial.test.mjs
+      - name: Validate immutable deployed prefix and confirm added entries before tip
+        run: |
+          if git cat-file -e origin/main:data/nba-prop-editorial.json; then
+            git show origin/main:data/nba-prop-editorial.json > "$RUNNER_TEMP/previous.json"
+          else
+            echo '[]' > "$RUNNER_TEMP/previous.json"
+          fi
+          node scripts/nba-prop-editorial.mjs check "$RUNNER_TEMP/previous.json"

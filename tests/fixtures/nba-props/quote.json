@@ -1,0 +1,15 @@
+{
+  "kind": "market",
+  "eventId": "0022600999",
+  "playerId": "9999999",
+  "market": "Assists",
+  "book": "Fixture Book",
+  "designation": "main",
+  "status": "verified-main",
+  "threshold": 6.5,
+  "source": "https://example.org/test-quote",
+  "observedAt": "2026-11-30T15:01:00Z",
+  "capturedAt": "2026-11-30T15:00:00Z",
+  "receipt": "fixture-1",
+  "thesis": "Over"
+}
