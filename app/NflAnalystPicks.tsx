@@ -31,7 +31,7 @@ function WhyItFits({why,sample,sections=[],caveat,sources}:{
             <small>{metric.sample}</small></dd>
         </div>)}</dl>
       </section>)}
-      {caveat && <section><h5>What could hurt it</h5><p>{caveat}</p></section>}
+      {caveat && <section className="risk"><h5>What could hurt it</h5><p>{caveat}</p></section>}
       <details className="references"><summary>Sources and review</summary>
         {sections.map(({title,block,retrievedAt})=><p key={title}><a href={block.source}>{title} source</a><br/>
           {retrievedAt?"Evidence through ":"Observed "}{time(block.observedAt)}{retrievedAt && <><br/>Retrieved {time(retrievedAt)}</>}</p>)}
@@ -45,7 +45,11 @@ function WhyItFits({why,sample,sections=[],caveat,sources}:{
       .reading p{margin:0}.sample,dd small,.references{color:var(--ez-muted)}
       .sample,dd small{font-size:.9rem}.reading .sample{margin-top:8px}
       section,.references{border-top:1px solid var(--ez-border);margin-top:16px;padding-top:12px}
-      h5{font-size:1rem;line-height:1.4;margin:0 0 8px}dl,dt,dd{margin:0}
+      .analysis>summary{color:var(--props-blue);font-weight:700}
+      h5{color:var(--props-blue);font-size:1.15rem;font-weight:760;line-height:1.4;margin:0 0 8px}dl,dt,dd{margin:0}
+      section+section:not(.risk) h5{color:var(--props-cyan)}
+      .risk h5{color:var(--props-amber)}
+      dd strong{font-size:1.14rem;line-height:1.4;font-weight:730;font-variant-numeric:tabular-nums;color:var(--ez-text)}
       dl>div+div{margin-top:12px}dd small{display:block}dd span{font-size:.9rem}
       .references{font-size:.9rem;padding-top:0}.references p,.references :global(p){margin:0 0 10px}
       a,.references :global(a){color:inherit;text-decoration:underline;text-underline-offset:2px}
@@ -106,6 +110,6 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
             {p.resultSource && <p><a href={p.resultSource}>Result reference</a> · {p.actual==null?p.voidReason:`Final stat ${p.actual}`} · {p.resultReviewer} · {time(p.resultAt!)}</p>}</>}
           </>}/>
         </article></li>)}</ol></section>)}
-    <style jsx>{`section,ol,li,article{min-width:0;max-width:100%;box-sizing:border-box}section[aria-label="Matchup shortlist"]{width:100%;overflow-wrap:anywhere}.archive{border-left:2px solid #597b98;padding-left:10px}.archive>h4{text-transform:uppercase;letter-spacing:.045em}h3{margin:20px 0 4px}.hint,small{color:var(--ez-muted);font-weight:500}.hint{font-size:.84rem}.game h4{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}ol{padding-left:1.65rem}li{margin:8px 0}li::marker{color:var(--ez-muted);font-weight:750}article{min-width:0;overflow-wrap:anywhere;border:1px solid var(--ez-border);border-radius:14px;padding:12px;background:var(--ez-panel)}header{display:flex;gap:10px;align-items:center}.identity{flex:1;min-width:0;display:grid;gap:2px}.identity span{color:#a6c8e8}.labels{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.labels span,b{border:1px solid var(--ez-border);border-radius:8px;padding:3px 7px}.labels span{font-size:.77rem}b{color:#abefce}summary{min-height:44px;align-content:center;cursor:pointer}details p{margin:4px 0 10px}a{text-decoration:underline}small{font-size:.78rem}`}</style>
+    <style jsx>{`section,ol,li,article{min-width:0;max-width:100%;box-sizing:border-box}section[aria-label="Matchup shortlist"]{width:100%;overflow-wrap:anywhere}.archive{border-left:2px solid #597b98;padding-left:10px}.archive>h4{text-transform:uppercase;letter-spacing:.045em}h3{margin:20px 0 4px;font-size:1.25rem;color:var(--props-blue);letter-spacing:-.015em}h4{font-size:1.16rem;line-height:1.35;color:var(--props-blue);font-weight:750}.hint,small{color:var(--ez-muted);font-weight:500}.hint{font-size:.84rem}.game h4{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:center}ol{padding-left:1.65rem}li{margin:8px 0}li::marker{color:var(--ez-muted);font-weight:750}article{min-width:0;overflow-wrap:anywhere;border:1px solid var(--ez-border);border-radius:14px;padding:12px;background:var(--ez-panel)}header{display:flex;gap:10px;align-items:center}.identity{flex:1;min-width:0;display:grid;gap:2px}.identity strong{font-size:1.2rem;font-weight:780;line-height:1.2;letter-spacing:-.015em}.identity span{color:var(--props-cyan);font-size:.94rem;line-height:1.4}.labels{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.labels span,b{border:1px solid var(--ez-border);border-radius:8px;padding:3px 7px}.labels span{font-size:.77rem}b{color:#abefce}summary{min-height:44px;align-content:center;cursor:pointer}details p{margin:4px 0 10px}a{text-decoration:underline}small{font-size:.78rem}`}</style>
   </section>;
 }
