@@ -1,1 +1,102 @@
-[]
+[
+  {
+    "playerId": "1641706",
+    "team": "CHA",
+    "path": "/players/nba/1641706.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Brandon Miller",
+    "espnPlayerId": "4433287",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/30/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4433287.png"
+  },
+  {
+    "playerId": "1642273",
+    "team": "WAS",
+    "path": "/players/nba/1642273.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Kyshawn George",
+    "espnPlayerId": "5174563",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/27/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/5174563.png"
+  },
+  {
+    "playerId": "203999",
+    "team": "DEN",
+    "path": "/players/nba/203999.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Nikola Jokić",
+    "espnPlayerId": "3112335",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/7/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/3112335.png"
+  },
+  {
+    "playerId": "1628983",
+    "team": "OKC",
+    "path": "/players/nba/1628983.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Shai Gilgeous-Alexander",
+    "espnPlayerId": "4278073",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/25/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4278073.png"
+  },
+  {
+    "playerId": "1630549",
+    "team": "BKN",
+    "path": "/players/nba/1630549.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Day'Ron Sharpe",
+    "espnPlayerId": "4432194",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/17/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4432194.png"
+  },
+  {
+    "playerId": "1630578",
+    "team": "HOU",
+    "path": "/players/nba/1630578.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Alperen Sengun",
+    "espnPlayerId": "4871144",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/10/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4871144.png"
+  },
+  {
+    "playerId": "1629029",
+    "team": "LAL",
+    "path": "/players/nba/1629029.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Luka Dončić",
+    "espnPlayerId": "3945274",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/13/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/3945274.png"
+  },
+  {
+    "playerId": "1628369",
+    "team": "BOS",
+    "path": "/players/nba/1628369.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Jayson Tatum",
+    "espnPlayerId": "4065648",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/2/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4065648.png"
+  },
+  {
+    "playerId": "1641705",
+    "team": "SAS",
+    "path": "/players/nba/1641705.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Victor Wembanyama",
+    "espnPlayerId": "5104157",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/24/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/5104157.png"
+  },
+  {
+    "playerId": "1630530",
+    "team": "NOP",
+    "path": "/players/nba/1630530.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Trey Murphy III",
+    "espnPlayerId": "4397688",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/3/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4397688.png"
+  }
+]
