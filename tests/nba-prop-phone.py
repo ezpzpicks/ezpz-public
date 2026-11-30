@@ -17,6 +17,7 @@ with TemporaryDirectory() as tmp:
     second={**q,"threshold":7.5,"receipt":"second","observedAt":"2025-11-30T16:01:00Z","capturedAt":"2025-11-30T16:00:00Z"}
     no_line={**f,"playerId":"9999998","rank":2,"player":"Second Guard","market":"Points"}
     (site/"data/nba-prop-editorial.json").write_text(json.dumps([f,no_line,q,second]))
+    (site/"data/nba-prop-withdrawals.json").write_text("[]")
     with socket.socket() as sock:
         sock.bind(("127.0.0.1",0))
         port=sock.getsockname()[1]
