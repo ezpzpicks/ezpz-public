@@ -55,7 +55,7 @@ export default function SiteNavigation({ active, onChange, sport }: { active: Bo
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [moreOpen]);
   const navigate = (tab: BoardTab) => { setMoreOpen(false); onChange(tab); };
-  const pages = sport === "NFL" ? [{ tab: "Player Props" as const, label: "Player Props" }, ...supportPages] : supportPages;
+  const pages = sport === "NFL" || sport === "NBA" ? [{ tab: "Player Props" as const, label: "Player Props" }, ...supportPages] : supportPages;
   return <nav className="ez-nav" aria-label="Main navigation">
     {primaryPages.map(({ tab, label, Icon }) => <button type="button" key={tab} className={active === tab ? "ez-nav-active" : ""} aria-current={active === tab ? "page" : undefined} onClick={() => navigate(tab)}>
       <Icon size={22} aria-hidden="true" /><span>{label}</span>

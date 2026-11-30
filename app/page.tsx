@@ -12,6 +12,7 @@ const SignalResearch = dynamic(() => import("./FootballSignalsBoard").then(modul
 const SignalEzpzPicks = dynamic(() => import("./FootballSignalsBoard"), { loading: () => <div className="empty">Loading EZPZ Picks…</div> });
 const ManualEzpzPicks = dynamic(() => import("./ManualEzpzPicks"), { loading: () => <div className="empty">Loading official picks…</div> });
 const ManualEzpzRecords = dynamic(() => import("./ManualEzpzRecords"), { loading: () => <div className="empty">Loading official records…</div> });
+const NbaPlayerProps = dynamic(() => import("./NbaPlayerProps"));
 const NflPlayerProps = dynamic(() => import("./NflPlayerProps"), { loading: () => <div className="empty">Loading player props…</div> });
 import NbaBoard, { type NbaMarketPayload } from "./NbaBoard";
 import { buildNflEzpzRecords } from "../lib/nflEzpzRecords";
@@ -6798,7 +6799,7 @@ export default function Home() {
     ? data.ezpzRecords || buildNflEzpzRecords(data.aiPickRecordRows || [], data.today)
     : null, [activeSport, data]);
   const [active, setActive] = useState<Tab>("Full Slate");
-  const editorialTab = activeSport === "NFL" && active === "Player Props";
+  const editorialTab = (activeSport === "NFL" || activeSport === "NBA") && active === "Player Props";
   const [selectedSignalDate, setSelectedSignalDate] = useState("");
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -7110,7 +7111,7 @@ export default function Home() {
     setError("");
     setRefreshing(false);
     setActiveSport(sport);
-    if (active === "Player Props" && sport !== "NFL") setActive("Today’s Model Plays");
+    if (active === "Player Props" && sport !== "NFL" && sport !== "NBA") setActive("Today’s Model Plays");
     window.scrollTo({ top: 0, behavior: "instant" });
   };
 
@@ -7119,7 +7120,7 @@ export default function Home() {
     // Official selections are independent of the model/signal feed. An outage
     // in projections must never cause automatic candidates to appear as picks.
     if (active === "EZPZ Picks") return <ManualEzpzPicks sport={activeSport} />;
-    if (active === "Player Props") return activeSport === "NFL" ? <NflPlayerProps /> : <div className="empty">Choose NFL to view player props.</div>;
+    if (active === "Player Props") return activeSport === "NFL" ? <NflPlayerProps /> : activeSport === "NBA" ? <NbaPlayerProps /> : <div className="empty">Choose NFL to view player props.</div>;
     if (error && !data) {
       return (
         <div className="error">
@@ -7596,7 +7597,7 @@ export default function Home() {
 
   return (
     <main className="shell ez-mobile-shell ez-sitewide">
-      <SiteHeader sport={activeSport} onSportChange={changeSport} dates={signalPage ? signalDates : []} date={signalDate} onDateChange={setSelectedSignalDate} refreshing={!editorialTab && refreshing} onRefresh={() => editorialTab ? window.dispatchEvent(new Event("refresh-nfl-scouting")) : void loadData(false, true)} />
+      <SiteHeader sport={activeSport} onSportChange={changeSport} dates={signalPage ? signalDates : []} date={signalDate} onDateChange={setSelectedSignalDate} refreshing={!editorialTab && refreshing} onRefresh={() => editorialTab ? window.dispatchEvent(new Event(activeSport==="NBA"?"refresh-nba-scouting":"refresh-nfl-scouting")) : void loadData(false, true)} />
       <SiteNavigation active={active} onChange={changeTab} sport={activeSport} />
 
       {!editorialTab && error && data && active !== "EZPZ Picks" && active !== "Records" ? (

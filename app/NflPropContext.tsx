@@ -1,7 +1,7 @@
 "use client";
 import {bookKey,movement,type Observation,type Market} from "../lib/nflPropObservations";
 const stamp=(s:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(s));
-export function LineHistory({observations,eventId,playerId,market}:{observations:Observation[];eventId:string;playerId:string;market:string}) {
+export function LineHistory({observations,eventId,playerId,market,successive=false}:{observations:Observation[];eventId:string;playerId:string;market:string;successive?:boolean}) {
   const books=new Map<string,Market[]>();
   for(const o of observations){
     if(o.kind!=="market" || o.eventId!==eventId || o.playerId!==playerId || o.market!==market) continue;
@@ -10,7 +10,7 @@ export function LineHistory({observations,eventId,playerId,market}:{observations
   if(!books.size) return null;
   const price=(n:number)=>n>0?"+"+n:String(n);
   const indicator=(series:Market[])=>{
-    const move=movement(series);
+    const move=movement(successive?series.slice(-2):series);
     return move && <b className={move.agrees?"agree":"oppose"} style={{color:move.agrees?"#87e8ac":"#ff9e9e"}}>{move.arrow} {move.agrees?"with":"against"} {series[series.length-1].thesis}</b>;
   };
   return <section aria-label="Book line history">{[...books].map(([k,s])=>{
