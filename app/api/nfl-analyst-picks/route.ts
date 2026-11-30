@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import observationsLedger from "../../../data/nfl-prop-observations.json";
 import {readObservations,type Observation} from "../../../lib/nflPropObservations";
+import withdrawals from "../../../data/nfl-prop-withdrawals.json";
+import {activeEditorial,withdrawnSubjects} from "../../../lib/nflScoutingAvailability";
 import practice from "../../../data/nfl-practice-replays.json";
 import {readReplay} from "../../../lib/nflPracticeReplay";
 import findings from "../../../data/nfl-editorial-findings.json";
@@ -16,9 +18,14 @@ export async function GET(request:NextRequest) {
   if(!validNflPropsDate(date)) return NextResponse.json({ok:false},{status:400,headers});
   try {
     const picks=readLedger(ledger).filter(p=>p.date===date);
-    const rows=focusRows(readFindings(findings).filter(f=>f.date===date),picks);
-    const eventIds=new Set(rows.map(r=>r.eventId));
-    const observations=readObservations((observationsLedger as Observation[]).filter(o=>eventIds.has(o.eventId)),rows);
+    const history=readFindings(findings);
+    const dated=history.filter(f=>f.date===date);
+    const historicalRows=focusRows(dated,picks);
+    const eventIds=new Set(historicalRows.map(r=>r.eventId));
+    const historicalObservations=readObservations((observationsLedger as Observation[]).filter(o=>eventIds.has(o.eventId)),historicalRows);
+    const active=activeEditorial(dated,historicalObservations,withdrawnSubjects(withdrawals,history));
+    const observations=active.observations;
+    const rows=focusRows(active.findings,picks);
     await Promise.all(rows.map(async row=>{row.image=await editorialHeadshot(row.team,row.player);}));
     const replay=date==="2026-11-29"?readReplay(practice):null;
     const replayImages:Record<string,string>={};
