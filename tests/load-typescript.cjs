@@ -9,6 +9,7 @@ module.exports = function loadTypeScript(file) {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true },
   }).outputText, {
     exports: api,
+    URL,
     require: name => name.startsWith(".")
       ? name.endsWith('.json') ? require(path.resolve(path.dirname(file), name)) : module.exports(path.resolve(path.dirname(file), `${name}.ts`))
       : require(name),

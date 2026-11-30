@@ -10,6 +10,7 @@ import { mergeNflPendingModelPlays, type NflModelPlay } from "../lib/nflModelPla
 import type { NflPendingGame } from "../lib/nflPendingGames";
 import { nflPropsDate, type NflPlayerProp } from "../lib/nflPlayerProps";
 import ProjectionAdjustment from "./ProjectionAdjustment";
+import NflPropMatchup from "./NflPropMatchup";
 
 type Sport = "NFL" | "NCAAF";
 type Tab = "Today’s Model Plays" | "Full Slate";
@@ -391,6 +392,9 @@ function ModelPlayRow({ play, sport, data }: { play: Play; sport: Sport; data: F
           {formRecord ? <span className="fgtFormRecord">L7 <b>{formRecord}</b></span> : null}
         </div>
       ) : null}
+      {sport === "NFL" && isProp ? <div style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+        <NflPropMatchup research={play.propResearch || null} reasoning={play.propReasoning} />
+      </div> : null}
     </article>
   );
 }
