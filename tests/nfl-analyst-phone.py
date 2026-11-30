@@ -140,8 +140,8 @@ with tempfile.TemporaryDirectory() as d:
                 assert second.locator("img[alt='']").count()==0
                 second.locator("img[alt='TB logo']").wait_for()
                 first.get_by_text("Why it fits").click()
-                first.get_by_role("table",name="What TB allows").wait_for()
-                first.get_by_role("table",name="Fixture Receiver usage").wait_for()
+                first.get_by_role("heading",name="What TB allows").wait_for()
+                first.get_by_role("heading",name="Fixture Receiver usage").wait_for()
                 first.get_by_text("Last 4 appearances, 19 targets").wait_for()
                 first.get_by_text("Target share depends on receiver availability.",exact=False).wait_for()
                 page.set_viewport_size({"width":320,"height":760})
@@ -156,7 +156,7 @@ with tempfile.TemporaryDirectory() as d:
                 archive=page.get_by_role("region",name="Retrospective practice replay")
                 archive.get_by_text("Practice angle",exact=True).first.wait_for()
                 assert archive.locator("article").count()==sum(len(g["findings"]) for g in replay["games"])
-                assert archive.locator("section").count()==10
+                assert archive.locator(":scope > section").count()==10
                 for g in replay["games"]:
                     for f in g["findings"]:
                         archive.get_by_text(f["player"],exact=True).first.wait_for()
@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as d:
                 assert archive.locator("p").filter(has_text="Reviewed · ").count()==expected_pass
                 assert archive.get_by_text("Analyst Pick",exact=False).count()==0
                 archive.get_by_text("Why it fits",exact=True).first.click()
-                archive.get_by_role("table").first.wait_for()
+                archive.locator("dl").first.wait_for()
                 page.route("**/api/nfl-analyst-picks?*",lambda r:r.fulfill(json={"ok":True,"date":other,"picks":[]}))
                 page.get_by_label("Game date").fill(date)
                 section.get_by_role("alert").wait_for()
@@ -175,6 +175,51 @@ with tempfile.TemporaryDirectory() as d:
                 assert desk.locator("body").evaluate("(el)=>el.scrollWidth<=innerWidth")
                 assert len(calls)==len(set(calls)) and "/teams/cle/roster" in calls and "/teams/tb/roster" in calls,calls
                 assert not set(requests).intersection({"/api/nfl-player-props","/api/sport-public-data","/api/nba-public-data"}),requests
+                only=page.request.get(base+"/api/nfl-analyst-picks?date="+date).json()
+                official=next(row for row in only["rows"] if row.get("pick"))
+                official.pop("finding",None)
+                only["rows"]=[official]
+                desk.route("**/api/nfl-analyst-picks?*",lambda r:r.fulfill(json=only))
+                desk.reload(wait_until="domcontentloaded")
+                fallback=desk.locator("article").filter(has_text="Fixture Receiver")
+                fallback.get_by_text("Why it fits",exact=True).press("Enter")
+                fallback.get_by_text(pick["why"],exact=True).wait_for()
+                assert fallback.locator("dl").count()==0
+                fallback.get_by_text("Sources and review",exact=True).press("Enter")
+                fallback.get_by_role("link",name="Selection evidence").wait_for()
+                # Exercise the actual published scouting text and quote history in a disposable browser.
+                findings=json.loads((root/"data/nfl-editorial-findings.json").read_text())
+                monday=[f for f in findings if f["date"]=="2026-11-30"]
+                observations=json.loads((root/"data/nfl-prop-observations.json").read_text())
+                rows=[{**{k:f[k] for k in ["eventId","kickoff","player","playerId","team"]},"finding":f} for f in monday]
+                assert {f["player"] for f in monday}=={"Bucky Irving","Darren Waller"}
+                live={"ok":True,"date":"2026-11-30","rows":rows,"observations":observations}
+                page.route("**/api/nfl-analyst-picks?date=2026-11-30",lambda r:r.fulfill(json=live))
+                for width in [320,375,1366]:
+                    page.set_viewport_size({"width":width,"height":812})
+                    page.goto(base+"/?sport=NFL&tab=Player+Props&date=2026-11-30",wait_until="domcontentloaded")
+                    page.get_by_role("heading",name="NFL Player Props",exact=True).wait_for()
+                    if width<400:
+                        nav.get_by_role("button",name="Projections",exact=True).click()
+                        more.click()
+                        link.click()
+                    for f in monday:
+                        card=section.locator("article").filter(has=page.get_by_text(f["player"],exact=True))
+                        toggle=card.locator("summary").filter(has_text="Why it fits")
+                        toggle.press("Enter")
+                        card.get_by_text(f["why"],exact=True).wait_for()
+                        card.get_by_text(f["caveat"],exact=True).wait_for()
+                        for block in [f["defense"],f["usage"]]:
+                            for metric in block["metrics"]:
+                                card.get_by_text(metric["sample"],exact=True).first.wait_for()
+                        assert not card.get_by_text("Scouting reference",exact=True).is_visible()
+                        card.locator("summary").filter(has_text="Sources and review").press("Space")
+                        assert card.get_by_role("link",name="Scouting reference").get_attribute("href")==f["source"]
+                        assert card.evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth")
+                        assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
+                        assert card.locator("summary").filter(has_text="Line details").evaluate("(s)=>!s.parentElement.open")
+                        if os.environ.get("EVIDENCE_SCREEN_DIR"):
+                            card.screenshot(path=str(Path(os.environ["EVIDENCE_SCREEN_DIR"])/f"{width}-{f['playerId']}.png"))
                 b.close()
                 print("PASS: real analyst GET, reviewed no-price card, grade separation, empty date, mismatched response, mobile More, direct desktop, ranked grades, linked exact line, watch, shared roster cache and ambiguous-name fallback")
         except Exception:
