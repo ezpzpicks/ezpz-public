@@ -36,7 +36,7 @@ with TemporaryDirectory() as tmp:
                 def offline(route):
                     u=route.request.url
                     if not u.startswith(base): return route.abort()
-                    if "/api/team-logos" in u:return route.fulfill(json={"logos":{"nyk":"/ezpz_logo.png"}})
+                    if "/api/team-logos" in u:return route.fulfill(json={"logos":{"new york knicks":"/ezpz_logo.png"}})
                     if "/api/" in u and "/api/nba-analyst-picks" not in u:return route.fulfill(status=503,json={"ok":False})
                     return route.continue_()
                 page.route("**/*",offline)
@@ -47,6 +47,7 @@ with TemporaryDirectory() as tmp:
                 more.press("Enter")
                 page.locator("#ez-more-menu").get_by_role("button",name="Player Props",exact=True).click()
                 card=page.locator("article").filter(has_text="Fixture Guard")
+                card.locator("img[alt='New York Knicks logo']").wait_for()
                 card.get_by_text("↑ with Over",exact=True).first.wait_for()
                 card.get_by_text("Why it fits",exact=True).press("Enter")
                 card.get_by_text(f["caveat"],exact=True).wait_for()
