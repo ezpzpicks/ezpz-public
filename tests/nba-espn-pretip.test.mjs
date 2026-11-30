@@ -28,3 +28,15 @@ test("missing or changed IDs, wrong dates, duplicate games, activity, stale data
   let n=0;await assert.rejects(verifyEspn(f,fixture().load,()=>++n<3?now:Date.parse(f.tip)));
   assert.throws(()=>fresh(null,now));
 });
+test("diacritic-only ESPN names require a unique match and the exact ID and UID",async()=>{
+  for(const [official,espn] of [["Nikola Jokić","Nikola Jokic"],["Luka Dončić","Luka Doncic"],["Nikola Jokić","Nikola Jokić".normalize("NFD")]]){
+    const x=fixture(),player=x.roster.athletes[0];player.fullName=espn;
+    await verifyEspn({...f,player:official},x.load,()=>now);
+    x.roster.athletes.push({...player,id:"333",uid:"s:40~l:46~a:333",fullName:official});
+    await assert.rejects(verifyEspn({...f,player:official},x.load,()=>now),/athlete identity/);
+  }
+  for(const other of ["nikola Jokic","Nikola-Jokic","Nikola  Jokic","Jokic","Nikola Jokic Jr."]){
+    const x=fixture();x.roster.athletes[0].fullName=other;
+    await assert.rejects(verifyEspn({...f,player:"Nikola Jokić"},x.load,()=>now),/athlete identity/);
+  }
+});

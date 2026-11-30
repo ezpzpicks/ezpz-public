@@ -55,8 +55,12 @@ export async function verifyEspn(f,load=read,clock=Date.now){
   fresh(r.timestamp,clock());
   const season=2001+Number(f.eventId.slice(3,5));
   requireFact(h.season?.current===true&&h.season.year===season&&r.season?.year===season&&r.team?.id===team.id&&r.team.abbreviation===team.abbreviation,"roster team or season");
-  const hits=r.athletes.filter(a=>a.fullName===f.player||a.id===f.espnPlayerId);
-  requireFact(hits.length===1&&hits[0].fullName===f.player&&hits[0].id===f.espnPlayerId&&hits[0].uid==="s:40~l:46~a:"+f.espnPlayerId,"athlete identity");
+  // Strip combining diacritics only; case, punctuation, spaces and suffixes stay significant.
+  const nameKey=name=>name.normalize("NFD").replace(/(?=\p{M})\p{Diacritic}/gu,"");
+  const expectedName=nameKey(f.player);
+  const sameName=a=>typeof a.fullName==="string" && nameKey(a.fullName)===expectedName;
+  const hits=r.athletes.filter(a=>sameName(a)||a.id===f.espnPlayerId);
+  requireFact(hits.length===1&&sameName(hits[0])&&hits[0].id===f.espnPlayerId&&hits[0].uid==="s:40~l:46~a:"+f.espnPlayerId,"athlete identity");
   requireFact(clock()<start,"tip crossed during verification");
   return "Verified ESPN scheduled game "+f.espnEventId+" and roster athlete "+f.espnPlayerId;
 }
