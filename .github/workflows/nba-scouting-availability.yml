@@ -1,0 +1,26 @@
+name: NBA scouting availability
+on:
+  pull_request:
+    paths: ['data/nba-prop-withdrawals.json','scripts/*nba-withdrawal*.py','lib/nbaScoutingAvailability.ts','tests/nba-withdrawals.test.mjs','app/api/nba-analyst-picks/route.ts','.github/workflows/nba-scouting-availability.yml']
+permissions:
+  contents: read
+jobs:
+  confirm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/nba-withdrawals.test.mjs
+      - name: Confirm append-only prefix, official report and pre-tip identity
+        run: |
+          if git cat-file -e origin/main:data/nba-prop-withdrawals.json; then
+            git show origin/main:data/nba-prop-withdrawals.json > "$RUNNER_TEMP/previous.json"
+          else
+            echo '[]' > "$RUNNER_TEMP/previous.json"
+          fi
+          command -v pdftotext || sudo apt-get install -y poppler-utils
+          python3 scripts/check-nba-withdrawals.py "$RUNNER_TEMP/previous.json"
