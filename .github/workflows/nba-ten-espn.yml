@@ -1,0 +1,19 @@
+name: Verify ten staged NBA roster identities
+on:
+  push:
+    branches: [diagnostic/nba-ten-espn]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --input-type=module <<'JS'
+          import {verifyEspn} from './scripts/nba-espn-pretip.mjs';
+          for(const f of [{"home":"CHA","away":"WAS","team":"CHA","date":"2026-11-30","tip":"2026-12-01T00:00:00.000Z","eventId":"0022600312","player":"Brandon Miller","espnEventId":"401910061","espnPlayerId":"4433287"},{"home":"CHA","away":"WAS","team":"WAS","date":"2026-11-30","tip":"2026-12-01T00:00:00.000Z","eventId":"0022600312","player":"Kyshawn George","espnEventId":"401910061","espnPlayerId":"5174563"},{"home":"DET","away":"DEN","team":"DEN","date":"2026-11-30","tip":"2026-12-01T00:00:00.000Z","eventId":"0022600313","player":"Nikola Jokić","espnEventId":"401910062","espnPlayerId":"3112335"},{"home":"BKN","away":"OKC","team":"OKC","date":"2026-11-30","tip":"2026-12-01T00:30:00.000Z","eventId":"0022600314","player":"Shai Gilgeous-Alexander","espnEventId":"401910063","espnPlayerId":"4278073"},{"home":"BKN","away":"OKC","team":"BKN","date":"2026-11-30","tip":"2026-12-01T00:30:00.000Z","eventId":"0022600314","player":"Day'Ron Sharpe","espnEventId":"401910063","espnPlayerId":"4432194"},{"home":"HOU","away":"LAL","team":"HOU","date":"2026-11-30","tip":"2026-12-01T00:30:00.000Z","eventId":"0022600315","player":"Alperen Sengun","espnEventId":"401910064","espnPlayerId":"4871144"},{"home":"HOU","away":"LAL","team":"LAL","date":"2026-11-30","tip":"2026-12-01T00:30:00.000Z","eventId":"0022600315","player":"Luka Dončić","espnEventId":"401910064","espnPlayerId":"3945274"},{"home":"DAL","away":"BOS","team":"BOS","date":"2026-11-30","tip":"2026-12-01T01:00:00.000Z","eventId":"0022600316","player":"Jayson Tatum","espnEventId":"401910065","espnPlayerId":"4065648"},{"home":"MIL","away":"SAS","team":"SAS","date":"2026-11-30","tip":"2026-12-01T01:00:00.000Z","eventId":"0022600317","player":"Victor Wembanyama","espnEventId":"401910066","espnPlayerId":"5104157"},{"home":"SAC","away":"NOP","team":"NOP","date":"2026-11-30","tip":"2026-12-01T03:00:00.000Z","eventId":"0022600318","player":"Trey Murphy III","espnEventId":"401910067","espnPlayerId":"4397688"}]){try{console.log(f.player,await verifyEspn(f))}catch(e){console.error(f.player,e.message);process.exitCode=1;}}
+          JS
