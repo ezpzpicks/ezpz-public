@@ -1,5 +1,7 @@
 {
   "kind": "finding",
+  "espnEventId": "999900001",
+  "espnPlayerId": "999900002",
   "eventId": "0022600999",
   "playerId": "9999999",
   "market": "Assists",

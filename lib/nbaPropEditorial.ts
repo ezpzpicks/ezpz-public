@@ -3,7 +3,7 @@ import {bookKey,type Market} from "./nflPropObservations.ts";
 
 export const markets=["Points","Rebounds","Assists","Made threes","Points + rebounds","Points + assists","Rebounds + assists","Points + rebounds + assists"] as const;
 type Identity={eventId:string;playerId:string;market:typeof markets[number]};
-export type Finding=Identity & {kind:"finding";date:string;tip:string;home:string;away:string;team:string;player:string;grade:string;rank:number;why:string;sample:string;caveat:string;defense:EvidenceBlock;usage:EvidenceBlock;reviewer:string;reviewedAt:string;source:string};
+export type Finding=Identity & {kind:"finding";espnEventId:string;espnPlayerId:string;date:string;tip:string;home:string;away:string;team:string;player:string;grade:string;rank:number;why:string;sample:string;caveat:string;defense:EvidenceBlock;usage:EvidenceBlock;reviewer:string;reviewedAt:string;source:string};
 export type Quote=Identity & Omit<Market,"kickoff"|"market"|"kind"> & {kind:"market"};
 export type Entry=Finding|Quote;
 const teams=new Set("ATL BOS BKN CHA CHI CLE DAL DEN DET GSW HOU IND LAC LAL MEM MIA MIL MIN NOP NYK OKC ORL PHI PHX POR SAC SAS TOR UTA WAS".split(" "));
@@ -19,9 +19,9 @@ export function readBoard(input:unknown,now=Date.now()){
     if(!row || !/^\d{10}$/.test(row.eventId) || typeof row.eventId!=="string" || typeof row.playerId!=="string" || !/^[1-9]\d{0,8}$/.test(row.playerId) || !markets.includes(row.market)) return fail("identity");
     const id=key(row);
     if(row.kind==="finding"){
-      const allowed="kind eventId playerId market date tip home away team player grade rank why sample caveat defense usage reviewer reviewedAt source".split(" ");
+      const allowed="kind eventId playerId espnEventId espnPlayerId market date tip home away team player grade rank why sample caveat defense usage reviewer reviewedAt source".split(" ");
       const tip=instant(row.tip),review=instant(row.reviewedAt),rank=row.eventId+"|"+row.rank,game=[row.home,row.away,tip].join("|");
-      if(Object.keys(row).some(k=>!allowed.includes(k)) || !teams.has(row.home)||!teams.has(row.away)||row.home===row.away||![row.home,row.away].includes(row.team)||
+      if(![row.espnEventId,row.espnPlayerId].every(v=>typeof v==="string"&&/^[1-9]\d{0,11}$/.test(v))||Object.keys(row).some(k=>!allowed.includes(k)) || !teams.has(row.home)||!teams.has(row.away)||row.home===row.away||![row.home,row.away].includes(row.team)||
         ![row.player,row.why,row.sample,row.caveat,row.reviewer].every(words)|| !/\d/.test(row.why)|| !/\d/.test(row.sample)||!source(row.source)||
         !["A+","A","A-","B+","B","B-","C"].includes(row.grade)||!Number.isInteger(row.rank)||row.rank<1||row.rank>12||
         !validBlock(row.defense,review)||!validBlock(row.usage,review)||[row.defense,row.usage].some(b=>b.metrics.some(m=>(m.outOf??0)>30))||
