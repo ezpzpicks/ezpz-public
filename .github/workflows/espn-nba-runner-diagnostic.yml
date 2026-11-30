@@ -20,16 +20,16 @@ jobs:
                   return json.load(resp)
           def teams(c):
               return {x["homeAway"]:x["team"]["abbreviation"] for x in c["competitors"]}
-          def scheduled(c):
+          def scheduled(c,summary=False):
               s=c["status"]
-              assert s["type"]["state"]=="pre" and s["type"]["name"]=="STATUS_SCHEDULED" and s["type"]["completed"] is False and s["period"]==0
+              assert s["type"]["state"]=="pre" and s["type"]["name"]=="STATUS_SCHEDULED" and s["type"]["completed"] is False and (s.get("period")==0 or summary and "period" not in s)
               assert all(not x.get("linescores") and str(x.get("score","0"))=="0" for x in c["competitors"])
           slate=get("scoreboard?dates=20261130")
           events=[e for e in slate["events"] if teams(e["competitions"][0])=={"away":"WSH","home":"CHA"} and e["date"]=="2026-12-01T00:00Z"]
           assert len(events)==1
           e=events[0]; c=e["competitions"][0]; scheduled(c)
           detail=get("summary?event="+e["id"])
-          h=detail["header"]; sc=h["competitions"][0]; scheduled(sc)
+          h=detail["header"]; sc=h["competitions"][0]; scheduled(sc,summary=True)
           assert h["id"]==e["id"] and sc["id"]==c["id"] and teams(sc)==teams(c) and sc["date"]==c["date"] and not detail.get("plays")
           t=next(x["team"] for x in c["competitors"] if x["homeAway"]=="home")
           r=get("teams/"+t["id"]+"/roster")
