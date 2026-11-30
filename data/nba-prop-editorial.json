@@ -1,1 +1,746 @@
-[]
+[
+  {
+    "kind": "finding",
+    "eventId": "0022600312",
+    "playerId": "1641706",
+    "market": "Made threes",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:00:00.000Z",
+    "home": "CHA",
+    "away": "WAS",
+    "team": "CHA",
+    "player": "Brandon Miller",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Washington gave up 39.6 three-point attempts per 100 estimated possessions and 38.4% shooting from deep. Miller averaged 9.8 attempts and 3.6 makes in his last five, a direct match for that vulnerability.",
+    "sample": "Nov. 16–29 ET · 6 Washington Wizards games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Charlotte Hornets through Nov. 29 ET; 5 starts.",
+    "caveat": "This is a six-game Washington sample, not a proof of shot quality; Miller went 0-for-7 in his latest game despite the volume.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261129",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910046",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent 3-point attempts per 100 estimated possessions",
+          "value": "39.6",
+          "rank": 9,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 37.7 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent 3-point shooting",
+          "value": "38.4%",
+          "rank": 6,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 35.3% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910047",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "3-point attempts per game",
+          "value": "9.8",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "3-pointers made per game",
+          "value": "3.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "33.4",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910061",
+    "espnPlayerId": "4433287"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/brandon-miller",
+    "observedAt": "2026-11-30T15:29:16.985355+00:00",
+    "receipt": "betsharp-brandon-miller-b8736b999909",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600312",
+    "playerId": "1641706",
+    "market": "Made threes",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600312",
+    "playerId": "1642273",
+    "market": "Made threes",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:00:00.000Z",
+    "home": "CHA",
+    "away": "WAS",
+    "team": "WAS",
+    "player": "Kyshawn George",
+    "grade": "B+",
+    "rank": 2,
+    "why": "Charlotte let opponents take 45.3% of field-goal attempts from three and make 39.9% in five games. George averaged 8.6 attempts in his last five, giving him a clear route to capitalize.",
+    "sample": "Nov. 16–29 ET · 5 Charlotte Hornets games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Washington Wizards through Nov. 29 ET; 5 starts.",
+    "caveat": "He took just three threes in his latest game. The five-game defensive shooting percentage is volatile and tells us nothing about individual coverage.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261129",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910047",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent 3-point attempt share",
+          "value": "45.3%",
+          "rank": 8,
+          "outOf": 30,
+          "sample": "5 games · NBA team-average: 43.0% · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent 3-point shooting",
+          "value": "39.9%",
+          "rank": 4,
+          "outOf": 30,
+          "sample": "5 games · NBA team-average: 35.3% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910046",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "3-point attempts per game",
+          "value": "8.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "3-pointers made per game",
+          "value": "3.0",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "35.8",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910061",
+    "espnPlayerId": "5174563"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/kyshawn-george",
+    "observedAt": "2026-11-30T15:29:23.242979+00:00",
+    "receipt": "betsharp-kyshawn-george-b8736b999909",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600312",
+    "playerId": "1642273",
+    "market": "Made threes",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600313",
+    "playerId": "203999",
+    "market": "Rebounds",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:00:00.000Z",
+    "home": "DET",
+    "away": "DEN",
+    "team": "DEN",
+    "player": "Nikola Jokić",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Detroit allowed 48.4 opponent rebounds per 100 estimated possessions and a 33.4% offensive rebound rate, both second-highest in the period. Jokic averaged 10.6 boards over his last five in 37.6 minutes.",
+    "sample": "Nov. 16–29 ET · 7 Detroit Pistons games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Denver Nuggets through Nov. 29 ET; 5 starts.",
+    "caveat": "Jalen Duren missed Detroit’s last three games with a hamstring injury. The last two still ranged from 25.5% to 54.1% opponent offensive rebound rate; Detroit and Denver had not filed their game-day reports as of 10:45 a.m. ET. Jokić ranged from seven to 18 rebounds in his last five.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910055",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent rebounds per 100 estimated possessions",
+          "value": "48.4",
+          "rank": 2,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 43.6 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent offensive rebound rate",
+          "value": "33.4%",
+          "rank": 2,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 27.5% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910057",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Rebounds per game",
+          "value": "10.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Offensive rebounds per game",
+          "value": "2.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "37.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910062",
+    "espnPlayerId": "3112335"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 11.5,
+    "source": "https://betsharp.com/nba/player/nikola-jokic",
+    "observedAt": "2026-11-30T15:29:16.793208+00:00",
+    "receipt": "betsharp-nikola-jokic-d9d8b73e7fa3",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600313",
+    "playerId": "203999",
+    "market": "Rebounds",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600314",
+    "playerId": "1628983",
+    "market": "Points",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:30:00.000Z",
+    "home": "BKN",
+    "away": "OKC",
+    "team": "OKC",
+    "player": "Shai Gilgeous-Alexander",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Brooklyn allowed 124.0 points and 25.9 free-throw attempts per 100 estimated possessions. Gilgeous-Alexander averaged 35.0 points on 8.0 free-throw attempts in his last five, matching a scoring route the Nets have conceded.",
+    "sample": "Nov. 16–29 ET · 7 Brooklyn Nets games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Oklahoma City Thunder through Nov. 29 ET; 5 starts.",
+    "caveat": "He drew only two free-throw attempts in his latest game. Team-wide allowances do not guarantee his whistle or fourth-quarter minutes.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261129",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910047",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent points per 100 estimated possessions",
+          "value": "124.0",
+          "rank": 1,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 111.2 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent free-throw attempts per 100 estimated possessions",
+          "value": "25.9",
+          "rank": 3,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 22.1 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent paint points per 100 estimated possessions",
+          "value": "51.6",
+          "rank": 6,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 47.4 · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910049",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Points per game",
+          "value": "35.0",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Free-throw attempts per game",
+          "value": "8.0",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "36.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910063",
+    "espnPlayerId": "4278073"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600314",
+    "playerId": "1630549",
+    "market": "Rebounds",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:30:00.000Z",
+    "home": "BKN",
+    "away": "OKC",
+    "team": "BKN",
+    "player": "Day'Ron Sharpe",
+    "grade": "B+",
+    "rank": 2,
+    "why": "Oklahoma City allowed 49.3 rebounds per 100 estimated possessions, most in the sample. Sharpe has averaged 9.2 boards, 4.2 offensive, in his past five. Oklahoma City’s 30.6% opponent offensive rebound rate supports the second-chance route.",
+    "sample": "Nov. 16–29 ET · 6 Oklahoma City Thunder games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Brooklyn Nets through Nov. 29 ET; 5 starts.",
+    "caveat": "Sharpe’s last five minutes ranged from 20 to 31; he had four or five boards in two of those games. Oklahoma City listed Chet Holmgren out at 10:45 a.m. ET, but that does not establish a change to Sharpe’s role.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910049",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent rebounds per 100 estimated possessions",
+          "value": "49.3",
+          "rank": 1,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 43.6 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent offensive rebound rate",
+          "value": "30.6%",
+          "rank": 6,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 27.5% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910047",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Rebounds per game",
+          "value": "9.2",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Offensive rebounds per game",
+          "value": "4.2",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "26.4",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910063",
+    "espnPlayerId": "4432194"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "source": "https://betsharp.com/nba/player/dayron-sharpe",
+    "observedAt": "2026-11-30T15:29:16.932336+00:00",
+    "receipt": "betsharp-dayron-sharpe-cc6f2aa507f6",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600314",
+    "playerId": "1630549",
+    "market": "Rebounds",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600315",
+    "playerId": "1630578",
+    "market": "Rebounds",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:30:00.000Z",
+    "home": "HOU",
+    "away": "LAL",
+    "team": "HOU",
+    "player": "Alperen Sengun",
+    "grade": "B+",
+    "rank": 1,
+    "why": "The Lakers allowed 46.1 opponent rebounds per 100 estimated possessions and a 29.7% offensive rebound rate. Sengun averaged 3.8 offensive boards and 8.8 total rebounds in his last five, giving him a specific route to the total.",
+    "sample": "Nov. 16–29 ET · 6 Los Angeles Lakers games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Houston Rockets through Nov. 29 ET; 5 starts.",
+    "caveat": "His minutes ranged from 14 to 36 over those five games. Steven Adams is listed out on the 10:45 a.m. ET report, but Sengun had seven rebounds in 31 minutes in the latest game without him; this case does not assume extra minutes.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910051",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent rebounds per 100 estimated possessions",
+          "value": "46.1",
+          "rank": 4,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 43.6 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent offensive rebound rate",
+          "value": "29.7%",
+          "rank": 9,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 27.5% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910050",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Rebounds per game",
+          "value": "8.8",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Offensive rebounds per game",
+          "value": "3.8",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "28.8",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910064",
+    "espnPlayerId": "4871144"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "source": "https://betsharp.com/nba/player/alperen-sengun",
+    "observedAt": "2026-11-30T15:29:19.296285+00:00",
+    "receipt": "betsharp-alperen-sengun-cc6f2aa507f6",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600315",
+    "playerId": "1630578",
+    "market": "Rebounds",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600315",
+    "playerId": "1629029",
+    "market": "Assists",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T00:30:00.000Z",
+    "home": "HOU",
+    "away": "LAL",
+    "team": "LAL",
+    "player": "Luka Dončić",
+    "grade": "B",
+    "rank": 2,
+    "why": "Houston allowed 28.2 assists per 100 estimated possessions, eighth-most, and Doncic averaged 7.4 assists over his last five. He recorded at least seven in four of those five.",
+    "sample": "Nov. 16–29 ET · 6 Houston Rockets games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Los Angeles Lakers through Nov. 29 ET; 5 starts.",
+    "caveat": "Houston’s assists per opponent make were near the league average (66.2 versus 65.3). Austin Reaves returned in two of the five appearances and can share creation. The Lakers had not filed as of 10:45 a.m. ET.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910050",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists per 100 estimated possessions",
+          "value": "28.2",
+          "rank": 8,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 26.5 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Assists per 100 opponent field goals made",
+          "value": "66.2",
+          "rank": 12,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 65.3 · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910051",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Assists per game",
+          "value": "7.4",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "36.2",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910064",
+    "espnPlayerId": "3945274"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600316",
+    "playerId": "1628369",
+    "market": "Made threes",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T01:00:00.000Z",
+    "home": "DAL",
+    "away": "BOS",
+    "team": "BOS",
+    "player": "Jayson Tatum",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Dallas allowed 41.4 threes attempted per 100 estimated possessions, third-most, and opponents took 48.7% of their shots from deep. Tatum averaged 9.4 attempts in his last five.",
+    "sample": "Nov. 16–29 ET · 5 Dallas Mavericks games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for Boston Celtics through Nov. 29 ET; 5 starts.",
+    "caveat": "Dallas held opponents to 33.1% from deep in this small sample. Tatum made just one in each of his last two, and Boston’s game-day report was not yet submitted at 10:45 a.m. ET.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401909332",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent 3-point attempts per 100 estimated possessions",
+          "value": "41.4",
+          "rank": 3,
+          "outOf": 30,
+          "sample": "5 games · NBA team-average: 37.7 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent 3-point attempt share",
+          "value": "48.7%",
+          "rank": 2,
+          "outOf": 30,
+          "sample": "5 games · NBA team-average: 43.0% · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent 3-point shooting",
+          "value": "33.1%",
+          "rank": 24,
+          "outOf": 30,
+          "sample": "5 games · NBA team-average: 35.3% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910052",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "3-point attempts per game",
+          "value": "9.4",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "3-pointers made per game",
+          "value": "3.0",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "36.2",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910065",
+    "espnPlayerId": "4065648"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/jayson-tatum",
+    "observedAt": "2026-11-30T15:29:19.248763+00:00",
+    "receipt": "betsharp-jayson-tatum-b8736b999909",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600316",
+    "playerId": "1628369",
+    "market": "Made threes",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600317",
+    "playerId": "1641705",
+    "market": "Points",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T01:00:00.000Z",
+    "home": "MIL",
+    "away": "SAS",
+    "team": "SAS",
+    "player": "Victor Wembanyama",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Milwaukee gave up 27.0 free-throw attempts per 100 estimated possessions, most in the sample. Wembanyama averaged 8.6 attempts at the line and 38.2 points in his last five.",
+    "sample": "Nov. 16–29 ET · 7 Milwaukee Bucks games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 5 appearances for San Antonio Spurs through Nov. 29 ET; 5 starts.",
+    "caveat": "That scoring average includes a 50-point game. San Antonio was on a back-to-back and had not yet submitted its report at 10:45 a.m. ET; Milwaukee listed Myles Turner out. Wait for Wembanyama’s role and availability.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910049",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent free-throw attempts per 100 estimated possessions",
+          "value": "27.0",
+          "rank": 1,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 22.1 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent points per 100 estimated possessions",
+          "value": "116.2",
+          "rank": 8,
+          "outOf": 30,
+          "sample": "7 games · NBA team-average: 111.2 · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910052",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Free-throw attempts per game",
+          "value": "8.6",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Points per game",
+          "value": "38.2",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "33.2",
+          "sample": "5 appearances · 5 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910066",
+    "espnPlayerId": "5104157"
+  },
+  {
+    "book": "DraftKings",
+    "status": "reported-main",
+    "threshold": 30.5,
+    "source": "https://betsharp.com/nba/player/victor-wembanyama",
+    "observedAt": "2026-11-30T15:29:19.376649+00:00",
+    "receipt": "betsharp-victor-wembanyama-7ccb0bfaab4e",
+    "thesis": "Over",
+    "kind": "market",
+    "eventId": "0022600317",
+    "playerId": "1641705",
+    "market": "Points",
+    "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600318",
+    "playerId": "1630530",
+    "market": "Made threes",
+    "date": "2026-11-30",
+    "tip": "2026-12-01T03:00:00.000Z",
+    "home": "SAC",
+    "away": "NOP",
+    "team": "NOP",
+    "player": "Trey Murphy III",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Sacramento allowed 42.0 threes attempted per 100 estimated possessions, highest in the sample. Murphy averaged 7.8 attempts and 2.8 makes across his four recent appearances.",
+    "sample": "Nov. 16–29 ET · 6 Sacramento Kings games · 99 NBA games, all 30 teams in the ranking. Per-possession figures estimate possessions from the box score. Last 4 appearances for New Orleans Pelicans through Nov. 29 ET; 3 starts.",
+    "caveat": "Sacramento’s opponent shooting percentage was near the league average, so the case is for attempts. Murphy went 4-for-8 in 34:42 in Portland last night; New Orleans travels and his game-day minutes need rechecking after the team files (not submitted as of 10:45 a.m. ET).",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-11-30T15:19:23.838201+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-11-30_10_45AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910060",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "Opponent 3-point attempts per 100 estimated possessions",
+          "value": "42.0",
+          "rank": 1,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 37.7 · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent 3-point attempt share",
+          "value": "46.0%",
+          "rank": 6,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 43.0% · Nov. 16–29 ET"
+        },
+        {
+          "label": "Opponent 3-point shooting",
+          "value": "35.1%",
+          "rank": 16,
+          "outOf": 30,
+          "sample": "6 games · NBA team-average: 35.3% · Nov. 16–29 ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910058",
+      "observedAt": "2026-11-30T15:19:23.838201+00:00",
+      "metrics": [
+        {
+          "label": "3-point attempts per game",
+          "value": "7.8",
+          "sample": "4 appearances · 3 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "3-pointers made per game",
+          "value": "2.8",
+          "sample": "4 appearances · 3 starts · through Nov. 29 ET"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "33.2",
+          "sample": "4 appearances · 3 starts · through Nov. 29 ET"
+        }
+      ]
+    },
+    "espnEventId": "401910067",
+    "espnPlayerId": "4397688"
+  }
+]
