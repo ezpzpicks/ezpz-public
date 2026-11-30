@@ -1,1 +1,1222 @@
-[]
+[
+  {
+    "mode": "retrospective-practice-replay",
+    "date": "2026-11-29",
+    "generatedAt": "2026-11-30T04:57:24+00:00",
+    "reviewer": "ChatGPT",
+    "historyThroughWeek": 11,
+    "targetGamesExcluded": true,
+    "games": [
+      {
+        "eventId": "2026_12_NO_CIN",
+        "kickoff": "2026-11-29T18:00:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0036900",
+            "player": "Ja'Marr Chase",
+            "team": "CIN",
+            "market": "Longest Reception",
+            "angle": "Longest reception",
+            "grade": "A",
+            "why": "New Orleans gave up deep WR completions at the highest rate in the qualifying sample, and Chase had a real downfield role. One long reception isolates that weakness better than catch volume. WR · Completion rate on 20+ air-yard targets: 61.5% (league 36.9%).",
+            "caveat": "Tee Higgins was inactive, but do not assume every vacated route went to Chase.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "83/306 (27.1%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "12, 14, 9",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 20+ air yards",
+                  "value": "14/83",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Completion rate on 20+ air-yard targets",
+                  "value": "61.5% (league 36.9%)",
+                  "sample": "26 targets across 10 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 29
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0035644",
+            "player": "Noah Fant",
+            "team": "NO",
+            "market": "Receiving Yards",
+            "angle": "Short-area receiving yards",
+            "grade": "B",
+            "why": "Cincinnati’s clearest hole was yardage surrendered to tight ends on short throws. Fant worked in that exact band, making TE yards the angle to watch. TE · Yards allowed per 0–9 air-yard target: 8.74 (league 6.19).",
+            "caveat": "Juwan Johnson was inactive; Fant was questionable on the injury report, with a modest prior role. His route workload was the uncertainty.",
+            "support": "Conditional",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "16/283 (5.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "2, 1, 5",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "14/16",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "TE · Yards allowed per 0–9 air-yard target",
+                  "value": "8.74 (league 6.19)",
+                  "sample": "53 targets across 10 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_BAL_HOU",
+        "kickoff": "2026-11-29T18:00:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0039064",
+            "player": "Zay Flowers",
+            "team": "BAL",
+            "market": "Receiving Yards",
+            "angle": "Short-area receiving yards",
+            "grade": "A",
+            "why": "Houston allowed above-average WR yardage on short throws. Flowers was Baltimore’s highest-volume receiver in this window and worked heavily in the 0–9 air-yard band. Repeated opportunities favor total receiving yards. WR · Yards allowed per 0–9 air-yard target: 7.19 (league 6.11).",
+            "caveat": "Baltimore had used multiple quarterbacks; do not assume unchanged target quality or call this slot usage.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "70/250 (28.0%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "6, 7, 11",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "41/70",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Yards allowed per 0–9 air-yard target",
+                  "value": "7.19 (league 6.11)",
+                  "sample": "81 targets across 9 games · Weeks 1–11",
+                  "rank": 4,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0036554",
+            "player": "Nico Collins",
+            "team": "HOU",
+            "market": "Longest Reception",
+            "angle": "Longest reception",
+            "grade": "A-",
+            "why": "Baltimore conceded deep WR completions at a top-three rate in the qualified sample. Collins had identifiable deeper targets, so the longest catch expresses the weakness more directly than a high catch count. WR · Completion rate on 20+ air-yard targets: 51.9% (league 36.9%).",
+            "caveat": "The deeper target sample is relatively small; chasing one play adds variance. Kayshon Boutte was inactive; no automatic target boost assumed.",
+            "support": "Strong",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "50/243 (20.6%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "4, 16, 5",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 20+ air yards",
+                  "value": "9/50",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Completion rate on 20+ air-yard targets",
+                  "value": "51.9% (league 36.9%)",
+                  "sample": "27 targets across 10 games · Weeks 1–11",
+                  "rank": 3,
+                  "outOf": 29
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_NYG_IND",
+        "kickoff": "2026-11-29T18:00:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0037838",
+            "player": "Isaiah Likely",
+            "team": "NYG",
+            "market": "Receptions",
+            "angle": "Short-area catches",
+            "grade": "A",
+            "why": "Indianapolis gave up short TE completions at the second-highest rate. Likely was a repeat target in that range, matching it with catch volume rather than a one-play yardage angle. TE · Catch rate allowed on 0–9 air-yard targets: 85.7% (league 76.6%).",
+            "caveat": "Theo Johnson was inactive, but the remaining split of routes was not measured.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "65/271 (24.0%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "6, 11, 3",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "35/65",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "TE · Catch rate allowed on 0–9 air-yard targets",
+                  "value": "85.7% (league 76.6%)",
+                  "sample": "42 targets across 11 games · Weeks 1–11",
+                  "rank": 2,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0040715",
+            "player": "Cam Skattebo",
+            "team": "NYG",
+            "market": "Rushing Yards",
+            "angle": "Rushing workload and yards",
+            "grade": "A-",
+            "why": "Indianapolis was in the top six in RB yards allowed per carry. Skattebo’s recent 18- and 14-carry games give a plausible volume path to taking advantage of it. RB · Yards allowed per carry: 4.62 (league 4.16).",
+            "caveat": "He recorded zero carries in the third-most-recent team game; the workload is not treated as guaranteed.",
+            "support": "Strong",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "100/226 (44.2%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "0, 18, 14",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · Yards allowed per carry",
+                  "value": "4.62 (league 4.16)",
+                  "sample": "264 carries across 11 games · Weeks 1–11",
+                  "rank": 6,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0036223",
+            "player": "Jonathan Taylor",
+            "team": "IND",
+            "market": "Rushing Yards",
+            "angle": "Rushing yards through the middle",
+            "grade": "B",
+            "why": "The Giants were more vulnerable on runs recorded up the middle than to RB carries overall. Taylor had the workload to monitor for total yards if those lanes were available. RB · Yards allowed per carry up the middle: 4.48 (league 3.95).",
+            "caveat": "Middle is a recorded run location, not a blocking scheme. The matchup is narrower than his full rushing workload.",
+            "support": "Conditional",
+            "rank": 3,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "122/217 (56.2%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "13, 16, 11",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Runs recorded up the middle",
+                  "value": "19/121",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · Yards allowed per carry up the middle",
+                  "value": "4.48 (league 3.95)",
+                  "sample": "52 carries across 10 games · Weeks 1–11",
+                  "rank": 7,
+                  "outOf": 31
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_NYJ_MIA",
+        "kickoff": "2026-11-29T18:00:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0037740",
+            "player": "Garrett Wilson",
+            "team": "NYJ",
+            "market": "Receptions",
+            "angle": "Short-area catches",
+            "grade": "A",
+            "why": "Miami conceded short WR catches at the second-highest rate. Wilson had the largest Jets WR target total in this window and a large share of targets in the same band. WR · Catch rate allowed on 0–9 air-yard targets: 79.4% (league 71.0%).",
+            "caveat": "Five targets in his most recent game and a zero in the last three team games show real role uncertainty.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "55/223 (24.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "0, 14, 5",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "30/55",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Catch rate allowed on 0–9 air-yard targets",
+                  "value": "79.4% (league 71.0%)",
+                  "sample": "63 targets across 10 games · Weeks 1–11",
+                  "rank": 2,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0039794",
+            "player": "Braelon Allen",
+            "team": "NYJ",
+            "market": "Longest Rush",
+            "angle": "Longest rush",
+            "grade": "A-",
+            "why": "Miami allowed 10-plus-yard RB gains at a top-four rate. Allen had substantially more such gains than the other tracked Jets backs, making longest rush a more direct fit than raw carries. RB · 10+ yard runs allowed per carry: 11.4% (league 9.2%).",
+            "caveat": "Breece Hall had more carries than Allen in each of the last three sampled games, so breakaway opportunities were not assured.",
+            "support": "Strong",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "125/206 (60.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "8, 8, 16",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Runs gaining 10+ yards",
+                  "value": "21/125",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · 10+ yard runs allowed per carry",
+                  "value": "11.4% (league 9.2%)",
+                  "sample": "246 carries across 10 games · Weeks 1–11",
+                  "rank": 4,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0040198",
+            "player": "Ollie Gordon II",
+            "team": "MIA",
+            "market": "Rushing Yards",
+            "angle": "Rushing volume and yards",
+            "grade": "A",
+            "why": "The Jets conceded the second-most RB rushing yards per game. Gordon had the bulk of Miami’s recorded carries and repeatedly had double-digit volume. Total rushing yards is the direct angle. RB · Rushing yards allowed per game: 116.64 (league 92.61).",
+            "caveat": "Game script can reduce rushing volume; most allowed is not the same as yards guaranteed.",
+            "support": "Strong",
+            "rank": 3,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "135/214 (63.1%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "16, 20, 11",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · Rushing yards allowed per game",
+                  "value": "116.64 (league 92.61)",
+                  "sample": "11 games · Weeks 1–11",
+                  "rank": 2,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_ATL_MIN",
+        "kickoff": "2026-11-29T18:00:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0036322",
+            "player": "Justin Jefferson",
+            "team": "MIN",
+            "market": "Receptions",
+            "angle": "Receiving volume",
+            "grade": "A",
+            "why": "Atlanta allowed a top-five volume of WR catches. Jefferson had at least 9 targets in each of the last three team games, making catches a better fit than relying on one long play. WR · Receptions allowed per game: 12.6 (league 11.31).",
+            "caveat": "Jordan Addison was inactive. The existing target share is the evidence; no projected increase is assumed.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "58/242 (24.0%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "11, 13, 9",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Receptions allowed per game",
+                  "value": "12.6 (league 11.31)",
+                  "sample": "10 games · Weeks 1–11",
+                  "rank": 5,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_TEN_JAX",
+        "kickoff": "2026-11-29T13:00:00-05:00",
+        "findings": [
+          {
+            "playerId": "00-0034960",
+            "player": "Jakobi Meyers",
+            "team": "JAX",
+            "market": "Receiving Yards",
+            "angle": "Receiving volume and efficiency",
+            "grade": "A+",
+            "why": "Tennessee allowed the most yards per WR target in the sample; Meyers drew 6, 6 and 10 targets in his last three team games. This supports repeated receiving-yard opportunities. WR · Yards allowed per target: 9.93 (league 8.05).",
+            "caveat": "Parker Washington was inactive. That changes available roles but does not establish exactly where his targets go.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "50/252 (19.8%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "6, 6, 10",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Yards allowed per target",
+                  "value": "9.93 (league 8.05)",
+                  "sample": "210 targets across 10 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0036971",
+            "player": "Trevor Lawrence",
+            "team": "JAX",
+            "market": "Passing Yards",
+            "angle": "Passing yards",
+            "grade": "A+",
+            "why": "Tennessee allowed the most QB passing yards per attempt, while Lawrence threw 26, 35 and 47 times in the last three games. Passing yards combines this recurring volume with the efficiency weakness. QB · Passing yards allowed per attempt: 8.41 (league 7.1).",
+            "caveat": "An early lead could reduce late passing volume.",
+            "support": "Strong",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team pass attempts",
+                  "value": "254/257 (98.8%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent pass attempts",
+                  "value": "26, 35, 47",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "QB · Passing yards allowed per attempt",
+                  "value": "8.41 (league 7.1)",
+                  "sample": "340 attempts across 10 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0041438",
+            "player": "Carnell Tate",
+            "team": "TEN",
+            "market": "Receiving Yards",
+            "angle": "Receiving yards if targets hold",
+            "grade": "B",
+            "why": "Jacksonville allowed the ninth-most WR yards per game. Tate had produced yardage at a useful rate when targeted, making him worth watching if his return to involvement continued. WR · Receiving yards allowed per game: 162.2 (league 147.62).",
+            "caveat": "His last three team games show 0, 0 and 5 targets, and Jacksonville’s per-target allowance was only modestly above league.",
+            "support": "Conditional",
+            "rank": 3,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "45/254 (17.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "0, 0, 5",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Receiving yards allowed per game",
+                  "value": "162.2 (league 147.62)",
+                  "sample": "10 games · Weeks 1–11",
+                  "rank": 9,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_NE_LAC",
+        "kickoff": "2026-11-29T16:05:00-05:00",
+        "findings": [
+          {
+            "playerId": "00-0033090",
+            "player": "Hunter Henry",
+            "team": "NE",
+            "market": "Receiving Yards",
+            "angle": "Short-area tight end yards",
+            "grade": "A",
+            "why": "The Chargers were especially vulnerable to TE yardage on short throws, Henry had substantial work in that band, and his 28 catches on 32 targets show conversion in the broader sample. TE · Yards allowed per 0–9 air-yard target: 7.82 (league 6.19).",
+            "caveat": "Drake Maye was inactive. A different quarterback could change target quality and the established route mix.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "32/238 (13.4%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "3, 3, 3",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "17/32",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "TE · Yards allowed per 0–9 air-yard target",
+                  "value": "7.82 (league 6.19)",
+                  "sample": "34 targets across 10 games · Weeks 1–11",
+                  "rank": 3,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0040666",
+            "player": "Omarion Hampton",
+            "team": "LAC",
+            "market": "Rushing Yards",
+            "angle": "Rushing yards through the middle",
+            "grade": "B+",
+            "why": "New England allowed above-average RB yardage per carry on runs recorded up the middle. Hampton had 30 such carries and 13, 22 and 14 total carries over the last three team games. RB · Yards allowed per carry up the middle: 4.61 (league 3.95).",
+            "caveat": "Justin Herbert was inactive and the effect on play-calling or game script was not measured. Run direction is not scheme.",
+            "support": "Conditional",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "103/235 (43.8%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "13, 22, 14",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Runs recorded up the middle",
+                  "value": "30/103",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · Yards allowed per carry up the middle",
+                  "value": "4.61 (league 3.95)",
+                  "sample": "57 carries across 9 games · Weeks 1–11",
+                  "rank": 5,
+                  "outOf": 31
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_WAS_ARI",
+        "kickoff": "2026-11-29T21:25:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0037744",
+            "player": "Trey McBride",
+            "team": "ARI",
+            "market": "Receptions",
+            "angle": "Tight end receiving volume",
+            "grade": "A+",
+            "why": "Washington allowed the most TE catches per game. McBride’s lead role and repeated short-area targets make receptions the clearest expression of the matchup. TE · Receptions allowed per game: 6.9 (league 5.29).",
+            "caveat": "Arizona had quarterback uncertainty, but McBride’s targets were established. Do not assume a precise quarterback-specific uplift.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "79/278 (28.4%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "8, 5, 14",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "TE · Receptions allowed per game",
+                  "value": "6.9 (league 5.29)",
+                  "sample": "10 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0041040",
+            "player": "Antonio Williams",
+            "team": "WAS",
+            "market": "Longest Reception",
+            "angle": "Longest reception",
+            "grade": "B+",
+            "why": "Arizona was top seven in allowing gains of at least 17 yards per WR target. Williams recorded those credited gains on 9 of 45 targets, making one long catch more direct than relying on cumulative catches. WR · 17+ yard gains allowed per target: 18.6% (league 15.7%).",
+            "caveat": "He had 2 targets before the most recent 11-target game. This is a role-sensitive explosive-play angle, not a stable workload.",
+            "support": "Conditional",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "45/250 (18.0%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "6, 2, 11",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets producing a 17+ yard gain",
+                  "value": "9/45",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · 17+ yard gains allowed per target",
+                  "value": "18.6% (league 15.7%)",
+                  "sample": "167 targets across 10 games · Weeks 1–11",
+                  "rank": 7,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_SEA_SF",
+        "kickoff": "2026-11-29T21:25:00+00:00",
+        "findings": [
+          {
+            "playerId": "00-0038543",
+            "player": "Jaxon Smith-Njigba",
+            "team": "SEA",
+            "market": "Receptions",
+            "angle": "Receiving volume",
+            "grade": "A",
+            "why": "San Francisco conceded a top-five volume of WR catches. Smith-Njigba drew double-digit targets in all three recent team games, making receptions the cleanest fit. WR · Receptions allowed per game: 12.6 (league 11.31).",
+            "caveat": "Seattle has had a changing quarterback sample. The case is volume, not a presumed improvement in conversion.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "87/244 (35.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "11, 10, 10",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Receptions allowed per game",
+                  "value": "12.6 (league 11.31)",
+                  "sample": "10 games · Weeks 1–11",
+                  "rank": 5,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0033288",
+            "player": "George Kittle",
+            "team": "SF",
+            "market": "Receptions",
+            "angle": "Tight end catches",
+            "grade": "B+",
+            "why": "Seattle allowed a top-five TE catch rate against targets. Kittle had San Francisco’s strongest TE target volume and worked frequently on short targets. TE · Catch rate allowed per target: 76.4% (league 71.3%).",
+            "caveat": "Brock Purdy was inactive, and Seattle’s per-game catch allowance was much closer to average than its catch rate.",
+            "support": "Conditional",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "56/227 (24.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "7, 9, 3",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "TE · Catch rate allowed per target",
+                  "value": "76.4% (league 71.3%)",
+                  "sample": "72 targets across 10 games · Weeks 1–11",
+                  "rank": 5,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "eventId": "2026_12_LV_CLE",
+        "kickoff": "2026-11-29T20:20:00-05:00",
+        "findings": [
+          {
+            "playerId": "00-0040663",
+            "player": "Harold Fannin Jr.",
+            "team": "CLE",
+            "market": "Receptions",
+            "angle": "Tight end receiving volume",
+            "grade": "A+",
+            "why": "Las Vegas allowed the fifth-most TE catches per game and an elevated TE catch rate. Fannin was an established target and frequently worked in the short band. Receptions fit better than asking for one deep gain. TE · Receptions allowed per game: 6.36 (league 5.29).",
+            "caveat": "His last three target totals were 12, 2 and 9; grade describes the matchup, not the number of catches he will get.",
+            "support": "Strong",
+            "rank": 1,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "53/264 (20.1%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "12, 2, 9",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "31/53",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "TE · Receptions allowed per game",
+                  "value": "6.36 (league 5.29)",
+                  "sample": "11 games · Weeks 1–11",
+                  "rank": 5,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0040784",
+            "player": "Quinshon Judkins",
+            "team": "CLE",
+            "market": "Rushing Yards",
+            "angle": "Rushing yards",
+            "grade": "A+",
+            "why": "Las Vegas allowed the most yards per RB carry and the most RB rushing yards per game. Judkins led Cleveland’s sampled rushing workload, making cumulative yards the clean expression. RB · Yards allowed per carry: 5.07 (league 4.16).",
+            "caveat": "He shared carries and averaged 3.6 yards per carry in the sample. Defensive weakness is stronger evidence than his own efficiency.",
+            "support": "Strong",
+            "rank": 2,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "102/211 (48.3%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "11, 15, 10",
+                  "sample": "Last 3 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · Yards allowed per carry",
+                  "value": "5.07 (league 4.16)",
+                  "sample": "282 carries across 11 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0041547",
+            "player": "KC Concepcion",
+            "team": "CLE",
+            "market": "Receptions",
+            "angle": "Short-area catches",
+            "grade": "B+",
+            "why": "Concepcion worked in the short band and had 4, 6 and 8 targets in the last three team games. With Denzel Boston inactive, his repeat receiving role made catches the angle to monitor. WR · Catch rate allowed on 0–9 air-yard targets: 71.7% (league 71.0%).",
+            "caveat": "Las Vegas’s short WR catch rate was only a touch above league and overall WR catch volume was low. The available play data does not verify alignment or motion.",
+            "support": "Conditional",
+            "rank": 3,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "52/264 (19.7%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "4, 6, 8",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets at 0–9 air yards",
+                  "value": "24/52",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · Catch rate allowed on 0–9 air-yard targets",
+                  "value": "71.7% (league 71.0%)",
+                  "sample": "53 targets across 11 games · Weeks 1–11",
+                  "rank": 15,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0036407",
+            "player": "Jerry Jeudy",
+            "team": "CLE",
+            "market": "Longest Reception",
+            "angle": "Longest reception",
+            "grade": "A-",
+            "why": "Las Vegas allowed the second-highest rate of 17-plus WR gains per target. Jeudy did not have a large target share, but did have documented credited long gains, so longest catch fits the weakness better than catch volume. WR · 17+ yard gains allowed per target: 21.0% (league 15.7%).",
+            "caveat": "Denzel Boston was inactive; Jeudy’s resulting workload was not measured. Four 17-plus gains do not make one likely on every slate.",
+            "support": "Conditional",
+            "rank": 4,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team targets",
+                  "value": "27/264 (10.2%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent targets",
+                  "value": "1, 4, 4",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Targets producing a 17+ yard gain",
+                  "value": "4/27",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "WR · 17+ yard gains allowed per target",
+                  "value": "21.0% (league 15.7%)",
+                  "sample": "181 targets across 11 games · Weeks 1–11",
+                  "rank": 2,
+                  "outOf": 32
+                }
+              ]
+            }
+          },
+          {
+            "playerId": "00-0040122",
+            "player": "Ashton Jeanty",
+            "team": "LV",
+            "market": "Longest Rush",
+            "angle": "Longest rush",
+            "grade": "B",
+            "why": "Cleveland allowed the highest rate of 10-plus-yard RB runs but also ranked third in stuffing carries. A longest rush isolates the breakaway opening better than full-game rushing yards. RB · 10+ yard runs allowed per carry: 15.2% (league 9.2%).",
+            "caveat": "Jeanty had only 2 such gains on 71 carries, and shared the backfield with Mike Washington Jr. This is a defensive angle, not a qualified direction or a claim of a strong line edge.",
+            "support": "Conditional",
+            "rank": 5,
+            "usage": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "Share of team carries",
+                  "value": "71/177 (40.1%)",
+                  "sample": "Last 8 team games"
+                },
+                {
+                  "label": "Recent carries",
+                  "value": "6, 9, 11",
+                  "sample": "Last 3 team games"
+                },
+                {
+                  "label": "Runs gaining 10+ yards",
+                  "value": "2/71",
+                  "sample": "Last 8 team games"
+                }
+              ]
+            },
+            "defense": {
+              "source": "https://github.com/nflverse/nflverse-data",
+              "asOf": "2026-11-25T00:00:00Z",
+              "retrievedAt": "2026-11-30T02:14:58.930904+00:00",
+              "metrics": [
+                {
+                  "label": "RB · 10+ yard runs allowed per carry",
+                  "value": "15.2% (league 9.2%)",
+                  "sample": "231 carries across 10 games · Weeks 1–11",
+                  "rank": 1,
+                  "outOf": 32
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+]
