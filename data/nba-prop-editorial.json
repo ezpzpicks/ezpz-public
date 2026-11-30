@@ -742,5 +742,47 @@
     },
     "espnEventId": "401910067",
     "espnPlayerId": "4397688"
+  },
+  {
+    "eventId": "0022600315",
+    "playerId": "1629029",
+    "market": "Assists",
+    "kind": "market",
+    "book": "BetMGM",
+    "threshold": 6.5,
+    "status": "reported-main",
+    "designation": "main",
+    "thesis": "Over",
+    "source": "https://betsharp.com/nba/player/luka-doncic",
+    "observedAt": "2026-11-30T16:16:00.064187+00:00",
+    "receipt": "betsharp-luka-doncic-betmgm-6.5-20261130-baseline"
+  },
+  {
+    "eventId": "0022600318",
+    "playerId": "1630530",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "FanDuel",
+    "threshold": 2.5,
+    "status": "reported-main",
+    "designation": "main",
+    "thesis": "Over",
+    "source": "https://betsharp.com/nba/player/trey-murphy",
+    "observedAt": "2026-11-30T16:16:16.058098+00:00",
+    "receipt": "betsharp-trey-murphy-fanduel-2.5-20261130-baseline"
+  },
+  {
+    "eventId": "0022600314",
+    "playerId": "1628983",
+    "market": "Points",
+    "kind": "market",
+    "book": "DraftKings",
+    "threshold": 29.5,
+    "status": "reported-main",
+    "designation": "main",
+    "thesis": "Over",
+    "source": "https://betsharp.com/nba/player/shai-gilgeous-alexander",
+    "observedAt": "2026-11-30T16:16:27.120358+00:00",
+    "receipt": "betsharp-shai-gilgeous-alexander-draftkings-29.5-20261130-baseline"
   }
 ]
