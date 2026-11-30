@@ -130,12 +130,13 @@ with tempfile.TemporaryDirectory() as d:
                 first.locator("img[alt='']").dispatch_event("error")
                 first.locator("img[alt='CLE logo']").wait_for()
                 assert not first.get_by_text("FR",exact=True).count()
-                section.get_by_role("complementary",name="Kickoff weather").get_by_text("58°F · Wind 9 mph").wait_for()
-                first.locator("summary").get_by_text("↑ with Over").wait_for()
-                first.get_by_text("Fixture book · 4.5 · Verified main line",exact=False).first.click()
+                assert section.get_by_text("Kickoff weather").count()==0
+                first.get_by_text("↑ with Over").first.wait_for()
+                first.get_by_text("Line details",exact=False).first.focus()
+                page.keyboard.press("Enter")
                 first.get_by_text("Movement shows market agreement",exact=False).wait_for()
                 second=section.locator("article").nth(1)
-                second.get_by_text("Watch · No confirmed line").wait_for()
+                second.get_by_text("No confirmed line").wait_for()
                 assert second.locator("img[alt='']").count()==0
                 second.locator("img[alt='TB logo']").wait_for()
                 first.get_by_text("Why it fits").click()
