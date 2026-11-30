@@ -1,10 +1,16 @@
 "use client";
 import {useEffect,useState} from "react";
-import {GameWeather,LineHistory} from "./NflPropContext";
+import {LineHistory} from "./NflPropContext";
 import type {Observation} from "../lib/nflPropObservations";
 import type {Replay} from "../lib/nflPracticeReplay";
 import type {Focus,EvidenceBlock} from "../lib/nflEditorialFindings";
 import PlayerPortrait from "./PlayerPortrait";
+function angleLabel(player:string,angle:string) {
+  const prefix=player+" ";
+  if(!angle.toLowerCase().startsWith(prefix.toLowerCase())) return angle;
+  const label=angle.slice(prefix.length);
+  return label.charAt(0).toUpperCase()+label.slice(1);
+}
 function time(stamp:string) {
   return new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(new Date(stamp));
 }
@@ -35,13 +41,13 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
     if(group) group.push(row); else groups.set(row.eventId,[row]);
   }
   return <section aria-label="Matchup shortlist"><h3>What to focus on</h3>
-    <p className="hint">Letter grades describe matchup fit. Win probability and betting value require separate analysis.</p>
+    <p className="hint">Grades describe matchup fit. Scouting angles become official only when labeled Analyst Pick.</p>
     {archive && <section className="archive" aria-label="Retrospective practice replay">
       <h4>Retrospective practice replay</h4><p>Slate {archive.replay.date} · Generated {time(archive.replay.generatedAt)} · Reviewed by {archive.replay.reviewer}</p>
       <p>This reconstruction uses pregame evidence. The workflow first recorded these angles after kickoff. Practice angles have no pick record or settlement.</p>
       {[...archive.replay.games].sort((a,b)=>Date.parse(a.kickoff)-Date.parse(b.kickoff) || a.eventId.localeCompare(b.eventId)).map(g=><section key={g.eventId}><h4>{g.eventId.split("_").slice(2).join(" at ")} <small>{time(g.kickoff)}</small></h4>
       {g.passReason?<p>Reviewed · {g.passReason}</p>:<ol>{[...g.findings].sort((a,b)=>a.rank-b.rank).map(f=><li key={f.rank} value={f.rank}><article>
-      <header><PlayerPortrait team={f.team} name={f.player} id={f.playerId} image={archive.images[g.eventId+"|"+f.playerId]}/><div className="identity"><strong>{f.player}</strong><span>{f.angle}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
+      <header><PlayerPortrait team={f.team} name={f.player} id={f.playerId} image={archive.images[g.eventId+"|"+f.playerId]}/><div className="identity"><strong>{f.player}</strong><span>{angleLabel(f.player,f.angle)}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
       <div className="labels"><span>{f.support}</span><span>Practice angle</span></div><details><summary>Why it fits</summary><p>{f.why}</p>
       <Metrics title={"What "+g.eventId.split("_").slice(2).find(t=>t!==f.team)+" allows"} block={{...f.defense,observedAt:f.defense.asOf}} retrievedAt={f.defense.retrievedAt}/>
       <Metrics title={f.player+" usage"} block={{...f.usage,observedAt:f.usage.asOf}} retrievedAt={f.usage.retrievedAt}/>
@@ -50,13 +56,12 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
     {failed?<p role="alert">Scouting is unavailable.</p>:rows===null?<p role="status">Loading scouting…</p>:!rows.length?(archive?null:<p>No reviewed matchup findings or picks for this date.</p>):
     [...groups.entries()].map(([event,group])=><section className="game" key={event}>
       <h4>{event.split("_").slice(2).join(" at ")} <small>{time(group[0].kickoff)}</small></h4>
-      <GameWeather observations={observations} eventId={event}/>
       <ol>{group.map(({finding:f,pick:p,player,playerId,image,team})=><li key={f?.id??p!.id} value={f?.rank}>
         <article><header><PlayerPortrait team={team} id={playerId} name={player} image={image}/>
-          <div className="identity"><strong>{player}</strong><span>{f?.angle??p!.market}</span></div>
+          <div className="identity"><strong>{player}</strong><span>{angleLabel(player,f?.angle??p!.market)}</span></div>
           {f ? <b aria-label={"Matchup grade "+f.grade}>{f.grade}</b> : <small>Ungraded</small>}</header>
-          <div className="labels">{f && <span>{f.support}</span>}
-            {p?<span>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</span>:<span>Watch{observations.some(o=>o.kind==="market" && o.eventId===event && o.playerId===playerId && o.market===f?.market)?"":" · No confirmed line"}</span>}</div>
+          {p && <p>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</p>}
+          {!p && !observations.some(o=>o.kind==="market" && o.eventId===event && o.playerId===playerId && o.market===f?.market) && <small>No confirmed line</small>}
           <LineHistory observations={observations} eventId={event} playerId={playerId} market={f?.market??p!.market}/>
           <details><summary>Why it fits</summary>
             <p>{f?.why??p!.why}</p><p>{f?.sample??p!.evidence.sample}</p>
