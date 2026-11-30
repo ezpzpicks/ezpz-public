@@ -812,5 +812,19 @@
     "observedAt": "2026-11-30T20:01:39Z",
     "source": "https://www.covers.com/sport/basketball/nba/players/1850/nikola-jokic",
     "receipt": "covers-jokic-dk-12.5-20261130T200139Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600316",
+    "playerId": "1628369",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 3.5,
+    "observedAt": "2026-11-30T22:45:53Z",
+    "source": "https://parlaygeeks.com/athlete/nba/jayson-tatum/4065648",
+    "receipt": "parlaygeeks-tatum-dk-3.5-20261130T224553Z"
   }
 ]
