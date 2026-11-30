@@ -784,5 +784,19 @@
     "source": "https://betsharp.com/nba/player/shai-gilgeous-alexander",
     "observedAt": "2026-11-30T16:16:27.120358+00:00",
     "receipt": "betsharp-shai-gilgeous-alexander-draftkings-29.5-20261130-baseline"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600314",
+    "playerId": "1628983",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 30.5,
+    "observedAt": "2026-11-30T18:00:42Z",
+    "source": "https://www.covers.com/sport/basketball/nba/players/5018/shai-gilgeous-alexander",
+    "receipt": "covers-sga-dk-30.5-20261130T180042Z"
   }
 ]
