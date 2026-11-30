@@ -1,0 +1,19 @@
+name: Verify production ESPN preflight on a hosted runner
+on:
+  push:
+    branches: [diagnostic/nba-two-source-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: |
+          node --input-type=module <<'JS'
+          import {verifyEspn} from './scripts/nba-espn-pretip.mjs';
+          console.log(await verifyEspn({home:'CHA',away:'WAS',team:'CHA',date:'2026-11-30',tip:'2026-12-01T00:00:00Z',eventId:'0022600312',player:'Brandon Miller',espnEventId:'401910061',espnPlayerId:'4433287'}));
+          JS
