@@ -324,6 +324,12 @@ test('basketball slates retain numeric cards with correctly associated NCAAM tim
   const html=renderToStaticMarkup(React.createElement(component('app/NbaBoard.tsx').testSlate,
    {tab,data:{sport,date:f.tipoff.slice(0,10),forecasts:[f],games:[{'Game ID':f.gameId,'Game Time':f.tipoff}],splits:[],stale:true}}));
   const {document}=require('linkedom').parseHTML(html),board=document.querySelector('.nbaBoard');
+  if(sport==='NBA' && tab==='Today’s Model Plays') {
+   assert.equal(board.children[0].querySelector('h2').textContent,'NBA Graded Plays');
+   assert.equal(board.querySelectorAll(':scope > article').length,0);
+   assert(html.includes('No NBA trial model grades')); // Native/private grades cannot become published trial decisions.
+   continue;
+  }
   assert.equal(board.children[0].querySelector('h2').textContent,`${sport} ${tab==='Full Slate'?'Projections':'Model Plays'}`);
   const firstCard=board.querySelector(':scope > article');
   if(sport==='NCAAM' && tab==='Full Slate') {
