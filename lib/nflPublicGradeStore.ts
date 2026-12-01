@@ -59,6 +59,28 @@ export function gradeInsert(e:Envelope,rows:Raw[],stage:"Sealed"|"Published",sch
     WHERE ${dbClock} BETWEEN ${q(iso(start))} AND ${q(iso(end))} AND ${dbClock}>=${q(NFL_GRADE_FROM)} AND ${q(iso(w.decision))}>=${q(NFL_GRADE_FROM)} AND EXISTS(SELECT 1 FROM dataset_rows WHERE ${activationWhere} AND imported_at<=${q(c.forecastAt)}) AND ${witnesses.join(" AND ")}
     AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${event} AND market=${q(stage)}${stage==="Sealed"?" AND selection="+q(e.proof):""})`;
 }
+export function matchesAppliedNflQuote(t:EvidenceRow,raw:EvidenceRow[],n:EvidenceRow,date:string) {
+  // The independently saved four sides must reproduce the applied forecast inputs.
+  // A newer heartbeat may corroborate the old decision only if its material history agrees.
+  const asOf=Date.parse(t.decision_as_of);
+  const asApplied=raw.map(r=>{
+    const saved=JSON.parse(r["Details JSON"]);
+    const end=Date.parse(r["Updated At"]), history=saved.movementHistory;
+    if(!Array.isArray(history) || !Number.isFinite(end) || end<asOf || saved.date!==date || team(saved.awayTeam)!==team(n["Away Team"])
+      || team(saved.homeTeam)!==team(n["Home Team"]) || saved.market!==r.Market || saved.selection!==r.Selection
+      || String(saved.line)!==r.Line || String(saved.odds)!==r.Odds || saved.updatedAt!==r["Updated At"] || saved.snapshotStatus!==r["Snapshot Status"]
+      || String(saved.betsPct)!==r["Current Bets %"] || String(saved.moneyPct)!==r["Current Handle %"]) return null;
+    const material=(v:EvidenceRow)=>JSON.stringify([v.line,v.odds,v.betsPct,v.moneyPct]);
+    const span=history.filter((v:EvidenceRow)=>Date.parse(v.snapshotTime)>=asOf && Date.parse(v.snapshotTime)<=end);
+    if(history.some((v:EvidenceRow)=>!Number.isFinite(Date.parse(v.snapshotTime)) || Date.parse(v.snapshotTime)>end)
+      || span.some((v:EvidenceRow)=>material(v)!==material(saved))
+      || (end>asOf && ![asOf,end].every(ms=>span.some((v:EvidenceRow)=>Date.parse(v.snapshotTime)===ms)))) return null;
+    return {...r,"Game Time":nflKickoffIso(date,r["Game Time"]),"Updated At":t.decision_as_of,"Details JSON":JSON.stringify({...saved,movementHistory:history.filter((v:EvidenceRow)=>Date.parse(v.snapshotTime)<=asOf)})};
+  });
+  if(asApplied.some(r=>r===null)) return false;
+  const independent=projectionTrackingInputs(t.baseline,asApplied.filter(r=>r!==null),asOf);
+  return projectionDigest(projectionFingerprint(t.baseline,independent,t.adjustment_cap_policy))===t.input_digest;
+}
 export async function sealNflGrades(payload:EvidenceRow,weekly:EvidenceRow) {
   if (!productionWriter() || !payload.ok || payload.stale || payload.draftKings?.displayMode!=="LIVE" || payload.draftKings?.stale || !weekly.ok || weekly.sport!=="NFL") return;
   const now=Date.now(), date=etDate(now);
@@ -81,27 +103,7 @@ export async function sealNflGrades(payload:EvidenceRow,weekly:EvidenceRow) {
     const publicSides=(payload.trendPlays||[]).filter(same), weeklySides=(weekly.trendPlays||[]).filter(same);
     if(!raw.every(r=>weeklySides.some((x:EvidenceRow)=>x.market===r.Market && x.selection===r.Selection && String(x.line)===r.Line && String(x.odds)===r.Odds
       && x.updatedAt===r["Updated At"] && x.snapshotStatus===r["Snapshot Status"] && String(x.moneyPct)===r["Current Handle %"] && String(x.betsPct)===r["Current Bets %"]))) continue;
-    // The independently saved four sides must reproduce the applied forecast inputs.
-    // A newer heartbeat may corroborate the old decision only if its material history agrees.
-    const t=f.market_tracking;
-    const asOf=Date.parse(t.decision_as_of);
-    const asApplied=raw.map(r=>{
-      const saved=JSON.parse(r["Details JSON"]);
-      const end=Date.parse(r["Updated At"]), history=saved.movementHistory;
-      if(!Array.isArray(history) || !Number.isFinite(end) || end<asOf || saved.date!==date || team(saved.awayTeam)!==team(n["Away Team"])
-        || team(saved.homeTeam)!==team(n["Home Team"]) || saved.market!==r.Market || saved.selection!==r.Selection
-        || String(saved.line)!==r.Line || String(saved.odds)!==r.Odds || saved.updatedAt!==r["Updated At"] || saved.snapshotStatus!==r["Snapshot Status"]
-        || String(saved.betsPct)!==r["Current Bets %"] || String(saved.moneyPct)!==r["Current Handle %"]) return null;
-      const material=(v:EvidenceRow)=>JSON.stringify([v.line,v.odds,v.betsPct,v.moneyPct]);
-      const span=history.filter((v:EvidenceRow)=>Date.parse(v.snapshotTime)>=asOf && Date.parse(v.snapshotTime)<=end);
-      if(history.some((v:EvidenceRow)=>!Number.isFinite(Date.parse(v.snapshotTime)) || Date.parse(v.snapshotTime)>end)
-        || span.some((v:EvidenceRow)=>material(v)!==material(saved))
-        || (end>asOf && ![asOf,end].every(ms=>span.some((v:EvidenceRow)=>Date.parse(v.snapshotTime)===ms)))) return null;
-      return {...r,"Game Time":nflKickoffIso(date,r["Game Time"]),"Updated At":t.decision_as_of,"Details JSON":JSON.stringify({...saved,movementHistory:history.filter((v:EvidenceRow)=>Date.parse(v.snapshotTime)<=asOf)})};
-    });
-    if(asApplied.some(r=>r===null)) continue;
-    const independent=projectionTrackingInputs(t.baseline,asApplied.filter(r=>r!==null),asOf);
-    if(projectionDigest(projectionFingerprint(t.baseline,independent,t.adjustment_cap_policy))!==t.input_digest) continue;
+    if(!matchesAppliedNflQuote(f.market_tracking,raw,n,date)) continue;
     const card=gradePacket(rows.find(r=>r.dataset==="daily_slate")!.row,b,f,publicSides,weeklySides,now);
     if(!card) continue;
     const sourceRows=refs(rows), envelope={card,sourceRows,proof:projectionDigest({card,sourceRows})};

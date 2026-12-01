@@ -1,3 +1,4 @@
+import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { NCAAM_CONFERENCE_HYBRID_MODEL, isConferenceHybridDisplay } from "./ncaamConferenceHybrid";
 import { ncaamTrackingInputs, materialNcaamHistory } from "./ncaamMarketTracking";
 import { hybridTier } from "./ncaamPublicGrades";
@@ -14,7 +15,6 @@ type Sport = "NBA" | "NCAAM";
 type Forecast = Record<string, any>;
 export type PendingBasketballGrade = { gameId:string; away:string; home:string; tipoff:string;
   quoteAt:string; lockedAt:string; expiresAt:number; markets:NbaGradeMarket[] };
-const ms = 60_000;
 const material = (points:MarketPoint[]) => JSON.stringify(materialNcaamHistory(points).map(p => [p.snapshotTime,p.line,p.betsPct,p.moneyPct]));
 function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[], f:Forecast, native:Forecast, now:number): PendingBasketballGrade | null {
   const t = f.market_tracking, market = f.market, gid = game["Game ID"], tip = projectionTime(game["Game Time"]);
@@ -31,9 +31,7 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
     || ![native.total,native.fair_home_spread,t.baseline_total,t.baseline_margin].every(Number.isFinite)
     || Math.abs(native.total-t.baseline_total)>1e-7 || Math.abs(native.fair_home_spread+t.baseline_margin)>1e-7) return null;
   const current = quartet[0], observed = projectionTime(current?.["Updated At"]);
-  // One regular collection interval plus one five-minute tick for receipt. Crossing
-  // into the near-tip cadence shortens the lifetime of an older daytime quote.
-  const expiresAt = Math.min(tip-12*ms, observed+35*ms, Math.max(tip-90*ms,observed+10*ms));
+  const expiresAt = pendingGradeExpiry(tip,observed);
   const frozen = current?.["Snapshot Status"] === "FINAL_PREGAME";
   if (!(observed >= projectionTime(t.decision_as_of) && observed <= now && now < expiresAt)
     || frozen !== t.final_pregame || quartet.length !== 4

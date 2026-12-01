@@ -7153,7 +7153,7 @@ export default function Home() {
         <FootballBoard
           sport={activeSport}
           tab={active as Exclude<Tab, "Signals" | "Player Props">}
-          data={data as any}
+          data={error && activeSport === "NFL" && active === "Today’s Model Plays" ? {...data,stale:true} : data as any}
         />
       );
     }
