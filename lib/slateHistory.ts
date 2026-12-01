@@ -1,3 +1,4 @@
+import { mlbMoneylineGrades } from "./mlbProjectionMoneyline";
 import { footballTeamKey, footballTeamPair } from "./footballTeamTrends";
 import { readTursoDatasetByDateKeys, runTursoSql, type TursoRow } from "./tursoStore";
 
@@ -96,6 +97,7 @@ export async function readSavedSlate(sport: SlateHistorySport, date: string) {
     } catch { /* Keep the dated slate and finals available during an overlay read outage. */ }
   }
   return { ok: true, sport, today: date, slateToday, historicalSlate: true,
+    ...(sport==="MLB" ? {mlbMoneylineGrades:mlbMoneylineGrades(models,date)} : {}),
     // Prevent the football renderer from hydrating the current week's live data.
     footballWeeklyMarket: { ok: true, games: slateToday, splits: [] } };
 }
