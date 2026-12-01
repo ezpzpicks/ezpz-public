@@ -1,3 +1,4 @@
+import { workloadStillCurrent } from "./nbaConditionalWorkload";
 import { createHash } from "node:crypto";
 import { readTursoDatasetByDateKeys, runTursoSql, runTursoAtomicSql, invalidateTursoDatasetReadCache, type TursoRow } from "./tursoStore";
 import { MARKET_PROJECTION_POLICY as POLICY, MARKET_PROJECTION_PARAMETERS as P, MARKET_PROJECTION_ACTIVATION as ACTIVATION,
@@ -82,7 +83,7 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
   const activation = await activate(sport, now), saved = verifiedMarketProjections(await readMarketProjectionUpdates(sport, dates), activation, now);
   const previous = new Map(saved.map(f => [projectionGameKey(sport, f.market_tracking.baseline.date, f.away_team, f.home_team, f.tipoff), f]));
   const grouped = new Map<string, ProjectionBaseline[]>();
-  for (const base of baselines.filter(b => b.sport === sport && projectionTime(b.tipoff) > now && projectionTime(b.lockedAt) <= now)) {
+  for (const base of baselines.filter(b => b.sport === sport && workloadStillCurrent(b,now) && projectionTime(b.tipoff) > now && projectionTime(b.lockedAt) <= now)) {
     const key = projectionGameKey(sport, base.date, base.away_team, base.home_team, base.tipoff);
     grouped.set(key, [...(grouped.get(key) || []), base]);
   }
@@ -116,6 +117,8 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
 }
 /** Legacy grade eligibility is decided before latest-per-game selection. */
 export function mergeTrackedBasketballForecasts(baselines: Row[], updates: Row[], activation: MarketProjectionActivation | null, now: number): Row[] {
+  baselines = baselines.filter(f => workloadStillCurrent(f,now));
+  updates = updates.filter(f => workloadStillCurrent(f,now));
   if (!activation) return baselines;
   const cutoff = projectionTime(activation.activatedAt), valid = verifiedMarketProjections(updates, activation, now);
   const games = new Set(valid.map(f => `${f.gameId}|${projectionTime(f.tipoff)}`));

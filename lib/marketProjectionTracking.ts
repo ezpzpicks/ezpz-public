@@ -1,3 +1,4 @@
+import { NBA_CONDITIONAL_RETURN_VERSION, workloadStillCurrent } from "./nbaConditionalWorkload";
 import { footballTeamKey } from "./footballTeamTrends";
 import { ncaamFlowFeatures, ncaamMarketAdjustment, sameInputCappedComparator, validateMarketCapPolicy, type MarketCapPolicy, type MarketPoint, type MarketName } from "./ncaamMarketFlow";
 import { MARKET_PROJECTION_PARAMETERS as P, MARKET_PROJECTION_POLICY, trackingModelVersion, REVERSED_MARKET_FROM, REVERSED_MARKET_POLICY,
@@ -104,6 +105,8 @@ export function projectionFingerprint(base: ProjectionBaseline, inputs: Projecti
 }
 export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: ProjectionInputs, activation: MarketProjectionActivation, now: number, digest: string, capPolicy?: MarketCapPolicy, reversed = false): Row {
   validateMarketCapPolicy(capPolicy);
+  if (base.modelVersion === NBA_CONDITIONAL_RETURN_VERSION && (inputs.finalPregame || !workloadStillCurrent(base,now)))
+    throw new ProjectionDataPending("The early conditional workload needs a new near-tip rotation.");
   const tip = projectionTime(base.tipoff), observed = projectionTime(inputs.observedAt), captured = projectionTime(base.lockedAt);
   if (base.sport === "NCAAF" && inputs.finalPregame && (base.sourceDataset === "game_previews" || base.original["Build Phase"] === "preview"))
     throw new Error("A morning preview cannot create a final pregame lock.");
