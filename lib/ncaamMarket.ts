@@ -110,6 +110,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
   const modelPlays = ncaamModelPlays(forecasts, games);
   // Audit histories stay in storage; the board needs just the latest scores
   // and visible adjustment summary, not a growing copy of every market tick.
+  const checkedGrades = pendingBasketballGrades("NCAAM",date,games,splits,forecastBundle.forecasts,forecastBundle.baseline,publicHybridGrades,now);
   const publicForecasts = forecasts.map(f=>!f.market_tracking ? f : { ...f, market_tracking:Object.fromEntries(
     Object.entries(f.market_tracking).filter(([key])=>!["histories","parameters"].includes(key))) });
   analysis.board = await attachSituationBoard(analysis.board, "NCAAM");
@@ -129,7 +130,8 @@ export async function readNcaamPublicData(date = ncaamDate()) {
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       forecasts: publicForecasts, publicHybridGrades,
-      pendingAdjustedGrades:pendingBasketballGrades("NCAAM",date,games,splits,forecastBundle.forecasts,forecastBundle.baseline,publicHybridGrades),
+      pendingAdjustedGrades:checkedGrades.filter(card => now < card.expiresAt),
+      lastCheckedPendingGrades:checkedGrades.filter(card => now >= card.expiresAt),
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,
       marketTracking: { modelVersion:NCAAM_MARKET_TRACKING.model_version, profile:NCAAM_MARKET_TRACKING.profile,
         activatedAt:forecastBundle.activation?.activatedAt || null, gradingStatus:"ungraded", historicalRecordsRegraded:false },

@@ -365,6 +365,23 @@ test('the real tracker and grade publisher require an earlier committed final, e
   assert.deepEqual(preview([live],liveSides.map(r=>({...r,'Source URL':'other'}))),[]);
   assert.deepEqual(preview([live],liveSides,deadline+1),[]);
   assert.deepEqual(preview([live],liveSides,quote,[{gameId:g['Game ID']}]),[]);
+  // A missed collector tick changes the display label, not the checked decision.
+  const earlyAt=quote-30*60_000, earlySides=splitRows({now:earlyAt,
+    spread:[point(earlyAt-300_000,-4),point(earlyAt,-6,60,70)],
+    total:[point(earlyAt-300_000,162),point(earlyAt,164,60,70)]})
+    .map(r=>({...r,...g,Source:'ScoresAndOdds','Source URL':liveSides[0]['Source URL']}));
+  const earlyInputs=core.ncaamTrackingInputs(g,earlySides,earlyAt);
+  const early=core.buildNcaamTrackedForecast(base,earlyInputs,{...activation,activatedAt:iso(earlyAt-60_000)},earlyAt,
+    core.ncaamTrackingDigest(core.ncaamTrackingFingerprint(base,earlyInputs,'uncapped-v1',hybrid)),'uncapped-v1',false,false,hybrid);
+  const fresh=preview([early],earlySides,earlyAt)[0], gap=earlyAt+12*60_000;
+  assert.equal(fresh.expiresAt,earlyAt+10*60_000);
+  assert.equal(fresh.displayUntil,deadline);
+  assert.deepEqual(preview([early],earlySides,gap),[fresh],'keeps original line, check time and markets through the gap');
+  assert.deepEqual(preview([early],earlySides,gap,[{gameId:g['Game ID']}]),[],'published final supersedes receipt');
+  assert.deepEqual(preview([early],earlySides,deadline),[],'missed final window closes pending display');
+  assert.deepEqual(preview([early],earlySides,Date.parse(base.tipoff)),[]);
+  assert.deepEqual(preview([early],earlySides.slice(1),gap),[],'a successful incomplete quartet cannot revive an old selection');
+  assert.deepEqual(preview([early],earlySides.map((r,i)=>i?r:{...r,Line:'-7'}),gap),[]);
   const expected=card();assert.ok(expected);assert.deepEqual(expected.markets.map(m=>m.grade),['A','A']);
   assert(f.market_tracking.baseline_margin+f.market.home_spread<0 && f.home_spread_edge>0);
   assert(f.market_tracking.baseline_total-f.market.total<0 && f.total_edge>0);
