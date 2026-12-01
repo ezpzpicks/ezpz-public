@@ -7142,10 +7142,10 @@ export default function Home() {
 
     if (activeSport === "NCAAM" && active === "Today’s Model Plays" && !data.ncaamMarket)
       return <div className="empty">NCAAM model grades are unavailable.</div>;
-    if (activeSport === "NCAAM" && data.ncaamMarket) return <NbaBoard tab={active} data={error && active === "Today’s Model Plays" ? {...data.ncaamMarket, pendingAdjustedGrades:[]} : data.ncaamMarket} />;
+    if (activeSport === "NCAAM" && data.ncaamMarket) return <NbaBoard tab={active} data={error && (active === "Today’s Model Plays" || active === "Full Slate") ? {...data.ncaamMarket, pendingAdjustedGrades:[]} : data.ncaamMarket} />;
 
     if (activeSport === "NBA" && data.nbaMarket) {
-      return <NbaBoard tab={active} data={error && active === "Today’s Model Plays" ? {...data.nbaMarket, pendingAdjustedGrades:[]} : data.nbaMarket} />;
+      return <NbaBoard tab={active} data={error && (active === "Today’s Model Plays" || active === "Full Slate") ? {...data.nbaMarket, pendingAdjustedGrades:[]} : data.nbaMarket} />;
     }
 
     if (activeSport === "NFL" || activeSport === "NCAAF") {
@@ -7153,7 +7153,7 @@ export default function Home() {
         <FootballBoard
           sport={activeSport}
           tab={active as Exclude<Tab, "Signals" | "Player Props">}
-          data={error && activeSport === "NFL" && active === "Today’s Model Plays" ? {...data,stale:true} : data as any}
+          data={error && activeSport === "NFL" && (active === "Today’s Model Plays" || active === "Full Slate") ? {...data,stale:true} : data as any}
         />
       );
     }

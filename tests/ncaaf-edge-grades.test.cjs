@@ -89,7 +89,9 @@ test('NCAAF Full Slate keeps numerical grades and eligibility with cards directl
  function component(file){
   const exports={};const source=ts.transpileModule(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),
    {compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
-  vm.runInNewContext(source,{exports,Date,Intl,console,require:name=>name==='./TeamLogoName'
+  vm.runInNewContext(source,{exports,Date,Intl,console,require:name=>name==='./ProjectionGradeBadge'?component('app/ProjectionGradeBadge.tsx')
+   :['./useNflGradeDecisions','./usePendingGradeClock'].includes(name)?load(path.join(__dirname,'../app',name+'.ts'))
+   :name==='./TeamLogoName'
    ?{MatchupWithLogos:p=>p.game,SelectionWithTeamLogo:p=>p.selection}
    :['./ProjectionAdjustment','./CompactMatchup','./SlateDisplayFinals'].includes(name)?component(`app/${name.slice(2)}.tsx`)
    :name==='./FootballModelFormBadges'?{default:()=>null}:name==='./NcaafModelDetails'?component('app/NcaafModelDetails.tsx')

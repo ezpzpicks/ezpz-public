@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TeamLogoName, type LogoSport } from "./TeamLogoName";
 import ProjectionAdjustment from "./ProjectionAdjustment";
-export type CompactMarket = { name: string; selection: string; detail?: string; grade?: string; result?: string; projection?: string; adjustment?: number | null };
+import ProjectionGradeBadge from "./ProjectionGradeBadge";
+import type { GradeBadge } from "../lib/projectionGradeBadge";
+export type CompactMarket = { name: string; selection: string; badge?: GradeBadge; detail?: string; grade?: string; result?: string; projection?: string; adjustment?: number | null };
 export const savedNumber = (value: unknown) => value == null || String(value).trim() === "" || !Number.isFinite(Number(value)) ? null : Number(value);
 const scoreText = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toFixed(1) : "—";
 /** Saved display values only. The original card remains the complete detail view. */
@@ -34,7 +36,7 @@ export default function CompactMatchup({ id, sport, away, home, awayScore, homeS
     </div>)}
     <div className="ncaamCompactMeta"><span>{status}</span></div>
     {markets.length ? <div className="ncaamCompactMarkets">{markets.map((market, index) => <div className="ncaamCompactMarket" key={`${market.name}-${index}`}>
-      <span className="ncaamMarketLabel">{market.name}</span><strong>{market.selection}</strong>
+      <span className="ncaamMarketLabel">{market.name}</span><strong>{market.selection}<ProjectionGradeBadge badge={market.badge} /></strong>
       {market.projection && <span className="compactMarketProjection">Projected <b>{market.projection}</b><ProjectionAdjustment points={market.adjustment} label={market.name} /></span>}
       {market.detail && <span className="ncaamEdge">{market.detail}</span>}
       {market.grade && <small className="compactGrade">{market.grade}</small>}
