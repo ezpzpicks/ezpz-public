@@ -1,1 +1,101 @@
-[]
+[
+  {
+    "sport": "NBA",
+    "eventId": "0022600312",
+    "playerId": "1641706",
+    "market": "Made threes",
+    "receipt": "betsharp-brandon-miller-b8736b999909",
+    "actual": 2,
+    "source": "https://www.nba.com/game/was-vs-cha-0022600312/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910061",
+    "checkedAt": "2026-12-01T12:36:03.124Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600312",
+    "playerId": "1642273",
+    "market": "Made threes",
+    "receipt": "betsharp-kyshawn-george-b8736b999909",
+    "actual": 1,
+    "source": "https://www.nba.com/game/was-vs-cha-0022600312/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910061",
+    "checkedAt": "2026-12-01T12:36:12.412Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600313",
+    "playerId": "203999",
+    "market": "Rebounds",
+    "receipt": "betsharp-nikola-jokic-d9d8b73e7fa3",
+    "actual": 18,
+    "source": "https://www.nba.com/game/den-vs-det-0022600313/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910062",
+    "checkedAt": "2026-12-01T12:36:19.602Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600314",
+    "playerId": "1628983",
+    "market": "Points",
+    "receipt": "betsharp-shai-gilgeous-alexander-draftkings-29.5-20261130-baseline",
+    "actual": 31,
+    "source": "https://www.nba.com/game/okc-vs-bkn-0022600314/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910063",
+    "checkedAt": "2026-12-01T12:36:27.626Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600314",
+    "playerId": "1630549",
+    "market": "Rebounds",
+    "receipt": "betsharp-dayron-sharpe-cc6f2aa507f6",
+    "actual": 6,
+    "source": "https://www.nba.com/game/okc-vs-bkn-0022600314/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910063",
+    "checkedAt": "2026-12-01T12:36:35.401Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600315",
+    "playerId": "1630578",
+    "market": "Rebounds",
+    "receipt": "betsharp-alperen-sengun-cc6f2aa507f6",
+    "actual": 3,
+    "source": "https://www.nba.com/game/lal-vs-hou-0022600315/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910064",
+    "checkedAt": "2026-12-01T12:36:44.030Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600315",
+    "playerId": "1629029",
+    "market": "Assists",
+    "receipt": "betsharp-luka-doncic-betmgm-6.5-20261130-baseline",
+    "actual": 9,
+    "source": "https://www.nba.com/game/lal-vs-hou-0022600315/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910064",
+    "checkedAt": "2026-12-01T12:36:51.668Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600316",
+    "playerId": "1628369",
+    "market": "Made threes",
+    "receipt": "betsharp-jayson-tatum-b8736b999909",
+    "actual": 2,
+    "source": "https://www.nba.com/game/bos-vs-dal-0022600316/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910065",
+    "checkedAt": "2026-12-01T12:37:12.097Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_12_CAR_TB",
+    "playerId": "00-0039361",
+    "market": "Rushing Yards",
+    "receipt": "linesmart-dk-irving-rushyd-81p5-20261130-baseline",
+    "actual": 144,
+    "source": "https://www.nfl.com/players/bucky-irving/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094",
+    "checkedAt": "2026-12-01T12:37:26.105Z"
+  }
+]
