@@ -58,7 +58,7 @@ export default function SiteNavigation({ active, onChange, sport }: { active: Bo
   const pages = sport === "NFL" || sport === "NBA" ? [{ tab: "Player Props" as const, label: "Player Props" }, ...supportPages] : supportPages;
   return <nav className="ez-nav" aria-label="Main navigation">
     {primaryPages.map(({ tab, label, Icon }) => <button type="button" key={tab} className={active === tab ? "ez-nav-active" : ""} aria-current={active === tab ? "page" : undefined} onClick={() => navigate(tab)}>
-      <Icon size={22} aria-hidden="true" /><span>{sport === "NCAAM" && tab === "Today’s Model Plays" ? "Graded Plays" : label}</span>
+      <Icon size={22} aria-hidden="true" /><span>{(sport === "NCAAM" || sport === "NBA") && tab === "Today’s Model Plays" ? "Graded Plays" : label}</span>
     </button>)}
     <div className="ez-more" ref={menu}>
       <button type="button" ref={moreButton} className={pages.some(item => item.tab === active) ? "ez-nav-active" : ""} aria-expanded={moreOpen} aria-controls="ez-more-menu" onClick={() => setMoreOpen(value => !value)}>

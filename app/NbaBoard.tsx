@@ -25,6 +25,7 @@ import { ncaamNormalDisplay, ncaamReversedTotalView } from "../lib/ncaamTotalDis
 import { ncaamProjectionAdjustments } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import NcaamMobileMatchup from "./NcaamMobileMatchup";
+import type { PublishedNbaGrade } from "../lib/nbaPublicGrades";
 import type { PublishedHybridGrade } from "../lib/ncaamPublicGrades";
 import { marketProjectionPending, projectionAdjustments, trackingModelVersion } from "../lib/marketProjectionPolicy";
 import { selectedSpreadSide } from "../lib/selectionSide";
@@ -51,6 +52,7 @@ export type NbaMarketPayload = {
   refreshPolicy: string; finalWindow: string;
   date?: string; availableDates?: string[]; trendPlays?: Record<string, any>[]; leaderboard?: NcaafEzpzSubtype[]; signals?: FootballSignalsBoard;
   publicHybridGrades?: PublishedHybridGrade[];
+  publicTrialGrades?: PublishedNbaGrade[];
   modelRecords?: NbaModelRecords; modelPlays?: NbaModelPlay[]; ezpzSelections?: FootballSignalSide[];
   lineups?: NbaGameLineup[];
   ezpzRecords?: { overall: NbaRecordTotals; last7Days: NbaRecordTotals; history: NbaSignalTest[] };
@@ -170,6 +172,20 @@ function ModelSlate({ tab, data }: { tab: string; data: NbaMarketPayload }) {
           <p className="nbaSmall">{Math.abs(m.edge)} pt edge</p>
         </section>)}
       </article>) : <p className="nbaCard">No NCAAM model grades have been published for this slate.</p>}
+    </section>;
+  }
+  if (tab === "Today’s Model Plays" && sport === "NBA") {
+    const grades = data.publicTrialGrades || [];
+    return <section className="nbaBoard" aria-label="NBA Graded Plays">
+      <div className="nbaIntro"><h2>NBA Graded Plays</h2><p>Trial model grades · Full-game spreads and totals · Not official EZPZ picks or calibrated probabilities.</p></div>
+      {grades.length ? grades.map(card => <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
+        <h3><MatchupWithLogos sport="NBA" game={`${card.away} @ ${card.home}`} /></h3>
+        <p className="nbaMeta">Tip {time(card.tipoff)} · Graded {time(card.publishedAt)}</p>
+        {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={`${m.market} grade`}>
+          <div className="nbaMarketHeading"><h4>{m.market}</h4><span className="nbaGrade" data-grade={m.grade}>Model grade {m.grade}</span></div>
+          <strong className="nbaSelection">{m.pick}</strong><p className="nbaSmall">{Math.abs(m.edge).toFixed(2)} pt edge</p>
+        </section>)}
+      </article>) : <p className="nbaCard">No NBA trial model grades have been published for this slate. Eligible grades publish 12–15 minutes before tipoff when verified evidence is available.</p>}
     </section>;
   }
   const latest = (latestNbaForecasts(data.forecasts) as Forecast[]).sort(byTipoff);

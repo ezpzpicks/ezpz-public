@@ -25,6 +25,7 @@ function harness(){
   './nbaForecasts':{readNativeNbaForecasts:async()=>[]},
   './marketProjectionStore':{refreshMarketProjections:async()=>({gradingStatus:'ungraded',captured:0})},
   './marketProjectionTracking':{normalizeProjectionBaseline:()=>null},
+  './nbaPublicGradeStore':{advanceNbaPublicGrades:async()=>({enabled:false}),readPublicNbaGrades:async()=>[]},
   './nbaLineups':{refreshNbaLineups:async()=>{if(lineupError)throw new Error('lineup storage unavailable');return{games:1,changed:0};}},
  };
  const api={};vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/nbaMarket.ts'),'utf8'),{

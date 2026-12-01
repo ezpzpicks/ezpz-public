@@ -20,6 +20,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: npm ci --no-audit --no-fund
+      - run: node --test tests/nba-public-grades.test.cjs
       - run: node tests/nba-market.cjs
       - run: node --test tests/ncaaf-snapshot-timing.cjs tests/scores-and-odds-ncaaf-schedule.cjs tests/ncaaf-schedule-kickoff-recovery.test.cjs tests/football-weekly-chart-route.test.cjs
       - run: node --test tests/market-refresh-policy.test.cjs tests/scheduled-refresh-routes.test.cjs tests/market-source-rollover.test.cjs tests/nba-collection-recovery.test.cjs
