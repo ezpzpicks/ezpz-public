@@ -98,5 +98,65 @@
     "espnPlayerId": "4397688",
     "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/3/roster",
     "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4397688.png"
+  },
+  {
+    "playerId": "1642907",
+    "team": "MEM",
+    "path": "/players/nba/1642907.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Cedric Coward",
+    "espnPlayerId": "4903027",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/29/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4903027.png"
+  },
+  {
+    "playerId": "1630558",
+    "team": "MIA",
+    "path": "/players/nba/1630558.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Davion Mitchell",
+    "espnPlayerId": "4278053",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/14/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4278053.png"
+  },
+  {
+    "playerId": "1628973",
+    "team": "NYK",
+    "path": "/players/nba/1628973.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Jalen Brunson",
+    "espnPlayerId": "3934672",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/18/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/3934672.png"
+  },
+  {
+    "playerId": "1626164",
+    "team": "PHX",
+    "path": "/players/nba/1626164.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Devin Booker",
+    "espnPlayerId": "3136193",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/21/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/3136193.png"
+  },
+  {
+    "playerId": "1641718",
+    "team": "UTA",
+    "path": "/players/nba/1641718.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Keyonte George",
+    "espnPlayerId": "4433627",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/26/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4433627.png"
+  },
+  {
+    "playerId": "1642270",
+    "team": "POR",
+    "path": "/players/nba/1642270.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Donovan Clingan",
+    "espnPlayerId": "5105565",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/22/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/5105565.png"
   }
 ]
