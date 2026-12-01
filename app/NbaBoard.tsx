@@ -57,6 +57,8 @@ export type NbaMarketPayload = {
   refreshPolicy: string; finalWindow: string;
   date?: string; availableDates?: string[]; trendPlays?: Record<string, any>[]; leaderboard?: NcaafEzpzSubtype[]; signals?: FootballSignalsBoard;
   pendingAdjustedGrades?: PendingBasketballGrade[];
+  lastCheckedPendingGrades?: PendingBasketballGrade[];
+  pendingRefreshFailed?: boolean;
   publicHybridGrades?: PublishedHybridGrade[];
   publicTrialGrades?: PublishedNbaGrade[];
   modelRecords?: NbaModelRecords; modelPlays?: NbaModelPlay[]; ezpzSelections?: FootballSignalSide[];
@@ -193,18 +195,19 @@ function MissingForecastCard({ game, splits, sport = "NBA" }: { game: Row; split
 
 function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM"}) {
   const finals = sport === "NBA" ? data.publicTrialGrades || [] : data.publicHybridGrades || [];
-  const pending = data.pendingAdjustedGrades;
-  const now=usePendingGradeClock(pending);
-  const visible = (pending || []).filter(c => now < c.expiresAt && !finals.some(f => f.gameId === c.gameId));
+  const pending = [...(data.pendingAdjustedGrades || []), ...(sport === "NCAAM" ? data.lastCheckedPendingGrades || [] : [])];
+  const now=usePendingGradeClock(pending.flatMap(card => [card, {expiresAt:card.displayUntil}]));
+  const visible = pending.filter(c => now < (c.displayUntil ?? c.expiresAt) && !finals.some(f => f.gameId === c.gameId));
   const cards = [...finals,...visible].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
   return <section className="nbaBoard" aria-label={sport+" Graded Plays"}>
     <div className="nbaIntro"><h2>{sport} Graded Plays</h2>{sport === "NBA" && <p>Trial model grades · Full-game spreads and totals · Not official EZPZ picks or calibrated probabilities.</p>}</div>
     {cards.map(card => {
       const pending = "expiresAt" in card;
+      const awaitingUpdate = pending && sport === "NCAAM" && (data.pendingRefreshFailed || now >= card.expiresAt);
       return <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
         <h3><MatchupWithLogos sport={sport} game={`${card.away} @ ${card.home}`} /></h3>
         {pending && card.workloadNote && <p className="nbaNotice">{card.workloadNote}</p>}
-        <p className="nbaMeta">Tip {time(card.tipoff)} · {pending ? `Line checked ${time(card.quoteAt)}` : `Graded ${time(card.publishedAt)}`}</p>
+        <p className="nbaMeta">Tip {time(card.tipoff)} · {pending ? `${awaitingUpdate ? "Awaiting update · Last line check" : "Line checked"} ${time(card.quoteAt)}` : `Graded ${time(card.publishedAt)}`}</p>
         {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={m.market+" grade"}>
           <div className="nbaMarketHeading"><h4>{m.market}</h4>
             {pending && <strong className="basketballGradePending">Pending</strong>}

@@ -7147,7 +7147,11 @@ export default function Home() {
 
     if (activeSport === "NCAAM" && active === "Today’s Model Plays" && !data.ncaamMarket)
       return <div className="empty">NCAAM model grades are unavailable.</div>;
-    if (activeSport === "NCAAM" && data.ncaamMarket) return <NbaBoard tab={active} data={error && (active === "Today’s Model Plays" || active === "Full Slate") ? {...data.ncaamMarket, pendingAdjustedGrades:[]} : data.ncaamMarket} />;
+    if (activeSport === "NCAAM" && data.ncaamMarket) {
+      const board = data.ncaamMarket;
+      if (error && active === "Today’s Model Plays") return <NbaBoard tab={active} data={{...board,pendingRefreshFailed:true}} />;
+      return <NbaBoard tab={active} data={error && active === "Full Slate" ? {...board,pendingAdjustedGrades:[]} : board} />;
+    }
 
     if (activeSport === "NBA" && data.nbaMarket) {
       return <NbaBoard tab={active} data={error && (active === "Today’s Model Plays" || active === "Full Slate") ? {...data.nbaMarket, pendingAdjustedGrades:[]} : data.nbaMarket} />;

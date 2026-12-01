@@ -2,7 +2,7 @@ import { workloadExpiry } from "./nbaConditionalWorkload";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { NCAAM_CONFERENCE_HYBRID_MODEL, isConferenceHybridDisplay } from "./ncaamConferenceHybrid";
 import { ncaamTrackingInputs, materialNcaamHistory } from "./ncaamMarketTracking";
-import { hybridTier } from "./ncaamPublicGrades";
+import { gradeWindow, hybridTier } from "./ncaamPublicGrades";
 import { nbaGradeTier, type NbaGradeMarket } from "./nbaPublicGrades";
 import { projectionTrackingInputs, projectionTime } from "./marketProjectionTracking";
 import { trackingModelVersion } from "./marketProjectionPolicy";
@@ -15,7 +15,7 @@ import type { TursoRow } from "./tursoStore";
 type Sport = "NBA" | "NCAAM";
 type Forecast = Record<string, any>;
 export type PendingBasketballGrade = { gameId:string; away:string; home:string; tipoff:string;
-  quoteAt:string; lockedAt:string; expiresAt:number; workloadNote?:string; markets:NbaGradeMarket[] };
+  quoteAt:string; lockedAt:string; expiresAt:number; displayUntil?:number; workloadNote?:string; markets:NbaGradeMarket[] };
 const material = (points:MarketPoint[]) => JSON.stringify(materialNcaamHistory(points).map(p => [p.snapshotTime,p.line,p.betsPct,p.moneyPct]));
 function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[], f:Forecast, native:Forecast, now:number): PendingBasketballGrade | null {
   const t = f.market_tracking, market = f.market, gid = game["Game ID"], tip = projectionTime(game["Game Time"]);
@@ -33,8 +33,11 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
     || Math.abs(native.total-t.baseline_total)>1e-7 || Math.abs(native.fair_home_spread+t.baseline_margin)>1e-7) return null;
   const current = quartet[0], observed = projectionTime(current?.["Updated At"]);
   const expiresAt = Math.min(pendingGradeExpiry(tip,observed), workloadExpiry(native) ?? Infinity);
+  // A delayed receipt can be displayed as the last check. The fresh grade feed
+  // still expires on its original clock, and the final decision deadline is hard.
+  const displayUntil = sport === "NCAAM" ? gradeWindow(game["Game Time"]).deadline : expiresAt;
   const frozen = current?.["Snapshot Status"] === "FINAL_PREGAME";
-  if (!(observed >= projectionTime(t.decision_as_of) && observed <= now && now < expiresAt)
+  if (!(observed >= projectionTime(t.decision_as_of) && observed <= now && now < displayUntil && projectionTime(f.lockedAt) < expiresAt)
     || frozen !== t.final_pregame || quartet.length !== 4
     || !["LIVE","LIVE_PREGAME","FINAL_PREGAME"].includes(current["Snapshot Status"])
     || quartet.some(r => ["Game Key","Date","Away Team","Home Team","Away Team ID","Home Team ID"].some(k => r[k] !== game[k])
@@ -52,7 +55,7 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
     if (lines.get(key) !== Number(r.Line) || (r.Market === "Total" && r.Side !== r.Selection)) return null;
     lines.delete(key);
   }
-  const inputs = sport === "NBA" ? projectionTrackingInputs(t.baseline,quartet,now) : ncaamTrackingInputs(game,quartet,now);
+  const inputs = sport === "NBA" ? projectionTrackingInputs(t.baseline,quartet,now) : ncaamTrackingInputs(game,quartet,Math.max(observed,projectionTime(f.lockedAt)));
   if (!inputs || (["Spread","Total"] as const).some(m =>
     material(inputs.histories[m]) !== material(t.histories[m]))) return null;
   let spread = f.home_spread_edge, total = f.total_edge, spreadPick = f.spread_pick, totalPick = f.total_pick;
@@ -71,6 +74,7 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
       line:name === "Spread" ? (edge>0 ? market.home_spread : -market.home_spread) : market.total});
   }
   return markets.length ? {gameId:gid,away:f.away_team,home:f.home_team,tipoff:f.tipoff,quoteAt:current["Updated At"],lockedAt:f.lockedAt,expiresAt,markets,
+    ...(sport === "NCAAM" ? {displayUntil} : {}),
     ...(workloadExpiry(native) !== undefined ? {workloadNote:native.scenario} : {})} : null;
 }
 
