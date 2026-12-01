@@ -6809,7 +6809,7 @@ export default function Home() {
     const sport = params.get("sport") || (params.has("tab") ? rememberedSport : "NBA");
     if (SPORTS.includes(sport as Sport)) setActiveSport(sport as Sport);
     const tab = params.get("tab") as Tab;
-    if (sport === "NCAAM" && params.get("tab") === "Graded Plays") setActive("Today’s Model Plays");
+    if ((sport === "NCAAM" || sport === "NBA") && params.get("tab") === "Graded Plays") setActive("Today’s Model Plays");
     else if (TABS.includes(tab)) setActive(tab);
     const date = params.get("date") || "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) setSelectedSignalDate(date);

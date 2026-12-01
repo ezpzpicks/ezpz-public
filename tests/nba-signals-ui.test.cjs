@@ -180,18 +180,18 @@ test('NBA Full Slate includes scheduled games without a forecast, their actual s
     'No saved model forecast for this matchup.', 'Market home spread · Philadelphia 76ers', '-2.5', 'Denver Nuggets @ Oklahoma City Thunder', 'Under 236.5']) assert(html.includes(text), text);
   assert.equal((html.match(/aria-label="Spread forecast"/g) || []).length, 1);
 });
-test('NBA model cards keep all comparisons and grades in labeled panels without a wide table', () => {
-  const html = renderNba('Today’s Model Plays');
-  assert.equal((html.match(/<article /g) || []).length, 1);
-  for (const text of ['NBA Model Plays', 'Total forecast', 'Projected score',
-    '111.2', '119.4', 'Model total', 'Market total', 'Grade A',
-    '5.9 pts', 'Result:', 'PENDING', 'Locked', 'assumed -110', 'Injury availability unchecked']) assert(html.includes(text), text);
-  assert.doesNotMatch(html, /<table|nbaScroll|Cleveland Cavaliers|Grade Pass|Spread forecast|Research model/);
+test('NBA Graded Plays accepts only published trial cards and never native legacy A/B', () => {
+  const empty=renderNba('Today’s Model Plays');
+  assert.match(empty,/NBA Graded Plays/);assert.match(empty,/No NBA trial model grades/);assert.doesNotMatch(empty,/Grade A|Under 236.5|assumed -110/);
+  const html=renderNba('Today’s Model Plays',{...forecastData,publicTrialGrades:[{gameId:'second',away:'Denver Nuggets',home:'Oklahoma City Thunder',tipoff:time,publishedAt:time,
+    markets:[{market:'Spread',grade:'B',pick:'Denver Nuggets +8.5',edge:-4,line:8.5},{market:'Total',grade:'A',pick:'Over 236.5',edge:7,line:236.5}]}]});
+  for(const text of ['Model grade B','Model grade A','Denver Nuggets +8.5','Over 236.5','Not official EZPZ picks or calibrated probabilities'])assert(html.includes(text),text);
+  assert.doesNotMatch(html,/<table|assumed -110|ROI|Net units|Under 236.5/);
 });
 test('NBA model and Full Slate choose the newest lock regardless of API response order; Records show official summaries', () => {
   const staleForecast = { ...early, away_score: 98.7, total: 218.1 };
   for (const forecasts of [[staleForecast, pregame], [pregame, staleForecast]]) {
-    for (const tab of ['Today’s Model Plays', 'Full Slate']) {
+    for (const tab of ['Full Slate']) {
       const html = renderNba(tab, { ...forecastData, forecasts });
       assert.match(html, /111\.2/);
       assert.match(html, /230\.6/);
@@ -222,7 +222,7 @@ test('an unmodeled NBA slate stays complete and never invents a projection, grad
 });
 test('RotoWire forecasts identify source-checked availability and distinguish expected from confirmed starters', () => {
   for (const starters_confirmed of [false, true]) {
-    const html = renderNba('Today’s Model Plays', { ...forecastData, forecasts: [{ ...pregame, availability_mode: 'rotowire_html', starters_confirmed }] });
+    const html = renderNba('Full Slate', { ...forecastData, forecasts: [{ ...pregame, availability_mode: 'rotowire_html', starters_confirmed }] });
     assert.match(html, /RotoWire availability checked/);
     assert(html.includes(starters_confirmed ? 'Starting fives confirmed' : 'Projected starting fives'));
     assert.match(html, /Unresolved statuses remain conditional/);

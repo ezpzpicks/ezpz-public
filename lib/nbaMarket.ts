@@ -1,3 +1,4 @@
+import { advanceNbaPublicGrades, readPublicNbaGrades, readNbaPublicGradeActivation } from "./nbaPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import { advanceNbaMarkets, bindNbaSplits, NBA_MARKET_POLICY, nbaDate, normalizeNbaSlate } from "./nbaMarketCore";
@@ -40,7 +41,7 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   if (upcoming.length && !bound.rows.length) throw new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`);
   const previous = await readTursoDatasetByDateKeys("NBA", "weekly_market_trends", [date]);
   const advanced = advanceNbaMarkets(bound.rows, previous, capturedAt);
-  let analysis, marketTracking;
+  let analysis, marketTracking, publicGrades;
   if (persist) {
     await saveNbaMarketRows("weekly_market_trends", advanced.latest);
     await saveNbaMarketRows("odds_snapshot", advanced.history, true);
@@ -48,6 +49,8 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
     const native = await readNativeNbaForecasts(date);
     const baselines = native.flatMap(f => { const b = normalizeProjectionBaseline("NBA", f, date, f.tipoff); return b ? [b] : []; });
     marketTracking = await refreshMarketProjections("NBA", baselines, advanced.latest, [date], capturedAt);
+    try { publicGrades = await advanceNbaPublicGrades(date, schedule); }
+    catch (error) { publicGrades = { deferred: true }; console.error("[nba-public-grades] Publication deferred", error); }
     analysis = await refreshNbaAnalysis(date, schedule, capturedAt, refresh);
   }
   // A lineup-provider outage must never prevent a real market observation or
@@ -63,7 +66,7 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
     missingMarkets: bound.missing, errors: bound.errors, partial: bound.missing.length > 0,
-    refreshCompleted: bound.missing.length === 0, lineups, analysis, marketTracking };
+    refreshCompleted: bound.missing.length === 0, lineups, analysis, marketTracking, publicGrades };
 }
 
 export async function readNbaPublicData(date = nbaDate()) {
@@ -75,6 +78,7 @@ export async function readNbaPublicData(date = nbaDate()) {
     readNbaForecastBundle(date), readNbaAnalysis(date), readTursoDatasetByDateKeys("NBA", NBA_SIGNALS_TAB, [date]),
     readNbaSavedLineups(date),
   ]);
+  const [publicTrialGrades, publicTrialActivatedAt] = await Promise.all([readPublicNbaGrades(date, games), readNbaPublicGradeActivation()]);
   const forecasts = bundle.forecasts;
   const lineups = mergeNbaLineups(forecasts.flatMap(forecast => forecast.lineup ? [forecast.lineup as NbaGameLineup] : []), savedLineups);
   const analysis = buildNbaSignals({ date, games, splits, forecasts, storedRows, state });
@@ -100,7 +104,7 @@ export async function readNbaPublicData(date = nbaDate()) {
     tiles: { last7Days: { ...modelRecords.last7Days, label: "NBA model" }, overallGreen: { ...modelRecords.overall, label: "NBA model" },
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
-    nbaMarket: { consolidation: state.consolidation, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
+    nbaMarket: { publicTrialGrades, publicTrialActivatedAt, consolidation: state.consolidation, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       forecasts: forecasts.map(({ lineup, ...forecast }) => forecast.market_tracking ? publicTrackedProjection(forecast) : forecast),
       marketTracking: { modelVersion: trackingModelVersion("NBA",reversedMarketForCapture(Date.now())), adjustmentPolicyEffectiveAt: REVERSED_MARKET_FROM, profile: "balanced", activatedAt: bundle.activation?.activatedAt || null,
         gradingStatus: "ungraded", historicalRecordsRegraded: false },
