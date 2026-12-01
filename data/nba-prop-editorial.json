@@ -826,5 +826,373 @@
     "observedAt": "2026-11-30T22:45:53Z",
     "source": "https://parlaygeeks.com/athlete/nba/jayson-tatum/4065648",
     "receipt": "parlaygeeks-tatum-dk-3.5-20261130T224553Z"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600321",
+    "espnEventId": "401910070",
+    "playerId": "1630558",
+    "espnPlayerId": "4278053",
+    "player": "Davion Mitchell",
+    "away": "ATL",
+    "home": "MIA",
+    "team": "MIA",
+    "date": "2026-12-01",
+    "tip": "2026-12-02T00:30:00.000Z",
+    "market": "Assists",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Under scouting angle. Atlanta allowed 23.6 assists per 100 possessions, and just 61.5% of opponent makes were assisted. That limits the conversion side of Mitchell’s passing opportunities.",
+    "caveat": "Mitchell reached nine assists in three of five starts. Giannis Antetokounmpo was questionable; a change in Miami’s creators or finishers could outweigh this team trend. Potential assists were not measured. NBA injury report, 8:15 a.m. ET: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-01_08_15AM.pdf",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261130",
+    "reviewer": "ChatGPT",
+    "sample": "Nov. 17–30 ET: 5 opponent games; 98 completed league boxes, all 30 teams. Rates average individual game values using estimated possessions. Ranks descend from highest rate. Player sample: five most recent appearances through Nov. 30, all starts.",
+    "reviewedAt": "2026-12-01T13:33:13.248754+00:00",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910056",
+      "observedAt": "2026-12-01T13:33:13.248754+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists / 100",
+          "value": "23.6",
+          "rank": 26,
+          "outOf": 30,
+          "sample": "5 games, Nov. 17–30; league average 26.6"
+        },
+        {
+          "label": "Assisted opponent field goals",
+          "value": "61.5%",
+          "rank": 24,
+          "outOf": 30,
+          "sample": "5 games, Nov. 17–30; league average 65.4%"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910054",
+      "observedAt": "2026-12-01T13:33:13.248754+00:00",
+      "metrics": [
+        {
+          "label": "Assists per game",
+          "value": "7.4",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "36.6",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600322",
+    "espnEventId": "401910071",
+    "playerId": "1628973",
+    "espnPlayerId": "3934672",
+    "player": "Jalen Brunson",
+    "away": "NYK",
+    "home": "CHI",
+    "team": "NYK",
+    "date": "2026-12-01",
+    "tip": "2026-12-02T01:00:00.000Z",
+    "market": "Made threes",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Under scouting angle. Chicago allowed the fewest three-point attempts per 100 possessions (32.5), with rates of 32.2 and 32.7 across consecutive three-game stretches. Fewer attempts could limit Brunson’s makes.",
+    "caveat": "Brunson still took 7.6 threes a game. Hart and Clarkson were questionable, which leaves shot distribution uncertain. The box scores identify attempt volume; they do not establish a coverage scheme. NBA injury report, 8:15 a.m. ET: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-01_08_15AM.pdf",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261130",
+    "reviewer": "ChatGPT",
+    "sample": "Nov. 17–30 ET: 6 opponent games; 98 completed league boxes, all 30 teams. Rates average individual game values using estimated possessions. Ranks descend from highest rate. Player sample: five most recent appearances through Nov. 30, all starts.",
+    "reviewedAt": "2026-12-01T13:33:13.248767+00:00",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910048",
+      "observedAt": "2026-12-01T13:33:13.248767+00:00",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempts / 100",
+          "value": "32.5",
+          "rank": 30,
+          "outOf": 30,
+          "sample": "6 games, Nov. 17–30; league average 37.6"
+        },
+        {
+          "label": "Opponent shots taken from three",
+          "value": "37.7%",
+          "rank": 30,
+          "outOf": 30,
+          "sample": "6 games, Nov. 17–30; league average 43.0%"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910056",
+      "observedAt": "2026-12-01T13:33:13.248767+00:00",
+      "metrics": [
+        {
+          "label": "Three-point attempts per game",
+          "value": "7.6",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Made threes per game",
+          "value": "2.4",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "35.0",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600324",
+    "espnEventId": "401910073",
+    "playerId": "1626164",
+    "espnPlayerId": "3136193",
+    "player": "Devin Booker",
+    "away": "LAC",
+    "home": "PHX",
+    "team": "PHX",
+    "date": "2026-12-01",
+    "tip": "2026-12-02T02:00:00.000Z",
+    "market": "Assists",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over scouting angle. The Clippers allowed 30.4 assists per 100 possessions and assisted baskets on 69.2% of opposing makes. Booker averaged 4.6 assists across five starts.",
+    "caveat": "Booker’s assists ranged from 2 to 8. Phoenix shares creation across guards. The Clippers are on a back-to-back; no extra minutes are assumed for Booker.",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261130",
+    "reviewer": "ChatGPT",
+    "sample": "Nov. 17–30 ET: 7 opponent games; 98 completed league boxes, all 30 teams. Rates average individual game values using estimated possessions. Ranks descend from highest rate. Player sample: five most recent appearances through Nov. 30, all starts.",
+    "reviewedAt": "2026-12-01T13:33:13.248811+00:00",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910059",
+      "observedAt": "2026-12-01T13:33:13.248811+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists / 100",
+          "value": "30.4",
+          "rank": 3,
+          "outOf": 30,
+          "sample": "7 games, Nov. 17–30; league average 26.6"
+        },
+        {
+          "label": "Assisted opponent field goals",
+          "value": "69.2%",
+          "rank": 7,
+          "outOf": 30,
+          "sample": "7 games, Nov. 17–30; league average 65.4%"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910053",
+      "observedAt": "2026-12-01T13:33:13.248811+00:00",
+      "metrics": [
+        {
+          "label": "Assists per game",
+          "value": "4.6",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "37.8",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600326",
+    "espnEventId": "401910075",
+    "playerId": "1641718",
+    "espnPlayerId": "4433627",
+    "player": "Keyonte George",
+    "away": "UTA",
+    "home": "GSW",
+    "team": "UTA",
+    "date": "2026-12-01",
+    "tip": "2026-12-02T03:00:00.000Z",
+    "market": "Made threes",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over scouting angle. Golden State allowed 41.4 three-point attempts per 100 possessions. George already took 8.2 threes per game, so a defense conceding perimeter attempts fits his shot mix.",
+    "caveat": "George made 0 to 7 threes across five starts. Absences on both teams could change where attempts come from. The attempt figures do not measure shot quality. NBA injury report, 8:15 a.m. ET: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-01_08_15AM.pdf",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261130",
+    "reviewer": "ChatGPT",
+    "sample": "Nov. 17–30 ET: 6 opponent games; 98 completed league boxes, all 30 teams. Rates average individual game values using estimated possessions. Ranks descend from highest rate. Player sample: five most recent appearances through Nov. 30, all starts.",
+    "reviewedAt": "2026-12-01T13:33:13.248819+00:00",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910059",
+      "observedAt": "2026-12-01T13:33:13.248819+00:00",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempts / 100",
+          "value": "41.4",
+          "rank": 3,
+          "outOf": 30,
+          "sample": "6 games, Nov. 17–30; league average 37.6"
+        },
+        {
+          "label": "Opponent shots taken from three",
+          "value": "46.5%",
+          "rank": 4,
+          "outOf": 30,
+          "sample": "6 games, Nov. 17–30; league average 43.0%"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910053",
+      "observedAt": "2026-12-01T13:33:13.248819+00:00",
+      "metrics": [
+        {
+          "label": "Three-point attempts per game",
+          "value": "8.2",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Made threes per game",
+          "value": "3.2",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "34.4",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600325",
+    "espnEventId": "401910074",
+    "playerId": "1642270",
+    "espnPlayerId": "5105565",
+    "player": "Donovan Clingan",
+    "away": "MIN",
+    "home": "POR",
+    "team": "POR",
+    "date": "2026-12-01",
+    "tip": "2026-12-02T04:00:00.000Z",
+    "market": "Rebounds",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Under scouting angle. Minnesota missed only 39.6 field goals per 100 possessions and allowed 28.1 defensive boards. Defensive rebounds supplied 9.4 of Clingan’s 12.8 boards per game.",
+    "caveat": "Edwards and LaMelo Ball were Out. In the two prior games with neither logging minutes, Minnesota averaged about 38 misses and allowed 26 defensive boards per 100. That split is small. A back-to-back, more misses or 34-plus minutes for Clingan could offset it. NBA injury report, 8:15 a.m. ET: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-01_08_15AM.pdf",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261130",
+    "reviewer": "ChatGPT",
+    "sample": "Nov. 17–30 ET: 7 opponent games; 98 completed league boxes, all 30 teams. Rates average individual game values using estimated possessions. Ranks descend from highest rate. Player sample: five most recent appearances through Nov. 30, all starts.",
+    "reviewedAt": "2026-12-01T13:33:13.248840+00:00",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910060",
+      "observedAt": "2026-12-01T13:33:13.248840+00:00",
+      "metrics": [
+        {
+          "label": "Minnesota missed field goals / 100",
+          "value": "39.6",
+          "rank": 30,
+          "outOf": 30,
+          "sample": "7 games, Nov. 17–30; league average 47.1"
+        },
+        {
+          "label": "Opponent defensive rebounds / 100",
+          "value": "28.1",
+          "rank": 29,
+          "outOf": 30,
+          "sample": "7 games, Nov. 17–30; league average 31.4"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910058",
+      "observedAt": "2026-12-01T13:33:13.248840+00:00",
+      "metrics": [
+        {
+          "label": "Rebounds per game",
+          "value": "12.8",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Defensive rebounds per game",
+          "value": "9.4",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "29.6",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600320",
+    "espnEventId": "401910069",
+    "playerId": "1642907",
+    "espnPlayerId": "4903027",
+    "player": "Cedric Coward",
+    "away": "MEM",
+    "home": "PHI",
+    "team": "MEM",
+    "date": "2026-12-01",
+    "tip": "2026-12-02T00:00:00.000Z",
+    "market": "Rebounds",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over scouting angle. Philadelphia allowed 33.2 defensive rebounds per 100 possessions. Coward averaged 6.4 defensive boards among his 8.4 rebounds, giving him a specific route to volume.",
+    "caveat": "His last five ranged from 3 to 13 rebounds. Edey and Boozer were listed Out; the case assumes no increase from Coward’s 29.0 minutes. NBA injury report, 8:15 a.m. ET: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-01_08_15AM.pdf",
+    "source": "https://www.espn.com/nba/scoreboard/_/date/20261130",
+    "reviewer": "ChatGPT",
+    "sample": "Nov. 17–30 ET: 6 opponent games; 98 completed league boxes, all 30 teams. Rates average individual game values using estimated possessions. Ranks descend from highest rate. Player sample: five most recent appearances through Nov. 30, all starts.",
+    "reviewedAt": "2026-12-01T13:33:13.248709+00:00",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910050",
+      "observedAt": "2026-12-01T13:33:13.248709+00:00",
+      "metrics": [
+        {
+          "label": "Opponent defensive rebounds / 100",
+          "value": "33.2",
+          "rank": 6,
+          "outOf": 30,
+          "sample": "6 games, Nov. 17–30; league average 31.4"
+        },
+        {
+          "label": "Opponent total rebounds / 100",
+          "value": "45.8",
+          "rank": 6,
+          "outOf": 30,
+          "sample": "6 games, Nov. 17–30; league average 43.4"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910051",
+      "observedAt": "2026-12-01T13:33:13.248709+00:00",
+      "metrics": [
+        {
+          "label": "Rebounds per game",
+          "value": "8.4",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Defensive rebounds per game",
+          "value": "6.4",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "29.0",
+          "sample": "Last 5 appearances, all starts, through Nov. 30"
+        }
+      ]
+    }
   }
 ]
