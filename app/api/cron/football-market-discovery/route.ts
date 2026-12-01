@@ -1,3 +1,4 @@
+import { publishDueNflGrades } from "../../../../lib/nflPublicGradeStore";
 import { NextRequest, NextResponse } from "next/server";
 import {
   inspectPostedFootballMarkets,
@@ -29,6 +30,10 @@ async function runCron(request: NextRequest) {
   }
   try {
     const startedAt = Date.now();
+    if (raw === "NFL" && !dryRun) {
+      try { await publishDueNflGrades(); }
+      catch (error) { console.warn("NFL decision window unavailable", error); }
+    }
     const refresh = dryRun ? null : await scheduledMarketRefresh(raw, "market", startedAt);
     if (refresh && !refresh.due) return NextResponse.json({ ok: true, sport: raw, skipped: true, refresh });
     const result = dryRun

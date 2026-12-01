@@ -24,7 +24,7 @@ function footballWeekDates(start: string, end: string) {
   return dates;
 }
 
-export async function loadFootballWeekSchedule(sport: FootballSport, start: string, end: string): Promise<SheetRow[]> {
+export async function loadFootballWeekSchedule(sport: FootballSport, start: string, end: string, strictNfl = false): Promise<SheetRow[]> {
   const league = sport === "NFL" ? "nfl" : "college-football";
   const payloads = await Promise.all(footballWeekDates(start, end).map(async (date) => {
     const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/" + league + "/scoreboard");
@@ -48,7 +48,7 @@ export async function loadFootballWeekSchedule(sport: FootballSport, start: stri
 
       const competition = Array.isArray(event?.competitions) ? event.competitions[0] : null;
       if (!competition) continue;
-      if (sport === "NCAAF" && (!eventId || event.competitions.length !== 1
+      if ((sport === "NCAAF" || strictNfl) && (!eventId || event.competitions.length !== 1
         || (competition.id && String(competition.id) !== eventId))) continue;
       const competitors = Array.isArray(competition?.competitors) ? competition.competitors : [];
       const home = competitors.find((entry: any) => String(entry?.homeAway || "").toLowerCase() === "home") || (sport === "NFL" ? competitors[0] : undefined);
@@ -60,6 +60,8 @@ export async function loadFootballWeekSchedule(sport: FootballSport, start: stri
         (sport === "NCAAF" ? entry?.team?.shortDisplayName : entry?.team?.displayName)
         || entry?.team?.displayName || entry?.team?.shortDisplayName || entry?.team?.name || "",
       ).trim();
+      if (strictNfl && (competitors.length !== 2 || !competitors.some((v:any)=>v.homeAway==="home") || !competitors.some((v:any)=>v.homeAway==="away"))) continue;
+      if (strictNfl && [home,away].some(entry => Number(entry?.score || 0) !== 0)) continue;
       const awayTeam = teamName(away);
       const homeTeam = teamName(home);
       if (!awayTeam || !homeTeam) continue;
@@ -68,6 +70,7 @@ export async function loadFootballWeekSchedule(sport: FootballSport, start: stri
       const completed = Boolean(competition?.status?.type?.completed || event?.status?.type?.completed);
       const validTime = (competition.timeValid ?? event.timeValid) === true;
       if (eventId && seen.has(eventId)) {
+        if (strictNfl) { conflicts.add(eventId); continue; }
         if (sport === "NFL") continue;
         const index = rows.findIndex(row => row["Game ID"] === eventId);
         const prior = rows[index];
@@ -89,7 +92,7 @@ export async function loadFootballWeekSchedule(sport: FootballSport, start: stri
         "Away Team": awayTeam,
         "Home Team": homeTeam,
         Completed: completed ? "TRUE" : "FALSE",
-        ...(sport === "NCAAF" ? {
+        ...(sport === "NCAAF" || strictNfl ? {
           "Source Game Time": String(competition?.date || event?.date || ""),
           "Time Valid": validTime ? "TRUE" : "FALSE",
           Status: String(competition?.status?.type?.name || event?.status?.type?.name || ""),
