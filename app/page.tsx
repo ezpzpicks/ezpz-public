@@ -6809,7 +6809,8 @@ export default function Home() {
     const sport = params.get("sport") || (params.has("tab") ? rememberedSport : "NBA");
     if (SPORTS.includes(sport as Sport)) setActiveSport(sport as Sport);
     const tab = params.get("tab") as Tab;
-    if (TABS.includes(tab)) setActive(tab);
+    if (sport === "NCAAM" && params.get("tab") === "Graded Plays") setActive("Today’s Model Plays");
+    else if (TABS.includes(tab)) setActive(tab);
     const date = params.get("date") || "";
     if (/^\d{4}-\d{2}-\d{2}$/.test(date)) setSelectedSignalDate(date);
     setSportReady(true);
@@ -7139,6 +7140,8 @@ export default function Home() {
       return <SignalEzpzPicks key={`${activeSport}-${active}`} board={signalBoard} picksOnly={false} sport={activeSport} selectedDate={signalDate} onDateChange={setSelectedSignalDate} lineups={activeSport === "NBA" ? data.nbaMarket?.lineups : activeSport === "NCAAM" ? data.ncaamMarket?.lineups : undefined} />;
     }
 
+    if (activeSport === "NCAAM" && active === "Today’s Model Plays" && !data.ncaamMarket)
+      return <div className="empty">NCAAM model grades are unavailable.</div>;
     if (activeSport === "NCAAM" && data.ncaamMarket) return <NbaBoard tab={active} data={data.ncaamMarket} />;
 
     if (activeSport === "NBA" && data.nbaMarket) {

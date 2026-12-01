@@ -313,3 +313,66 @@ test("NCAAM conference hybrid is prospective, uses canonical sizing once, and su
  assert.equal(old.modelVersion,policy.NCAAM_REVERSED_SPREAD_MODEL);
  assert.equal(core.validNcaamTrackingForecast(old,base,active,publish),true);
 });
+
+test('public NCAAM tiers use exact adjusted edge at both boundaries',()=>{
+ const {hybridTier}=require('../lib/ncaamPublicGrades.ts');
+ for(const [name,a,b] of [['Spread',7,5],['Total',11,8]]) for(const sign of [-1,1]){
+  for(const [edge,tier] of [[a,'A'],[a-1e-10,'B'],[b,'B'],[b-1e-10,null],[0,null]])
+   assert.equal(hybridTier(name,sign*edge),tier);
+  assert.equal(hybridTier(name,NaN),null);
+ }
+});
+
+test('the real tracker and grade publisher require an earlier committed final, exact quartet and timely publication',async()=>{
+ const {DatabaseSync}=require('node:sqlite'), sqlite=new DatabaseSync(':memory:');
+ const {hybridGradeCard,gradeWindow}=require('../lib/ncaamPublicGrades.ts');
+ const {readPublicHybridGrades}=require('../lib/ncaamPublicGradeStore.ts');
+ const offset=17*86400_000, shift=obj=>JSON.parse(JSON.stringify(obj),(_,v)=>typeof v==='string' && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v)) ? iso(Date.parse(v)+offset) : v);
+ const base=shift(source), day=base.tipoff.slice(0,10);
+ base.matchup_projection.market_models.spread.calibration.parameters=structuredClone(source.matchup_projection.market_models.spread.calibration.parameters);
+ const g={...shift(game),Date:day,'Game Key':day+'|ncaam|'+source.gameId,'Game Time':base.tipoff.replace('.000Z','Z'),'Away Team ID':'66','Home Team ID':'150',Season:'2027',Completed:'FALSE'};
+ const {earliestFinal,decision,deadline}=gradeWindow(g['Game Time']),quote=earliestFinal+15_000;
+ const sides=splitRows({now:quote,final:true,spread:[point(quote-300_000,-4),point(quote,-6,60,70)],total:[point(quote-300_000,162),point(quote,164,60,70)]})
+  .map(r=>({...r,...g,Source:'ScoresAndOdds','Snapshot Time ET':iso(quote),'Source URL':'https://www.scoresandodds.com/ncaab/consensus-picks?date='+day}));
+ const old={read:db.readTursoDatasetByDateKeys,sql:db.runTursoSql,write:db.runTursoAtomicSql,now:Date.now,env:process.env.VERCEL_ENV};
+ let current=quote, dbNow=quote;
+ sqlite.exec('CREATE TABLE dataset_rows(sport,dataset,row_index INTEGER,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at,PRIMARY KEY(sport,dataset,row_index));CREATE TABLE dataset_manifest(sport,dataset,source_workbook,source_worksheet,headers_json,row_count,imported_at,source_kind,PRIMARY KEY(sport,dataset));');
+ sqlite.function('strftime',{varargs:true},()=>iso(dbNow));
+ Date.now=()=>current;
+ process.env.VERCEL_ENV='production';
+ db.runTursoSql=async sql=>sql.map(s=>sqlite.prepare(s).all());
+ db.runTursoAtomicSql=async sql=>{sqlite.exec('BEGIN IMMEDIATE');try{for(const s of sql)sqlite.exec(s);sqlite.exec('COMMIT');}catch(e){sqlite.exec('ROLLBACK');throw e;}};
+ db.readTursoDatasetByDateKeys=async(s,d,dates)=>sqlite.prepare('SELECT payload_json FROM dataset_rows WHERE sport=? AND dataset=? AND date_key=?').all(s,d,dates[0]).map(r=>JSON.parse(r.payload_json));
+ const read=()=>readPublicHybridGrades(day,[g]), refresh=()=>store.refreshNcaamMarketTracking(day,[g],current);
+ try{
+  for(const [d,rows] of [['schedule',[g]],['public_split_snapshots',sides],['weekly_market_trends',sides],['ncaam_model_forecasts',[{...g,Market:'Forecast',Selection:base.recordId,'Updated At':base.lockedAt,'Details JSON':JSON.stringify(base)}]]])
+    await store.appendNcaamTrackingRows(d,rows);
+  assert.equal((await refresh()).captured,1);
+  assert.deepEqual(await read(),[]);
+  const f=JSON.parse((await store.readNcaamTrackingLatestRows(day))[0]['Details JSON']);
+  const activation=await store.readNcaamTrackingActivation();
+  const card=(forecast=f,rows=sides,game=g,now=decision)=>hybridGradeCard(game,forecast,base,rows,activation,now);
+  const expected=card();assert.ok(expected);assert.deepEqual(expected.markets.map(m=>m.grade),['A','A']);
+  assert(f.market_tracking.baseline_margin+f.market.home_spread<0 && f.home_spread_edge>0);
+  assert(f.market_tracking.baseline_total-f.market.total<0 && f.total_edge>0);
+  for(const rows of [sides.slice(1),[...sides,sides[0]],sides.map((r,i)=>i?r:{...r,'Updated At':iso(quote+1)}),
+   sides.map((r,i)=>i?r:{...r,Line:'99'}),sides.map((r,i)=>i===1?{...r,Line:String(Number(r.Line)+1e-9)}:r),sides.map(r=>({...r,Source:'ESPN'})),sides.map(r=>({...r,'Snapshot Status':'LIVE'}))])
+    assert.equal(card(f,rows),null);
+  for(const bad of [{...f,modelVersion:policy.NCAAM_REVERSED_SPREAD_MODEL},{...f,home_spread_edge:f.home_spread_edge+1},
+    {...f,market_tracking:{...f.market_tracking,final_pregame:false}},{...f,lockedAt:iso(decision+1)}]) assert.equal(card(bad),null);
+  assert.equal(card(f,sides,{...g,'Game Time':iso(Date.parse(g['Game Time'])+1000)}),null);
+  assert.equal(card(f,sides,{...g,Status:'STATUS_IN_PROGRESS'}),null);
+  assert.equal(card(f,sides,g,deadline+1),null);
+  current=dbNow=decision-1;await refresh();assert.deepEqual(await read(),[]);
+  current=decision;dbNow=deadline+1;await refresh();assert.deepEqual(await read(),[],'late database write refused');
+  current=dbNow=decision+500;await refresh();await refresh();
+  const published=await read();assert.equal(published.length,1);assert.deepEqual(published[0],{...expected,publishedAt:iso(current)});
+  sqlite.exec("DELETE FROM dataset_rows WHERE market='Sealed' OR market='Published'");
+  await refresh();assert.deepEqual(await read(),[],'missed seal never reconstructed');
+  assert.equal(f.spread_grade,'Ungraded');assert.equal(f.official_pick_eligible,false);
+ }finally{
+  db.readTursoDatasetByDateKeys=old.read;db.runTursoSql=old.sql;db.runTursoAtomicSql=old.write;Date.now=old.now;
+  if(old.env===undefined)delete process.env.VERCEL_ENV;else process.env.VERCEL_ENV=old.env;
+  sqlite.close();
+ }
+});

@@ -25,6 +25,7 @@ import { ncaamNormalDisplay, ncaamReversedTotalView } from "../lib/ncaamTotalDis
 import { ncaamProjectionAdjustments } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import NcaamMobileMatchup from "./NcaamMobileMatchup";
+import type { PublishedHybridGrade } from "../lib/ncaamPublicGrades";
 import { marketProjectionPending, projectionAdjustments, trackingModelVersion } from "../lib/marketProjectionPolicy";
 import { selectedSpreadSide } from "../lib/selectionSide";
 
@@ -49,6 +50,7 @@ export type NbaMarketPayload = {
   source: string; games: Row[]; splits: Row[]; forecasts: Forecast[]; stale: boolean;
   refreshPolicy: string; finalWindow: string;
   date?: string; availableDates?: string[]; trendPlays?: Record<string, any>[]; leaderboard?: NcaafEzpzSubtype[]; signals?: FootballSignalsBoard;
+  publicHybridGrades?: PublishedHybridGrade[];
   modelRecords?: NbaModelRecords; modelPlays?: NbaModelPlay[]; ezpzSelections?: FootballSignalSide[];
   lineups?: NbaGameLineup[];
   ezpzRecords?: { overall: NbaRecordTotals; last7Days: NbaRecordTotals; history: NbaSignalTest[] };
@@ -155,6 +157,21 @@ function MissingForecastCard({ game, splits, sport = "NBA" }: { game: Row; split
 
 function ModelSlate({ tab, data }: { tab: string; data: NbaMarketPayload }) {
   const sport = data.sport || "NBA";
+  if (tab === "Today’s Model Plays" && sport === "NCAAM" && (!data.date || data.date >= "2026-12-01")) {
+    const grades = data.publicHybridGrades || [];
+    return <section className="nbaBoard" aria-label="NCAAM Graded Plays">
+      <div className="nbaIntro"><h2>NCAAM Graded Plays</h2></div>
+      {grades.length ? grades.map(card => <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
+        <h3><MatchupWithLogos sport="NCAAM" game={`${card.away} @ ${card.home}`} /></h3>
+        <p className="nbaMeta">Tip {time(card.tipoff)} · Graded {time(card.publishedAt)}</p>
+        {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={`${m.market} grade`}>
+          <div className="nbaMarketHeading"><h4>{m.market}</h4><span className="nbaGrade" data-grade={m.grade}>Model grade {m.grade}</span></div>
+          <strong className="nbaSelection">{m.pick}</strong>
+          <p className="nbaSmall">{Math.abs(m.edge)} pt edge</p>
+        </section>)}
+      </article>) : <p className="nbaCard">No NCAAM model grades have been published for this slate.</p>}
+    </section>;
+  }
   const latest = (latestNbaForecasts(data.forecasts) as Forecast[]).sort(byTipoff);
   const latestByGame = new Map(latest.map(forecast => [forecast.gameId, forecast]));
   const qualified = latest.filter(forecast => !marketProjectionPending(forecast) && !(sport === "NCAAM" && ncaamTrackingGradesPending(forecast))).filter(forecast => sport === "NCAAM" && isNcaamPointModel(forecast.modelVersion)

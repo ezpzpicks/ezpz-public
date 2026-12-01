@@ -1,3 +1,4 @@
+import { advancePublicGrades } from "./ncaamPublicGradeStore";
 import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL, NCAAM_CONFERENCE_HYBRID_FROM, NCAAM_CONFERENCE_HYBRID_FROM_ET, type ConferenceEvidence } from "./ncaamConferenceHybrid";
 import { readTursoDatasetByDateKeys, runTursoSql, runTursoAtomicSql, invalidateTursoDatasetReadCache, type TursoRow } from "./tursoStore";
 import { ncaamDate, ncaamTeamKey } from "./ncaamMarketCore";
@@ -99,6 +100,13 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     }
   }
   await appendNcaamTrackingRows(NCAAM_TRACKING_FORECAST_TAB,newRows);
+  if (process.env.VERCEL_ENV === "production" && process.env.NCAAM_PUBLIC_HYBRID_GRADES_DISABLED !== "1") {
+    try {
+      await advancePublicGrades(date,schedule,[...valid,...parse(newRows)],byId,activation);
+    } catch (error) {
+      console.error("[ncaam-public-hybrid-grades] Publication deferred", error);
+    }
+  }
   const modelVersion = process.env.NCAAM_CONFERENCE_HYBRID_DISABLED !== "1" && date >= NCAAM_CONFERENCE_HYBRID_FROM_ET && now >= Date.parse(NCAAM_CONFERENCE_HYBRID_FROM) ? NCAAM_CONFERENCE_HYBRID_MODEL : reversedSpreadForNewCapture(now) ? NCAAM_REVERSED_SPREAD_MODEL : reversedTotalForNewCapture(now) ? NCAAM_REVERSED_TOTAL_MODEL : P.model_version;
   console.info("[ncaam-market-projection]",JSON.stringify({date,model:modelVersion,captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors}));
   return { modelVersion,activatedAt:activation.activatedAt,spreadPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_SPREAD_FROM,totalPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_TOTAL_FROM,gradingStatus:"ungraded",captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors };

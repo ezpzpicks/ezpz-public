@@ -76,6 +76,7 @@ test('NBA official-picks API reads only approved manual decisions and cannot pri
   let writes = 0;
   const load = loader({
     '../data/manual-ezpz-picks.json':{default:manifest},
+    '../data/nfl-approved-game-finals.json':{default:[]},  // This NBA-only fixture has no approved NFL finals.
     '../../../lib/ezpzCurrentPicks': { readEzpzCurrentPicks: async () => {throw new Error('automatic signals are not official picks');},
       persistEzpzCurrentPicks: async () => { writes++; } },
     '../public-data-v2/route': { GET: async () => { throw new Error('reader must not collect'); } },

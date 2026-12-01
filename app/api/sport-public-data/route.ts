@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
   if (sport === "NCAAM") {
     try {
       const data = await withTursoReadCache(() => readNcaamPublicData(request.nextUrl.searchParams.get("date") || nbaDate()));
-      return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" } });
+      return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
     } catch {
       return NextResponse.json({ ok: false, sport, error: "The saved NCAAM board is temporarily unavailable." }, { status: 503 });
     }
