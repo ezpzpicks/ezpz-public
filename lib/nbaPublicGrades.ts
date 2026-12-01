@@ -37,6 +37,7 @@ export function nbaGradeCard(game: TursoRow, evidence: NbaGradeEvidence, activat
       || !(now >= w.seal && now <= w.decision && clock(activatedAt) <= clock(f.lockedAt) && clock(f.lockedAt) <= now
         && quote >= w.seal && quote <= clock(f.lockedAt) && now-quote <= 5*60000 && clock(base.lockedAt) <= quote)
       || n.schema !== "nba-prospective-lock-v1" || !/^[a-f0-9]{64}$/.test(n.record_sha256 || "")
+      || !/^nba-v0\.5-market-grades-2026-10-22\+nba-auto-rotowire-html-v1-(early|pregame)$/.test(n.model_version || "")
       || n.record_id !== base.recordId || n.game_id !== f.gameId || n.model_version !== base.modelVersion
       || clock(n.locked_at) !== clock(base.lockedAt) || clock(n.tipoff) !== tip || n.research_only !== true || n.eligible_for_posting !== false) return null;
     const context = n.inputs?.context, provenance = n.inputs?.availability_provenance, verified = n.verification;

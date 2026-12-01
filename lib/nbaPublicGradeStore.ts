@@ -1,3 +1,4 @@
+import { nbaDate } from "./nbaMarketCore";
 import { nbaGradeCard, nbaGradeIdentity, nbaGradeWindow, NBA_PUBLIC_GRADE_DATASET as dataset, NBA_PUBLIC_GRADE_POLICY as policy,
   type NbaGradeCard, type NbaGradeEvidence, type PublishedNbaGrade } from "./nbaPublicGrades";
 import { readMarketProjectionBundle } from "./marketProjectionStore";
@@ -10,7 +11,7 @@ const activationWhere = `${rows} AND date_key='policy' AND market='Activation' A
 const insert = (date: string,key: string,game: string,stage: string,id: string,payload: string,condition: string) =>
   `INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
    SELECT 'NBA','${dataset}',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE ${rows}),${q(date)},${q(key)},${q(game)},${q(stage)},${q(id)},'',${q(payload)},'',${dbClock},${dbClock} WHERE ${condition}`;
-async function activation() {
+export async function readNbaPublicGradeActivation() {
   const [saved] = await runTursoSql([`SELECT imported_at FROM dataset_rows WHERE ${activationWhere}`]);
   return saved.length === 1 ? saved[0].imported_at : null;
 }
@@ -18,7 +19,7 @@ async function activation() {
 export async function activateNbaPublicGrades() {
   if (process.env.VERCEL_ENV !== "production" || process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "1") return null;
   await runTursoAtomicSql([insert("policy",policy,"","Activation",policy,JSON.stringify({policy}),`NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${activationWhere})`)]);
-  return activation();
+  return readNbaPublicGradeActivation();
 }
 export function nbaGradeInsert(card: NbaGradeCard, stage: "Sealed" | "Published", evidence?: NbaGradeEvidence) {
   const key = `${card.date}|nba|${card.gameId}`, event = `${rows} AND date_key=${q(card.date)} AND game_key=${q(key)}`;
@@ -83,8 +84,8 @@ export async function advanceNbaPublicGrades(date: string, schedule: TursoRow[])
   return {enabled:true,sealed,published}; // attempts; DB clock remains authoritative
 }
 export async function readPublicNbaGrades(date: string, games: TursoRow[]): Promise<PublishedNbaGrade[]> {
-  const activatedAt = await activation();
-  if (!activatedAt || date < activatedAt.slice(0,10)) return [];
+  const activatedAt = await readNbaPublicGradeActivation();
+  if (!activatedAt || date < nbaDate(Date.parse(activatedAt))) return [];
   const [saved] = await runTursoSql([`SELECT p.payload_json,p.imported_at,s.payload_json AS seal,s.imported_at AS sealed_at FROM dataset_rows p
     JOIN dataset_rows s ON s.sport=p.sport AND s.dataset=p.dataset AND s.date_key=p.date_key AND s.game_key=p.game_key AND s.market='Sealed'
     WHERE p.sport='NBA' AND p.dataset='${dataset}' AND p.date_key=${q(date)} AND p.market='Published' ORDER BY p.snapshot_time,p.game_key`]);
