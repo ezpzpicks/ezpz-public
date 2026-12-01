@@ -1,3 +1,4 @@
+import { workloadExpiry } from "./nbaConditionalWorkload";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { NCAAM_CONFERENCE_HYBRID_MODEL, isConferenceHybridDisplay } from "./ncaamConferenceHybrid";
 import { ncaamTrackingInputs, materialNcaamHistory } from "./ncaamMarketTracking";
@@ -14,7 +15,7 @@ import type { TursoRow } from "./tursoStore";
 type Sport = "NBA" | "NCAAM";
 type Forecast = Record<string, any>;
 export type PendingBasketballGrade = { gameId:string; away:string; home:string; tipoff:string;
-  quoteAt:string; lockedAt:string; expiresAt:number; markets:NbaGradeMarket[] };
+  quoteAt:string; lockedAt:string; expiresAt:number; workloadNote?:string; markets:NbaGradeMarket[] };
 const material = (points:MarketPoint[]) => JSON.stringify(materialNcaamHistory(points).map(p => [p.snapshotTime,p.line,p.betsPct,p.moneyPct]));
 function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[], f:Forecast, native:Forecast, now:number): PendingBasketballGrade | null {
   const t = f.market_tracking, market = f.market, gid = game["Game ID"], tip = projectionTime(game["Game Time"]);
@@ -31,7 +32,7 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
     || ![native.total,native.fair_home_spread,t.baseline_total,t.baseline_margin].every(Number.isFinite)
     || Math.abs(native.total-t.baseline_total)>1e-7 || Math.abs(native.fair_home_spread+t.baseline_margin)>1e-7) return null;
   const current = quartet[0], observed = projectionTime(current?.["Updated At"]);
-  const expiresAt = pendingGradeExpiry(tip,observed);
+  const expiresAt = Math.min(pendingGradeExpiry(tip,observed), workloadExpiry(native) ?? Infinity);
   const frozen = current?.["Snapshot Status"] === "FINAL_PREGAME";
   if (!(observed >= projectionTime(t.decision_as_of) && observed <= now && now < expiresAt)
     || frozen !== t.final_pregame || quartet.length !== 4
@@ -69,7 +70,8 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
     if (grade) markets.push({market:name,grade,edge,pick:name === "Spread" ? spreadPick : totalPick,
       line:name === "Spread" ? (edge>0 ? market.home_spread : -market.home_spread) : market.total});
   }
-  return markets.length ? {gameId:gid,away:f.away_team,home:f.home_team,tipoff:f.tipoff,quoteAt:current["Updated At"],lockedAt:f.lockedAt,expiresAt,markets} : null;
+  return markets.length ? {gameId:gid,away:f.away_team,home:f.home_team,tipoff:f.tipoff,quoteAt:current["Updated At"],lockedAt:f.lockedAt,expiresAt,markets,
+    ...(workloadExpiry(native) !== undefined ? {workloadNote:native.scenario} : {})} : null;
 }
 
 // Call only with the existing validated, full server-side forecast bundle, before

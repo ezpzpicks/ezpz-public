@@ -1,3 +1,4 @@
+import { workloadLineupValid } from "./nbaConditionalWorkload";
 import { pendingBasketballGrades } from "./pendingBasketballGrades";
 import { advanceNbaPublicGrades, readPublicNbaGrades, readNbaPublicGradeActivation } from "./nbaPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
@@ -80,7 +81,7 @@ export async function readNbaPublicData(date = nbaDate()) {
     readNbaSavedLineups(date),
   ]);
   const [publicTrialGrades, publicTrialActivatedAt] = await Promise.all([readPublicNbaGrades(date, games), readNbaPublicGradeActivation()]);
-  const forecasts = bundle.forecasts;
+  const forecasts = bundle.forecasts.filter(f => workloadLineupValid(f,savedLineups));
   const lineups = mergeNbaLineups(forecasts.flatMap(forecast => forecast.lineup ? [forecast.lineup as NbaGameLineup] : []), savedLineups);
   const analysis = buildNbaSignals({ date, games, splits, forecasts, storedRows, state });
   const lastObservation = splits.map(r => r["Updated At"]).filter(Boolean).sort().at(-1) || "";

@@ -3,14 +3,15 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
 const core=require('../lib/marketProjectionTracking.ts'),tracking=require('../lib/marketProjectionStore.ts'),policy=require('../lib/marketProjectionPolicy.ts');
 const grades=require('../lib/nbaPublicGrades.ts'),store=require('../lib/nbaPublicGradeStore.ts'),db=require('../lib/tursoStore.ts');
 const iso=n=>new Date(n).toISOString(),tip=Date.parse('2035-12-02T00:00:00Z'),date='2035-12-01',quote=tip-18*60000,lock=quote-3600000,active=iso(lock-60000);
-function fixture(final=true,margin=10,spreadLine=-5){
+function fixture(final=true,margin=10,spreadLine=-5,returnVersion,quoteAt=quote){
+ const quote=quoteAt, lock=quote-3600000;
  const home='Boston Celtics',away='Miami Heat',gid='401001';
  const game={Date:date,'Game ID':gid,'Game Key':`${date}|nba|${gid}`,'Game Time':iso(tip),'Away Team':away,'Home Team':home,'Away Team ID':'14','Home Team ID':'2',Status:'STATUS_SCHEDULED',Completed:'FALSE',Source:'ESPN NBA schedule; ScoresAndOdds market lines'};
  const reportTeam=(team,side)=>({team,confirmed:false,starters:Array.from({length:5},(_,i)=>side+i),players:Array.from({length:5},(_,i)=>({player_id:side+i,name:side+' Player '+i,status:'AVAILABLE'}))});
  const report={provider:'RotoWire',date,source_url:'https://www.rotowire.com/basketball/nba-lineups.php',fetched_at:iso(lock-60000),games:[{away:reportTeam(away,'a'),home:reportTeam(home,'h')}]};
  const selected={away_team:away,home_team:home,away_score:(230-margin)/2,home_score:(230+margin)/2,total:230,fair_home_spread:-margin,baseline_home_margin:margin-1,lineup_margin_change:1,baseline_total:228,lineup_total_change:2,availability_mode:'rotowire_html',availability_as_of:report.fetched_at,as_of:iso(lock),spread_grade:'Pass',total_grade:'Pass',spread_probability_estimate:0.1,total_probability_estimate:0.1};
  const verification={game_id:gid,tipoff:iso(tip),status:'STATUS_SCHEDULED',state:'pre',completed:false,time_valid:true,period:0,source:{observed_at:iso(lock)},away:{name:away,espn_team_id:'14'},home:{name:home,espn_team_id:'2'}};
- const native={schema:'nba-prospective-lock-v1',record_id:'b'.repeat(64),record_sha256:'a'.repeat(64),game_id:gid,model_version:'nba-v0.5-market-grades-2026-10-22+nba-auto-rotowire-html-v1-pregame',locked_at:iso(lock),cutoff:iso(lock),tipoff:iso(tip),research_only:true,eligible_for_posting:false,selected,verification,
+ const native={schema:'nba-prospective-lock-v1',record_id:'b'.repeat(64),record_sha256:'a'.repeat(64),game_id:gid,model_version:returnVersion || 'nba-v0.5-market-grades-2026-10-22+nba-auto-rotowire-html-v1-pregame',locked_at:iso(lock),cutoff:iso(lock),tipoff:iso(tip),research_only:true,eligible_for_posting:false,selected,verification,
  inputs:{context:{game_id:gid,tipoff:iso(tip),as_of:iso(lock)},availability_provenance:{mode:'rotowire_html',injury_verified:true,report},scenarios:[{away:{players:[{player_id:'a0',minutes:48}]},home:{players:[{player_id:'h0',minutes:48}]}}],live_provenance:{game:verification,identity:{away:{1:'a0'},home:{2:'h0'}},rosters:{away:{source:{observed_at:iso(lock)}},home:{source:{observed_at:iso(lock)}}},recent:{away:{games:[]},home:{games:[]}}}}};
  const source={...selected,recordId:native.record_id,gameId:gid,modelVersion:native.model_version,lockedAt:native.locked_at,tipoff:native.tipoff};
  const base=core.normalizeProjectionBaseline('NBA',source,date,source.tipoff);
@@ -116,4 +117,26 @@ test('NBA Pending follows each adjusted market, the corroborated quote, and the 
  assert.equal(run(10,-5,{bases:()=>[]}).length,0);
  assert.equal(run(10,-5,{forecasts:f=>[f,{...f,lockedAt:iso(quote+1),market_tracking:null}],now:quote+1}).length,0);
  assert(run(10,-5,{now:quote+60000,rows:q=>q.map(r=>({...r,'Updated At':iso(quote+60000)}))}).length);
+});
+
+test('a conditional rotation can qualify while fresh and cannot freeze or persist into the near-tip window',()=>{
+ const {NBA_CONDITIONAL_RETURN_VERSION:v,workloadExpiry,workloadLineupValid}=require('../lib/nbaConditionalWorkload.ts');
+ const {pendingBasketballGrades}=require('../lib/pendingBasketballGrades.ts');
+ const at=tip-50*60000;
+ const {game,evidence:e}=fixture(false,18,-5,v,at),f=e.forecast,base=f.market_tracking.baseline.original;
+ const q=e.quartet.map(r=>({...r,'Market Policy':'nba-scoresandodds-v1'}));
+ const get=now=>pendingBasketballGrades('NBA',date,[game],q,[f],[base],[],now);
+ assert.equal(get(at)[0].markets[0].grade,'A');
+ assert.equal(get(at)[0].expiresAt,tip-45*60000);
+ assert.equal(get(tip-45*60000).length,0);
+ assert.equal(workloadExpiry(f),tip-45*60000);
+ assert.throws(()=>fixture(true,18,-5,v),/new near-tip rotation/);
+ assert.equal(tracking.mergeTrackedBasketballForecasts([base],[f],e.trackingActivation,tip-45*60000).length,0);
+ assert.equal(grades.nbaGradeCard(game,e,active,tip-14*60000),null);
+ const l={gameId:game['Game ID'],date,tipoff:iso(tip),observedAt:iso(at),source:'RotoWire',
+  away:{team:'Away',starters:Array.from({length:5},(_,i)=>({id:'a'+i,name:'Away '+i,status:'UNKNOWN'})),injuries:[]},
+  home:{team:'Home',starters:Array.from({length:5},(_,i)=>({id:'h'+i,name:'Home '+i,status:'UNKNOWN'})),injuries:[]}};
+ const n={...base,lineup:l}, changed=structuredClone(l); changed.observedAt=iso(at+100);
+ assert.equal(workloadLineupValid(n,[changed]),true);
+ changed.away.injuries=[{id:'a0',status:'OUT'}];assert.equal(workloadLineupValid(n,[changed]),false);
 });
