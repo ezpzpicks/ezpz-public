@@ -167,7 +167,7 @@ function ModelSlate({ tab, data }: { tab: string; data: NbaMarketPayload }) {
         {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={`${m.market} grade`}>
           <div className="nbaMarketHeading"><h4>{m.market}</h4><span className="nbaGrade" data-grade={m.grade}>Model grade {m.grade}</span></div>
           <strong className="nbaSelection">{m.pick}</strong>
-          <p className="nbaSmall">{Math.abs(m.edge).toFixed(2)} pt edge</p>
+          <p className="nbaSmall">{Math.abs(m.edge)} pt edge</p>
         </section>)}
       </article>) : <p className="nbaCard">No NCAAM model grades have been published for this slate.</p>}
     </section>;

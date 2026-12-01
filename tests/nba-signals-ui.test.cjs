@@ -276,7 +276,7 @@ test('the NCAAM Graded Plays tab renders only published hybrid decisions, includ
       {market:'Total',grade:'A',pick:'Over 145.5',line:145.5,edge:11.01}]};
   const data={...forecastData,sport:'NCAAM',date:card.date,publicHybridGrades:[card]};
   const html=renderNba('Today’s Model Plays',data);
-  for(const text of ['NCAAM Graded Plays','Visitors +3.5','Over 145.5','Model grade B','Model grade A'])assert(html.includes(text));
+  for(const text of ['NCAAM Graded Plays','Visitors +3.5','Over 145.5','Model grade B','Model grade A','5.001'])assert(html.includes(text));
   for(const text of ['assumed -110','Retrospective replay',pregame.total_pick])assert(!html.includes(text));
   for(const date of [undefined,'2026-12-01']){
     const empty=renderNba('Today’s Model Plays',{...data,date,publicHybridGrades:[]});
