@@ -24,7 +24,7 @@ function harness() {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText, { exports, Date, Intl, console, require: name => imports[name] || require(name) });
   }
-  compile('lib/slateHistory.ts', core, { './tursoStore': store, './footballTeamTrends': teams });
+  compile('lib/slateHistory.ts', core, { './tursoStore': store, './footballTeamTrends': teams, './mlbProjectionMoneyline': load(path.join(root, 'lib/mlbProjectionMoneyline.ts')) });
   compile('app/api/slate-history/route.ts', route, { '../../../lib/slateHistory': core });
   return { ...core, ...route, calls, db, add(sport, dataset, day, row) {
     db.prepare('INSERT INTO dataset_rows VALUES(?,?,?,?)').run(sport, dataset, day, JSON.stringify(row));
@@ -107,4 +107,14 @@ test('saved college model values are preserved while official names and game tim
   assert.equal(rows[0]['Projected Away'],'32.1');
   assert.equal(rows[0]['Spread Grade'],'B');
   assert.equal(rows[0]['Total Pick'],'Over 52.5');
+});
+
+test('MLB history exposes the native moneyline grade only when its unmerged event and price are unique',async()=>{
+  const h=harness(), base={Date:date,'Away Team':'Visitors','Home Team':'Hosts','ML Grade':'A Moneyline','Better ML':'Hosts (59.0%) [A]','ML Odds':'-125'};
+  for(const [id,grade,side,odds] of [['901','A','Hosts','-125'],['902','B','Visitors','135'],['903','B','Visitors','-110'],['903','B','Visitors','-120']]){
+    h.add('MLB','daily_slate',date,{...base,'Game Key':id,'ML Grade':grade+' Moneyline','Better ML':side+' (55.4%) ['+grade+']','ML Odds':odds});
+  }
+  const result=await (await h.GET(request('MLB',date))).json();
+  assert.deepEqual(result.mlbMoneylineGrades.map(c=>[c.event,c.grade,c.team,c.price]),[['901','A','Hosts',-125],['902','B','Visitors',135]]);
+  h.db.close();
 });

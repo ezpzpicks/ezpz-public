@@ -7,6 +7,8 @@ import FootballBoard from "./FootballBoard";
 import SiteNavigation, { SiteHeader } from "./SiteNavigation";
 import type { FootballSignalsBoard } from "../lib/footballSignals";
 import FullSlateHistory from "./FullSlateHistory";
+import { mlbMoneylineBadge,mlbMoneylineGrades,type MlbMoneylineGrade } from "../lib/mlbProjectionMoneyline";
+import type { GradeBadge } from "../lib/projectionGradeBadge";
 import MlbSlateCard, { MlbMarketPanel as MarketPanel } from "./MlbSlateCard";
 import dynamic from "next/dynamic";
 const SignalResearch = dynamic(() => import("./FootballSignalsBoard").then(module => module.SignalResearch));
@@ -332,6 +334,7 @@ type ApiData = {
   };
   bestPlays: Play[];
   slateToday: SheetRow[];
+  mlbMoneylineGrades?:MlbMoneylineGrade[];
   betTrackerRows?: SheetRow[];
   draftKingsSignalRows?: DraftKingsSignalResult[];
   trendRecordRows?: TrendRecordResult[];
@@ -5552,8 +5555,10 @@ function AiPickSelectorCard({
 function SlateCard({
   row,
   draftKings,
+  moneylineBadge,
 }: {
   row: SheetRow;
+  moneylineBadge?:GradeBadge;
   draftKings?: DraftKingsData | null;
 }) {
   const awayK = row["Away Pitcher K + Grade"] || "";
@@ -5600,7 +5605,7 @@ function SlateCard({
       : "First Inning";
 
   return (
-    <MlbSlateCard row={row} time={displayPublicSlateTime(row, draftKings)} modelBuilt={modelBuilt} markets={<>
+    <MlbSlateCard row={row} moneylineBadge={moneylineBadge} time={displayPublicSlateTime(row, draftKings)} modelBuilt={modelBuilt} markets={<>
         {trackingMoneylineAvailable ? (
           <MarketPanel
             title="Moneyline"
@@ -5628,7 +5633,7 @@ function SlateCard({
             grade={mlType}
             isGreen={mlGreen}
             metrics={[
-              { label: "Edge", value: row["Better ML"] || "—" },
+              { label: "Edge", value: row["Better ML"] || "—", badge:moneylineBadge },
               { label: "Odds", value: formatOdds(row["ML Odds"] || "—") },
             ]}
           >
@@ -7465,6 +7470,9 @@ export default function Home() {
     if (active === "Full Slate") {
       return <FullSlateHistory sport="MLB" data={data}>{(slateData, historical) => {
         const slateMarket = historical ? null : draftKings;
+        const date=normalizedDateKey(slateData.today);
+        const moneylines=historical ? slateData.mlbMoneylineGrades || [] :
+          error || data.publicBoard?.stale || data.publicBoard?.sourceStale ? [] : mlbMoneylineGrades(slateData.slateToday,date,bestPlays);
         const rows = [...slateData.slateToday].sort((a, b) => {
           const aTime = publicSlateTimeSortValue(a, slateMarket);
           const bTime = publicSlateTimeSortValue(b, slateMarket);
@@ -7475,7 +7483,7 @@ export default function Home() {
         });
         return <section className="nbaBoard mlbModelBoard">
           <div className="nbaIntro"><h2>MLB Projections</h2></div>
-          {rows.map((row, index) => <SlateCard key={`${row["Game ID"] || row["Game Key"] || row["Game Label"]}-${index}`} row={row} draftKings={slateMarket} />)}
+          {rows.map((row, index) => <SlateCard key={`${row["Game ID"] || row["Game Key"] || row["Game Label"]}-${index}`} row={row} draftKings={slateMarket} moneylineBadge={mlbMoneylineBadge(row,date,moneylines)} />)}
           {!rows.length ? <div className="nbaCard">No games saved for {formatFullSlateDate(slateData.today || "")}.</div> : null}
         </section>;
       }}</FullSlateHistory>;
