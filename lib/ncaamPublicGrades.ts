@@ -43,6 +43,11 @@ export function hybridGradeCard(game: TursoRow, f: Forecast, base: Forecast | un
       || r["Updated At"] !== t.decision_as_of || r["Source URL"] !== url || r["Snapshot Status"] !== "FINAL_PREGAME")) return null;
   const sides = new Set(finals.map(r => r.Market + "|" + r.Selection));
   if (!["Spread|"+f.home_team,"Spread|"+f.away_team,"Total|Over","Total|Under"].every(k => sides.has(k))) return null;
+  if (finals.some(r => {
+    const spread = r.Market === "Spread";
+    const line = spread ? (r.Selection === f.home_team ? f.market.home_spread : -f.market.home_spread) : f.market.total;
+    return !r.Line?.trim() || Number(r.Line) !== line || (!spread && r.Side !== r.Selection);
+  })) return null;
   try {
     const input = ncaamTrackingInputs(game,finals, Math.min(now,decision));
     if (!input?.finalPregame || Math.max(input.histories.Spread.length,input.histories.Total.length) < 2

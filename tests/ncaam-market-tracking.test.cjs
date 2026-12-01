@@ -356,7 +356,7 @@ test('the real tracker and grade publisher require an earlier committed final, e
   assert(f.market_tracking.baseline_margin+f.market.home_spread<0 && f.home_spread_edge>0);
   assert(f.market_tracking.baseline_total-f.market.total<0 && f.total_edge>0);
   for(const rows of [sides.slice(1),[...sides,sides[0]],sides.map((r,i)=>i?r:{...r,'Updated At':iso(quote+1)}),
-   sides.map((r,i)=>i?r:{...r,Line:'99'}),sides.map(r=>({...r,Source:'ESPN'})),sides.map(r=>({...r,'Snapshot Status':'LIVE'}))])
+   sides.map((r,i)=>i?r:{...r,Line:'99'}),sides.map((r,i)=>i===1?{...r,Line:String(Number(r.Line)+1e-9)}:r),sides.map(r=>({...r,Source:'ESPN'})),sides.map(r=>({...r,'Snapshot Status':'LIVE'}))])
     assert.equal(card(f,rows),null);
   for(const bad of [{...f,modelVersion:policy.NCAAM_REVERSED_SPREAD_MODEL},{...f,home_spread_edge:f.home_spread_edge+1},
     {...f,market_tracking:{...f.market_tracking,final_pregame:false}},{...f,lockedAt:iso(decision+1)}]) assert.equal(card(bad),null);
