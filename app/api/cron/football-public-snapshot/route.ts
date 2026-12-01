@@ -1,3 +1,4 @@
+import { sealNflGrades } from "../../../../lib/nflPublicGradeStore";
 import { NextRequest, NextResponse } from "next/server";
 import { buildFootballPublicData } from "../../../../lib/footballPublicData";
 import { settlePendingFootballResults } from "../../../../lib/footballResultSettlement";
@@ -118,6 +119,10 @@ async function runCron(request: NextRequest) {
     const weekly = await weeklyResponse.json();
     if (!weeklyResponse.ok || !weekly.ok) throw new Error(`Could not prepare ${sport} weekly display.`);
     payload.footballWeeklyMarket = restoreFootballPublicDisplay(weekly);
+    if (sport === "NFL") {
+      try { await sealNflGrades(payload, payload.footballWeeklyMarket); }
+      catch (error) { console.warn("NFL grade receipt unavailable", error); }
+    }
     const publicBoard = await persistPublicBoardSnapshot(sport, payload, startedAt);
 
     const staleDraftKings =
