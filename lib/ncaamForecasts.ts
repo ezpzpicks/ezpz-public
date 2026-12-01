@@ -19,7 +19,7 @@ export async function readNcaamForecastBundle(date: string) {
     readNcaamTrackingActivation(),
   ]);
   const baseline = attachNcaamSpreadGrades(attachNcaamMatchupGrades(decode(forecasts), grades), spreads);
-  return { forecasts: mergeNcaamTrackingForecasts(baseline, decode(updates), activation, Date.now()), activation };
+  return { baseline, forecasts: mergeNcaamTrackingForecasts(baseline, decode(updates), activation, Date.now()), activation };
 }
 /** One-time season rollup seed; ordinary reads use the saved analysis state. */
 export async function readNcaamForecastHistory(date: string) {

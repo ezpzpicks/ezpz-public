@@ -1,3 +1,4 @@
+import { pendingBasketballGrades } from "./pendingBasketballGrades";
 import { readPublicHybridGrades } from "./ncaamPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
@@ -128,6 +129,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       forecasts: publicForecasts, publicHybridGrades,
+      pendingAdjustedGrades:pendingBasketballGrades("NCAAM",date,games,splits,forecastBundle.forecasts,forecastBundle.baseline,publicHybridGrades),
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,
       marketTracking: { modelVersion:NCAAM_MARKET_TRACKING.model_version, profile:NCAAM_MARKET_TRACKING.profile,
         activatedAt:forecastBundle.activation?.activatedAt || null, gradingStatus:"ungraded", historicalRecordsRegraded:false },

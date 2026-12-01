@@ -352,6 +352,19 @@ test('the real tracker and grade publisher require an earlier committed final, e
   const f=JSON.parse((await store.readNcaamTrackingLatestRows(day))[0]['Details JSON']);
   const activation=await store.readNcaamTrackingActivation();
   const card=(forecast=f,rows=sides,game=g,now=decision)=>hybridGradeCard(game,forecast,base,rows,activation,now);
+  const pending=require('../lib/pendingBasketballGrades.ts').pendingBasketballGrades;
+  const liveSides=sides.map(r=>({...r,'Frozen At':'','Snapshot Status':'LIVE'}));
+  const liveInputs=core.ncaamTrackingInputs(g,liveSides,quote),hybrid=f.market_tracking.conference_hybrid;
+  const live=core.buildNcaamTrackedForecast(base,liveInputs,activation,quote,
+    core.ncaamTrackingDigest(core.ncaamTrackingFingerprint(base,liveInputs,'uncapped-v1',hybrid)),'uncapped-v1',false,false,hybrid);
+  const preview=(fs=[live],quartet=liveSides,now=quote,publicCards=[])=>pending('NCAAM',day,[g],quartet,fs,[base],publicCards,now);
+  assert.deepEqual(preview()[0].markets.map(m=>m.edge),[live.home_spread_edge,live.total_edge]);
+  assert(preview([live],liveSides.map(r=>({...r,'Updated At':iso(quote+60000)})),quote+60000).length);
+  assert.deepEqual(preview([live],liveSides.slice(1)),[]);
+  assert.deepEqual(preview([base]),[]);
+  assert.deepEqual(preview([live],liveSides.map(r=>({...r,'Source URL':'other'}))),[]);
+  assert.deepEqual(preview([live],liveSides,deadline+1),[]);
+  assert.deepEqual(preview([live],liveSides,quote,[{gameId:g['Game ID']}]),[]);
   const expected=card();assert.ok(expected);assert.deepEqual(expected.markets.map(m=>m.grade),['A','A']);
   assert(f.market_tracking.baseline_margin+f.market.home_spread<0 && f.home_spread_edge>0);
   assert(f.market_tracking.baseline_total-f.market.total<0 && f.total_edge>0);

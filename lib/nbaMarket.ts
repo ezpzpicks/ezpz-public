@@ -1,3 +1,4 @@
+import { pendingBasketballGrades } from "./pendingBasketballGrades";
 import { advanceNbaPublicGrades, readPublicNbaGrades, readNbaPublicGradeActivation } from "./nbaPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
@@ -104,7 +105,7 @@ export async function readNbaPublicData(date = nbaDate()) {
     tiles: { last7Days: { ...modelRecords.last7Days, label: "NBA model" }, overallGreen: { ...modelRecords.overall, label: "NBA model" },
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
-    nbaMarket: { publicTrialGrades, publicTrialActivatedAt, consolidation: state.consolidation, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
+    nbaMarket: { pendingAdjustedGrades:pendingBasketballGrades("NBA",date,games,splits,forecasts,bundle.baseline,publicTrialGrades), publicTrialGrades, publicTrialActivatedAt, consolidation: state.consolidation, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       forecasts: forecasts.map(({ lineup, ...forecast }) => forecast.market_tracking ? publicTrackedProjection(forecast) : forecast),
       marketTracking: { modelVersion: trackingModelVersion("NBA",reversedMarketForCapture(Date.now())), adjustmentPolicyEffectiveAt: REVERSED_MARKET_FROM, profile: "balanced", activatedAt: bundle.activation?.activatedAt || null,
         gradingStatus: "ungraded", historicalRecordsRegraded: false },

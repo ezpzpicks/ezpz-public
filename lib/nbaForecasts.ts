@@ -24,7 +24,7 @@ export function readNativeNbaForecasts(date: string) {
 }
 export async function readNbaForecastBundle(date: string) {
   const [baseline, bundle] = await Promise.all([readNativeNbaForecasts(date), readMarketProjectionBundle("NBA", [date])]);
-  return { forecasts: mergeTrackedBasketballForecasts(baseline, bundle.forecasts, bundle.activation, Date.now()), activation: bundle.activation };
+  return { baseline, forecasts: mergeTrackedBasketballForecasts(baseline, bundle.forecasts, bundle.activation, Date.now()), activation: bundle.activation };
 }
 export async function readNbaForecasts(date: string) { return (await readNbaForecastBundle(date)).forecasts; }
 
