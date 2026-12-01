@@ -33,3 +33,22 @@ test("hosted final matches archived ESPN identity and keeps reported basis",asyn
  const box={header:{competitions:[{id:"123",date:f.start,status:{type:{completed:true,name:"STATUS_FINAL"}},competitors:[{homeAway:"away",team:{abbreviation:"WSH"}},{homeAway:"home",team:{abbreviation:"CHA"}}]}]},boxscore:{players:[{team:{abbreviation:"CHA"},statistics:[{keys:["minutes","points"],athletes:[player]}]}]}};
  assert.equal(espnNbaFinal(box,row).actual,8);assert.throws(()=>espnNbaFinal(box,{...row,espnPlayerId:"235"}));
 });
+
+test("receiving long requires a unique LONG or LNG in the exact receiving box",()=>{
+  const f={eventId:"2026_12_CAR_TB",start:"2026-12-01T01:15:00Z",date:"2026-11-30",team:"CAR",player:"Test Receiver",market:"Longest Reception"};
+  const slug="test-receiver",id="401873094";
+  const html='<html><head><title>Test Receiver 2026 Logs Stats | NFL.com</title><link rel="canonical" href="https://www.nfl.com/players/test-receiver/stats/logs/2026/"></head><body><h2>Regular Season</h2><div><table><thead><tr>'+
+    "WK|Game Date|OPP|RESULT|REC|YDS|AVG|LNG|TD|FUM|LOST".split("|").map(s=>"<th>"+s+"</th>").join("")+
+    "</tr></thead><tbody><tr>"+["12","11/30/2026","@Buccaneers","W 38 - 20","2","20","10","14","0","0","0"].map(s=>"<td>"+s+"</td>").join("")+"</tr></tbody></table></div></body></html>";
+  const c={id,date:f.start,status:{type:{completed:true,name:"STATUS_FINAL"}},competitors:[
+    {homeAway:"home",team:{abbreviation:"TB",name:"Buccaneers"},score:"20"},{homeAway:"away",team:{abbreviation:"CAR"},score:"38"}]};
+  function read(labels,stats,name="receiving"){
+    const box={name,labels,athletes:[{athlete:{displayName:f.player},stats}]};
+    return nflFinal(html,{header:{competitions:[c]},boxscore:{players:[{team:{abbreviation:"CAR"},statistics:[box]}]}},f,slug,id);
+  }
+  for(const label of ["LONG","LNG"])assert.equal(read(["YDS",label],["20","14"]).actual,14);
+  for(const [labels,stats,section] of [
+    [["LONG","LNG"],["14","15"]],[["LONG","LONG"],["14","14"]],[["YDS"],["14"]],
+    [["LONG"],["14"],"rushing"],[["LONG"],["14/20"]],[["LONG"],[]],[["LONG"],["15"]]
+  ])assert.throws(()=>read(labels,stats,section));
+});

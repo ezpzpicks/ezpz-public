@@ -40,8 +40,13 @@ export function nflFinal(html,summary,f,slug,espnGame){
   const [family,label]=groups[f.market]||[];
   const box=one(group.statistics.filter(s=>s.name===family),"unsupported NFL stat");
   const a=one(box.athletes.filter(a=>a.athlete.displayName===f.player),"ambiguous ESPN player");
-  const idx=box.labels.indexOf(label);
-  need(idx>=0 && box.labels.lastIndexOf(label)===idx && !a.didNotPlay,"absent exact stat or DNP");
+  const longestReception=f.market==="Longest Reception";
+  const idx=longestReception
+    ? one(box.labels.flatMap((name,i)=>name==="LONG" || name==="LNG"?[i]:[]),"missing or ambiguous receiving long column")
+    : box.labels.indexOf(label);
+  need(idx>=0 && box.labels.lastIndexOf(box.labels[idx])===idx && !a.didNotPlay,"absent exact stat or DNP");
+  if(longestReception)need(a.stats.length===box.labels.length && /^-?\d+$/.test(a.stats[idx]) &&
+    Number.isSafeInteger(Number(a.stats[idx])),"invalid receiving long value");
   const parts=String(a.stats[idx]).split("/");
   const value=label==="C/ATT"?parts[f.market==="Passing Attempts"?1:0]:parts[0];
   need(/^-?\d+$/.test(value),"unknown exact stat");
