@@ -1194,5 +1194,89 @@
         }
       ]
     }
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600320",
+    "playerId": "1642907",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 7.5,
+    "source": "https://betsharp.com/nba/player/cedric-coward",
+    "observedAt": "2026-12-01T14:05:26.156Z",
+    "receipt": "betsharp-cedric-coward-dk-20261201T140526.156Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600321",
+    "playerId": "1630558",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "source": "https://betsharp.com/nba/player/davion-mitchell",
+    "observedAt": "2026-12-01T14:05:26.446Z",
+    "receipt": "betsharp-davion-mitchell-dk-20261201T140526.446Z",
+    "thesis": "Under"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600322",
+    "playerId": "1628973",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/jalen-brunson",
+    "observedAt": "2026-12-01T14:05:27.156Z",
+    "receipt": "betsharp-jalen-brunson-dk-20261201T140527.156Z",
+    "thesis": "Under"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600324",
+    "playerId": "1626164",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 5.5,
+    "source": "https://betsharp.com/nba/player/devin-booker",
+    "observedAt": "2026-12-01T14:05:27.179Z",
+    "receipt": "betsharp-devin-booker-dk-20261201T140527.179Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600326",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/keyonte-george",
+    "observedAt": "2026-12-01T14:05:26.142Z",
+    "receipt": "betsharp-keyonte-george-dk-20261201T140526.142Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600325",
+    "playerId": "1642270",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 12.5,
+    "source": "https://betsharp.com/nba/player/donovan-clingan",
+    "observedAt": "2026-12-01T14:05:27.243Z",
+    "receipt": "betsharp-donovan-clingan-dk-20261201T140527.243Z",
+    "thesis": "Under"
   }
 ]
