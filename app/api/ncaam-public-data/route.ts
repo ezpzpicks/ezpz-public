@@ -10,7 +10,7 @@ export const maxDuration = 30;
 export async function GET(request: NextRequest) {
   try {
     const data = await withTursoReadCache(() => readNcaamPublicData(request.nextUrl.searchParams.get("date") || ncaamDate()));
-    return NextResponse.json(data, { headers: { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=30" } });
+    return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return NextResponse.json({ ok: false, sport: "NCAAM", error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }

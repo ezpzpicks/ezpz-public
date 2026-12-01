@@ -1,3 +1,4 @@
+import { readPublicHybridGrades } from "./ncaamPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, settleNcaamForecast } from "./ncaamMarketCore";
@@ -81,6 +82,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
     readNcaamSavedLineups(date),
   ]);
   const games = ncaamDivisionOneSchedule(savedGames);
+  const publicHybridGrades = await readPublicHybridGrades(date,games);
   const gameKeys = new Set(games.map(game => game["Game Key"]));
   const gameIds = new Set(games.map(game => game["Game ID"]));
   const splits = savedSplits.filter(row => gameKeys.has(row["Game Key"]));
@@ -125,7 +127,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
-      forecasts: publicForecasts,
+      forecasts: publicForecasts, publicHybridGrades,
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,
       marketTracking: { modelVersion:NCAAM_MARKET_TRACKING.model_version, profile:NCAAM_MARKET_TRACKING.profile,
         activatedAt:forecastBundle.activation?.activatedAt || null, gradingStatus:"ungraded", historicalRecordsRegraded:false },
