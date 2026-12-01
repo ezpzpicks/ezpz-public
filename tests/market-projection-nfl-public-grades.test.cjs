@@ -102,7 +102,7 @@ test("NFL schedule corroboration requires explicit competitors, a valid clock an
 });
 
 test("daytime NFL pending requires exact independent evidence and disappears on change, expiry, start or publication",()=>{
- const pending=require("../lib/nflPendingGrades.ts"), observed=tip-5*3600000, x=fixture(false,observed,observed-600000,"preview");
+ const pending=require("../lib/nflPendingGrades.ts"), observed=tip-5*3600000, x=fixture(false,observed,observed-600000,"early");
  const payload={sport:"NFL",ok:true,today:date,draftKings:{displayMode:"LIVE"},publicBoard:{sourceStale:false},
    slateToday:[x.board],trendPlays:x.pub};
  const schedule=[{"Game ID":x.board["Game ID"],Date:date,"Source Game Time":iso(tip),"Time Valid":"TRUE","Away Team":"KC","Home Team":"LA",Status:"STATUS_SCHEDULED",Completed:"FALSE"}];

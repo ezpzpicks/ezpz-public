@@ -69,7 +69,7 @@ function evaluatePacket(mode:"pending"|"final", native:EvidenceRow, board:Eviden
       || date!==board.Date || date!==etDate(clock(tip)) || clock(native["Game Time"])!==clock(tip)
       || nflKickoffIso(date,board["Game Time"])!==tip || team(board["Away Team"])!==team(a) || team(board["Home Team"])!==team(h)
       || native["Game ID"]!==[native.Season,native.Week,a,h].join("_") || native["Game ID"]!==forecast.gameId
-      || native.Game.replace(" at "," @ ")!==a+" @ "+h || (native["Build Phase"]!=="pregame" && !(pending && native["Build Phase"]==="preview"))
+      || native.Game.replace(" at "," @ ")!==a+" @ "+h || (native["Build Phase"]!=="pregame" && !(pending && native["Build Phase"]==="early"))
       || native["Build At"]!==board["Build At"] || fbase.original["Build At"]!==native["Build At"]
       || fbase.recordId!==projectionGameKey("NFL",date,a,h,tip)+"|"+built+"|"+native["Model Version"]
       || t.baseline_forecast_record_id!==fbase.recordId || t.baseline_model_version!==native["Model Version"]

@@ -27,8 +27,7 @@ export function pendingNflGrades(slate:EvidenceRow[],payload:EvidenceRow,date:st
       if (fs.length!==1) return [];
       const f=fs[0], t=f.market_tracking;
       const ns=natives.filter(n=>n["Game ID"]===f.gameId && Date.parse(n["Build At"])===Date.parse(t.baseline_captured_at));
-      // Identical independent copies of a single build are one witness; conflicting copies are ambiguous.
-      if (!ns.length || ns.some(n=>JSON.stringify(n)!==JSON.stringify(ns[0]))) return [];
+      if (ns.length!==1) return [];
       const native=ns[0], raw=latest.filter(r=>r.Source==="ScoresAndOdds" && ["Spread","Total"].includes(r.Market)
         && r.Date===date && sameGame(r["Away Team"],r["Home Team"]));
       if (raw.length!==4 || !raw[0]["Game Key"] || !raw.every(r=>r["Game Key"]===raw[0]["Game Key"])
@@ -54,5 +53,9 @@ export async function readPendingNflGrades(date:string,published:{gameId:string}
   const [bundle,daily,previews,latest,schedule]=await Promise.all([readMarketProjectionBundle("NFL",[date],now),
     readTursoDatasetByDateKeys("NFL","daily_slate",[date]),readTursoDatasetByDateKeys("NFL","game_previews",[date]),
     readTursoDatasetByDateKeys("NFL","weekly_market_trends",[date]),loadFootballWeekSchedule("NFL",date,date,true)]);
-  return pendingNflGrades(slate,payload,date,bundle.forecasts,[...daily,...previews],latest,schedule,now);
+  // The NFL producer writes both tables on its early pass. The daily copy suppresses
+  // legacy grade labels, while both carry the original model. Prefer the daily build.
+  const dailyIds=new Set(daily.filter(r=>r["Model Version"] && r["Build At"]).map(r=>r["Game ID"]));
+  const natives=[...daily.filter(r=>dailyIds.has(r["Game ID"])),...previews.filter(r=>!dailyIds.has(r["Game ID"]))];
+  return pendingNflGrades(slate,payload,date,bundle.forecasts,natives,latest,schedule,now);
 }
