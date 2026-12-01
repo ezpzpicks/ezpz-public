@@ -332,7 +332,7 @@ test('the real tracker and grade publisher require an earlier committed final, e
  base.matchup_projection.market_models.spread.calibration.parameters=structuredClone(source.matchup_projection.market_models.spread.calibration.parameters);
  const g={...shift(game),Date:day,'Game Key':day+'|ncaam|'+source.gameId,'Game Time':base.tipoff.replace('.000Z','Z'),'Away Team ID':'66','Home Team ID':'150',Season:'2027',Completed:'FALSE'};
  const {earliestFinal,decision,deadline}=gradeWindow(g['Game Time']),quote=earliestFinal+15_000;
- const sides=splitRows({now:quote,final:true,spread:[point(quote-300_000,-40),point(quote,-42,60,70)],total:[point(quote-300_000,240),point(quote,242,60,70)]})
+ const sides=splitRows({now:quote,final:true,spread:[point(quote-300_000,-4),point(quote,-6,60,70)],total:[point(quote-300_000,162),point(quote,164,60,70)]})
   .map(r=>({...r,...g,Source:'ScoresAndOdds','Snapshot Time ET':iso(quote),'Source URL':'https://www.scoresandodds.com/ncaab/consensus-picks?date='+day}));
  const old={read:db.readTursoDatasetByDateKeys,sql:db.runTursoSql,write:db.runTursoAtomicSql,now:Date.now,env:process.env.VERCEL_ENV};
  let current=quote, dbNow=quote;
@@ -353,6 +353,8 @@ test('the real tracker and grade publisher require an earlier committed final, e
   const activation=await store.readNcaamTrackingActivation();
   const card=(forecast=f,rows=sides,game=g,now=decision)=>hybridGradeCard(game,forecast,base,rows,activation,now);
   const expected=card();assert.ok(expected);assert.deepEqual(expected.markets.map(m=>m.grade),['A','A']);
+  assert(f.market_tracking.baseline_margin+f.market.home_spread<0 && f.home_spread_edge>0);
+  assert(f.market_tracking.baseline_total-f.market.total<0 && f.total_edge>0);
   for(const rows of [sides.slice(1),[...sides,sides[0]],sides.map((r,i)=>i?r:{...r,'Updated At':iso(quote+1)}),
    sides.map((r,i)=>i?r:{...r,Line:'99'}),sides.map(r=>({...r,Source:'ESPN'})),sides.map(r=>({...r,'Snapshot Status':'LIVE'}))])
     assert.equal(card(f,rows),null);

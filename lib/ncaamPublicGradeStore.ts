@@ -18,7 +18,7 @@ export function gradeInsert(card: HybridGradeCard, stage: "Sealed" | "Published"
   const payload = q(JSON.stringify(card));
   const active = `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='schedule'
     AND date_key=${date} AND game_key=${key} AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED'
-    AND json_extract(payload_json,'$.Completed')='FALSE' AND json_extract(payload_json,'$."Game Time"')=${q(card.tipoff)}
+    AND json_extract(payload_json,'$.Completed')='FALSE' AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${q(card.tipoff)})
     AND json_extract(payload_json,'$."Away Team ID"')=${q(card.awayId)} AND json_extract(payload_json,'$."Home Team ID"')=${q(card.homeId)})`;
   const evidence = stage === "Sealed"
     ? `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND date_key=${date} AND game_key=${key} AND selection=${id} AND snapshot_time=${q(card.lockedAt)})`
@@ -58,7 +58,7 @@ export async function readPublicHybridGrades(date: string, games: TursoRow[]): P
   return rows.flatMap(row => {
     const card: HybridGradeCard = JSON.parse(row.payload_json), stamp = Date.parse(row.imported_at), w = gradeWindow(card.tipoff);
     if (card.policy !== PUBLIC_GRADE_POLICY || card.date !== date || !(stamp >= w.decision && stamp <= w.deadline && stamp <= Date.now())
-      || !games.some(g => g["Game ID"] === card.gameId && g["Game Time"] === card.tipoff && g["Away Team ID"] === card.awayId
+      || !games.some(g => g["Game ID"] === card.gameId && Date.parse(g["Game Time"]) === Date.parse(card.tipoff) && g["Away Team ID"] === card.awayId
         && g["Home Team ID"] === card.homeId && g["Away Team"] === card.away && g["Home Team"] === card.home)) return [];
     return [{...card,publishedAt:row.imported_at}];
   });

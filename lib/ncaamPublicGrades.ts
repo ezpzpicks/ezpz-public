@@ -36,7 +36,8 @@ export function hybridGradeCard(game: TursoRow, f: Forecast, base: Forecast | un
     || !validNcaamTrackingForecast(f,base,activation,Math.min(now,decision)) || now > deadline) return null;
   const key = game["Game Key"], url = `https://www.scoresandodds.com/ncaab/consensus-picks?date=${game.Date}`;
   if (key !== `${game.Date}|ncaam|${f.gameId}` || t.source_url !== url || f.market.source_url !== url
-    || finals.length !== 4 || finals.some(r => ["Game ID","Game Key","Date","Game Time","Away Team","Home Team","Away Team ID","Home Team ID"]
+    || finals.length !== 4 || finals.some(r => Date.parse(r["Game Time"]) !== Date.parse(game["Game Time"])
+      || ["Game ID","Game Key","Date","Away Team","Home Team","Away Team ID","Home Team ID"]
       .some(k => r[k] !== game[k]) || r["Frozen At"] !== t.decision_as_of || r["Snapshot Time ET"] !== t.decision_as_of
       || ["Current Bets %","Current Handle %"].some(k => !r[k]?.trim() || !(Number(r[k]) >= 0 && Number(r[k]) <= 100))
       || r["Updated At"] !== t.decision_as_of || r["Source URL"] !== url || r["Snapshot Status"] !== "FINAL_PREGAME")) return null;

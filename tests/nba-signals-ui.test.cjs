@@ -143,7 +143,7 @@ test('NCAAM factor grades keep the selected side, point lean, factors and replay
     as_of:forecast.lockedAt,tipoff:forecast.tipoff,published_at:'2026-11-12T01:00:00Z',benchmark_observed_at:forecast.lockedAt,
     market_reference:{observed_at:forecast.lockedAt},z:{away:{offense:1,defense:1,tempo:2},home:{offense:-1,defense:-1,tempo:0}},
     directions:{Over:{grade:'B',conflicts:[{id:'price',reason:'High total for an Over',levels:1}]}}};
-  const data={...forecastData,sport:'NCAAM',forecasts:attachNcaamMatchupGrades([forecast],[{'Details JSON':JSON.stringify(grade)}])};
+  const data={...forecastData,date,sport:'NCAAM',forecasts:attachNcaamMatchupGrades([forecast],[{'Details JSON':JSON.stringify(grade)}])};
   const html=renderNba('Today’s Model Plays',data);
   for (const text of ['Grade B','Over 236.5','Point-model lean','Under 236.5','Retrospective replay','Very fast']) assert(html.includes(text),text);
   for (const text of ['Grade reduced:','High total for an Over','Projection agreement required','Compared with the dated Division I national average']) assert(!html.includes(text),text);
@@ -158,7 +158,7 @@ test('NCAAM spread cards keep projected cover, role and matchup factors without 
     role:'Underdog',reason:'Strong national defense with projection support',record_mode:'live',as_of:forecast.lockedAt,tipoff:forecast.tipoff,
     published_at:forecast.lockedAt,benchmark_observed_at:forecast.lockedAt,offense_advantage:2,defense_advantage:7,picked_defense_z:-1,mean_tempo_z:0,
     policy:{edge_window:{minimum_inclusive:1,maximum_exclusive:4},A_profiles:[{id:'defense-supported',minimum_edge:2,picked_defense_z_maximum:-1,maximum_opposing_matchup_tempo_z_exclusive:1},{id:'three-factor-confluence',minimum_edge:3}],B_profile:{minimum_edge:1}}};
-  const data={...forecastData,sport:'NCAAM',forecasts:attachNcaamSpreadGrades([forecast],[{'Details JSON':JSON.stringify(grade)}])};
+  const data={...forecastData,date,sport:'NCAAM',forecasts:attachNcaamSpreadGrades([forecast],[{'Details JSON':JSON.stringify(grade)}])};
   const html=renderNba('Today’s Model Plays',data);
   for(const text of ['Grade A','Denver Nuggets +8.5','Spread matchup factors','Underdog','cover edge 3.00 points','Offense advantage','Defense advantage','National average','Spread A'])assert(html.includes(text),text);
   for(const text of ['Eligible cover edge:','Positive advantages favor','Saved before tipoff','Strong national defense with projection support'])assert(!html.includes(text),text);
@@ -267,4 +267,21 @@ test('compact summaries omit pending results but retain every settled result and
     assert.equal(doc.querySelector('.compactResult').textContent, `Result: ${result}`);
     assert.deepEqual([...doc.querySelectorAll('.compactFinalTeams strong')].map(e => e.textContent), ['0', '22']);
   }
+});
+
+test('the NCAAM Graded Plays tab renders only published hybrid decisions, including on a phone',()=>{
+  const card={gameId:'test-only',date:'2026-12-01',tipoff:'2026-12-01T16:00:00Z',
+    publishedAt:'2026-12-01T15:45:21Z',away:'Visitors',home:'Hosts',
+    markets:[{market:'Spread',grade:'B',pick:'Visitors +3.5',line:3.5,edge:-5.001},
+      {market:'Total',grade:'A',pick:'Over 145.5',line:145.5,edge:11.01}]};
+  const data={...forecastData,sport:'NCAAM',date:card.date,publicHybridGrades:[card]};
+  const html=renderNba('Today’s Model Plays',data);
+  for(const text of ['NCAAM Graded Plays','Visitors +3.5','Over 145.5','Model grade B','Model grade A'])assert(html.includes(text));
+  for(const text of ['assumed -110','Retrospective replay',pregame.total_pick])assert(!html.includes(text));
+  for(const date of [undefined,'2026-12-01']){
+    const empty=renderNba('Today’s Model Plays',{...data,date,publicHybridGrades:[]});
+    assert(empty.includes('No NCAAM model grades have been published'));
+    assert(!empty.includes(pregame.total_pick));
+  }
+  assert(!renderNba('EZPZ Picks',data).includes('Visitors +3.5'));
 });
