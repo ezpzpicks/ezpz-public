@@ -97,5 +97,16 @@
     "source": "https://www.nfl.com/players/bucky-irving/stats/logs/2026/",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094",
     "checkedAt": "2026-12-01T12:37:26.105Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_12_CAR_TB",
+    "playerId": "00-0031610",
+    "market": "Longest Reception",
+    "receipt": "betsharp-betrivers-waller-longrec-15p5-20261130-baseline",
+    "actual": 14,
+    "source": "https://www.nfl.com/players/darren-waller/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094",
+    "checkedAt": "2026-12-01T12:44:38.146Z"
   }
 ]
