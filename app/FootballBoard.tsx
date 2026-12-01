@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import NflGradedPlays from "./NflGradedPlays";
 import LegacyFootballBoard from "./FootballBoardLegacy";
 import { MatchupWithLogos, SelectionWithTeamLogo, TeamLogoName } from "./TeamLogoName";
 import FootballModelFormBadges from "./FootballModelFormBadges";
@@ -850,6 +851,10 @@ function FootballEzpzHistory({ sport, data }: { sport: Sport; data: FootballData
 
 export default function FootballBoard({ sport, tab, data }: { sport: Sport; tab: Tab; data: FootballData }) {
   if (tab === "Signals") return <FootballSignals key={sport} board={data.footballSignals} />;
+  if (sport === "NFL" && tab === "Today’s Model Plays") return <>
+    <NflGradedPlays date={data.today || ""} slate={data.slateToday || []} />
+    <LegacyFootballBoard sport={sport} tab={tab} data={data as any} />
+  </>;
   if (tab !== "EZPZ Picks") return <LegacyFootballBoard sport={sport} tab={tab} data={data as any} />;
   return <FootballSignals key={`${sport}-picks`} board={data.footballSignals} picksOnly sport={sport} />;
 }

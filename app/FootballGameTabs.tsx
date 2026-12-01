@@ -479,7 +479,7 @@ export default function FootballGameTabs({ sport, tab, data }: { sport: Sport; t
     <section className="footballGameTabs">
       <div className="fgtHead">
         <div>
-          <h2>{sport} Model Plays</h2>
+          <h2>{sport === "NFL" ? "Standard NFL Model Plays" : sport + " Model Plays"}</h2>
         </div>
       </div>
       {sport === "NFL" && tab === "Today’s Model Plays" && previewError ? <p className="fgtRefreshError" role="status">{previewError}</p> : null}
@@ -496,7 +496,7 @@ export default function FootballGameTabs({ sport, tab, data }: { sport: Sport; t
           <details className="fgtGame fgtModelGame" key={`${teamKey(playTeams(group.plays[0]).away, sport)}-${teamKey(playTeams(group.plays[0]).home, sport)}`}>
           <GameSummary sport={sport} game={group.game} time={group.time} count={group.plays.length} pending={group.plays.some(play => play.pending)} noun={group.plays.length === 1 ? "play" : "plays"} />
           <div className="fgtModelBody">{group.plays.map((play, index) => <ModelPlayRow key={`${play.play}-${play.playerName}-${play.propMarket}-${index}`} play={play} sport={sport} data={data} />)}</div>
-        </details></CompactMatchup>; })}</div> : <div className="fgtEmpty">{sport === "NFL" && previewsLoading ? "Loading model plays…" : `No graded ${sport} Model Plays are saved for ${data.today || "today"}.`}</div>
+        </details></CompactMatchup>; })}</div> : <div className="fgtEmpty">{sport === "NFL" && previewsLoading ? "Loading model plays…" : sport === "NFL" ? `No standard model plays are saved for ${data.today || "today"}.` : `No graded ${sport} Model Plays are saved for ${data.today || "today"}.`}</div>
       }
 
       <style jsx global>{`
