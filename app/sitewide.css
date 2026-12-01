@@ -62,3 +62,6 @@ body:has(.ez-sitewide)::before{display:none}
 .ez-sitewide .ez-sport-control select{flex:1;min-width:0}
 
 .nbaMarketHeading .basketballGradePending{display:inline-block;margin-inline-start:auto;padding:3px 8px;border:1px solid #f4bc5c;border-radius:5px;background:#36280e;color:#ffdf9c;font-size:12px;font-weight:700}
+
+.projectionGradeBadge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-inline-start:.4em;min-width:1.55em;height:1.55em;border:1px solid currentColor;border-radius:.38em;color:#a5e5bd;background:#19332b;font-size:.72rem;font-weight:800;line-height:1}
+.projectionGradeBadge[data-pending=true]{border-style:dashed;color:#ffe0a3;background:#39301f}

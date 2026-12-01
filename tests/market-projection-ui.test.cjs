@@ -94,3 +94,16 @@ test('abbreviated NFL selections keep the headline, signed numbers and arrow on 
  assert.equal(homeSpread.querySelectorAll('dd')[0].childNodes[0].textContent,'+10.8');
  assert.equal(homeSpread.querySelectorAll('dd')[1].textContent,'+6');
 });
+
+test("NCAAF tiles badge only the matching eligible saved model play and its event receipt",()=>{
+ const r={...row("NCAAF",false),"Spread Grade":"A Spread","Total Grade":"B Total"};
+ const plays=["Spread","Total"].map(m=>({role:m,playType:r[m+" Grade"],play:r[m+" Pick"]}));
+ const tracker=plays.map(p=>({Date:r.Date,"Game ID":r["Game ID"],"Bet Type":p.role,Selection:p.play,Grade:p.playType}));
+ const props={sport:"NCAAF",fullSlate:true,today:r.Date,rows:[r],groups:[{game:r.Game,row:r,time:r["Game Time"],plays}],tracker};
+ const badges=over=>[...require("linkedom").parseHTML(render(React.createElement(Ncaaf,{...props,...over}))).document.querySelectorAll(".projectionGradeBadge")].map(b=>b.title);
+ assert.deepEqual(badges({}),["Model grade A","Model grade B"]);
+ assert.deepEqual(badges({groups:[]}),[]);
+ assert.deepEqual(badges({tracker:[{...tracker[0],"Game ID":"other"}]}),[]);
+ assert.deepEqual(badges({tracker:[{...tracker[1],Selection:"Over 50"}]}),[]);
+ assert.deepEqual(badges({boardStale:true}),[]);
+});

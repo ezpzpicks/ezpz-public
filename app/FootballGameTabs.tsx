@@ -57,7 +57,7 @@ type Split = {
 };
 
 type FootballData = {
-  historicalSlate?: boolean;
+  historicalSlate?: boolean; stale?:boolean; publicBoard?:{stale?:boolean;sourceStale?:boolean};
   footballWeeklyMarket?: WeeklyData;
   today?: string;
   lastUpdated?: string;
@@ -473,7 +473,7 @@ export default function FootballGameTabs({ sport, tab, data }: { sport: Sport; t
     return output.sort((a, b) => timeSortValue(a.time) - timeSortValue(b.time) || a.game.localeCompare(b.game));
   }, [plays, slate, sport]);
 
-  if (sport === "NCAAF" || tab === "Full Slate") return <NcaafModelBoard sport={sport} fullSlate={tab === "Full Slate"} rows={slate} groups={groups} tracker={data.betTrackerRows} today={data.today} />;
+  if (sport === "NCAAF" || tab === "Full Slate") return <NcaafModelBoard sport={sport} fullSlate={tab === "Full Slate"} rows={slate} groups={groups} boardStale={Boolean(data.stale || data.publicBoard?.stale || data.publicBoard?.sourceStale)} tracker={data.betTrackerRows} today={data.today} />;
 
   return (
     <section className="footballGameTabs">
