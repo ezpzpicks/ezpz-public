@@ -29,7 +29,8 @@ card = dict(date=date, gameId="12345", away="KC", home="LA", tipoff=date+"T21:15
             source="Pregame snapshot", confirmedAt=date+"T20:57:00Z", publishedAt=date+"T21:01:00Z", markets=[
                 dict(market="Spread",grade="A",side="KC",line=3,edge=-7.1),
                 dict(market="Total",grade="B",side="Under",line=45,edge=-4)])
-decisions = [card]
+decisions = []
+provisional = [{**card,"expiresAt":int(time.time()*1000)+600000}]
 @contextmanager
 def server():
     if not args.serve:
@@ -65,16 +66,32 @@ with server(), sync_playwright() as pw:
             return route.fulfill(json=board)
         if url.path == "/api/nfl-graded-plays":
             assert url.query == "date="+date
-            return route.fulfill(json={"date":date,"enabled":True,"decisions":decisions})
+            return route.fulfill(json={"date":date,"enabled":True,"decisions":decisions,"pendingAdjustedGrades":provisional})
         if url.path in ("/api/nfl-pending-game-plays","/api/nfl-player-props"):
             return route.fulfill(json={"ok":True,"plays":[],"props":[]})
         if url.path.startswith("/api/"):
             return route.fulfill(status=503,json={"ok":False})
         return route.continue_()
     page.route("**/*",offline)
+    page.clock.install()
     page.goto(args.origin+"/?sport=NFL&tab=Graded+Plays",wait_until="domcontentloaded")
     grades=page.get_by_role("region",name="NFL Graded Plays")
+    grades.get_by_text("Provisional A · KC +3",exact=True).wait_for()
+    assert grades.get_by_text("Pending",exact=True).count()==2
+    provisional[0]["markets"]=[dict(market="Spread",grade="B",side="LA",line=-3,edge=4)]
+    page.clock.fast_forward(61000)
+    grades.get_by_text("Provisional B · LA -3",exact=True).wait_for()
+    assert not grades.get_by_text("Provisional A",exact=False).count()
+    provisional.clear()
+    page.clock.fast_forward(61000)
+    grades.get_by_text("No verified NFL grade decision",exact=False).wait_for()
+    decisions[:]=[card]
+    provisional[:]=[{**card,"expiresAt":int(time.time()*1000)+600000}]
+    page.clock.fast_forward(61000)
     grades.get_by_text("Grade A · KC +3",exact=True).wait_for()
+    assert not grades.get_by_text("Pending",exact=True).count()
+    provisional.clear()
+
     grades.get_by_text("Grade B · Under 45",exact=True).wait_for()
     assert grades.get_by_text("Pregame snapshot",exact=False).count()==2
     assert grades.evaluate("(e)=>e.scrollWidth<=390")

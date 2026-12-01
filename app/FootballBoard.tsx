@@ -852,7 +852,7 @@ function FootballEzpzHistory({ sport, data }: { sport: Sport; data: FootballData
 export default function FootballBoard({ sport, tab, data }: { sport: Sport; tab: Tab; data: FootballData }) {
   if (tab === "Signals") return <FootballSignals key={sport} board={data.footballSignals} />;
   if (sport === "NFL" && tab === "Today’s Model Plays") return <>
-    <NflGradedPlays date={data.today || ""} slate={data.slateToday || []} />
+    <NflGradedPlays date={data.today || ""} slate={data.slateToday || []} boardStale={Boolean(data.stale || data.publicBoard?.stale || data.publicBoard?.sourceStale)} />
     <LegacyFootballBoard sport={sport} tab={tab} data={data as any} />
   </>;
   if (tab !== "EZPZ Picks") return <LegacyFootballBoard sport={sport} tab={tab} data={data as any} />;

@@ -25,6 +25,7 @@ import { ncaamNormalDisplay, ncaamReversedTotalView } from "../lib/ncaamTotalDis
 import { ncaamProjectionAdjustments } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import NcaamMobileMatchup from "./NcaamMobileMatchup";
+import type { PendingBasketballGrade } from "../lib/pendingBasketballGrades";
 import type { PublishedNbaGrade } from "../lib/nbaPublicGrades";
 import type { PublishedHybridGrade } from "../lib/ncaamPublicGrades";
 import { marketProjectionPending, projectionAdjustments, trackingModelVersion } from "../lib/marketProjectionPolicy";
@@ -51,6 +52,7 @@ export type NbaMarketPayload = {
   source: string; games: Row[]; splits: Row[]; forecasts: Forecast[]; stale: boolean;
   refreshPolicy: string; finalWindow: string;
   date?: string; availableDates?: string[]; trendPlays?: Record<string, any>[]; leaderboard?: NcaafEzpzSubtype[]; signals?: FootballSignalsBoard;
+  pendingAdjustedGrades?: PendingBasketballGrade[];
   publicHybridGrades?: PublishedHybridGrade[];
   publicTrialGrades?: PublishedNbaGrade[];
   modelRecords?: NbaModelRecords; modelPlays?: NbaModelPlay[]; ezpzSelections?: FootballSignalSide[];
@@ -157,36 +159,45 @@ function MissingForecastCard({ game, splits, sport = "NBA" }: { game: Row; split
   </article>;
 }
 
+function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM"}) {
+  const finals = sport === "NBA" ? data.publicTrialGrades || [] : data.publicHybridGrades || [];
+  const pending = data.pendingAdjustedGrades;
+  const [,refreshClock] = useState(0);
+  const now = Date.now();
+  const visible = (pending || []).filter(c => now < c.expiresAt && !finals.some(f => f.gameId === c.gameId));
+  const expiry = Math.min(...visible.map(c=>c.expiresAt));
+  useEffect(() => {
+    if (!Number.isFinite(expiry)) return;
+    const update = () => refreshClock(t => t+1);
+    const timer = window.setTimeout(update,Math.max(0,expiry-Date.now())+1);
+    document.addEventListener("visibilitychange",update);
+    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange",update); };
+  },[expiry]);
+  const cards = [...finals,...visible].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
+  return <section className="nbaBoard" aria-label={sport+" Graded Plays"}>
+    <div className="nbaIntro"><h2>{sport} Graded Plays</h2>{sport === "NBA" && <p>Trial model grades · Full-game spreads and totals · Not official EZPZ picks or calibrated probabilities.</p>}</div>
+    {cards.map(card => {
+      const pending = "expiresAt" in card;
+      return <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
+        <h3><MatchupWithLogos sport={sport} game={`${card.away} @ ${card.home}`} /></h3>
+        <p className="nbaMeta">Tip {time(card.tipoff)} · {pending ? `Line checked ${time(card.quoteAt)}` : `Graded ${time(card.publishedAt)}`}</p>
+        {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={m.market+" grade"}>
+          <div className="nbaMarketHeading"><h4>{m.market}</h4>
+            {pending && <strong className="basketballGradePending">Pending</strong>}
+            <span className="nbaGrade" data-grade={m.grade}>{pending ? "Provisional" : "Model grade"} {m.grade}</span></div>
+          <strong className="nbaSelection">{m.pick}</strong>
+          <p className="nbaSmall">{pending || sport === "NCAAM" ? Math.abs(m.edge) : Math.abs(m.edge).toFixed(2)} pt edge</p>
+        </section>)}
+      </article>;
+    })}
+    {!cards.length && <p className="nbaCard">{sport === "NBA" ? "No NBA trial model grades have been published for this slate." : "No NCAAM model grades have been published for this slate."} No qualifying pending plays.</p>}
+  </section>;
+}
+
 function ModelSlate({ tab, data }: { tab: string; data: NbaMarketPayload }) {
   const sport = data.sport || "NBA";
-  if (tab === "Today’s Model Plays" && sport === "NCAAM" && (!data.date || data.date >= "2026-12-01")) {
-    const grades = data.publicHybridGrades || [];
-    return <section className="nbaBoard" aria-label="NCAAM Graded Plays">
-      <div className="nbaIntro"><h2>NCAAM Graded Plays</h2></div>
-      {grades.length ? grades.map(card => <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
-        <h3><MatchupWithLogos sport="NCAAM" game={`${card.away} @ ${card.home}`} /></h3>
-        <p className="nbaMeta">Tip {time(card.tipoff)} · Graded {time(card.publishedAt)}</p>
-        {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={`${m.market} grade`}>
-          <div className="nbaMarketHeading"><h4>{m.market}</h4><span className="nbaGrade" data-grade={m.grade}>Model grade {m.grade}</span></div>
-          <strong className="nbaSelection">{m.pick}</strong>
-          <p className="nbaSmall">{Math.abs(m.edge)} pt edge</p>
-        </section>)}
-      </article>) : <p className="nbaCard">No NCAAM model grades have been published for this slate.</p>}
-    </section>;
-  }
-  if (tab === "Today’s Model Plays" && sport === "NBA") {
-    const grades = data.publicTrialGrades || [];
-    return <section className="nbaBoard" aria-label="NBA Graded Plays">
-      <div className="nbaIntro"><h2>NBA Graded Plays</h2><p>Trial model grades · Full-game spreads and totals · Not official EZPZ picks or calibrated probabilities.</p></div>
-      {grades.length ? grades.map(card => <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
-        <h3><MatchupWithLogos sport="NBA" game={`${card.away} @ ${card.home}`} /></h3>
-        <p className="nbaMeta">Tip {time(card.tipoff)} · Graded {time(card.publishedAt)}</p>
-        {card.markets.map(m => <section key={m.market} className="nbaMarketCard" aria-label={`${m.market} grade`}>
-          <div className="nbaMarketHeading"><h4>{m.market}</h4><span className="nbaGrade" data-grade={m.grade}>Model grade {m.grade}</span></div>
-          <strong className="nbaSelection">{m.pick}</strong><p className="nbaSmall">{Math.abs(m.edge).toFixed(2)} pt edge</p>
-        </section>)}
-      </article>) : <p className="nbaCard">No NBA trial model grades have been published for this slate. Eligible grades publish 12–15 minutes before tipoff when verified evidence is available.</p>}
-    </section>;
+  if (tab === "Today’s Model Plays" && (sport === "NBA" || !data.date || data.date >= "2026-12-01")) {
+    return <BasketballGrades data={data} sport={sport} />;
   }
   const latest = (latestNbaForecasts(data.forecasts) as Forecast[]).sort(byTipoff);
   const latestByGame = new Map(latest.map(forecast => [forecast.gameId, forecast]));

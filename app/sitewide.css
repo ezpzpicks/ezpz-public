@@ -60,3 +60,5 @@ body:has(.ez-sitewide)::before{display:none}
 .ez-sitewide .ez-context label.ez-sport-control{flex:0 1 182px;min-width:160px;gap:10px}
 .ez-sitewide .ez-sport-label{flex:none;color:#b6beca;font-size:12px;white-space:nowrap}
 .ez-sitewide .ez-sport-control select{flex:1;min-width:0}
+
+.nbaMarketHeading .basketballGradePending{display:inline-block;margin-inline-start:auto;padding:3px 8px;border:1px solid #f4bc5c;border-radius:5px;background:#36280e;color:#ffdf9c;font-size:12px;font-weight:700}

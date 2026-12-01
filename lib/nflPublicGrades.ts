@@ -1,3 +1,4 @@
+import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import spreadParameters from "../data/nfl_independent_spread_v1.json";
 import totalParameters from "../data/nfl_independent_total_v1.json";
 import { nflTrendTeamKey as team } from "./nflTrendIdentity";
@@ -54,24 +55,27 @@ export function isPregame(r:EvidenceRow) {
   return !/final|progress|live|cancel|postpon|suspend|delay|half/i.test(String(r.Status||r["Game Status"]||""))
     && !/^(true|yes|1)$/i.test(String(r.Completed||"")) && ["Away Score","Home Score","Actual Away","Actual Home"].every(k=>String(r[k]??"").trim()==="");
 }
-export function gradePacket(native:EvidenceRow, board:EvidenceRow, forecast:EvidenceRow, publicSides:EvidenceRow[], weekly:EvidenceRow[], now:number) {
+function evaluatePacket(mode:"pending"|"final", native:EvidenceRow, board:EvidenceRow, forecast:EvidenceRow, publicSides:EvidenceRow[], weekly:EvidenceRow[], now:number) {
   // The store independently rebuilds the saved market forecast and its digest.
   try {
     const t=forecast.market_tracking, tip=forecast.tipoff, w=gradeWindow(tip), date=native.Date, a=native["Away Team"],h=native["Home Team"];
     const quote=clock(t.decision_as_of), published=clock(t.published_at), built=clock(native["Build At"]);
     const fbase=t.baseline, event=board["Game ID"];
-    if (!(now>=w.earliest && now<=w.deadline && w.decision>=Date.parse(NFL_GRADE_FROM)) || !/^\d+$/.test(event)
+    const pending=mode==="pending";
+    const lastPublication=pending ? now : Math.min(w.decision,now);
+    const inWindow=pending ? date===etDate(now) && now<w.deadline : now>=w.earliest && now<=w.deadline;
+    if (!inWindow || !(w.decision>=Date.parse(NFL_GRADE_FROM)) || !/^\d+$/.test(event)
       || !isPregame(board) || !isPregame(native) || board.Completed!=="FALSE" || !a || !h || team(a)===team(h)
       || date!==board.Date || date!==etDate(clock(tip)) || clock(native["Game Time"])!==clock(tip)
       || nflKickoffIso(date,board["Game Time"])!==tip || team(board["Away Team"])!==team(a) || team(board["Home Team"])!==team(h)
       || native["Game ID"]!==[native.Season,native.Week,a,h].join("_") || native["Game ID"]!==forecast.gameId
-      || native.Game.replace(" at "," @ ")!==a+" @ "+h || native["Build Phase"]!=="pregame"
+      || native.Game.replace(" at "," @ ")!==a+" @ "+h || (native["Build Phase"]!=="pregame" && !(pending && native["Build Phase"]==="early"))
       || native["Build At"]!==board["Build At"] || fbase.original["Build At"]!==native["Build At"]
       || fbase.recordId!==projectionGameKey("NFL",date,a,h,tip)+"|"+built+"|"+native["Model Version"]
       || t.baseline_forecast_record_id!==fbase.recordId || t.baseline_model_version!==native["Model Version"]
-      || forecast.spreadResult!=="PENDING" || forecast.totalResult!=="PENDING" || forecast.sport!=="NFL" || forecast.phase!=="pregame" || t.status!=="applied" || t.source!=="ScoresAndOdds"
+      || forecast.spreadResult!=="PENDING" || forecast.totalResult!=="PENDING" || forecast.sport!=="NFL" || (forecast.phase!=="pregame" && !(pending && forecast.phase==="early")) || t.status!=="applied" || t.source!=="ScoresAndOdds"
       || t.adjustment_policy!==REVERSED_MARKET_POLICY || t.adjustment_policy_effective_at!==REVERSED_MARKET_FROM
-      || !(built===clock(t.baseline_captured_at) && built<=quote && quote<=published && published<=Math.min(w.decision,now))
+      || !(built===clock(t.baseline_captured_at) && built<=quote && quote<=published && published<=lastPublication)
       || JSON.stringify(publicTrackedProjection(forecast).market_tracking)!==JSON.stringify(JSON.parse(board["Market Tracking JSON"]))) return null;
     const models=["Spread Model JSON","Total Model JSON"];
     if (models.some(k=>native[k]!==board[k] || native[k]!==fbase.original[k])) return null;
@@ -98,7 +102,8 @@ export function gradePacket(native:EvidenceRow, board:EvidenceRow, forecast:Evid
     const expected=new Map([["Spread|"+team(a),-H],["Spread|"+team(h),H],["Total|Over",T],["Total|Under",T]]);
     if (weekly.length!==4 || publicSides.length!==4 || new Set(weekly.map(sideKey)).size!==4 || new Set(publicSides.map(sideKey)).size!==4) return null;
     const fresh=clock(weekly[0].updatedAt), status=t.final_pregame?"FINAL_PREGAME":"LIVE";
-    if (!(quote<=fresh && w.earliest<=fresh && fresh<=Math.min(now,w.decision))) return null;
+    if (!(quote<=fresh && fresh<=lastPublication)) return null;
+    if (pending ? now>=pendingGradeExpiry(clock(tip),fresh) : fresh<w.earliest) return null;
     const sides=[];
     for (const r of weekly) {
       const pub=publicSides.find(p=>sideKey(p)===sideKey(r));
@@ -120,4 +125,7 @@ export function gradePacket(native:EvidenceRow, board:EvidenceRow, forecast:Evid
       margin:s.margin,tree:v.tree_total,regression:v.regression_total,homeLine:H,totalLine:T,sides,...grade};
   } catch { return null; }
 }
+type PacketInputs = [native:EvidenceRow, board:EvidenceRow, forecast:EvidenceRow, publicSides:EvidenceRow[], weekly:EvidenceRow[], now:number];
+export const gradePacket = (...inputs:PacketInputs) => evaluatePacket("final",...inputs);
+export const pendingNflPacket = (...inputs:PacketInputs) => evaluatePacket("pending",...inputs);
 export type NflGradePacket = NonNullable<ReturnType<typeof gradePacket>>;

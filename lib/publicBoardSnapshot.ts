@@ -81,6 +81,15 @@ async function readBoard(sport: PublicBoardSport, forceRead = false): Promise<Sa
   finally { if (inFlight.get(sport) === operation) inFlight.delete(sport); }
 }
 
+/** Read the same current, persisted NFL board the visitor sees. No collection. */
+export async function readNflBoardForPending(date:string, now:number) {
+  if (date!==dateET(now)) return null;
+  const board=await readBoard("NFL");
+  if (!board || board.date!==date || board.sourceStale || board.savedAt>now
+    || now-board.savedAt>(Math.min(30,board.intervalMinutes)+5)*60_000) return null;
+  return JSON.parse((await decompress(board.body)).toString("utf8"));
+}
+
 export async function savedPublicBoardResponse(request: NextRequest, sport: PublicBoardSport) {
   try {
     const forceRead = request.nextUrl.searchParams.get("refresh") === "1";

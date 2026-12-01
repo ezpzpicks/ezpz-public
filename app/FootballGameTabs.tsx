@@ -7,7 +7,6 @@ import { MatchupWithLogos, SelectionWithTeamLogo } from "./TeamLogoName";
 import FootballModelFormBadges from "./FootballModelFormBadges";
 import NcaafModelBoard from "./NcaafModelBoard";
 import { mergeNflPendingModelPlays, type NflModelPlay } from "../lib/nflModelPlayDisplay";
-import type { NflPendingGame } from "../lib/nflPendingGames";
 import { nflPropsDate, type NflPlayerProp } from "../lib/nflPlayerProps";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import NflPropMatchup from "./NflPropMatchup";
@@ -401,7 +400,7 @@ function ModelPlayRow({ play, sport, data }: { play: Play; sport: Sport; data: F
 
 export default function FootballGameTabs({ sport, tab, data }: { sport: Sport; tab: Tab; data: FootballData }) {
   const [weekly, setWeekly] = useState<WeeklyData | null>(data.footballWeeklyMarket || null);
-  const [previews, setPreviews] = useState<{ date: string; games: NflPendingGame[]; props: NflPlayerProp[] }>({ date: "", games: [], props: [] });
+  const [previews, setPreviews] = useState<{ date: string; props: NflPlayerProp[] }>({ date: "", props: [] });
   const [now, setNow] = useState(Date.now());
   const [previewError, setPreviewError] = useState("");
   const [previewsLoading, setPreviewsLoading] = useState(sport === "NFL" && tab === "Today’s Model Plays");
@@ -417,20 +416,17 @@ export default function FootballGameTabs({ sport, tab, data }: { sport: Sport; t
       controller = new AbortController();
       const signal = controller.signal;
       setNow(Date.now());
-      const results = await Promise.allSettled([
-        fetch(`/api/nfl-pending-game-plays?date=${encodeURIComponent(previewDate)}`, { cache: "no-store", signal })
-          .then(async response => { const result = await response.json(); if (!response.ok || !result.ok) throw new Error(); return result.plays as NflPendingGame[]; }),
-        fetch(`/api/nfl-player-props?date=${encodeURIComponent(previewDate)}`, { cache: "no-store", signal })
-          .then(async response => { const result = await response.json(); if (!response.ok || !result.ok) throw new Error(); return result.props as NflPlayerProp[]; }),
-      ]);
-      if (!active || signal.aborted) return;
-      const [games, props] = results;
-      setPreviews(previous => ({
-        date: previewDate,
-        games: games.status === "fulfilled" ? games.value : previous.date === previewDate ? previous.games : [],
-        props: props.status === "fulfilled" ? props.value : previous.date === previewDate ? previous.props : [],
-      }));
-      setPreviewError(results.some(result => result.status === "rejected") ? "Could not refresh pending plays." : "");
+      try {
+        const response = await fetch(`/api/nfl-player-props?date=${encodeURIComponent(previewDate)}`, {cache:"no-store",signal});
+        const result = await response.json();
+        if (!response.ok || !result.ok) throw Error();
+        if (!active || signal.aborted) return;
+        setPreviews({date:previewDate,props:result.props});
+        setPreviewError("");
+      } catch {
+        if (!active || signal.aborted) return;
+        setPreviewError("Could not refresh pending plays.");
+      }
       setPreviewsLoading(false);
     };
     void refresh();
@@ -453,9 +449,13 @@ export default function FootballGameTabs({ sport, tab, data }: { sport: Sport; t
   }, [sport, data.lastUpdated, data.footballWeeklyMarket]);
 
   const slate = useMemo(() => mergeSlateRows(data, weekly, sport), [data, weekly, sport]);
-  const plays = useMemo(() => sport === "NFL" && tab === "Today’s Model Plays" && previews.date === previewDate
-    ? mergeNflPendingModelPlays(data.bestPlays || [], previews.games, previews.props, slate, now)
-    : data.bestPlays || [], [sport, tab, data.bestPlays, previews, previewDate, slate, now]);
+  const plays = useMemo(() => {
+    const saved=data.bestPlays || [];
+    if (sport!=="NFL" || tab!=="Today’s Model Plays") return saved;
+    // Full-game ATS/totals on this tab now belong to the verified grade panel.
+    const other=saved.filter(p=>p.playerName || p.propMarket || !/spread|total/i.test(p.role || p.playType || ""));
+    return mergeNflPendingModelPlays(other,[],previews.date===previewDate ? previews.props : [],slate,now);
+  },[sport,tab,data.bestPlays,previews,previewDate,slate,now]);
 
   const groups = useMemo(() => {
     const output: { game: string; time: string; row: SheetRow | null; plays: Play[] }[] = [];

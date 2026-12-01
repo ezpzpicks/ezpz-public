@@ -86,3 +86,34 @@ test('existing collector handoff uses real atomic SQLite: activation, seal, publ
  }finally{db.readTursoDatasetByDateKeys=old.read;db.runTursoSql=old.sql;db.runTursoAtomicSql=old.write;Date.now=old.now;for(const [k,v] of [['VERCEL_ENV',old.env],['EZPZ_NBA_PUBLIC_GRADES_ENABLED',old.enabled]])v===undefined?delete process.env[k]:process.env[k]=v;sqlite.close();}
 });
 module.exports={fixture};
+
+test('NBA Pending follows each adjusted market, the corroborated quote, and the publication boundary',()=>{
+ const {pendingBasketballGrades}=require('../lib/pendingBasketballGrades.ts');
+ const run=(margin,spreadLine,opts={})=>{
+  const {game,evidence:e}=fixture(false,margin,spreadLine);
+  const q=e.quartet.map(r=>({...r,'Market Policy':'nba-scoresandodds-v1'}));
+  const f=e.forecast,b=f.market_tracking.baseline.original;
+  const before=JSON.stringify([f,q,b]);
+  const rows=pendingBasketballGrades('NBA',date,[{...game,...opts.game}],opts.rows?opts.rows(q):q,
+   opts.forecasts?opts.forecasts(f):[f],opts.bases?opts.bases(b):[b],opts.published||[],opts.now??quote);
+  assert.equal(JSON.stringify([f,q,b]),before);return rows;
+ };
+ const spread=(rows)=>rows[0]?.markets.find(m=>m.market==='Spread');
+ const e=spread(run(10,-5));
+ assert.ok(e);
+ const selectedMargin=10-e.edge;
+ assert.equal(spread(run(selectedMargin+6.01,-5)).grade,'A');
+ assert.equal(spread(run(selectedMargin+4.02,-5)).grade,'B');
+ assert.equal(spread(run(selectedMargin+3.99,-5)),undefined);
+ assert.match(spread(run(selectedMargin-6.01,-5)).pick,/Miami Heat \+5/);
+ assert(run(selectedMargin+3.99,-5)[0].markets.some(m=>m.market==='Total'));
+ assert.equal(run(10,-5,{published:[{gameId:'401001'}]}).length,0);
+ assert.equal(run(10,-5,{now:tip-12*60000}).length,0);
+ assert.equal(run(10,-5,{game:{Status:'STATUS_IN_PROGRESS'}}).length,0);
+ for(const bad of [q=>q.slice(1),q=>q.map(r=>({...r,Source:'unknown'})),q=>q.map(r=>({...r,'Game ID':'other'})),
+   q=>q.map((r,i)=>i?r:{...r,Line:String(+r.Line+0.5)}),q=>q.map(r=>({...r,'Updated At':iso(quote+1)}))])
+   assert.equal(run(10,-5,{rows:bad}).length,0);
+ assert.equal(run(10,-5,{bases:()=>[]}).length,0);
+ assert.equal(run(10,-5,{forecasts:f=>[f,{...f,lockedAt:iso(quote+1),market_tracking:null}],now:quote+1}).length,0);
+ assert(run(10,-5,{now:quote+60000,rows:q=>q.map(r=>({...r,'Updated At':iso(quote+60000)}))}).length);
+});

@@ -4,8 +4,9 @@ require.extensions[".ts"]=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
 const tracking=require("../lib/marketProjectionTracking.ts"),marketStore=require("../lib/marketProjectionStore.ts"),p=require("../lib/marketProjectionPolicy.ts");
 const grades=require("../lib/nflPublicGrades.ts"),store=require("../lib/nflPublicGradeStore.ts"),db=require("../lib/tursoStore.ts"),schedule=require("../lib/footballScheduleSource.ts");
 const iso=n=>new Date(n).toISOString(),date="2031-12-04",tip=Date.parse(date+"T21:15:00Z"),cut=tip-900000,at=cut-120000,lock=at-3600000;
-function fixture(final=false){
- const native={...require("./fixtures/nfl-grade-synthetic.json"),Date:date,Season:"2031",Week:"13",Game:"KC at LA","Game ID":"2031_13_KC_LA","Away Team":"KC","Home Team":"LA","Game Time":iso(tip),"Build Phase":"pregame","Build At":iso(lock),"Market Home Spread":"-3","Market Total":"45","Spread Grade":"Non-Edge Spread","Total Grade":"Non-Edge Total"};
+function fixture(final=false, observed=at, built=lock, phase="pregame"){
+ const at=observed, lock=built;
+ const native={...require("./fixtures/nfl-grade-synthetic.json"),Date:date,Season:"2031",Week:"13",Game:"KC at LA","Game ID":"2031_13_KC_LA","Away Team":"KC","Home Team":"LA","Game Time":iso(tip),"Build Phase":phase,"Build At":iso(lock),"Market Home Spread":"-3","Market Total":"45","Spread Grade":"Non-Edge Spread","Total Grade":"Non-Edge Total"};
  const b=tracking.normalizeProjectionBaseline("NFL",native,date,iso(tip)),activation={sport:"NFL",policy:p.MARKET_PROJECTION_POLICY,modelVersion:p.trackingModelVersion("NFL"),activatedAt:iso(lock-1000),gradingStatus:"ungraded"};
  const raw=[],weekly=[];
  for(const [market,sel,side,l,opening] of [["Spread","KC","",3,-1],["Spread","LA","",-3,1],["Total","Over","Over",45,40],["Total","Under","Under",45,40]]){
@@ -98,4 +99,19 @@ test("NFL schedule corroboration requires explicit competitors, a valid clock an
   events=[event,event];assert.deepEqual(await read(),[]);events=[event];
   teams[1].homeAway="away";assert.deepEqual(await read(),[]);teams[1].homeAway="home";teams[1].score="7";assert.deepEqual(await read(),[]);
  }finally{global.fetch=previous;}
+});
+
+test("daytime NFL pending requires exact independent evidence and disappears on change, expiry, start or publication",()=>{
+ const pending=require("../lib/nflPendingGrades.ts"), observed=tip-5*3600000, x=fixture(false,observed,observed-600000,"early");
+ const payload={sport:"NFL",ok:true,today:date,draftKings:{displayMode:"LIVE"},publicBoard:{sourceStale:false},
+   slateToday:[x.board],trendPlays:x.pub};
+ const schedule=[{"Game ID":x.board["Game ID"],Date:date,"Source Game Time":iso(tip),"Time Valid":"TRUE","Away Team":"KC","Home Team":"LA",Status:"STATUS_SCHEDULED",Completed:"FALSE"}];
+ const read=(now=observed+1000,finals=[])=>pending.pendingNflGrades(pending.currentNflSlate(payload,date,new Set(finals),now),payload,date,[x.f],[x.native],x.raw,schedule,now);
+ const [card]=read();assert.deepEqual(card.markets,packet(fixture()).markets);assert.equal(card.expiresAt,observed+35*60000);
+ assert.equal(grades.gradePacket(x.native,x.board,x.f,x.pub,x.weekly,observed+1000),null);
+ assert.deepEqual(read(card.expiresAt),[]);assert.deepEqual(read(tip),[]);assert.deepEqual(read(observed+1000,[card.gameId]),[]);
+ x.raw[0].Odds="-201";assert.deepEqual(read(),[]);x.raw[0].Odds="-109";
+ x.pub[0].publicSplitSource="other";assert.deepEqual(read(),[]);x.pub[0].publicSplitSource="ScoresAndOdds";
+ schedule[0].Status="STATUS_DELAYED";assert.deepEqual(read(),[]);schedule[0].Status="STATUS_SCHEDULED";
+ assert.equal(read().length,1);x.raw.pop();assert.deepEqual(read(),[]);
 });

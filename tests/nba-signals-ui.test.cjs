@@ -285,3 +285,18 @@ test('the NCAAM Graded Plays tab renders only published hybrid decisions, includ
   }
   assert(!renderNba('EZPZ Picks',data).includes('Visitors +3.5'));
 });
+
+test('phone Graded Plays replaces provisional rows, expires stale rows and keeps them off Picks and Records',()=>{
+ for(const sport of ['NBA','NCAAM']){
+  const date='2026-12-01',now=Date.now();
+  const first={gameId:'preview-only',date,away:'Visitors',home:'Hosts',tipoff:new Date(now+3600000).toISOString(),
+    quoteAt:new Date(now).toISOString(),expiresAt:now+300000,markets:[{market:'Spread',grade:'B',edge:-5.21,pick:'Visitors +2.5',line:2.5}]};
+  const data={...forecastData,sport,date,pendingAdjustedGrades:[first]};
+  let html=renderNba('Today’s Model Plays',data);assert(html.includes('>Pending<'));assert(html.includes('Provisional B'));assert(html.includes('Visitors +2.5'));
+  const second={...first,publishedAt:first.quoteAt,markets:[{market:'Total',grade:'A',edge:12,pick:'Over 140',line:140}]};delete second.expiresAt;
+  html=renderNba('Today’s Model Plays',{...data,[sport==='NBA'?'publicTrialGrades':'publicHybridGrades']:[second]});
+  assert(html.includes('Model grade A'));assert(!html.includes('Visitors +2.5'));assert(!html.includes('>Pending<'));
+  assert(!renderNba('Today’s Model Plays',{...data,pendingAdjustedGrades:[{...first,expiresAt:now-1}]}).includes('Visitors +2.5'));
+  for(const other of ['Records','EZPZ Picks'])assert(!renderNba(other,data).includes('Visitors +2.5'));
+ }
+});
