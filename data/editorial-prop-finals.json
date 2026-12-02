@@ -108,5 +108,71 @@
     "source": "https://www.nfl.com/players/darren-waller/stats/logs/2026/",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873094",
     "checkedAt": "2026-12-01T12:44:38.146Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600321",
+    "playerId": "1630558",
+    "market": "Assists",
+    "receipt": "betsharp-davion-mitchell-dk-20261201T140526.446Z",
+    "actual": 9,
+    "source": "https://www.nba.com/game/atl-vs-mia-0022600321/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910070",
+    "checkedAt": "2026-12-02T13:05:54.533Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600322",
+    "playerId": "1628973",
+    "market": "Made threes",
+    "receipt": "betsharp-jalen-brunson-dk-20261201T140527.156Z",
+    "actual": 1,
+    "source": "https://www.nba.com/game/nyk-vs-chi-0022600322/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910071",
+    "checkedAt": "2026-12-02T13:06:07.635Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600324",
+    "playerId": "1626164",
+    "market": "Assists",
+    "receipt": "betsharp-devin-booker-dk-20261201T140527.179Z",
+    "actual": 6,
+    "source": "https://www.nba.com/game/lac-vs-phx-0022600324/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910073",
+    "checkedAt": "2026-12-02T13:06:20.848Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600326",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "receipt": "betsharp-keyonte-george-dk-20261201T140526.142Z",
+    "actual": 2,
+    "source": "https://www.nba.com/game/uta-vs-gsw-0022600326/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910075",
+    "checkedAt": "2026-12-02T13:06:33.365Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600325",
+    "playerId": "1642270",
+    "market": "Rebounds",
+    "receipt": "betsharp-donovan-clingan-dk-20261201T140527.243Z",
+    "actual": 13,
+    "source": "https://www.nba.com/game/min-vs-por-0022600325/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910074",
+    "checkedAt": "2026-12-02T13:06:46.405Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600320",
+    "playerId": "1642907",
+    "market": "Rebounds",
+    "receipt": "betsharp-cedric-coward-dk-20261201T140526.156Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/mem-vs-phi-0022600320/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910069",
+    "checkedAt": "2026-12-02T13:06:58.819Z"
   }
 ]
