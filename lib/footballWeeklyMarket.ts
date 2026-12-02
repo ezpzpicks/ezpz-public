@@ -742,7 +742,15 @@ async function loadPostedSplits(
       collegeCanonicalTeamMatch(row["Home Team"], home);
   }
 
-  const sourceMatchRows = sport === "NCAAF" ? kickoffAuthorityRows : canonicalRows;
+  // A stored copy of the very same ESPN event cannot authorize a second
+  // date or reversed teams after the official fixture has been resolved.
+  let sourceMatchRows = canonicalRows;
+  if (sport === "NCAAF") {
+    const official = kickoffAuthorityRows.filter(row => row["Kickoff Source"] === "ESPN" && row["Verified Event ID"]);
+    const verifiedEventIds = new Set(official.map(row => row["Verified Event ID"]));
+    sourceMatchRows = kickoffAuthorityRows.filter(row =>
+      (row["Kickoff Source"] === "ESPN" && row["Verified Event ID"]) || !verifiedEventIds.has(row["Game ID"]));
+  }
   for (const source of loaded.splits) {
     if (source.market !== "Spread" && source.market !== "Total") continue;
     const candidates = sourceMatchRows
@@ -809,7 +817,8 @@ async function loadPostedSplits(
     const sourceKickoff = sport === "NCAAF" && source.date === matchedDate && sourceClock
       ? new Date(ncaafWallClockEpoch(matchedDate, Number(sourceClock[1]), Number(sourceClock[2]))).toISOString()
       : undefined;
-    const authoritativeEventTime = sport === "NCAAF"
+    const matchedOfficial = matched["Kickoff Source"] === "ESPN" && matched["Verified Event ID"];
+    const authoritativeEventTime = sport === "NCAAF" && !matchedOfficial
       ? ncaafAuthoritativeGameTime(
           { date: matchedDate, gameTime: matchedEventTime, sourceKickoff, awayTeam, homeTeam },
           kickoffAuthorityRows,

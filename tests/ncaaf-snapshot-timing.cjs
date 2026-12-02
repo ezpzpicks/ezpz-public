@@ -755,6 +755,14 @@ test('new future authority requires a unique verified event, ordered schools, ow
   }
 });
 
+test('a stale stored copy of a newly verified ESPN ID cannot reverse the matchup', async () => {
+  const reversed = cusaMarkets.map(s => ({ ...s, awayTeam: s.homeTeam, homeTeam: s.awayTeam }));
+  const { h } = championshipHarness({ '20261204': [cusa] }, reversed);
+  h.tables.schedule = [{ Date: '2026-12-04', 'Game ID': cusa.id, 'Game Time': cusa.date,
+    'Away Team': 'Liberty', 'Home Team': 'Jacksonville State' }];
+  await assert.rejects(h.inspectPostedFootballMarkets('NCAAF'), /no NCAAF market sides/);
+});
+
 test('conflicting IDs and an unreadable day cannot pass as a complete authority scan', async () => {
   for (const [saturday, error] of [
     [[event(cusa.id, '2026-12-05T17:00Z', 'Jacksonville State', 'Liberty')], /Conflicting.*401869535/],
