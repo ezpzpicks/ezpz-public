@@ -1701,6 +1701,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261202_ncaam_401909518_spread_umass_lowell_plus18_5",
+      "sport": "NCAAM",
+      "game": "UMass Lowell River Hawks @ Georgetown Hoyas",
+      "gameTime": "2026-12-02T23:30:00.000Z",
+      "market": "Spread",
+      "selection": "UMass Lowell +18.5",
+      "line": 18.5,
+      "odds": null,
+      "date": "2026-12-02",
+      "approvedAt": "2026-12-02T23:16:34.095Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
