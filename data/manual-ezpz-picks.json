@@ -1684,6 +1684,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261201_ncaam_401921876_spread_northwestern_plus5_5",
+      "sport": "NCAAM",
+      "game": "Wisconsin Badgers @ Northwestern Wildcats",
+      "gameTime": "2026-12-02T02:00:00.000Z",
+      "market": "Spread",
+      "selection": "Northwestern +5.5",
+      "line": 5.5,
+      "odds": null,
+      "date": "2026-12-01",
+      "approvedAt": "2026-12-02T01:45:30.000Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
