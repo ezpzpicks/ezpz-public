@@ -1416,5 +1416,33 @@
         }
       ]
     }
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600333",
+    "playerId": "1629008",
+    "market": "Made threes",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/michael-porter",
+    "observedAt": "2026-12-02T14:26:26Z",
+    "receipt": "betsharp-michael-porter-fd-20261202T142626Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600333",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 10.5,
+    "source": "https://betsharp.com/nba/player/isaiah-hartenstein",
+    "observedAt": "2026-12-02T14:26:26Z",
+    "receipt": "betsharp-isaiah-hartenstein-fd-20261202T142626Z",
+    "thesis": "Over"
   }
 ]
