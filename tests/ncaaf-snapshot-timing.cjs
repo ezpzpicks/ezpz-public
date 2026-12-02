@@ -46,8 +46,8 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
   }}).outputText;
   const exports = {};
   vm.runInNewContext(code, { exports, Date: Clock, Error, Intl, console, process,
-    ...(officialGames ? { URL, AbortSignal, fetch: async () => ({ ok: true,
-      json: async () => ({ events: officialGames }) }) } : {}),
+    URL, AbortSignal, fetch: typeof officialGames === 'function' ? officialGames : async () => ({ ok: true,
+      json: async () => ({ events: officialGames || [] }) }),
     testFeed: () => feed,
     testWarnings: () => [...warnings],
     require: id => id === './sportSheets' ? storage : {
@@ -681,4 +681,90 @@ test('an independently identified future rematch retains its own exact quote', a
   h.setFeed([{...play(clock),date,eventTime:'13:00',awayTeam:'Army',homeTeam:'Temple'}]);
   assert.equal((await h.timing.loadPostedSplits('NCAAF',[today,again])).splits[0].date,date);
   await assert.rejects(h.timing.loadPostedSplits('NCAAF',[today,{...again,'Game ID':'101'}]),/no NCAAF market sides/);
+});
+
+const championshipClock = '2026-12-03T03:30:00Z'; // still Wednesday ET
+function event(id, date, away, home) {
+  return { id, date, competitions: [{ id, date, timeValid: true, competitors: [
+    { homeAway: 'away', team: { location: away } }, { homeAway: 'home', team: { location: home } },
+  ] }] };
+}
+const cusa = event('401869535', '2026-12-04T23:00Z', 'Jacksonville State', 'Liberty');
+const sunBelt = event('401869546', '2026-12-05T00:00Z', 'Louisiana Tech', 'Georgia Southern');
+const mac = event('401869536', '2026-12-05T17:00Z', 'Toledo', 'Buffalo');
+function quotes(game, date, eventTime, spread, total) {
+  const [away, home] = game.competitions[0].competitors.map(team => team.team.location);
+  return [
+    { market: 'Spread', selectionTeam: away, line: spread }, { market: 'Spread', selectionTeam: home, line: -spread },
+    { market: 'Total', side: 'Over', line: total }, { market: 'Total', side: 'Under', line: total },
+  ].map(s => ({ date, eventTime, awayTeam: away, homeTeam: home, betsPct: 50, moneyPct: 50, ...s }));
+}
+const cusaMarkets = quotes(cusa, '2026-12-04', '18:00', 13.5, 50.5);
+const sunBeltMarkets = quotes(sunBelt, '2026-12-04', '19:00', 2.5, 52.5);
+function championshipHarness(pages, feed) {
+  const requested = [];
+  const h = harness(championshipClock, true, async url => {
+    assert.equal(url.searchParams.get('groups'), '80');
+    assert.equal(url.searchParams.get('limit'), '200');
+    const day = url.searchParams.get('dates');
+    requested.push(day);
+    const events = pages[day] ?? [];
+    return events === 'failed' ? { ok: false, status: 503 }
+      : { ok: true, json: async () => events === 'malformed' ? {} : { events } };
+  });
+  h.setFeed(feed);
+  return { h, requested };
+}
+
+test('midweek discovery reads eight distinct Eastern date keys and binds the championship markets', async () => {
+  const { h, requested } = championshipHarness({
+    '20261204': [cusa, sunBelt, cusa], '20261205': [sunBelt, mac],
+  }, [...cusaMarkets, ...sunBeltMarkets, ...quotes(mac, '2026-12-05', '12:00', -2, 46).slice(2)]);
+  const preview = await h.inspectPostedFootballMarkets('NCAAF');
+  assert.deepEqual(requested.sort(), Array.from({ length: 8 }, (_, i) => '202612' + String(i + 2).padStart(2, '0')));
+  assert.equal(preview.coverage.expectedGames, 3);
+  assert.equal(preview.coverage.incompleteGames.length, 1);
+  assert.deepEqual(Array.from(preview.splits, s => [s.game, s.market, s.selection, s.line]), [
+    ...cusaMarkets, ...sunBeltMarkets, ...quotes(mac, '2026-12-05', '12:00', -2, 46).slice(2),
+  ].map(s => [s.awayTeam + ' @ ' + s.homeTeam, s.market, s.selectionTeam || s.side, s.line]));
+  assert.equal(h.writes.length, 0);
+  await h.syncPostedFootballMarkets('NCAAF'); // in-memory scheduled entry point
+  assert.equal(h.tables.weekly_market_trends.length, 10);
+  const p = h.tables.weekly_market_trends.map(row => JSON.parse(row['Details JSON']));
+  for (const [g, team] of [[cusa, 'Liberty'], [sunBelt, 'Georgia Southern']]) {
+    const quartet = p.filter(row => row.homeTeam === team);
+    assert.equal(quartet.length, 4);
+    assert(quartet.every(row => Date.parse(row.sourceKickoff) === Date.parse(g.date) && row.date === '2026-12-04'));
+  }
+});
+
+test('new future authority requires a unique verified event, ordered schools, own Eastern date and exact clock', async () => {
+  for (const [events, feed, key] of [
+    [[cusa], cusaMarkets.map(s => ({ ...s, eventTime: '19:00' }))],
+    [[sunBelt], sunBeltMarkets.map(s => ({ ...s, date: '2026-12-05' }))],
+    [[cusa], cusaMarkets.map(s => ({ ...s, awayTeam: s.homeTeam, homeTeam: s.awayTeam }))],
+    [[cusa, event('401999999', cusa.date, 'Jacksonville State', 'Liberty')], cusaMarkets],
+    [[{ ...cusa, id: 'wrong-id' }], cusaMarkets],
+    [[{ ...cusa, competitions: [{ ...cusa.competitions[0], timeValid: false }] }], cusaMarkets],
+    [[sunBelt], sunBeltMarkets, '20261205'], // Friday ET cannot be certified by Saturday's page alone
+    [[], cusaMarkets],
+  ]) {
+    const { h } = championshipHarness({ [key || '20261204']: events }, feed);
+    await assert.rejects(h.inspectPostedFootballMarkets('NCAAF'), /no NCAAF market sides matched/);
+    assert.equal(h.writes.length, 0);
+  }
+});
+
+test('conflicting IDs and an unreadable day cannot pass as a complete authority scan', async () => {
+  for (const [saturday, error] of [
+    [[event(cusa.id, '2026-12-05T17:00Z', 'Jacksonville State', 'Liberty')], /Conflicting.*401869535/],
+    ['failed', /authority unavailable for 2026-12-05/], ['malformed', /authority unavailable for 2026-12-05/],
+  ]) {
+    const { h } = championshipHarness({ '20261204': [cusa], '20261205': saturday }, cusaMarkets);
+    await assert.rejects(h.inspectPostedFootballMarkets('NCAAF'), error);
+    assert.equal(h.writes.length, 0);
+  }
+  const { h, requested } = championshipHarness({}, []);
+  await assert.rejects(h.inspectPostedFootballMarkets('NFL'), /NFL partial slate rejected/);
+  assert.equal(requested.length, 0);
 });
