@@ -1278,5 +1278,143 @@
     "observedAt": "2026-12-01T14:05:27.243Z",
     "receipt": "betsharp-donovan-clingan-dk-20261201T140527.243Z",
     "thesis": "Under"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600333",
+    "espnEventId": "401910082",
+    "playerId": "1629008",
+    "espnPlayerId": "4278104",
+    "player": "Michael Porter Jr.",
+    "away": "BKN",
+    "home": "OKC",
+    "team": "BKN",
+    "date": "2026-12-02",
+    "tip": "2026-12-03T01:00:00.000Z",
+    "market": "Made threes",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over scouting angle. Oklahoma City opponents took 42.8 threes per 100 possessions. Even excluding Brooklyn’s last meeting, the rate was 40.1. Porter averaged 7.2 attempts in five starts.",
+    "caveat": "Porter took 14 threes in the prior meeting and averaged 5.5 attempts in his other four starts. A shorter fourth-quarter shift could reduce his volume. NBA injury filing reviewed: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-02_08_00AM.pdf",
+    "source": "https://www.nba.com/thunder/game/0022600333-nets-vs-thunder-oklahoma-city-ok-12-02-2026",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-02T13:13:08.318+00:00",
+    "sample": "All 30 teams across 63 completed ESPN boxes Nov. 23–Dec. 1 ET and 65 Nov. 14–22 ET. Pooled opponent possessions estimated as FGA + 0.44 × FTA − offensive rebounds + total team turnovers. Ranks count from the most unless labeled fewest.",
+    "defense": {
+      "source": "https://www.espn.com/nba/scoreboard/_/date/20261201",
+      "observedAt": "2026-12-02T13:13:08.318+00:00",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempts / 100",
+          "value": "42.8",
+          "sample": "4 games, Nov. 23–Dec. 1; 3rd most",
+          "rank": 3,
+          "outOf": 30
+        },
+        {
+          "label": "Earlier opponent three-point attempts / 100",
+          "value": "41.3",
+          "sample": "4 games, Nov. 14–22; 5th most",
+          "rank": 5,
+          "outOf": 30
+        },
+        {
+          "label": "Attempts / 100 excluding prior meeting",
+          "value": "40.1",
+          "sample": "3 games, Nov. 23–Dec. 1; 5th most",
+          "rank": 5,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910063",
+      "observedAt": "2026-12-02T13:13:08.318+00:00",
+      "metrics": [
+        {
+          "label": "Three-point attempts per game",
+          "value": "7.2",
+          "sample": "5 recent starts"
+        },
+        {
+          "label": "Made threes per game",
+          "value": "3.0",
+          "sample": "5 recent starts"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "34.2",
+          "sample": "5 recent starts"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600333",
+    "espnEventId": "401910082",
+    "playerId": "1628392",
+    "espnPlayerId": "4222252",
+    "player": "Isaiah Hartenstein",
+    "away": "BKN",
+    "home": "OKC",
+    "team": "OKC",
+    "date": "2026-12-02",
+    "tip": "2026-12-03T01:00:00.000Z",
+    "market": "Rebounds",
+    "grade": "B+",
+    "rank": 2,
+    "why": "Over scouting angle. Brooklyn allowed 14.4 offensive rebounds per 100 possessions. Hartenstein averaged 4.75 offensive boards in four starts and collected five in the previous meeting.",
+    "caveat": "Brooklyn missed only 43.1 field goals per 100 possessions, second-fewest in the recent window. Hartenstein needs offensive boards and his usual minutes. Holmgren and Jaylin Williams were listed Out. NBA injury filing reviewed: https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-02_08_00AM.pdf",
+    "source": "https://www.nba.com/thunder/game/0022600333-nets-vs-thunder-oklahoma-city-ok-12-02-2026",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-02T13:13:08.318+00:00",
+    "sample": "All 30 teams across 63 completed ESPN boxes Nov. 23–Dec. 1 ET and 65 Nov. 14–22 ET. Pooled opponent possessions estimated as FGA + 0.44 × FTA − offensive rebounds + total team turnovers. Ranks count from the most unless labeled fewest.",
+    "defense": {
+      "source": "https://www.espn.com/nba/scoreboard/_/date/20261201",
+      "observedAt": "2026-12-02T13:13:08.318+00:00",
+      "metrics": [
+        {
+          "label": "Opponent offensive rebounds / 100",
+          "value": "14.4",
+          "sample": "5 games, Nov. 23–Dec. 1; 2nd most",
+          "rank": 2,
+          "outOf": 30
+        },
+        {
+          "label": "Earlier opponent offensive rebounds / 100",
+          "value": "14.2",
+          "sample": "4 games, Nov. 14–22; 6th most",
+          "rank": 6,
+          "outOf": 30
+        },
+        {
+          "label": "Offensive boards allowed / 100 excluding prior meeting",
+          "value": "13.2",
+          "sample": "4 games, Nov. 23–Dec. 1"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910063",
+      "observedAt": "2026-12-02T13:13:08.318+00:00",
+      "metrics": [
+        {
+          "label": "Total rebounds per game",
+          "value": "12.5",
+          "sample": "4 recent starts"
+        },
+        {
+          "label": "Offensive rebounds per game",
+          "value": "4.75",
+          "sample": "4 recent starts"
+        },
+        {
+          "label": "Minutes per game",
+          "value": "31.5",
+          "sample": "4 recent starts"
+        }
+      ]
+    }
   }
 ]
