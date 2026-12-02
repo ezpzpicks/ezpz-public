@@ -1667,6 +1667,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261201_nba_401910071_total_over_220_5",
+      "sport": "NBA",
+      "game": "New York Knicks @ Chicago Bulls",
+      "gameTime": "2026-12-02T01:00:00.000Z",
+      "market": "Total",
+      "selection": "Over 220.5",
+      "line": 220.5,
+      "odds": null,
+      "date": "2026-12-01",
+      "approvedAt": "2026-12-02T00:51:13.000Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
