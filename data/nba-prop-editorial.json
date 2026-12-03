@@ -1444,5 +1444,293 @@
     "observedAt": "2026-12-02T14:26:26Z",
     "receipt": "betsharp-isaiah-hartenstein-fd-20261202T142626Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600337",
+    "playerId": "1630558",
+    "market": "Assists",
+    "date": "2026-12-03",
+    "tip": "2026-12-04T00:30:00Z",
+    "home": "MIA",
+    "away": "WAS",
+    "team": "MIA",
+    "player": "Davion Mitchell",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Washington gave up 31.4 assists per 100 estimated possessions, most in the recent sample, and 72.8 assists per 100 made baskets. Mitchell recorded 10, 9, 9 and 9 assists in his last four starts. The Over lean comes from his steady role and the types of baskets Washington allows.",
+    "sample": "Public final box scores through Dec. 2 ET. Defense ranks compare 30 teams (rank 1 allows most); possession figures are estimated from box scores.",
+    "caveat": "Mitchell had just three assists five appearances ago. Miami shares creation with Giannis Antetokounmpo and Bam Adebayo, so a high team assist rate does not guarantee Mitchell the same share.",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910061",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists per 100 estimated possessions",
+          "value": "31.4, most",
+          "sample": "7 Washington games; recent 4: 31.7, prior 3: 30.9",
+          "rank": 1,
+          "outOf": 30
+        },
+        {
+          "label": "Assists per 100 opponent made field goals",
+          "value": "72.8, second most",
+          "sample": "7 Washington games, Nov. 16–30 ET",
+          "rank": 2,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910070",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Recent assists",
+          "value": "9.25 per game",
+          "sample": "37 assists in last 4 starts; 9 or more in all 4"
+        },
+        {
+          "label": "Minutes in recent starts",
+          "value": "37.5 per game",
+          "sample": "150 minutes over last 4 starts"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-03T13:20:31.571088+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-03_08_15AM.pdf",
+    "espnEventId": "401910086",
+    "espnPlayerId": "4278053"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600338",
+    "playerId": "1630581",
+    "market": "Assists",
+    "date": "2026-12-03",
+    "tip": "2026-12-04T01:00:00Z",
+    "home": "CHI",
+    "away": "CLE",
+    "team": "CHI",
+    "player": "Josh Giddey",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Cleveland allowed 30.0 assists per 100 estimated possessions, third most. Removing both Bulls games still leaves 29.5. Giddey had eight and 11 assists in those two meetings, and he reached at least 11 in three of his last five appearances. Over lean.",
+    "sample": "Public final box scores through Dec. 2 ET. Defense ranks compare 30 teams (rank 1 allows most); possession figures are estimated from box scores.",
+    "caveat": "The 22-assist game inflates his recent average. He had seven twice in that span and Tre Jones can share the ball. The matchup helps, but minutes and teammate makes still matter.",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910068",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists per 100 estimated possessions",
+          "value": "30.0, third most",
+          "sample": "7 Cleveland games; 29.5 across 5 after removing games vs. Chicago",
+          "rank": 3,
+          "outOf": 30
+        },
+        {
+          "label": "Assists per 100 opponent made field goals",
+          "value": "70.4, fourth most",
+          "sample": "7 Cleveland games, Nov. 16–Dec. 1 ET",
+          "rank": 4,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910071",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Recent assists",
+          "value": "11.8 per game; median 11",
+          "sample": "Last 5 appearances; 9.25 per game excluding his 22-assist outing"
+        },
+        {
+          "label": "Head-to-head creation",
+          "value": "8 and 11 assists",
+          "sample": "2 games against Cleveland, in 24 and 22 minutes"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-03T13:20:31.571088+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-03_08_15AM.pdf",
+    "espnEventId": "401910087",
+    "espnPlayerId": "4871145"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600338",
+    "playerId": "1628378",
+    "market": "Made threes",
+    "date": "2026-12-03",
+    "tip": "2026-12-04T01:00:00Z",
+    "home": "CHI",
+    "away": "CLE",
+    "team": "CLE",
+    "player": "Donovan Mitchell",
+    "grade": "B+",
+    "rank": 2,
+    "why": "Chicago allowed 31.5 three-point attempts per 100 estimated possessions and a 36.5% three-point attempt share, both lowest in the sample. That holds after removing the two Cleveland games. Mitchell took five and six threes in those meetings. The Under lean is about fewer attempts, not a cold shooting streak.",
+    "sample": "Public final box scores through Dec. 2 ET. Defense ranks compare 30 teams (rank 1 allows most); possession figures are estimated from box scores.",
+    "caveat": "James Harden is questionable with an illness on the 8:15 a.m. ET report. If he sits, Mitchell could take on more shots. Chicago’s team rates do not establish Mitchell’s individual coverage.",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910071",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Opponent 3-point attempts per 100 estimated possessions",
+          "value": "31.5, fewest",
+          "sample": "8 Chicago games; 31.8 in the 6 excluding Cleveland",
+          "rank": 30,
+          "outOf": 30
+        },
+        {
+          "label": "Opponent field-goal attempts taken from three",
+          "value": "36.5%, lowest",
+          "sample": "8 Chicago games; 36.4% after removing Cleveland",
+          "rank": 30,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910068",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Recent three-point attempts",
+          "value": "6.2 per game",
+          "sample": "31 attempts across last 5 starts"
+        },
+        {
+          "label": "Three-point attempts vs. Chicago",
+          "value": "5 and 6",
+          "sample": "2 games; 2 and 1 made"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-03T13:20:31.571088+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-03_08_15AM.pdf",
+    "espnEventId": "401910087",
+    "espnPlayerId": "3908809"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600340",
+    "playerId": "1641718",
+    "market": "Assists",
+    "date": "2026-12-03",
+    "tip": "2026-12-04T03:00:00Z",
+    "home": "POR",
+    "away": "UTA",
+    "team": "UTA",
+    "player": "Keyonte George",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Portland gave up 22.1 assists per 100 estimated possessions, fewest in the recent sample, and the latest four games were even lower at 20.9. George recorded four, five and five assists in his last three despite playing at least 38 minutes each time. Under lean.",
+    "sample": "Public final box scores through Dec. 2 ET. Defense ranks compare 30 teams (rank 1 allows most); possession figures are estimated from box scores.",
+    "caveat": "George still handles the ball enough to beat a low line, and he had six or more in each of the four preceding appearances. Portland’s numbers reflect team outcomes, not individual passing chances or guaranteed coverage.",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910074",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists per 100 estimated possessions",
+          "value": "22.1, fewest",
+          "sample": "Last 8 Portland games; 20.9 in the latest 4 and 23.2 in the previous 4",
+          "rank": 30,
+          "outOf": 30
+        },
+        {
+          "label": "Assists per 100 opponent made field goals",
+          "value": "59.6, second fewest",
+          "sample": "Last 8 Portland games, Nov. 17–Dec. 1 ET",
+          "rank": 29,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910075",
+      "observedAt": "2026-12-03T13:20:31.571088+00:00",
+      "metrics": [
+        {
+          "label": "Assists over recent starter minutes",
+          "value": "4.0 per game",
+          "sample": "16 assists over 4 starts in 37.5 minutes per game"
+        },
+        {
+          "label": "Assists in latest 3",
+          "value": "4, 5 and 5",
+          "sample": "3 starts; all lasted at least 38 minutes"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-03T13:20:31.571088+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-03_08_15AM.pdf",
+    "espnEventId": "401910089",
+    "espnPlayerId": "4433627"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600337",
+    "playerId": "1630558",
+    "market": "Assists",
+    "thesis": "Over",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "observedAt": "2026-12-03T13:20:53+00:00",
+    "receipt": "betsharp-davion-mitchell-fd-20261203T132053+0000",
+    "source": "https://betsharp.com/nba/player/davion-mitchell"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600338",
+    "playerId": "1630581",
+    "market": "Assists",
+    "thesis": "Over",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 9.5,
+    "observedAt": "2026-12-03T13:20:53+00:00",
+    "receipt": "betsharp-josh-giddey-fd-20261203T132053+0000",
+    "source": "https://betsharp.com/nba/player/josh-giddey"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600338",
+    "playerId": "1628378",
+    "market": "Made threes",
+    "thesis": "Under",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "observedAt": "2026-12-03T13:20:53+00:00",
+    "receipt": "betsharp-donovan-mitchell-fd-20261203T132053+0000",
+    "source": "https://betsharp.com/nba/player/donovan-mitchell"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600340",
+    "playerId": "1641718",
+    "market": "Assists",
+    "thesis": "Under",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 5.5,
+    "observedAt": "2026-12-03T13:20:53+00:00",
+    "receipt": "betsharp-keyonte-george-fd-20261203T132053+0000",
+    "source": "https://betsharp.com/nba/player/keyonte-george"
   }
 ]
