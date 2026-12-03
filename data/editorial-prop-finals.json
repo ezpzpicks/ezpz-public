@@ -174,5 +174,27 @@
     "source": "https://www.nba.com/game/mem-vs-phi-0022600320/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910069",
     "checkedAt": "2026-12-02T13:06:58.819Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600333",
+    "playerId": "1629008",
+    "market": "Made threes",
+    "receipt": "betsharp-michael-porter-fd-20261202T142626Z",
+    "actual": 6,
+    "source": "https://www.nba.com/game/bkn-vs-okc-0022600333/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910082",
+    "checkedAt": "2026-12-03T12:45:54.464Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600333",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "receipt": "betsharp-isaiah-hartenstein-fd-20261202T142626Z",
+    "actual": 11,
+    "source": "https://www.nba.com/game/bkn-vs-okc-0022600333/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910082",
+    "checkedAt": "2026-12-03T12:46:19.582Z"
   }
 ]
