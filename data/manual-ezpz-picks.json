@@ -1735,6 +1735,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261202_nba_401910084_spread_clippers_plus3_5",
+      "sport": "NBA",
+      "game": "Minnesota Timberwolves @ LA Clippers",
+      "gameTime": "2026-12-03T03:30:00.000Z",
+      "market": "Spread",
+      "selection": "LA Clippers +3.5",
+      "line": 3.5,
+      "odds": null,
+      "date": "2026-12-02",
+      "approvedAt": "2026-12-03T03:16:14.229Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
