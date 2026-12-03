@@ -77,5 +77,35 @@
     "market": "Longest Reception",
     "book": "BetRivers",
     "threshold": 16.5
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_13_KC_LA",
+    "kickoff": "2026-12-04T01:15:00.000Z",
+    "source": "https://linesmart.app/nfl/props/kenneth-walker-iii/",
+    "observedAt": "2026-12-03T12:37:21.350687+00:00",
+    "receipt": "linesmart-20261203-0645-draftkings-walker",
+    "playerId": "00-0038134",
+    "market": "Receptions",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 2.5
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_13_KC_LA",
+    "kickoff": "2026-12-04T01:15:00.000Z",
+    "source": "https://linesmart.app/nfl/props/matthew-stafford/",
+    "observedAt": "2026-12-03T12:37:21.350687+00:00",
+    "receipt": "linesmart-20261203-0715-draftkings-stafford",
+    "playerId": "00-0026498",
+    "market": "Passing Yards",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 215.5
   }
 ]
