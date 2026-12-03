@@ -107,5 +107,20 @@
     "status": "reported-main",
     "thesis": "Under",
     "threshold": 215.5
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_13_KC_LA",
+    "kickoff": "2026-12-04T01:15:00.000Z",
+    "source": "https://linesmart.app/nfl/props/matthew-stafford/",
+    "observedAt": "2026-12-03T17:18:29Z",
+    "receipt": "linesmart-20261203-1145-draftkings-stafford",
+    "playerId": "00-0026498",
+    "market": "Passing Yards",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 218.5
   }
 ]
