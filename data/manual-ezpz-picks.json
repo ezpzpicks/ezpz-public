@@ -1718,6 +1718,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261202_nba_401910085_spread_atlanta_minus6_5",
+      "sport": "NBA",
+      "game": "Indiana Pacers @ Atlanta Hawks",
+      "gameTime": "2026-12-03T01:00:00.000Z",
+      "market": "Spread",
+      "selection": "Atlanta Hawks -6.5",
+      "line": -6.5,
+      "odds": null,
+      "date": "2026-12-02",
+      "approvedAt": "2026-12-03T00:46:00.068Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
