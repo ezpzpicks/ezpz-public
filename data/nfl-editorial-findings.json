@@ -110,5 +110,119 @@
     "observedAt": "2026-11-30T12:41:25.864583+00:00",
     "reviewedAt": "2026-11-30T12:41:25.864583+00:00",
     "reviewer": "ChatGPT"
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_13_KC_LA_walker_receptions",
+    "date": "2026-12-03",
+    "eventId": "2026_13_KC_LA",
+    "kickoff": "2026-12-04T01:15:00.000Z",
+    "team": "KC",
+    "playerId": "00-0038134",
+    "player": "Kenneth Walker III",
+    "market": "Receptions",
+    "angle": "Kenneth Walker III receptions",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Over lean: The Rams allowed 4.8 catches per game to running backs (sixth most), including 31 catches on targets at or behind the line of scrimmage. Walker drew 25 of his 36 targets at that depth and caught four passes in each of his last three games.",
+    "sample": "2026 regular season through Week 12. Team rankings compare 32 defenses.",
+    "caveat": "Walker is returning from a three-game groin absence. Emmett Johnson drew 15 targets while he was out, so the receiving split may not go back to its earlier pattern.",
+    "source": "https://www.chiefs.com/team/players-roster/kenneth-walker-iii/logs/",
+    "observedAt": "2026-12-03T12:37:21.349687+00:00",
+    "reviewedAt": "2026-12-03T12:37:21.349687+00:00",
+    "reviewer": "ChatGPT",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet",
+      "observedAt": "2026-12-03T12:34:51+00:00",
+      "metrics": [
+        {
+          "label": "RB catches allowed per game",
+          "value": "4.8, sixth most",
+          "sample": "53 catches on 71 targets in 11 games",
+          "rank": 6,
+          "outOf": 32
+        },
+        {
+          "label": "RB rush yards allowed per carry",
+          "value": "3.50, second fewest",
+          "sample": "753 yards on 215 carries in 11 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-03T12:34:51+00:00",
+      "metrics": [
+        {
+          "label": "Targets at or behind the line",
+          "value": "25 of 36 targets",
+          "sample": "8 games played"
+        },
+        {
+          "label": "Recent role",
+          "value": "4 catches in each game",
+          "sample": "3 games before his groin absence"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_13_KC_LA_stafford_passing_yards",
+    "date": "2026-12-03",
+    "eventId": "2026_13_KC_LA",
+    "kickoff": "2026-12-04T01:15:00.000Z",
+    "team": "LA",
+    "playerId": "00-0026498",
+    "player": "Matthew Stafford",
+    "market": "Passing Yards",
+    "angle": "Matthew Stafford passing yards",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 2,
+    "why": "Under lean: Kansas City allowed 171.8 passing yards per game to quarterbacks in Weeks 9–12, fewest in the league. Stafford attempted 26 and 23 passes in his two games without Puka Nacua and Davante Adams, down from 38.4 per game over his first nine.",
+    "sample": "2026 regular season through Week 12. Team rankings compare 32 defenses.",
+    "caveat": "Both recent games were Rams wins, and Stafford still threw for 249 yards on 26 attempts against Arizona. A deficit could bring his volume back up.",
+    "source": "https://www.therams.com/news/rams-to-battle-chiefs-in-statement-game-under-the-sofi-stadium-lights-week-13-game-preview",
+    "observedAt": "2026-12-03T12:37:21.349687+00:00",
+    "reviewedAt": "2026-12-03T12:37:21.349687+00:00",
+    "reviewer": "ChatGPT",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet",
+      "observedAt": "2026-12-03T12:34:51+00:00",
+      "metrics": [
+        {
+          "label": "QB passing yards allowed since Week 9",
+          "value": "171.8 per game, fewest",
+          "sample": "687 gross passing yards across 4 games",
+          "rank": 1,
+          "outOf": 32
+        },
+        {
+          "label": "QB passing yards allowed per attempt",
+          "value": "5.41, second fewest",
+          "sample": "127 attempts across 4 games",
+          "rank": 2,
+          "outOf": 32
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/matthew-stafford/stats/logs/2026/",
+      "observedAt": "2026-12-03T12:34:51+00:00",
+      "metrics": [
+        {
+          "label": "Pass attempts in last 2 games",
+          "value": "26 and 23",
+          "sample": "2 games without Nacua and Adams"
+        },
+        {
+          "label": "Pass attempts before that",
+          "value": "38.4 per game",
+          "sample": "346 attempts in 9 games"
+        }
+      ]
+    }
   }
 ]
