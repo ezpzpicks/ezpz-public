@@ -196,5 +196,71 @@
     "source": "https://www.nba.com/game/bkn-vs-okc-0022600333/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910082",
     "checkedAt": "2026-12-03T12:46:19.582Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600337",
+    "playerId": "1630558",
+    "market": "Assists",
+    "receipt": "betsharp-davion-mitchell-fd-20261203T132053+0000",
+    "actual": 12,
+    "source": "https://www.nba.com/game/was-vs-mia-0022600337/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910086",
+    "checkedAt": "2026-12-04T13:15:03.740Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600338",
+    "playerId": "1630581",
+    "market": "Assists",
+    "receipt": "betsharp-josh-giddey-fd-20261203T132053+0000",
+    "actual": 5,
+    "source": "https://www.nba.com/game/cle-vs-chi-0022600338/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910087",
+    "checkedAt": "2026-12-04T13:15:08.740Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600338",
+    "playerId": "1628378",
+    "market": "Made threes",
+    "receipt": "betsharp-donovan-mitchell-fd-20261203T132053+0000",
+    "actual": 2,
+    "source": "https://www.nba.com/game/cle-vs-chi-0022600338/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910087",
+    "checkedAt": "2026-12-04T13:15:13.190Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600340",
+    "playerId": "1641718",
+    "market": "Assists",
+    "receipt": "betsharp-keyonte-george-fd-20261203T132053+0000",
+    "actual": 3,
+    "source": "https://www.nba.com/game/uta-vs-por-0022600340/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910089",
+    "checkedAt": "2026-12-04T13:15:17.542Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_KC_LA",
+    "playerId": "00-0038134",
+    "market": "Receptions",
+    "receipt": "linesmart-20261203-0645-draftkings-walker",
+    "actual": 3,
+    "source": "https://www.nfl.com/players/kenneth-walker-iii/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873096",
+    "checkedAt": "2026-12-04T13:15:24.113Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_KC_LA",
+    "playerId": "00-0026498",
+    "market": "Passing Yards",
+    "receipt": "linesmart-20261203-0715-draftkings-stafford",
+    "actual": 126,
+    "source": "https://www.nfl.com/players/matthew-stafford/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873096",
+    "checkedAt": "2026-12-04T13:15:29.306Z"
   }
 ]
