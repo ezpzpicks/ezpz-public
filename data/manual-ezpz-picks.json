@@ -1786,6 +1786,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261204_ncaam_401919763_total_under141_5",
+      "sport": "NCAAM",
+      "game": "Lafayette Leopards @ Fairleigh Dickinson Knights",
+      "gameTime": "2026-12-05T00:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 141.5",
+      "line": 141.5,
+      "odds": null,
+      "date": "2026-12-04",
+      "approvedAt": "2026-12-04T23:50:32.698Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
