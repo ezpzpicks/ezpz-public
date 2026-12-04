@@ -1732,5 +1732,149 @@
     "observedAt": "2026-12-03T13:20:53+00:00",
     "receipt": "betsharp-keyonte-george-fd-20261203T132053+0000",
     "source": "https://betsharp.com/nba/player/keyonte-george"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601202",
+    "playerId": "1630552",
+    "espnPlayerId": "4701230",
+    "espnEventId": "401909450",
+    "market": "Points",
+    "date": "2026-12-04",
+    "tip": "2026-12-05T00:00:00Z",
+    "home": "ATL",
+    "away": "PHI",
+    "team": "ATL",
+    "player": "Jalen Johnson",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Philadelphia allowed 52.1 paint points per 100 estimated possessions, third most in the sample, and the third-most layup and dunk attempts per 100. Johnson attempted 20 layups or dunks in his last four games and scored 24, 26, 29 and 26 points. Over lean.",
+    "sample": "Officially final NBA games through Dec. 3 ET, Nov. 17–Dec. 3 sample; 120 ESPN box scores, 30 teams. Rank 1 means most allowed; possessions estimated.",
+    "caveat": "Philadelphia improved to 48.8 paint points allowed per 100 over its latest four games, and Atlanta is on the second night of a back-to-back. The shot counts use play-by-play labels, not a measurement of his individual matchup.",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910077",
+      "observedAt": "2026-12-04T12:47:22.346975+00:00",
+      "metrics": [
+        {
+          "label": "Opponent paint points per 100 estimated possessions",
+          "value": "52.1",
+          "sample": "8 games; 48.8 last four and 55.5 previous four",
+          "rank": 3,
+          "outOf": 30
+        },
+        {
+          "label": "Opponent layup and dunk attempts per 100",
+          "value": "28.3",
+          "sample": "8 games, play-by-play labels; league sample average 25.2",
+          "rank": 3,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910085",
+      "observedAt": "2026-12-04T12:47:22.346975+00:00",
+      "metrics": [
+        {
+          "label": "Layup and dunk attempts",
+          "value": "20",
+          "sample": "Last four starts; 75 field goal attempts overall"
+        },
+        {
+          "label": "Recent points",
+          "value": "24, 26, 29, 26",
+          "sample": "4 starts; 34.0 minutes per game"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-04T12:47:22.346975+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-04_07_45AM.pdf"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601203",
+    "playerId": "1641705",
+    "espnPlayerId": "5104157",
+    "espnEventId": "401909451",
+    "market": "Rebounds",
+    "date": "2026-12-04",
+    "tip": "2026-12-05T02:30:00Z",
+    "home": "DAL",
+    "away": "SAS",
+    "team": "SAS",
+    "player": "Victor Wembanyama",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Dallas opponents grabbed 30.5% of available offensive rebounds, third-highest in the sample, with starting-caliber big Dereck Lively II still out. Wembanyama averaged 14.3 total boards in seven appearances, with most coming on defense and a second path on San Antonio misses. Over lean.",
+    "sample": "Officially final NBA games through Dec. 3 ET, Nov. 17–Dec. 3 sample; 120 ESPN box scores, 30 teams. Rank 1 means most allowed; possessions estimated.",
+    "caveat": "Dallas does not create an unusually high number of rebound chances from its own misses, and Wembanyama had 10 and 11 rebounds in his two most recent appearances. Offensive-board opportunity supports the matchup but does not make a high total-rebound line attractive.",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910079",
+      "observedAt": "2026-12-04T12:47:22.346975+00:00",
+      "metrics": [
+        {
+          "label": "Opponent offensive rebound share",
+          "value": "30.5%",
+          "sample": "7 Dallas games; opponent offensive boards divided by opponent OREB plus Dallas DREB",
+          "rank": 3,
+          "outOf": 30
+        },
+        {
+          "label": "Opponent total rebounds per 100 estimated possessions",
+          "value": "44.9",
+          "sample": "7 Dallas games",
+          "rank": 7,
+          "outOf": 30
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910088",
+      "observedAt": "2026-12-04T12:47:22.346975+00:00",
+      "metrics": [
+        {
+          "label": "Total rebounds and minutes",
+          "value": "14.3 rebounds",
+          "sample": "100 boards over seven appearances, about 34 minutes per game"
+        },
+        {
+          "label": "Latest two outings",
+          "value": "10 and 11 boards",
+          "sample": "31 and 35 minutes, respectively"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-04T12:47:22.346975+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-04_07_45AM.pdf"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601202",
+    "playerId": "1630552",
+    "market": "Points",
+    "thesis": "Over",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 22.5,
+    "observedAt": "2026-12-04T12:47:29.994862+00:00",
+    "receipt": "betsharp-jalen-johnson-fd-20261204T124729",
+    "source": "https://betsharp.com/nba/player/jalen-johnson"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601203",
+    "playerId": "1641705",
+    "market": "Rebounds",
+    "thesis": "Over",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 12.5,
+    "observedAt": "2026-12-04T12:47:29.797604+00:00",
+    "receipt": "betsharp-victor-wembanyama-fd-20261204T124729",
+    "source": "https://betsharp.com/nba/player/victor-wembanyama"
   }
 ]
