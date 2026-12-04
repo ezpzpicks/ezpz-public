@@ -1876,5 +1876,19 @@
     "observedAt": "2026-12-04T12:47:29.797604+00:00",
     "receipt": "betsharp-victor-wembanyama-fd-20261204T124729",
     "source": "https://betsharp.com/nba/player/victor-wembanyama"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601202",
+    "playerId": "1630552",
+    "market": "Points",
+    "thesis": "Over",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 23.5,
+    "observedAt": "2026-12-04T16:49:47Z",
+    "receipt": "betsharp-jalen-johnson-fd-20261204T164947Z",
+    "source": "https://betsharp.com/nba/player/jalen-johnson"
   }
 ]
