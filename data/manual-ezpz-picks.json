@@ -1752,6 +1752,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261203_ncaam_401913417_spread_idaho_plus1_5",
+      "sport": "NCAAM",
+      "game": "Idaho Vandals @ Northern Colorado Bears",
+      "gameTime": "2026-12-04T01:00:00.000Z",
+      "market": "Spread",
+      "selection": "Idaho +1.5",
+      "line": 1.5,
+      "odds": null,
+      "date": "2026-12-03",
+      "approvedAt": "2026-12-04T00:53:15.597Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
