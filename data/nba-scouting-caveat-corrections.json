@@ -1,0 +1,16 @@
+[
+  {
+    "date": "2026-12-04",
+    "eventId": "0022601202",
+    "espnEventId": "401909450",
+    "playerId": "1630552",
+    "market": "Points",
+    "originalCaveat": "Philadelphia improved to 48.8 paint points allowed per 100 over its latest four games, and Atlanta is on the second night of a back-to-back. The shot counts use play-by-play labels, not a measurement of his individual matchup.",
+    "correctedCaveat": "Philadelphia allowed 48.8 paint points per 100 estimated possessions over its last four games, down from 55.5 over the previous four. Both teams had Thursday off. Shot counts come from play-by-play labels and do not measure Johnson’s individual matchup.",
+    "reason": "Corrects Atlanta’s rest schedule against the official NBA slates.",
+    "sources": [
+      "https://www.nba.com/games?date=2026-12-02",
+      "https://www.nba.com/games?date=2026-12-03"
+    ]
+  }
+]
