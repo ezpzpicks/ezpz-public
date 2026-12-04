@@ -1769,6 +1769,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261204_ncaam_401911314_spread_bryant_minus1_5",
+      "sport": "NCAAM",
+      "game": "Brown Bears @ Bryant Bulldogs",
+      "gameTime": "2026-12-04T23:00:00.000Z",
+      "market": "Spread",
+      "selection": "Bryant -1.5",
+      "line": -1.5,
+      "odds": null,
+      "date": "2026-12-04",
+      "approvedAt": "2026-12-04T22:49:43.624Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
