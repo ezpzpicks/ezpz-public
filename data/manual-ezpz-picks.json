@@ -1803,6 +1803,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261205_ncaaf_401869536_total_under48_5",
+      "sport": "NCAAF",
+      "game": "Toledo Rockets @ Buffalo Bulls",
+      "gameTime": "2026-12-05T17:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 48.5",
+      "line": 48.5,
+      "odds": null,
+      "date": "2026-12-05",
+      "approvedAt": "2026-12-05T16:30:57.388Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
