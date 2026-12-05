@@ -742,7 +742,15 @@ async function loadPostedSplits(
       collegeCanonicalTeamMatch(row["Home Team"], home);
   }
 
-  const sourceMatchRows = sport === "NCAAF" ? kickoffAuthorityRows : canonicalRows;
+  // A stored copy of the very same ESPN event cannot authorize a second
+  // date or reversed teams after the official fixture has been resolved.
+  let sourceMatchRows = canonicalRows;
+  if (sport === "NCAAF") {
+    const official = kickoffAuthorityRows.filter(row => row["Kickoff Source"] === "ESPN" && row["Verified Event ID"]);
+    const verifiedEventIds = new Set(official.map(row => row["Verified Event ID"]));
+    sourceMatchRows = kickoffAuthorityRows.filter(row =>
+      (row["Kickoff Source"] === "ESPN" && row["Verified Event ID"]) || !verifiedEventIds.has(row["Game ID"]));
+  }
   for (const source of loaded.splits) {
     if (source.market !== "Spread" && source.market !== "Total") continue;
     const candidates = sourceMatchRows
@@ -809,7 +817,8 @@ async function loadPostedSplits(
     const sourceKickoff = sport === "NCAAF" && source.date === matchedDate && sourceClock
       ? new Date(ncaafWallClockEpoch(matchedDate, Number(sourceClock[1]), Number(sourceClock[2]))).toISOString()
       : undefined;
-    const authoritativeEventTime = sport === "NCAAF"
+    const matchedOfficial = matched["Kickoff Source"] === "ESPN" && matched["Verified Event ID"];
+    const authoritativeEventTime = sport === "NCAAF" && !matchedOfficial
       ? ncaafAuthoritativeGameTime(
           { date: matchedDate, gameTime: matchedEventTime, sourceKickoff, awayTeam, homeTeam },
           kickoffAuthorityRows,
@@ -912,7 +921,7 @@ export async function inspectPostedFootballMarkets(sport: FootballSport) {
     readSportWorksheet(sport, "schedule"),
     readSportWorksheet(sport, "daily_slate"),
   ]);
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafDiscoveryAuthority() : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   const result = await loadPostedSplits(sport, canonicalRows, existingGames, kickoffAuthorityRows);
@@ -1495,9 +1504,10 @@ function ncaafAuthoritativeGameTime(
   return play.date >= todayET() ? "" : play.gameTime;
 }
 
-async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
-  if (typeof fetch !== "function") return [];
-  const targetDate = todayET();
+async function loadNcaafLiveKickoffAuthorityRows(
+  targetDate = todayET(), mode: "display" | "today" | "future" = "display",
+): Promise<SheetRow[]> {
+  if (mode === "display" && typeof fetch !== "function") return [];
   const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard");
   url.searchParams.set("dates", targetDate.replace(/-/g, ""));
   url.searchParams.set("groups", "80");
@@ -1509,23 +1519,19 @@ async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
       headers: { Accept: "application/json" },
       signal: AbortSignal.timeout(8_000),
     });
-    if (!response.ok) return [];
-    const payload = await response.json() as any;
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const payload = await response.json().catch(() => null) as any;
+    if (!Array.isArray(payload?.events) || (mode !== "display" && payload.events.length >= 200)) {
+      throw new Error("invalid or truncated scoreboard");
+    }
     const rows: SheetRow[] = [];
-    for (const event of Array.isArray(payload?.events) ? payload.events : []) {
+    for (const event of payload.events) {
       const competition = Array.isArray(event?.competitions) ? event.competitions[0] : null;
       if (!competition) continue;
       const rawKickoff = String(competition?.date || event?.date || "").trim();
       const parsed = Date.parse(rawKickoff);
       if (!Number.isFinite(parsed)) continue;
-      const dateParts = new Intl.DateTimeFormat("en-US", {
-        timeZone: "America/New_York",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).formatToParts(new Date(parsed));
-      const get = (type: string) => dateParts.find((part) => part.type === type)?.value || "";
-      const eventDate = `${get("year")}-${get("month")}-${get("day")}`;
+      const eventDate = todayET(new Date(parsed));
       if (eventDate !== targetDate || competition.timeValid === false) continue;
       if (event.competitions.length !== 1 || (competition.id && String(competition.id) !== String(event.id))) continue;
 
@@ -1542,21 +1548,54 @@ async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
       const homeTeam = teamName(home);
       if (!awayTeam || !homeTeam) continue;
 
+      const verifiedId = (competition.timeValid ?? event.timeValid) === true && event.id && String(event.id) === String(competition.id)
+        ? String(event.id) : "";
+      // Newly discovered future fixtures must stand on their own before any
+      // stored schedule or model exists. Keep today's legacy reconciliation.
+      if (mode === "future" && (!/^\d+$/.test(verifiedId) || competitors.length !== 2
+        || collegeCanonicalTeamMatch(awayTeam, homeTeam) || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(rawKickoff)
+        || (event.date && Date.parse(event.date) !== parsed)
+        || (competition.status?.type?.name && competition.status.type.name !== "STATUS_SCHEDULED"))) continue;
       rows.push({
         Date: eventDate,
         "Game Time": rawKickoff,
         "Kickoff Source": "ESPN",
-        ...((competition.timeValid ?? event.timeValid) === true && event.id && String(event.id) === String(competition.id)
-          ? { "Verified Event ID": String(event.id) } : {}),
+        ...(verifiedId ? { "Verified Event ID": verifiedId } : {}),
         Game: `${awayTeam} @ ${homeTeam}`,
         "Away Team": awayTeam,
         "Home Team": homeTeam,
       });
     }
     return rows;
-  } catch {
-    return [];
+  } catch (error) {
+    if (mode === "display") return [];
+    throw new Error(`NCAAF ESPN kickoff authority unavailable for ${targetDate}: ${error instanceof Error ? error.message : "provider failure"}`);
   }
+}
+
+async function loadNcaafDiscoveryAuthority(): Promise<SheetRow[]> {
+  // ESPN's daily key is Eastern. UTC noon advances calendar days across DST
+  // without shifting an evening game into its following UTC date.
+  const start = Date.parse(`${todayET()}T12:00:00Z`);
+  const days = Array.from({ length: FOOTBALL_TRACKING_LOOKAHEAD_DAYS + 1 }, (_, index) =>
+    new Date(start + index * 86_400_000).toISOString().slice(0, 10));
+  const pages = await Promise.all(days.map((day, index) =>
+    loadNcaafLiveKickoffAuthorityRows(day, index === 0 ? "today" : "future")));
+  const seen = new Map<string, SheetRow>();
+  return pages.flat().filter(row => {
+    const id = row["Verified Event ID"];
+    if (!id) return true;
+    const prior = seen.get(id);
+    if (!prior) {
+      seen.set(id, row);
+      return true;
+    }
+    if (Date.parse(prior["Game Time"]) !== Date.parse(row["Game Time"])
+      || prior["Away Team"] !== row["Away Team"] || prior["Home Team"] !== row["Home Team"]) {
+      throw new Error(`Conflicting NCAAF ESPN kickoff authority for event ${id} (${prior.Date}, ${row.Date})`);
+    }
+    return false;
+  });
 }
 
 function ncaafDisplayGameTime(
@@ -2396,7 +2435,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     await writeSportWorksheet(sport, POSTED_GAMES_TAB, POSTED_GAME_HEADERS, sourceFilteredExistingGames);
   }
 
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafDiscoveryAuthority() : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...effectiveAllGameTrends];
   // A partial ScoresAndOdds response must fail before any market/snapshot writes occur.
