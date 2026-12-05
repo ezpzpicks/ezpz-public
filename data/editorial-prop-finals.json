@@ -262,5 +262,27 @@
     "source": "https://www.nfl.com/players/matthew-stafford/stats/logs/2026/",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873096",
     "checkedAt": "2026-12-04T13:15:29.306Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601202",
+    "playerId": "1630552",
+    "market": "Points",
+    "receipt": "betsharp-jalen-johnson-fd-20261204T124729",
+    "actual": 23,
+    "source": "https://www.nba.com/game/phi-vs-atl-0022601202/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909450",
+    "checkedAt": "2026-12-05T12:51:20.579Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601203",
+    "playerId": "1641705",
+    "market": "Rebounds",
+    "receipt": "betsharp-victor-wembanyama-fd-20261204T124729",
+    "actual": 6,
+    "source": "https://www.nba.com/game/sas-vs-dal-0022601203/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909451",
+    "checkedAt": "2026-12-05T12:51:24.499Z"
   }
 ]
