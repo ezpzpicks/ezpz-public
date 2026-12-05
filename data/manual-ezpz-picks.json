@@ -1837,6 +1837,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261205_ncaam_401923308_spread_maine_plus6_5",
+      "sport": "NCAAM",
+      "game": "Stony Brook Seawolves @ Maine Black Bears",
+      "gameTime": "2026-12-05T18:00:00.000Z",
+      "market": "Spread",
+      "selection": "Maine +6.5",
+      "line": 6.5,
+      "odds": null,
+      "date": "2026-12-05",
+      "approvedAt": "2026-12-05T17:45:34.471Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
