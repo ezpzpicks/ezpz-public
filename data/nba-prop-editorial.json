@@ -1904,5 +1904,141 @@
     "observedAt": "2026-12-04T19:16:06Z",
     "receipt": "betsharp-jalen-johnson-fd-20261204T191606Z",
     "source": "https://betsharp.com/nba/player/jalen-johnson"
+  },
+  {
+    "kind": "finding",
+    "date": "2026-12-05",
+    "rank": 1,
+    "reviewer": "EZPZ Research",
+    "reviewedAt": "2026-12-05T12:43:16Z",
+    "espnEventId": "401909453",
+    "espnPlayerId": "4431736",
+    "eventId": "0022601204",
+    "playerId": "1641739",
+    "market": "Made threes",
+    "tip": "2026-12-06T03:00:00Z",
+    "home": "POR",
+    "away": "MEM",
+    "team": "POR",
+    "player": "Toumani Camara",
+    "grade": "B",
+    "why": "Under lean. Memphis allowed 33.5 threes attempted per 100 estimated possessions, fourth fewest in the league over its last seven games; the league averaged 37.5. Camara took 36 of his 56 shots from three across his last five starts, so fewer perimeter attempts would directly affect this prop.",
+    "sample": "Nov. 21–Dec. 4 ET; 92 games across 30 teams; seven Memphis games and five Camara starts.",
+    "caveat": "This is team-level attempt suppression, not evidence of his individual coverage. Camara still made at least three in three of his last five, and Portland's guard availability could keep his volume elevated.",
+    "defense": {
+      "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261121-20261204&limit=250",
+      "observedAt": "2026-12-05T12:43:16Z",
+      "metrics": [
+        {
+          "label": "Opponent 3-point attempts",
+          "value": "33.5 per 100 estimated possessions; fourth fewest of 30 (37.5 league average)",
+          "sample": "7 Memphis games"
+        },
+        {
+          "label": "Opponent 3-point attempts as share of field-goal attempts",
+          "value": "39.8%; 42.8% league average",
+          "sample": "7 Memphis games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/player/gamelog/_/id/4431736/toumani-camara",
+      "observedAt": "2026-12-05T12:43:16Z",
+      "metrics": [
+        {
+          "label": "3-point attempt share",
+          "value": "36 of 56 field-goal attempts (64.3%)",
+          "sample": "5 starts"
+        },
+        {
+          "label": "Minutes",
+          "value": "33.4 per game",
+          "sample": "5 starts"
+        }
+      ]
+    },
+    "source": "https://www.nba.com/game/0022601204"
+  },
+  {
+    "kind": "finding",
+    "date": "2026-12-05",
+    "rank": 1,
+    "reviewer": "EZPZ Research",
+    "reviewedAt": "2026-12-05T12:43:16Z",
+    "espnEventId": "401909452",
+    "espnPlayerId": "4065648",
+    "eventId": "0022601201",
+    "playerId": "1628369",
+    "market": "Rebounds",
+    "tip": "2026-12-06T00:30:00Z",
+    "home": "DET",
+    "away": "BOS",
+    "team": "BOS",
+    "player": "Jayson Tatum",
+    "grade": "B+",
+    "why": "Over lean. Detroit allowed an NBA-high 36.6 defensive rebounds per 100 estimated possessions over its last six games, versus 31.9 across the league. Tatum averaged 8.0 rebounds in 35.4 minutes over his last five starts, including 7.0 on the defensive glass.",
+    "sample": "Nov. 21–Dec. 4 ET; 92 games across 30 teams; six Detroit games and five Tatum starts.",
+    "caveat": "A short team-level sample, not a forecast of individual rebound chances. Tatum finished with seven or fewer in three of the five starts, and other Celtics split the available boards.",
+    "defense": {
+      "source": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=20261121-20261204&limit=250",
+      "observedAt": "2026-12-05T12:43:16Z",
+      "metrics": [
+        {
+          "label": "Opponent defensive rebounds",
+          "value": "36.6 per 100 estimated possessions; most of 30 teams (31.9 league average)",
+          "sample": "6 Detroit games"
+        },
+        {
+          "label": "Opponent total rebounds",
+          "value": "52.0 per 100 estimated possessions; 43.8 league average",
+          "sample": "6 Detroit games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/player/gamelog/_/id/4065648/jayson-tatum",
+      "observedAt": "2026-12-05T12:43:16Z",
+      "metrics": [
+        {
+          "label": "Rebounds",
+          "value": "8.0 total, 7.0 defensive per game",
+          "sample": "5 starts"
+        },
+        {
+          "label": "Minutes",
+          "value": "35.4 per game",
+          "sample": "5 starts"
+        }
+      ]
+    },
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-05_07_30AM.pdf"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601204",
+    "playerId": "1641739",
+    "market": "Made threes",
+    "threshold": 2.5,
+    "thesis": "Under",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "observedAt": "2026-12-05T12:44:25Z",
+    "source": "https://betsharp.com/nba/player/toumani-camara",
+    "receipt": "betsharp-toumani-camara-fd-20261205T124425Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601201",
+    "playerId": "1628369",
+    "market": "Rebounds",
+    "threshold": 7.5,
+    "thesis": "Over",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "observedAt": "2026-12-05T12:44:14Z",
+    "source": "https://betsharp.com/nba/player/jayson-tatum",
+    "receipt": "betsharp-jayson-tatum-fd-20261205T124414Z"
   }
 ]
