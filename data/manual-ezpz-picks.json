@@ -1820,6 +1820,23 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261205_ncaam_401906809_spread_oklahoma_plus2_5",
+      "sport": "NCAAM",
+      "game": "Arizona State Sun Devils @ Oklahoma Sooners",
+      "gameTime": "2026-12-05T17:00:00.000Z",
+      "market": "Spread",
+      "selection": "Oklahoma +2.5",
+      "line": 2.5,
+      "odds": null,
+      "date": "2026-12-05",
+      "approvedAt": "2026-12-05T16:45:34.272Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
