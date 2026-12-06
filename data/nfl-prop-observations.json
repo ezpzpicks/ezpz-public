@@ -214,5 +214,21 @@
     "thesis": "Over",
     "threshold": 106.5,
     "capturedAt": "2026-12-06T16:15:00Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_13_BUF_NE",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "playerId": "00-0038933",
+    "market": "Receiving Yards",
+    "source": "https://linesmart.app/nfl/props/dalton-kincaid/",
+    "observedAt": "2026-12-06T19:12:54.571913+00:00",
+    "receipt": "linesmart-kincaid-fd-rec-20261206T1845Z",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 36.5,
+    "capturedAt": "2026-12-06T18:45:00+00:00"
   }
 ]
