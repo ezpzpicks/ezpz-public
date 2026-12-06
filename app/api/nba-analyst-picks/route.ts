@@ -1,3 +1,5 @@
+import reviews from "../../../data/nba-editorial-line-reviews.json";
+import {heldContracts,contractKey} from "../../../lib/editorialLineReview";
 import {NextRequest,NextResponse} from "next/server";
 import ledger from "../../../data/nba-prop-editorial.json";
 import withdrawals from "../../../data/nba-prop-withdrawals.json";
@@ -13,13 +15,14 @@ export function GET(request:NextRequest){
   if(!validDate(date)) return NextResponse.json({ok:false},{status:400,headers});
   try{
     const history=readBoard(ledger);
+    const held=heldContracts(reviews,history.findings,history.quotes);
     const board=activeNbaScouting(history.findings,history.quotes,withdrawals);
-    const rows=board.findings.filter(f=>f.date===date).sort((a,b)=>Date.parse(a.tip)-Date.parse(b.tip)||a.rank-b.rank).map(f=>{
+    const rows=board.findings.filter(f=>f.date===date && !held.has(contractKey(f))).sort((a,b)=>Date.parse(a.tip)-Date.parse(b.tip)||a.rank-b.rank).map(f=>{
       const asset=(portraits as {playerId:string;team:string;path:string;rightsReference:string}[]).find(a=>a.playerId===f.playerId&&a.team===f.team&&a.rightsReference.trim()&&a.path==="/players/nba/"+f.playerId+".webp");
       return {...f,caveat:displayCaveat(f),image:asset?.path};
     });
     const tips=new Map(rows.map(f=>[f.eventId,f.tip]));
-    const observations=board.quotes.filter(q=>tips.has(q.eventId)).map(q=>({...q,kickoff:tips.get(q.eventId)!}));
+    const observations=board.quotes.filter(q=>tips.has(q.eventId) && !held.has(contractKey(q))).map(q=>({...q,kickoff:tips.get(q.eventId)!}));
     return NextResponse.json({ok:true,date,rows,observations},{headers});
   }catch{return NextResponse.json({ok:false},{status:503,headers});}
 }

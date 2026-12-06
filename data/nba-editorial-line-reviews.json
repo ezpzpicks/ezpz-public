@@ -1,0 +1,15 @@
+[
+  {
+    "eventId": "0022601208",
+    "playerId": "1628404",
+    "market": "Assists",
+    "book": "DraftKings",
+    "date": "2026-12-06",
+    "action": "pass",
+    "previousReceipt": "linesmart-josh-hart-2026-12-06T124958Z",
+    "currentReceipt": "linesmart-hart-dk-ast-20261206T1815Z",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-06T18:24:24.659110+00:00",
+    "reason": "Pass at 5.5 assists. Hart exceeded this threshold in 5 of 17 appearances and had three assists in his latest start. His recent starting role supports the original scouting angle, but does not justify the higher line."
+  }
+]

@@ -2254,5 +2254,20 @@
     "observedAt": "2026-12-06T12:49:58Z",
     "source": "https://linesmart.app/nba/props/isaiah-hartenstein/",
     "receipt": "linesmart-isaiah-hartenstein-2026-12-06T124958Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601208",
+    "playerId": "1628404",
+    "market": "Assists",
+    "threshold": 5.5,
+    "thesis": "Over",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "observedAt": "2026-12-06T18:24:24.658839+00:00",
+    "source": "https://linesmart.app/nba/props/josh-hart/",
+    "receipt": "linesmart-hart-dk-ast-20261206T1815Z",
+    "capturedAt": "2026-12-06T18:15:00Z"
   }
 ]

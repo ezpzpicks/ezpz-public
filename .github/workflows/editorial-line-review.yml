@@ -1,0 +1,28 @@
+name: Editorial line reviews
+on:
+  pull_request:
+    paths: ['data/*-editorial-line-reviews.json', 'lib/editorialLineReview.ts', 'scripts/editorial-line-review.mjs', 'tests/editorial-line-review.test.mjs', '.github/workflows/editorial-line-review.yml']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/editorial-line-review.test.mjs
+      - name: Confirm both production prefixes and pregame cutoffs
+        run: |
+          for sport in nba nfl; do
+            file="data/$sport-editorial-line-reviews.json"
+            if git cat-file -e "origin/main:$file"; then
+              git show "origin/main:$file" > "$RUNNER_TEMP/$sport.json"
+            else
+              echo '[]' > "$RUNNER_TEMP/$sport.json"
+            fi
+            node scripts/editorial-line-review.mjs check "$sport" "$RUNNER_TEMP/$sport.json"
+          done
