@@ -294,5 +294,21 @@
     "designation": "main",
     "status": "reported-main",
     "threshold": 1.5
+  },
+  {
+    "eventId": "2026_13_CAR_MIN",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "playerId": "00-0036555",
+    "market": "Rushing Yards",
+    "threshold": 68.5,
+    "observedAt": "2026-12-06T20:12:31.523299+00:00",
+    "capturedAt": "2026-12-06T19:45:00+00:00",
+    "receipt": "linesmart-hubbard-fd-rush-20261206T1945Z",
+    "kind": "market",
+    "source": "https://linesmart.app/nfl/props/chuba-hubbard/",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over"
   }
 ]
