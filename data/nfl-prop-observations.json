@@ -182,5 +182,21 @@
     "status": "reported-main",
     "thesis": "Under",
     "threshold": 38.5
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_13_DET_ATL",
+    "kickoff": "2026-12-06T18:00:00.000Z",
+    "playerId": "00-0039139",
+    "market": "Rushing Yards",
+    "source": "https://linesmart.app/nfl/props/jahmyr-gibbs/",
+    "observedAt": "2026-12-06T15:20:53Z",
+    "receipt": "linesmart-gibbs-dk-rush-20261206T1445Z",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 104.5,
+    "capturedAt": "2026-12-06T14:45:00Z"
   }
 ]
