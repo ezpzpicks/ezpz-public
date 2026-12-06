@@ -628,5 +628,59 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_13_HOU_PIT",
+    "kickoff": "2026-12-07T01:20:00.000Z",
+    "playerId": "00-0035685",
+    "market": "Receptions",
+    "kind": "finding",
+    "id": "finding_2026_13_00_0035685",
+    "date": "2026-12-06",
+    "team": "HOU",
+    "player": "David Montgomery",
+    "angle": "Receptions on short throws",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Pittsburgh allowed 38 catches on 45 running-back targets over its last five games. All 45 throws traveled nine air yards or less. Montgomery caught five of C.J. Stroud’s seven targets at that depth in his two games back.",
+    "sample": "Weeks 1–12: 179 completed games, all 32 defenses. The recent defensive split covers Pittsburgh’s last five games.",
+    "caveat": "Only one of Montgomery’s two games back also featured Woody Marks, who can draw targets. The Over lean applies at 1.5 receptions.",
+    "source": "https://www.houstontexans.com/news/week-13-injury-report-texans-at-steelers",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T19:53:26.632734+00:00",
+    "reviewedAt": "2026-12-06T19:53:26.632734+00:00",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "RB catches allowed",
+          "value": "6.0 per game, most in the league",
+          "sample": "66 catches in Pittsburgh’s first 11 games"
+        },
+        {
+          "label": "Recent RB catches allowed",
+          "value": "7.6 per game, most in the league",
+          "sample": "38 catches on 45 targets in the last 5 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Targets at nine air yards or less",
+          "value": "3 catches on 4 targets, then 2 on 3",
+          "sample": "Stroud to Montgomery in the 2 games since his return"
+        },
+        {
+          "label": "Games with at least two catches",
+          "value": "5 of 7",
+          "sample": "Montgomery’s active games through Week 12"
+        }
+      ]
+    }
   }
 ]

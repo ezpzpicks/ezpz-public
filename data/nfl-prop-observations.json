@@ -278,5 +278,21 @@
     "status": "reported-main",
     "threshold": 23.5,
     "thesis": "Over"
+  },
+  {
+    "eventId": "2026_13_HOU_PIT",
+    "kickoff": "2026-12-07T01:20:00.000Z",
+    "playerId": "00-0035685",
+    "market": "Receptions",
+    "kind": "market",
+    "source": "https://linesmart.app/nfl/props/david-montgomery/",
+    "observedAt": "2026-12-06T19:53:33.194814+00:00",
+    "capturedAt": "2026-12-06T19:45:00+00:00",
+    "receipt": "linesmart-montgomery-dk-rec-20261206T1945Z",
+    "book": "DraftKings",
+    "thesis": "Over",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 1.5
   }
 ]
