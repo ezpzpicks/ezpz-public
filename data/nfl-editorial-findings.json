@@ -682,5 +682,64 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_13_CAR_MIN",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "playerId": "00-0036555",
+    "market": "Rushing Yards",
+    "kind": "finding",
+    "id": "finding_2026_13_00_0036555",
+    "date": "2026-12-06",
+    "team": "CAR",
+    "player": "Chuba Hubbard",
+    "angle": "Rushing yards on outside runs",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 2,
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T20:12:27.275016+00:00",
+    "reviewedAt": "2026-12-06T20:12:27.275016+00:00",
+    "source": "https://www.nfl.com/news/nfl-week-13-inactives-players-ruled-out-sunday-2026-season",
+    "why": "Carolina’s preview cites Next Gen Stats: Hubbard gained 469 yards on 88 outside-tackle carries, while Minnesota allowed 546 outside-tackle yards to running backs, seventh most. Hubbard took 117 of Carolina’s 131 RB carries over its last five games.",
+    "sample": "Weeks 1–12: 179 completed games and 32 defenses. Outside-tackle splits are season to date; recent rushing totals cover each team’s last five games.",
+    "caveat": "Starting tackles Monroe Freeling and Rasheed Walker are active. Dave Canales said Hubbard would still lead the run game, but Jonathon Brooks is active and could take carries. The Over lean applies through 68.5 yards.",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "RB yards allowed per game",
+          "value": "123.4, fourth most",
+          "sample": "617 yards in Minnesota’s last 5 games"
+        },
+        {
+          "label": "RB yards allowed per carry",
+          "value": "4.57, tenth highest",
+          "sample": "617 yards on 135 carries in Minnesota’s last 5"
+        },
+        {
+          "label": "RB runs gaining 16+ yards",
+          "value": "5 of 135 carries",
+          "sample": "Minnesota’s last 5 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.panthers.com/news/5-things-to-watch-as-the-panthers-finish-their-nfc-north-slate-with-the-vikings",
+      "observedAt": "2026-12-06T20:12:27.275016+00:00",
+      "metrics": [
+        {
+          "label": "Outside-tackle rushing",
+          "value": "469 yards on 88 carries",
+          "sample": "Carolina’s first 11 games"
+        },
+        {
+          "label": "Yards per outside-tackle carry",
+          "value": "5.3, second among qualifying backs",
+          "sample": "Season through Week 12; minimum 50 carries"
+        }
+      ]
+    }
   }
 ]
