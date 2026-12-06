@@ -284,5 +284,27 @@
     "source": "https://www.nba.com/game/sas-vs-dal-0022601203/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909451",
     "checkedAt": "2026-12-05T12:51:24.499Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601204",
+    "playerId": "1641739",
+    "market": "Made threes",
+    "receipt": "betsharp-toumani-camara-fd-20261205T124425Z",
+    "actual": 1,
+    "source": "https://www.nba.com/game/mem-vs-por-0022601204/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909453",
+    "checkedAt": "2026-12-06T12:25:47.695Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601201",
+    "playerId": "1628369",
+    "market": "Rebounds",
+    "receipt": "betsharp-jayson-tatum-fd-20261205T124414Z",
+    "actual": 6,
+    "source": "https://www.nba.com/game/bos-vs-det-0022601201/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909452",
+    "checkedAt": "2026-12-06T12:25:55.705Z"
   }
 ]
