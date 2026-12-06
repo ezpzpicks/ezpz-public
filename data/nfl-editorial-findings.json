@@ -456,5 +456,177 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_13_CAR_MIN",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "playerId": "00-0036322",
+    "market": "Receptions",
+    "kind": "finding",
+    "id": "finding_2026_13_00_0036322",
+    "date": "2026-12-06",
+    "team": "MIN",
+    "player": "Justin Jefferson",
+    "rank": 1,
+    "grade": "A-",
+    "support": "Conditional",
+    "angle": "Receptions on short throws",
+    "why": "Carolina gave up 74 catches to wide receivers in five games, including 38 on 49 short targets. Jefferson caught 24 of 35 targets in Kirk Cousins’ first three starts. The matchup favors catch volume.",
+    "caveat": "The quarterback sample is three starts. Minnesota can lean on the run. Pass at 7.5 receptions or higher.",
+    "sample": "Weeks 1–12: 179 completed games, 32 defenses. Recent team splits use the last five completed games.",
+    "source": "https://www.vikings.com/news/carolina-panthers-game-preview-nfl-week-13-2026",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T19:20:22.221613+00:00",
+    "reviewedAt": "2026-12-06T19:20:22.221613+00:00",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "WR receptions allowed",
+          "value": "14.8 per game, second most",
+          "sample": "74 in Carolina’s last 5 games"
+        },
+        {
+          "label": "Short WR targets",
+          "value": "38 receptions on 49 targets",
+          "sample": "Carolina’s last 5 games"
+        },
+        {
+          "label": "Explosive WR gains",
+          "value": "18 gains of 20+ yards on 221 targets, lowest rate",
+          "sample": "Weeks 1–12"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Catches with Cousins starting",
+          "value": "9, 7 and 8; 24 on 35 targets",
+          "sample": "First 3 Cousins starts"
+        },
+        {
+          "label": "Targets at 0–9 air yards",
+          "value": "23 of 55 targets",
+          "sample": "Minnesota’s last 5 games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "2026_13_MIA_DEN",
+    "kickoff": "2026-12-06T21:05:00.000Z",
+    "playerId": "00-0040198",
+    "market": "Receiving Yards",
+    "kind": "finding",
+    "id": "finding_2026_13_00_0040198",
+    "date": "2026-12-06",
+    "team": "MIA",
+    "player": "Ollie Gordon II",
+    "rank": 1,
+    "grade": "B+",
+    "support": "Conditional",
+    "angle": "Receiving yards on short downfield targets",
+    "why": "Denver allowed 8.76 yards per running-back target in its last five games. Gordon caught all seven of Kyle McCord’s throws to him at 2–9 air yards for 48 yards over three starts.",
+    "caveat": "Gordon had 39, −2 and 48 receiving yards in those starts. Denver allowed only 4.0 yards per RB target at one air yard or less. Pass above 15.5 yards.",
+    "sample": "Weeks 1–12: 179 completed games, 32 defenses. Recent team splits use the last five completed games.",
+    "source": "https://www.denverbroncos.com/news/game-preview-broncos-set-for-week-13-matchup-vs-dolphins",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T19:20:22.504632+00:00",
+    "reviewedAt": "2026-12-06T19:20:22.504632+00:00",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "RB yards per target",
+          "value": "8.76, third most",
+          "sample": "298 yards on 34 targets in Denver’s last 5"
+        },
+        {
+          "label": "RB targets at 2–9 air yards",
+          "value": "7.86 yards per target, sixth most",
+          "sample": "55 yards on 7 targets in Denver’s last 5"
+        },
+        {
+          "label": "RB receptions",
+          "value": "5.2 per game, fifth most",
+          "sample": "26 catches in Denver’s last 5"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Targets by game",
+          "value": "1, 1, 5, 3, 7",
+          "sample": "Miami’s last 5 games, oldest first"
+        },
+        {
+          "label": "Targets at 2–9 air yards",
+          "value": "7 catches on 7 targets, 48 yards",
+          "sample": "McCord’s first 3 starts"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "2026_13_MIA_DEN",
+    "kickoff": "2026-12-06T21:05:00.000Z",
+    "playerId": "00-0034348",
+    "market": "Receiving Yards",
+    "kind": "finding",
+    "id": "finding_2026_13_00_0034348",
+    "date": "2026-12-06",
+    "team": "DEN",
+    "player": "Courtland Sutton",
+    "rank": 2,
+    "grade": "B",
+    "support": "Conditional",
+    "angle": "Receiving yards on downfield targets",
+    "why": "Miami allowed 14.38 yards per wide-receiver target on throws of 10+ air yards over five games. Sutton tied Jaylen Waddle with 28 of Denver’s 94 WR targets, including six thrown at least 20 yards to Sutton.",
+    "caveat": "Sutton finished with zero and four yards in his last two games despite eight targets in the latest. The volume can go unconverted. Pass above 23.5 yards.",
+    "sample": "Weeks 1–12: 179 completed games, 32 defenses. Recent team splits use the last five completed games.",
+    "source": "https://www.denverbroncos.com/team/injury-report/",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T19:20:22.699476+00:00",
+    "reviewedAt": "2026-12-06T19:20:22.699476+00:00",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "WR targets at 10+ air yards",
+          "value": "14.38 yards per target, third most",
+          "sample": "532 yards on 37 targets in Miami’s last 5"
+        },
+        {
+          "label": "All WR targets",
+          "value": "10.32 yards per target, fourth most",
+          "sample": "753 yards on 73 targets in Miami’s last 5"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Share of WR targets",
+          "value": "28 of 94, tied for team lead",
+          "sample": "Denver’s last 5 games"
+        },
+        {
+          "label": "Targets at 20+ air yards",
+          "value": "6 of 28 targets",
+          "sample": "Denver’s last 5 games"
+        }
+      ]
+    }
   }
 ]

@@ -230,5 +230,53 @@
     "thesis": "Under",
     "threshold": 36.5,
     "capturedAt": "2026-12-06T18:45:00+00:00"
+  },
+  {
+    "eventId": "2026_13_CAR_MIN",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "playerId": "00-0036322",
+    "market": "Receptions",
+    "kind": "market",
+    "source": "https://linesmart.app/nfl/props/justin-jefferson/",
+    "book": "DraftKings",
+    "capturedAt": "2026-12-06T18:45:00Z",
+    "observedAt": "2026-12-06T19:20:27.143671+00:00",
+    "receipt": "linesmart-justin-jefferson-20261206T1845Z",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "thesis": "Over"
+  },
+  {
+    "eventId": "2026_13_MIA_DEN",
+    "kickoff": "2026-12-06T21:05:00.000Z",
+    "playerId": "00-0040198",
+    "market": "Receiving Yards",
+    "kind": "market",
+    "source": "https://linesmart.app/nfl/props/ollie-gordon-ii/",
+    "book": "DraftKings",
+    "capturedAt": "2026-12-06T18:45:00Z",
+    "observedAt": "2026-12-06T19:20:27.194697+00:00",
+    "receipt": "linesmart-ollie-gordon-ii-20261206T1845Z",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 14.5,
+    "thesis": "Over"
+  },
+  {
+    "eventId": "2026_13_MIA_DEN",
+    "kickoff": "2026-12-06T21:05:00.000Z",
+    "playerId": "00-0034348",
+    "market": "Receiving Yards",
+    "kind": "market",
+    "source": "https://linesmart.app/nfl/props/courtland-sutton/",
+    "book": "FanDuel",
+    "capturedAt": "2026-12-06T18:45:00Z",
+    "observedAt": "2026-12-06T19:20:27.162835+00:00",
+    "receipt": "linesmart-courtland-sutton-20261206T1845Z",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 23.5,
+    "thesis": "Over"
   }
 ]
