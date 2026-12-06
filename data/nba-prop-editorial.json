@@ -2040,5 +2040,219 @@
     "observedAt": "2026-12-05T12:44:14Z",
     "source": "https://betsharp.com/nba/player/jayson-tatum",
     "receipt": "betsharp-jayson-tatum-fd-20261205T124414Z"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601206",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "espnEventId": "401937097",
+    "espnPlayerId": "4433627",
+    "date": "2026-12-06",
+    "tip": "2026-12-06T22:00:00Z",
+    "home": "UTA",
+    "away": "MIL",
+    "team": "UTA",
+    "player": "Keyonte George",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over lean. Milwaukee allowed 43.16 three-point attempts per 100 estimated possessions. George attempted 37 threes in five starts, so the matchup supports opportunities from deep.",
+    "sample": "Nov. 21–Dec. 5 ET. League comparisons cover 94 completed games and all 30 teams.",
+    "caveat": "George attempted four and five threes in his last two games. More attempts do not guarantee more makes.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-06T12:49:19Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-06_07_30AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910080",
+      "observedAt": "2026-12-06T12:41:00Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempts",
+          "value": "43.16 per 100 estimated possessions, second most of 30",
+          "sample": "7 Milwaukee games"
+        },
+        {
+          "label": "Share of opponent shots from three",
+          "value": "47.0%, fifth highest of 30",
+          "sample": "7 Milwaukee games"
+        },
+        {
+          "label": "Recent opponent three-point attempts",
+          "value": "49.67 per 100 estimated possessions",
+          "sample": "Latest 4 Milwaukee games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/player/gamelog/_/id/4433627/keyonte-george",
+      "observedAt": "2026-12-06T12:41:00Z",
+      "metrics": [
+        {
+          "label": "Three-point attempts",
+          "value": "37 attempts",
+          "sample": "Last 5 starts"
+        },
+        {
+          "label": "Playing time",
+          "value": "38.0 minutes per game",
+          "sample": "Last 5 starts"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601208",
+    "playerId": "1628404",
+    "market": "Assists",
+    "espnEventId": "401937099",
+    "espnPlayerId": "3062679",
+    "date": "2026-12-06",
+    "tip": "2026-12-06T23:00:00Z",
+    "home": "NYK",
+    "away": "WAS",
+    "team": "NYK",
+    "player": "Josh Hart",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over lean. Washington allowed 31.67 assists per 100 estimated possessions, the most in the league. Hart supplied 38 of New York’s 147 assists over his last five starts.",
+    "sample": "Nov. 21–Dec. 5 ET. League comparisons cover 94 completed games and all 30 teams.",
+    "caveat": "Hart had three assists in his latest start. OG Anunoby was questionable on the 7:30 a.m. ET injury report, so the Knicks’ distribution of touches could change.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-06T12:49:28Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-06_07_30AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910086",
+      "observedAt": "2026-12-06T12:41:00Z",
+      "metrics": [
+        {
+          "label": "Opponent assists",
+          "value": "31.67 per 100 estimated possessions, most of 30",
+          "sample": "5 Washington games"
+        },
+        {
+          "label": "Opponent made shots assisted",
+          "value": "74.0%, second highest of 30",
+          "sample": "5 Washington games"
+        },
+        {
+          "label": "Recent opponent assists",
+          "value": "32.39 per 100 estimated possessions",
+          "sample": "Latest 4 Washington games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/player/gamelog/_/id/3062679/josh-hart",
+      "observedAt": "2026-12-06T12:41:00Z",
+      "metrics": [
+        {
+          "label": "Assists",
+          "value": "7.6 per game, 38 of 147 team assists",
+          "sample": "Last 5 starts"
+        },
+        {
+          "label": "Playing time",
+          "value": "35.4 minutes per game",
+          "sample": "Last 5 starts"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601210",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "espnEventId": "401937101",
+    "espnPlayerId": "4222252",
+    "date": "2026-12-06",
+    "tip": "2026-12-07T00:00:00Z",
+    "home": "OKC",
+    "away": "LAL",
+    "team": "OKC",
+    "player": "Isaiah Hartenstein",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over lean. Lakers opponents secured 30.17% of available offensive rebounds. Hartenstein had 20 offensive boards among his 61 total rebounds over five starts.",
+    "sample": "Nov. 21–Dec. 5 ET. League comparisons cover 94 completed games and all 30 teams.",
+    "caveat": "The matchup specifically supports offensive boards. Hartenstein played only 26 minutes in his latest start, and Walker Kessler competes for offensive boards at the other end. Chet Holmgren and Jaylin Williams were Out on the 7:30 a.m. ET report.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-06T12:49:35Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-06_07_30AM.pdf",
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910081",
+      "observedAt": "2026-12-06T12:41:00Z",
+      "metrics": [
+        {
+          "label": "Opponent offensive rebound share",
+          "value": "30.17%, fourth highest of 30",
+          "sample": "5 Lakers games; opponent offensive boards divided by those boards plus Lakers defensive boards"
+        },
+        {
+          "label": "Recent opponent offensive rebound share",
+          "value": "29.73%",
+          "sample": "Latest 4 Lakers games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/player/gamelog/_/id/4222252/isaiah-hartenstein",
+      "observedAt": "2026-12-06T12:41:00Z",
+      "metrics": [
+        {
+          "label": "Rebounds",
+          "value": "20 offensive and 61 total",
+          "sample": "Last 5 starts"
+        },
+        {
+          "label": "Playing time",
+          "value": "30.4 minutes per game",
+          "sample": "Last 5 starts"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601206",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "threshold": 2.5,
+    "thesis": "Over",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "observedAt": "2026-12-06T12:49:58Z",
+    "source": "https://linesmart.app/nba/props/keyonte-george/",
+    "receipt": "linesmart-keyonte-george-2026-12-06T124958Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601208",
+    "playerId": "1628404",
+    "market": "Assists",
+    "threshold": 4.5,
+    "thesis": "Over",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "observedAt": "2026-12-06T12:49:58Z",
+    "source": "https://linesmart.app/nba/props/josh-hart/",
+    "receipt": "linesmart-josh-hart-2026-12-06T124958Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601210",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "threshold": 10.5,
+    "thesis": "Over",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "observedAt": "2026-12-06T12:49:58Z",
+    "source": "https://linesmart.app/nba/props/isaiah-hartenstein/",
+    "receipt": "linesmart-isaiah-hartenstein-2026-12-06T124958Z"
   }
 ]
