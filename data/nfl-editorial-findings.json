@@ -224,5 +224,237 @@
         }
       ]
     }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_13_00_0039139",
+    "date": "2026-12-06",
+    "eventId": "2026_13_DET_ATL",
+    "kickoff": "2026-12-06T18:00:00.000Z",
+    "team": "DET",
+    "playerId": "00-0039139",
+    "player": "Jahmyr Gibbs",
+    "market": "Rushing Yards",
+    "angle": "Rushing yards on sustained carries",
+    "grade": "A-",
+    "support": "Strong",
+    "rank": 1,
+    "why": "Over lean. Atlanta allowed 5.28 yards per RB carry in its last five games. Gibbs took at least 20 carries in each of Detroit’s last five. Atlanta gave up 34 runs of 10+ yards but only seven of 20+ on 256 RB carries, supporting accumulated yards.",
+    "caveat": "A high threshold asks a lot even with this workload. A game that shifts Detroit toward passing could cost Gibbs carries.",
+    "sample": "Weeks 1–12, through Dec. 1. League comparisons cover all 32 defenses across 179 completed games. Recent splits use each team’s last five completed games.",
+    "source": "https://www.nfl.com/news/nfl-week-13-injury-report-2026-season",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T12:39:45Z",
+    "reviewedAt": "2026-12-06T12:39:45Z",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "RB yards allowed per carry",
+          "value": "4.64, fifth most",
+          "sample": "1,187 yards on 256 carries through Week 12",
+          "rank": 5,
+          "outOf": 32
+        },
+        {
+          "label": "Recent RB yards allowed per carry",
+          "value": "5.28, third most",
+          "sample": "723 yards on 137 carries in Atlanta’s last 5",
+          "rank": 3,
+          "outOf": 32
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/stats_player/stats_player_week_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Share of Detroit RB carries",
+          "value": "109 of 138 carries",
+          "sample": "Detroit’s last 5 games"
+        },
+        {
+          "label": "Rushing production",
+          "value": "683 yards",
+          "sample": "At least 20 carries in each of 5 games"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_13_00_0038129",
+    "date": "2026-12-06",
+    "eventId": "2026_13_LAC_TB",
+    "kickoff": "2026-12-06T18:00:00.000Z",
+    "team": "TB",
+    "playerId": "00-0038129",
+    "player": "Cade Otton",
+    "market": "Receiving Yards",
+    "angle": "Receiving yards on short tight-end targets",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Over lean. The Chargers allowed 7.97 yards per tight-end target thrown 0–9 yards downfield. Fourteen of Otton’s 20 targets over Tampa Bay’s last five games came at that depth.",
+    "caveat": "Wide receivers can draw targets away from Otton. His recent three-target game shows how quickly his opportunities can shrink.",
+    "sample": "Weeks 1–12, through Dec. 1. League comparisons cover all 32 defenses across 179 completed games. Recent splits use each team’s last five completed games.",
+    "source": "https://www.nfl.com/news/nfl-week-13-injury-report-2026-season",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T12:39:45Z",
+    "reviewedAt": "2026-12-06T12:39:45Z",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Yards allowed per TE target",
+          "value": "9.86, most",
+          "sample": "690 yards on 70 targets through Week 12",
+          "rank": 1,
+          "outOf": 32
+        },
+        {
+          "label": "Yards per TE target at 0–9 air yards",
+          "value": "7.97, third most",
+          "sample": "311 yards on 39 targets through Week 12",
+          "rank": 3,
+          "outOf": 32
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Targets at 0–9 air yards",
+          "value": "14 of 20 targets",
+          "sample": "Tampa Bay’s last 5 games"
+        },
+        {
+          "label": "Recent target volume",
+          "value": "8 targets twice",
+          "sample": "2 of Tampa Bay’s last 3 games"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_13_00_0034827",
+    "date": "2026-12-06",
+    "eventId": "2026_13_BUF_NE",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "team": "BUF",
+    "playerId": "00-0034827",
+    "player": "DJ Moore",
+    "market": "Receiving Yards",
+    "angle": "Receiving yards on downfield WR targets",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Over lean. New England allowed 15.63 yards per wide-receiver target thrown at least 10 yards downfield in its last five games. Moore drew 34 of Buffalo’s 83 WR targets and eight throws of at least 20 air yards over its last five.",
+    "caveat": "Moore gained only 15 yards on six targets in his latest game. Buffalo could lean on the run against a Patriots team starting a backup quarterback.",
+    "sample": "Weeks 1–12, through Dec. 1. League comparisons cover all 32 defenses across 179 completed games. Recent splits use each team’s last five completed games.",
+    "source": "https://www.nfl.com/news/nfl-week-13-injury-report-2026-season",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T12:39:45Z",
+    "reviewedAt": "2026-12-06T12:39:45Z",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "WR yards per target at 10+ air yards",
+          "value": "13.66, third most",
+          "sample": "1,134 yards on 83 targets through Week 12",
+          "rank": 3,
+          "outOf": 32
+        },
+        {
+          "label": "Recent WR yards per target at 10+ air yards",
+          "value": "15.63, most",
+          "sample": "641 yards on 41 targets in New England’s last 5",
+          "rank": 1,
+          "outOf": 32
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Share of Buffalo WR targets",
+          "value": "34 of 83 targets",
+          "sample": "Buffalo’s last 5 games"
+        },
+        {
+          "label": "Targets at 20+ air yards",
+          "value": "8 targets",
+          "sample": "Buffalo’s last 5 games"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_13_00_0038933",
+    "date": "2026-12-06",
+    "eventId": "2026_13_BUF_NE",
+    "kickoff": "2026-12-06T21:25:00.000Z",
+    "team": "BUF",
+    "playerId": "00-0038933",
+    "player": "Dalton Kincaid",
+    "market": "Receiving Yards",
+    "angle": "Receiving yards against short TE coverage",
+    "grade": "B",
+    "support": "Conditional",
+    "rank": 2,
+    "why": "Under lean. New England allowed 4.87 yards per tight-end target thrown 0–9 yards downfield over its last five games. Eight of Kincaid’s 14 targets in Buffalo’s last five came at that depth.",
+    "caveat": "Kincaid had three catches of 20+ yards in that span. One long gain could overcome the short-target trend. Routes run were not tracked.",
+    "sample": "Weeks 1–12, through Dec. 1. League comparisons cover all 32 defenses across 179 completed games. Recent splits use each team’s last five completed games.",
+    "source": "https://www.nfl.com/news/nfl-week-13-injury-report-2026-season",
+    "reviewer": "ChatGPT",
+    "observedAt": "2026-12-06T12:39:45Z",
+    "reviewedAt": "2026-12-06T12:39:45Z",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Recent yards allowed per TE target",
+          "value": "4.80, fewest",
+          "sample": "168 yards on 35 targets in New England’s last 5",
+          "rank": 1,
+          "outOf": 32
+        },
+        {
+          "label": "Recent TE yards per target at 0–9 air yards",
+          "value": "4.87, fifth fewest",
+          "sample": "112 yards on 23 targets in New England’s last 5",
+          "rank": 5,
+          "outOf": 32
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-06T12:36:29.732Z",
+      "metrics": [
+        {
+          "label": "Targets at 0–9 air yards",
+          "value": "8 of 14 targets",
+          "sample": "Buffalo’s last 5 games"
+        },
+        {
+          "label": "Receptions gaining 20+ yards",
+          "value": "3 catches",
+          "sample": "Buffalo’s last 5 games"
+        }
+      ]
+    }
   }
 ]
