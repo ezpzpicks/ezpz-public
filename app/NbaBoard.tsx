@@ -107,6 +107,22 @@ function ForecastCard({ forecast: saved, game, historyLabel, gradeSources, now, 
     Spread:projectionMarketBadge(receipt,"Spread",forecast.spread_pick,forecast.market && spreadSign*forecast.market.home_spread,sport),
     Total:projectionMarketBadge(receipt,"Total",totalView?.pick??forecast.total_pick,forecast.market?.total,sport),
   };
+  // Only the pre-December NCAAM Model Plays view uses these saved native grades.
+  // Reuse its eligible, originally published decisions on the identical forecast.
+  if (gradeSources && sport==="NCAAM" && game && game.Date<"2026-12-01" && newPointModel && !gradingPending
+    && !saved.market_tracking && saved.gameId===game["Game ID"] && saved.away_team===game["Away Team"]
+    && saved.home_team===game["Home Team"] && Date.parse(game["Game Time"])===Date.parse(saved.tipoff)) {
+    for (const [name,g] of [["Spread",spreadGrade],["Total",matchupGrade]] as const) {
+      if (!g || !g.eligible || g.record_mode!=="live" || !["A","B"].includes(g.grade)
+        || g.forecast_record_id!==saved.recordId || g.game_id!==saved.gameId || Date.parse(g.tipoff)!==Date.parse(saved.tipoff)
+        || !(Date.parse(g.published_at)<Date.parse(saved.tipoff))) continue;
+      const line=name==="Spread" && forecast.market ? spreadSign*forecast.market.home_spread : forecast.market?.total;
+      const side=name==="Spread" && "selection_team" in g ? g.selection_team : g.side;
+      const pick=side+" "+(name==="Spread" && g.line>0?"+":"")+g.line;
+      badges[name]=projectionMarketBadge({pending:false,markets:[{market:name,grade:g.grade as "A"|"B",line:g.line,pick}]},
+        name,name==="Spread"?forecast.spread_pick:forecast.total_pick,line,sport);
+    }
+  }
   const markets = [
     { name: "Spread", pick: forecast.spread_pick, badge:badges.Spread, grade: forecast.spread_grade, model: signed(spreadSign * forecast.fair_home_spread),
       line: forecast.market ? signed(spreadSign * forecast.market.home_spread) : "—", edge: forecast.home_spread_edge, result: forecast.spreadResult },
@@ -128,7 +144,7 @@ function ForecastCard({ forecast: saved, game, historyLabel, gradeSources, now, 
     {historyLabel && <p className="nbaSmall">{historyLabel}</p>}
     <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />
     <div className="nbaMarkets">{markets.filter(market => !qualifiedOnly || ["A", "B"].includes(market.grade || "")).map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
-      <div className="nbaMarketHeading"><h4>{market.name}</h4>{sport !== "NCAAM" && !market.badge && <span className="nbaGrade" data-grade={market.grade}>{gradingPending ? "Ungraded" : `Grade ${market.grade || "—"}`}</span>}</div>
+      <div className="nbaMarketHeading"><h4>{market.name}</h4>{!market.badge && (sport !== "NCAAM" || qualifiedOnly || !["A","B"].includes(market.grade || "")) && <span className="nbaGrade" data-grade={market.grade}>{gradingPending ? "Ungraded" : `Grade ${market.grade || "—"}`}</span>}</div>
       {sport === "NCAAM" && market.badge && receipt?.markets.map(m => m.market === market.name && "change" in m && typeof m.change === "number" ? <small key={m.market}>{m.change.toFixed(2)} pt change · Final edge {Math.abs(market.edge ?? 0)} pts</small> : null)}
       <strong className="nbaSelection">{market.pick || "No market line"}<ProjectionGradeBadge badge={market.badge} /></strong>
       {market.name === "Total" && totalView && <p className="nbaSmall">Total · {display?.normalTotal ? "Normal" : "Reversed"} 2× market adjustment</p>}
