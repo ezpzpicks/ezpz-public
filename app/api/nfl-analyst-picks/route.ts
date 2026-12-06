@@ -1,3 +1,5 @@
+import reviews from "../../../data/nfl-editorial-line-reviews.json";
+import {heldContracts,contractKey} from "../../../lib/editorialLineReview";
 import { NextRequest, NextResponse } from "next/server";
 import observationsLedger from "../../../data/nfl-prop-observations.json";
 import {readObservations,type Observation} from "../../../lib/nflPropObservations";
@@ -24,8 +26,9 @@ export async function GET(request:NextRequest) {
     const eventIds=new Set(historicalRows.map(r=>r.eventId));
     const historicalObservations=readObservations((observationsLedger as Observation[]).filter(o=>eventIds.has(o.eventId)),historicalRows);
     const active=activeEditorial(dated,historicalObservations,withdrawnSubjects(withdrawals,history));
-    const observations=active.observations;
-    const rows=focusRows(active.findings,picks);
+    const held=heldContracts(reviews.filter(r=>(r as {date:string}).date===date),dated,historicalObservations.filter(o=>o.kind==="market"));
+    const observations=active.observations.filter(o=>o.kind==="weather" || !held.has(contractKey(o)));
+    const rows=focusRows(active.findings.filter(f=>!held.has(contractKey(f))),picks);
     await Promise.all(rows.map(async row=>{row.image=await editorialHeadshot(row.team,row.player);}));
     const replay=date==="2026-11-29"?readReplay(practice):null;
     const replayImages:Record<string,string>={};
