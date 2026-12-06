@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "eventId": "2026_13_BUF_NE",
+    "playerId": "00-0038933",
+    "market": "Receiving Yards",
+    "book": "FanDuel",
+    "date": "2026-12-06",
+    "action": "pass",
+    "previousReceipt": "dec6-am-dalton-kincaid-fanduel",
+    "currentReceipt": "linesmart-kincaid-fd-rec-20261206T1845Z",
+    "reviewedAt": "2026-12-06T19:12:54.575070+00:00",
+    "reviewer": "ChatGPT",
+    "reason": "Pass at 36.5 receiving yards. Two prior 38-yard games fell below 38.5 but exceeded 36.5. Kincaid also had three catches of 20 or more yards in Buffalo’s previous five games. New England’s short-target suppression leaves too little cushion at the lower line."
+  }
+]
