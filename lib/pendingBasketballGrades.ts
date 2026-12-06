@@ -1,8 +1,9 @@
+import { ncaamFlipGrade } from "./ncaamFlipGrade";
 import { workloadExpiry } from "./nbaConditionalWorkload";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { NCAAM_CONFERENCE_HYBRID_MODEL, isConferenceHybridDisplay } from "./ncaamConferenceHybrid";
 import { ncaamTrackingInputs, materialNcaamHistory } from "./ncaamMarketTracking";
-import { gradeWindow, hybridTier } from "./ncaamPublicGrades";
+import { gradeWindow, PUBLIC_GRADE_POLICY } from "./ncaamPublicGrades";
 import { nbaGradeTier, type NbaGradeMarket } from "./nbaPublicGrades";
 import { projectionTrackingInputs, projectionTime } from "./marketProjectionTracking";
 import { trackingModelVersion } from "./marketProjectionPolicy";
@@ -14,8 +15,8 @@ import type { TursoRow } from "./tursoStore";
 
 type Sport = "NBA" | "NCAAM";
 type Forecast = Record<string, any>;
-export type PendingBasketballGrade = { gameId:string; away:string; home:string; tipoff:string;
-  quoteAt:string; lockedAt:string; expiresAt:number; displayUntil?:number; workloadNote?:string; markets:NbaGradeMarket[] };
+export type PendingBasketballGrade = { policy?:string; gameId:string; away:string; home:string; tipoff:string;
+  quoteAt:string; lockedAt:string; expiresAt:number; displayUntil?:number; workloadNote?:string; markets:(NbaGradeMarket & {change?:number; baselineEdge?:number})[] };
 const material = (points:MarketPoint[]) => JSON.stringify(materialNcaamHistory(points).map(p => [p.snapshotTime,p.line,p.betsPct,p.moneyPct]));
 function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[], f:Forecast, native:Forecast, now:number): PendingBasketballGrade | null {
   const t = f.market_tracking, market = f.market, gid = game["Game ID"], tip = projectionTime(game["Game Time"]);
@@ -67,21 +68,22 @@ function pendingCard(sport:Sport, date:string, game:TursoRow, quartet:TursoRow[]
     spread=v.edge; total=v.totalEdge; spreadPick=v.spreadPick; totalPick=v.totalPick;
   } else if (f.modelVersion !== NCAAM_CONFERENCE_HYBRID_MODEL || !isConferenceHybridDisplay(f,game)
     || t.source_url !== url || market.source_url !== url || spread !== -f.fair_home_spread+market.home_spread || total !== f.total-market.total) return null;
-  const markets:NbaGradeMarket[] = [];
+  const markets:(NbaGradeMarket & {change?:number; baselineEdge?:number})[] = [];
   for (const name of ["Spread","Total"] as const) {
-    const edge = name === "Spread" ? spread : total, grade = (sport === "NBA" ? nbaGradeTier : hybridTier)(name,edge);
-    if (grade) markets.push({market:name,grade,edge,pick:name === "Spread" ? spreadPick : totalPick,
+    const edge = name === "Spread" ? spread : total, flip = sport === "NCAAM" ? ncaamFlipGrade(name,name === "Spread" ? -native.fair_home_spread + market.home_spread : native.total - market.total,edge,market.home_spread) : null;
+    const grade = sport === "NBA" ? nbaGradeTier(name,edge) : flip?.grade;
+    if (grade) markets.push({market:name,...flip,grade,edge,pick:name === "Spread" ? spreadPick : totalPick,
       line:name === "Spread" ? (edge>0 ? market.home_spread : -market.home_spread) : market.total});
   }
   return markets.length ? {gameId:gid,away:f.away_team,home:f.home_team,tipoff:f.tipoff,quoteAt:current["Updated At"],lockedAt:f.lockedAt,expiresAt,markets,
-    ...(sport === "NCAAM" ? {displayUntil} : {}),
+    ...(sport === "NCAAM" ? {displayUntil,policy:PUBLIC_GRADE_POLICY} : {}),
     ...(workloadExpiry(native) !== undefined ? {workloadNote:native.scenario} : {})} : null;
 }
 
 // Call only with the existing validated, full server-side forecast bundle, before
 // the public projection serializer strips its frozen histories and baseline.
 export function pendingBasketballGrades(sport:Sport,date:string,games:TursoRow[],splits:TursoRow[],forecasts:Forecast[],
-  baselines:Forecast[],published:{gameId:string}[],now=Date.now()):PendingBasketballGrade[] {
+  baselines:Forecast[],published:{gameId:string}[],now=Date.now(),effectiveAt?:string):PendingBasketballGrade[] {
   if (date !== nbaDate(now)) return [];
   const cards:PendingBasketballGrade[] = [];
   for (const game of games) {
@@ -89,6 +91,7 @@ export function pendingBasketballGrades(sport:Sport,date:string,games:TursoRow[]
     if (published.some(p=>p.gameId===id) || games.filter(g=>g["Game ID"]===id).length!==1) continue;
     const same=forecasts.filter(f=>f.gameId===id).sort((a,b)=>projectionTime(b.lockedAt)-projectionTime(a.lockedAt));
     const f=same[0];
+    if (sport === "NCAAM" && !(projectionTime(f?.lockedAt) >= Date.parse(effectiveAt || ""))) continue;
     if (!f?.market_tracking || (same[1] && projectionTime(same[1].lockedAt)===projectionTime(f.lockedAt))) continue;
     const bases=baselines.filter(b=>b.recordId===f.market_tracking.baseline_forecast_record_id);
     if (bases.length!==1) continue;

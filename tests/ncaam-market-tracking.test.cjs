@@ -314,15 +314,6 @@ test("NCAAM conference hybrid is prospective, uses canonical sizing once, and su
  assert.equal(core.validNcaamTrackingForecast(old,base,active,publish),true);
 });
 
-test('public NCAAM tiers use exact adjusted edge at both boundaries',()=>{
- const {hybridTier}=require('../lib/ncaamPublicGrades.ts');
- for(const [name,a,b] of [['Spread',7,5],['Total',11,8]]) for(const sign of [-1,1]){
-  for(const [edge,tier] of [[a,'A'],[a-1e-10,'B'],[b,'B'],[b-1e-10,null],[0,null]])
-   assert.equal(hybridTier(name,sign*edge),tier);
-  assert.equal(hybridTier(name,NaN),null);
- }
-});
-
 test('the real tracker and grade publisher require an earlier committed final, exact quartet and timely publication',async()=>{
  const {DatabaseSync}=require('node:sqlite'), sqlite=new DatabaseSync(':memory:');
  const {hybridGradeCard,gradeWindow}=require('../lib/ncaamPublicGrades.ts');
@@ -351,13 +342,13 @@ test('the real tracker and grade publisher require an earlier committed final, e
   assert.deepEqual(await read(),[]);
   const f=JSON.parse((await store.readNcaamTrackingLatestRows(day))[0]['Details JSON']);
   const activation=await store.readNcaamTrackingActivation();
-  const card=(forecast=f,rows=sides,game=g,now=decision)=>hybridGradeCard(game,forecast,base,rows,activation,now);
+  const card=(forecast=f,rows=sides,game=g,now=decision)=>hybridGradeCard(game,forecast,base,rows,activation,now,iso(quote));
   const pending=require('../lib/pendingBasketballGrades.ts').pendingBasketballGrades;
   const liveSides=sides.map(r=>({...r,'Frozen At':'','Snapshot Status':'LIVE'}));
   const liveInputs=core.ncaamTrackingInputs(g,liveSides,quote),hybrid=f.market_tracking.conference_hybrid;
   const live=core.buildNcaamTrackedForecast(base,liveInputs,activation,quote,
     core.ncaamTrackingDigest(core.ncaamTrackingFingerprint(base,liveInputs,'uncapped-v1',hybrid)),'uncapped-v1',false,false,hybrid);
-  const preview=(fs=[live],quartet=liveSides,now=quote,publicCards=[])=>pending('NCAAM',day,[g],quartet,fs,[base],publicCards,now);
+  const preview=(fs=[live],quartet=liveSides,now=quote,publicCards=[])=>pending('NCAAM',day,[g],quartet,fs,[base],publicCards,now,iso(quote-3600000));
   assert.deepEqual(preview()[0].markets.map(m=>m.edge),[live.home_spread_edge,live.total_edge]);
   assert(preview([live],liveSides.map(r=>({...r,'Updated At':iso(quote+60000)})),quote+60000).length);
   assert.deepEqual(preview([live],liveSides.slice(1)),[]);
@@ -397,6 +388,14 @@ test('the real tracker and grade publisher require an earlier committed final, e
   current=decision;dbNow=deadline+1;await refresh();assert.deepEqual(await read(),[],'late database write refused');
   current=dbNow=decision+500;await refresh();await refresh();
   const published=await read();assert.equal(published.length,1);assert.deepEqual(published[0],{...expected,publishedAt:iso(current)});
+  const records = require('../lib/ncaamPublicGradeStore.ts').readFlipRecords;
+  assert.deepEqual((await records(day)).map(m=>m.result),['Pending','Pending']);
+  const completed={...g,Status:'STATUS_FINAL',Completed:'TRUE','Result Updated':iso(deadline+3*3600000),'Home Score':'85','Away Score':'79'};
+  current=deadline+4*3600000;
+  sqlite.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='schedule'").run(JSON.stringify(completed));
+  assert.deepEqual((await records(day)).map(m=>m.result),['P','P']);
+  sqlite.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='schedule'").run(JSON.stringify(g));
+  current=decision+500;
   sqlite.exec("DELETE FROM dataset_rows WHERE market='Sealed' OR market='Published'");
   await refresh();assert.deepEqual(await read(),[],'missed seal never reconstructed');
   assert.equal(f.spread_grade,'Ungraded');assert.equal(f.official_pick_eligible,false);
