@@ -1,5 +1,5 @@
 import { pendingBasketballGrades } from "./pendingBasketballGrades";
-import { readPublicHybridGrades } from "./ncaamPublicGradeStore";
+import { flipActivation, readFlipRecords, readPublicHybridGrades } from "./ncaamPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, settleNcaamForecast } from "./ncaamMarketCore";
@@ -110,7 +110,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
   const modelPlays = ncaamModelPlays(forecasts, games);
   // Audit histories stay in storage; the board needs just the latest scores
   // and visible adjustment summary, not a growing copy of every market tick.
-  const checkedGrades = pendingBasketballGrades("NCAAM",date,games,splits,forecastBundle.forecasts,forecastBundle.baseline,publicHybridGrades,now);
+  const checkedGrades = pendingBasketballGrades("NCAAM",date,games,splits,forecastBundle.forecasts,forecastBundle.baseline,publicHybridGrades,now,await flipActivation());
   const publicForecasts = forecasts.map(f=>!f.market_tracking ? f : { ...f, market_tracking:Object.fromEntries(
     Object.entries(f.market_tracking).filter(([key])=>!["histories","parameters"].includes(key))) });
   analysis.board = await attachSituationBoard(analysis.board, "NCAAM");
@@ -129,7 +129,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
-      forecasts: publicForecasts, publicHybridGrades,
+      forecasts: publicForecasts, publicHybridGrades, flipRecords:await readFlipRecords(date),
       pendingAdjustedGrades:checkedGrades.filter(card => now < card.expiresAt),
       lastCheckedPendingGrades:checkedGrades.filter(card => now >= card.expiresAt),
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,

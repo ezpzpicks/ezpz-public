@@ -270,13 +270,13 @@ test('compact summaries omit pending results but retain every settled result and
 });
 
 test('the NCAAM Graded Plays tab renders only published hybrid decisions, including on a phone',()=>{
-  const card={gameId:'test-only',date:'2026-12-01',tipoff:'2026-12-01T16:00:00Z',
+  const card={policy:'ncaam-public-same-line-flips-v2',gameId:'test-only',date:'2026-12-01',tipoff:'2026-12-01T16:00:00Z',
     publishedAt:'2026-12-01T15:45:21Z',away:'Visitors',home:'Hosts',
-    markets:[{market:'Spread',grade:'B',pick:'Visitors +3.5',line:3.5,edge:-5.001},
-      {market:'Total',grade:'A',pick:'Over 145.5',line:145.5,edge:11.01}]};
+    markets:[{market:'Spread',grade:'B',pick:'Visitors +3.5',line:3.5,edge:-1.001,change:2.001},
+      {market:'Total',grade:'A',pick:'Over 145.5',line:145.5,edge:11.01,change:13.01}]};
   const data={...forecastData,sport:'NCAAM',date:card.date,publicHybridGrades:[card]};
   const html=renderNba('Today’s Model Plays',data);
-  for(const text of ['NCAAM Graded Plays','Visitors +3.5','Over 145.5','Model grade B','Model grade A','5.001'])assert(html.includes(text));
+  for(const text of ['NCAAM Graded Plays','Visitors +3.5','Over 145.5','Model grade B','Model grade A','2.00 pt change','Final edge','1.001'])assert(html.includes(text));
   for(const text of ['assumed -110','Retrospective replay',pregame.total_pick])assert(!html.includes(text));
   for(const date of [undefined,'2026-12-01']){
     const empty=renderNba('Today’s Model Plays',{...data,date,publicHybridGrades:[]});
@@ -289,7 +289,7 @@ test('the NCAAM Graded Plays tab renders only published hybrid decisions, includ
 test('phone Graded Plays replaces provisional rows, expires stale rows and keeps them off Picks and Records',()=>{
  for(const sport of ['NBA','NCAAM']){
   const date='2026-12-01',now=Date.now();
-  const first={gameId:'preview-only',date,away:'Visitors',home:'Hosts',tipoff:new Date(now+3600000).toISOString(),
+  const first={policy:'ncaam-public-same-line-flips-v2',gameId:'preview-only',date,away:'Visitors',home:'Hosts',tipoff:new Date(now+3600000).toISOString(),
     quoteAt:new Date(now).toISOString(),expiresAt:now+300000,markets:[{market:'Spread',grade:'B',edge:-5.21,pick:'Visitors +2.5',line:2.5}]};
   const data={...forecastData,sport,date,pendingAdjustedGrades:[first]};
   let html=renderNba('Today’s Model Plays',data);assert(html.includes('>Pending<'));assert(html.includes('Provisional B'));assert(html.includes('Visitors +2.5'));
