@@ -306,5 +306,126 @@
     "source": "https://www.nba.com/game/bos-vs-det-0022601201/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909452",
     "checkedAt": "2026-12-06T12:25:55.705Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601206",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "receipt": "linesmart-keyonte-george-2026-12-06T124958Z",
+    "actual": 1,
+    "source": "https://www.nba.com/game/mil-vs-uta-0022601206/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401937097",
+    "checkedAt": "2026-12-07T12:48:54.192Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601208",
+    "playerId": "1628404",
+    "market": "Assists",
+    "receipt": "linesmart-josh-hart-2026-12-06T124958Z",
+    "actual": 4,
+    "source": "https://www.nba.com/game/was-vs-nyk-0022601208/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401937099",
+    "checkedAt": "2026-12-07T12:48:54.063Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022601210",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "receipt": "linesmart-isaiah-hartenstein-2026-12-06T124958Z",
+    "actual": 13,
+    "source": "https://www.nba.com/game/lal-vs-okc-0022601210/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401937101",
+    "checkedAt": "2026-12-07T12:48:53.726Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_DET_ATL",
+    "playerId": "00-0039139",
+    "market": "Rushing Yards",
+    "receipt": "dec6-am-jahmyr-gibbs-draftkings",
+    "actual": 34,
+    "source": "https://www.nfl.com/players/jahmyr-gibbs/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873098",
+    "checkedAt": "2026-12-07T12:48:53.448Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_LAC_TB",
+    "playerId": "00-0038129",
+    "market": "Receiving Yards",
+    "receipt": "dec6-am-cade-otton-draftkings",
+    "actual": 58,
+    "source": "https://www.nfl.com/players/cade-otton/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873101",
+    "checkedAt": "2026-12-07T12:48:53.473Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_BUF_NE",
+    "playerId": "00-0034827",
+    "market": "Receiving Yards",
+    "receipt": "dec6-am-dj-moore-draftkings",
+    "actual": 35,
+    "source": "https://www.nfl.com/players/d-j-moore/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873105",
+    "checkedAt": "2026-12-07T12:48:58.476Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_BUF_NE",
+    "playerId": "00-0038933",
+    "market": "Receiving Yards",
+    "receipt": "dec6-am-dalton-kincaid-fanduel",
+    "actual": 41,
+    "source": "https://www.nfl.com/players/dalton-kincaid/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873105",
+    "checkedAt": "2026-12-07T12:48:58.431Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_CAR_MIN",
+    "playerId": "00-0036322",
+    "market": "Receptions",
+    "receipt": "linesmart-justin-jefferson-20261206T1845Z",
+    "actual": 13,
+    "source": "https://www.nfl.com/players/justin-jefferson/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873106",
+    "checkedAt": "2026-12-07T12:48:58.487Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_MIA_DEN",
+    "playerId": "00-0040198",
+    "market": "Receiving Yards",
+    "receipt": "linesmart-ollie-gordon-ii-20261206T1845Z",
+    "actual": 4,
+    "source": "https://www.nfl.com/players/ollie-gordon-ii/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873103",
+    "checkedAt": "2026-12-07T12:48:58.365Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_HOU_PIT",
+    "playerId": "00-0035685",
+    "market": "Receptions",
+    "receipt": "linesmart-montgomery-dk-rec-20261206T1945Z",
+    "actual": 4,
+    "source": "https://www.nfl.com/players/david-montgomery/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873107",
+    "checkedAt": "2026-12-07T12:49:09.032Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_13_CAR_MIN",
+    "playerId": "00-0036555",
+    "market": "Rushing Yards",
+    "receipt": "linesmart-hubbard-fd-rush-20261206T1945Z",
+    "actual": 51,
+    "source": "https://www.nfl.com/players/chuba-hubbard/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873106",
+    "checkedAt": "2026-12-07T12:49:09.019Z"
   }
 ]
