@@ -6,6 +6,7 @@ const store=require('../lib/marketProjectionStore.ts'),db=require('../lib/tursoS
 const nbaRecords=require('../lib/nbaRecords.ts'),nbaModel=require('../lib/nbaTrendLeaderboard.ts');
 const {buildFootballSignalsState}=require('../lib/footballSignals.ts');
 const {buildTeamTrendHistory}=require('../lib/footballTeamTrends.ts');
+const standalone=require('../lib/ncaafStandalone.ts');
 const date='2035-11-23',clock=Date.parse(date+'T18:00:00Z'),tip=clock+3600000,lock=clock-3600000;
 test('frozen cross-sport weights and all 90 approved movement examples retain the same numerical behavior',()=>{
  const config=require('../lib/config/market-projection-tracking.json'),fixture=require('./fixtures/ncaam-market-tracking-flow.json');
@@ -34,6 +35,88 @@ function candidate(sport,options={}){
  const b=options.base||baseline(sport),now=options.now||clock,inputs=core.projectionTrackingInputs(b,options.rows||rows(sport),now),a=options.activation||activation(sport);
  return core.buildMarketTrackedProjection(b,inputs,a,now,store.projectionDigest(core.projectionFingerprint(b,inputs,options.capPolicy)),options.capPolicy);
 }
+
+function standaloneBaseline() {
+ const config=require('../lib/config/ncaaf_standalone_2026-12-07.json');
+ const inputs=Object.fromEntries(Object.entries(config.models).map(([key,model])=>[key,{...model.fill}]));
+ const score=kind=>Object.entries(config.models[kind].weights)
+  .reduce((sum,[name,weight])=>sum+weight*inputs[kind][name],config.models[kind].intercept);
+ const pace=Math.max(7.5,Math.min(16,score('pace')));
+ inputs.total.pace=pace;
+ const margin=score('margin'),total=score('total'),home=(total+margin)/2,away=(total-margin)/2;
+ const row={...native('NCAAF'),'Model Version':config.model_version,'Projection Engine':config.model_version,
+  'Projected Home':home.toFixed(4),'Projected Away':away.toFixed(4),'Projected Total':total.toFixed(4),'Projected Margin':margin.toFixed(4)};
+ row['Matchup Projection JSON']=JSON.stringify({model_version:config.model_version,status:'provisional',
+  game_id:'one',kickoff:iso(tip),away_team:'Away',home_team:'Home',away_id:'1',home_id:'2',
+  data_as_of:iso(lock),feature_cutoff:iso(lock),latest_history_tip:iso(lock-86400000),
+  inputs,expected_tempo:pace,margin,total,home_points:home,away_points:away,sha256:'c'.repeat(64)});
+ const b=core.normalizeProjectionBaseline('NCAAF',row,date,iso(tip));
+ assert(b);
+ return {...b,sourceDataset:'daily_slate'};
+}
+
+test('standalone NCAAF applies original spread flow once and freezes paper B from the final price',()=>{
+ const base=standaloneBaseline(), a=activation('NCAAF'), margin=-base.fair_home_spread;
+ const homeLine=Math.round((3.5-margin-5)*2)/2,totalLine=Math.round((base.total-4)*2)/2, cap='uncapped-v1';
+ const pricedRows=(at,final,line,odds)=>rows('NCAAF',{at,final,
+  spread:[point(lock,homeLine+5,null,null),point(at,homeLine,null,null)],
+  total:[point(lock,totalLine+2,null,null),point(at,line,null,null)],
+ }).map((r,i)=>({...r,Odds:[odds,'+100','-104','-116'][i]}));
+ const build=(r,at)=>{
+  const inputs=core.projectionTrackingInputs(base,r,at);
+  return core.buildMarketTrackedProjection(base,inputs,a,at,store.projectionDigest(core.projectionFingerprint(base,inputs,cap)),cap,true);
+ };
+ const early=build(pricedRows(clock,false,totalLine,'-108'),clock);
+ assert.equal(early.modelVersion,standalone.NCAAF_STANDALONE_TRACKING_MODEL);
+ close(early.home_margin,margin+5);
+ close(early.total,base.total);
+ close(early.home_score+early.away_score,base.total);
+ assert.equal(early.market_tracking.paper_grades.Spread.status,'pending');
+ assert.equal(early.market_tracking.paper_grades.Spread.odds,-108);
+ assert.equal(early.market_tracking.paper_grades.Total.status,'pending');
+ const final=tip-15*60000, quotes=pricedRows(final,true,totalLine-3,'-112'), forecast=build(quotes,final);
+ assert.equal(forecast.market_tracking.paper_grades.Spread.status,'locked');
+ assert.equal(forecast.market_tracking.paper_grades.Spread.odds,-112);
+ assert.equal(forecast.market_tracking.paper_grades.Total,null);
+ assert.equal(forecast.market_tracking.total_adjustment,0);
+ assert.equal(forecast.spread_grade,'Ungraded');
+ assert.equal(forecast.total_grade,'Ungraded');
+ assert.equal(forecast.official_pick_eligible,false);
+ assert.equal(forecast.eligible_for_posting,false);
+ assert.equal(store.verifiedMarketProjections([forecast],a,tip+3600000).length,1);
+ const row=core.trackedFootballRow({...base.original,'Game Date':date,'Source Game Time':iso(tip)},forecast,a);
+ const {footballProjectionDisplay}=require('../lib/footballProjectionDisplay.ts');
+ const shown=footballProjectionDisplay(row,'NCAAF');
+ assert.notEqual(shown,row);
+ assert.equal(shown['Projected Margin'],String(forecast.home_margin));
+ assert.equal(shown['Spread Odds'],'-112');
+ assert.equal(standalone.ncaafPaperOutcome('Spread',forecast.market_tracking.paper_grades.Spread,10,35),'Win');
+ assert.equal(standalone.ncaafPaperOutcome('Spread',early.market_tracking.paper_grades.Spread,10,35),undefined);
+ const modified=structuredClone(forecast);
+ modified.market_tracking.paper_prices.Spread.high=-105;
+ assert.equal(store.verifiedMarketProjections([modified],a,tip+3600000).length,0);
+ const noPrice=build(pricedRows(final,true,totalLine,''),final);
+ assert.equal(noPrice.market_tracking.paper_grades.Spread,null);
+ assert.throws(()=>build(quotes.map(r=>({...r,'Frozen At':''})),final));
+});
+
+test('paper grade thresholds are exact and standalone scores require a pregame proof',()=>{
+ const prices={Spread:{high:-110,low:105},Total:{high:-110,low:-110}};
+ const grades=(margin,total,homeLine)=>standalone.ncaafPaperGrades(margin,total,homeLine,45,prices,true);
+ assert.equal(grades(22,48,-19).Spread.edge,3);
+ assert.equal(grades(23,51,-20).Spread,null);
+ assert.equal(grades(21.99,47.99,-19).Spread,null);
+ assert.equal(grades(22,48,-19).Total.edge,3);
+ assert.equal(grades(22,50.99,-19).Total.tier,'B');
+ assert.equal(grades(22,51,-19).Total,null);
+ assert.equal(grades(22,47.99,-19).Total,null);
+ assert.equal(standalone.ncaafPaperOutcome('Total',grades(22,41,-19).Total,20,25),'Push');
+ const b=standaloneBaseline();
+ const proof=JSON.parse(b.original['Matchup Projection JSON']);
+ proof.latest_history_tip=iso(tip);
+ assert.equal(core.normalizeProjectionBaseline('NCAAF',{...b.original,'Matchup Projection JSON':JSON.stringify(proof)},date,iso(tip)),null);
+ assert.equal(core.normalizeProjectionBaseline('NCAAF',{...b.original,'Projected Total':'90'},date,iso(tip)),null);
+});
 for(const sport of ['NBA','NFL','NCAAF']){
  test(`${sport}: approved directional math adjusts scores once and carries no grades`,()=>{
   const b=baseline(sport),original=JSON.stringify(b),f=candidate(sport);

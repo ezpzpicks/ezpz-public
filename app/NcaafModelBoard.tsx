@@ -4,6 +4,7 @@ import { usePendingGradeClock } from "./usePendingGradeClock";
 import { useNflGradeDecisions } from "./useNflGradeDecisions";
 import { missingPregameAdjustment, pregameAdjustmentLabel } from "../lib/completedProjectionDisplay";
 import { footballProjectionDisplay } from "../lib/footballProjectionDisplay";
+import { NCAAF_STANDALONE_MODEL, NCAAF_STANDALONE_TRACKING_MODEL, ncaafPaperOutcome } from "../lib/ncaafStandalone";
 import { useSlateDisplayFinals } from "./SlateDisplayFinals";
 import { displayFinalForRow, type SlateDisplayFinal } from "../lib/slateDisplayFinals";
 import CompactMatchup, { savedNumber } from "./CompactMatchup";
@@ -85,7 +86,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     try { source={...saved,...JSON.parse(saved["Completed Projection JSON"])}; } catch { /* Missing capture. */ }
   }
   const row = qualifiedOnly ? saved : footballProjectionDisplay(source, sport), pair = teams(row, group.game);
-  const tracking = historical && row !== source ? JSON.parse(row["Market Tracking JSON"]) : null;
+  const tracking = row !== source ? JSON.parse(row["Market Tracking JSON"]) : null;
   const tip = Number(String(tracking?.baseline_forecast_record_id).split("|")[4]);
   const lead = tip - Date.parse(tracking?.decision_as_of);
   const verified = tracking && typeof tracking.final_pregame === "boolean"
@@ -93,6 +94,8 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
   const historyLabel = historical ? verified ? pregameAdjustmentLabel(tracking.final_pregame,tracking.published_at)
     : missingPregameAdjustment : undefined;
   const hideOverlay = historical && Boolean(source["Market Tracking JSON"]) && !verified;
+  const standalone = sport === "NCAAF" && (row["Projection Engine"] === NCAAF_STANDALONE_MODEL
+    || row["Model Version"] === NCAAF_STANDALONE_TRACKING_MODEL);
   const preview = sport === "NCAAF" && row["Build Phase"] === "preview";
   const pending = preview || marketProjectionPending(row), adjustments = projectionAdjustments(row);
   const hasForecast = !hideOverlay && numeric(row["Projected Away"]) != null && numeric(row["Projected Home"]) != null;
@@ -102,7 +105,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
   const nflReceipt=sport==="NFL" && gradeSources && today===eventDate && source!==row && hasForecast
     && saved["Game ID"]===row["Game ID"] && saved["Away Team"]===pair.away && saved["Home Team"]===pair.home
     ? projectionGradeDecision({sport,id:row["Game ID"],date:eventDate,away:pair.away,home:pair.home,
-      tip:Number(String(JSON.parse(row["Market Tracking JSON"]).baseline_forecast_record_id).split("|")[4]),
+      tip,
       scheduled:!gameStatus && row.Completed==="FALSE" && !/postpon|cancel|delay|suspend/i.test(row.Status||"")},gradeSources,now)
     : undefined;
   const markets = (["Spread", "Total"] as const).flatMap(name => {
@@ -114,7 +117,12 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     const awaySpread = selectedSpreadSide(sport, selection, pair.away, pair.home,
       margin, numeric(row["Market Home Spread"])) === "away";
     const spreadSign = awaySpread ? -1 : 1;
-    const result = tracker.find(record => record["Game ID"] && record["Game ID"] === row["Game ID"]
+    const paper = standalone && !qualifiedOnly && verified && (tracking.final_pregame || (!gameStatus && now < tip))
+      ? tracking.paper_grades?.[name] : undefined;
+    const paperGrade = paper ? paper.status === "pending" ? "Paper B · Pending" : "Paper B" : undefined;
+    const result = paper ? historical ? ncaafPaperOutcome(name, paper, row["Away Score"] || row["Actual Away"],
+      row["Home Score"] || row["Actual Home"]) : undefined
+      : tracker.find(record => record["Game ID"] && record["Game ID"] === row["Game ID"]
       && record["Bet Type"] === name && record.Selection === selection)?.Result;
     const savedGrade = name === "Spread" ? context?.spread : context?.total;
     const homeLine=numeric(row["Market Home Spread"]);
@@ -131,7 +139,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
         && savedGrade?.eligible!==false && receipts.length===1 && receipts[0].Selection===selection
         && receipts[0].Grade===play.playType) badge={grade:tier[1] as "A"|"B",pending:false};
     }
-    return [{ name, play, selection, badge, result, grade: pending ? "Ungraded" : gradeLabel(qualifiedOnly ? play?.playType
+    return [{ name, play, selection, badge, result, paperGrade, grade: pending ? "Ungraded" : gradeLabel(qualifiedOnly ? play?.playType
         : savedGrade?.grading_basis === "market_point_edge" ? savedGrade.edge_grade : row[`${name} Grade`]),
       held: savedGrade?.grading_basis === "market_point_edge" && savedGrade.eligible === false,
       model: name === "Spread" ? margin == null ? "—" : signed(-spreadSign * margin) : decimal(row["Projected Total"]),
@@ -139,7 +147,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
       spreadTeam: awaySpread ? pair.away : pair.home,
       adjustment: name === "Spread" ? awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread : adjustments?.total,
       edge: numeric(row[`${name} Edge`]), odds: row[`${name} Odds`] || play?.marketOdds || play?.oddsLine || "",
-      probability: pending ? null : numeric(row[`${name} Probability`]) ?? numeric(play?.score) }];
+    probability: pending || standalone ? null : numeric(row[`${name} Probability`]) ?? numeric(play?.score) }];
   });
   const card = <article className="nbaCard" data-game-id={row["Game ID"] || group.game}>
     <h3><MatchupWithLogos sport={sport} game={`${pair.away} @ ${pair.home}`} /></h3>
@@ -147,10 +155,11 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     {historyLabel && <p className="nbaSmall">{historyLabel}</p>}
     {hasForecast || qualifiedOnly ? <>
       {row["Projection Engine"] === "legacy_fallback" ? <p className="nbaSmall">Matchup inputs unavailable</p> : null}
-      {preview ? <p className="nbaSmall">Morning preview · Ungraded projection; awaiting the normal builder save.</p> : null}
+      {row["Projection Status"] === "Standalone inputs unavailable; SP+ fallback" ? <p className="nbaSmall">SP+ fallback projection</p> : null}
+      {preview ? <p className="nbaSmall">Morning preview · Awaiting the pregame projection save.</p> : null}
       <Score row={row} game={group.game} />
       <div className="nbaMarkets">{markets.map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
-        <div className="nbaMarketHeading"><h4>{market.name}</h4>{!market.badge && <span className="nbaGrade" data-grade={market.grade}>{pending ? "Ungraded" : `Grade ${market.grade}`}</span>}</div>
+        <div className="nbaMarketHeading"><h4>{market.name}</h4>{!market.badge && <span className="nbaGrade" data-grade={market.paperGrade ? "B" : market.grade}>{market.paperGrade || (pending ? "Ungraded" : `Grade ${market.grade}`)}</span>}</div>
         {market.held && market.grade !== "Research" ? <p className="nbaSmall">Projection only · Saved eligibility or price check did not qualify.</p> : null}
         <strong className="nbaSelection"><SelectionWithTeamLogo sport={sport} selection={market.selection || "No market line"} game={group.game} /><ProjectionGradeBadge badge={market.badge} /></strong>
         <dl className="nbaMetrics"><div><dt>{market.name === "Spread" ? "Model spread" : "Model total"}</dt><dd title={market.name === "Spread" ? market.spreadTeam : undefined}>{market.model}
@@ -163,7 +172,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
           today={today} grade={market.play.playType} market={market.name} selection={market.selection} /> : null}
         {market.result ? <p className="nbaSmall">Result: <strong>{market.result}</strong></p> : null}
       </section>)}</div>
-      {sport === "NCAAF" ? <NcaafModelDetails row={row} /> : null}
+      {sport === "NCAAF" && !standalone ? <NcaafModelDetails row={row} /> : null}
       {sport === "NFL" && row.Reliability ? <details className="forecastDetails"><summary>Model details</summary><p className="nbaSmall">Reliability {row.Reliability}</p></details> : null}
     </> : <>
       <p className="nbaNotice">No saved model forecast for this matchup.</p>
@@ -175,7 +184,10 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
   </article>;
   return <CompactMatchup historyLabel={historyLabel} id={row["Game ID"] || group.game} sport={sport} away={pair.away} home={pair.home} awayScore={hideOverlay ? null : savedNumber(row["Projected Away"])} homeScore={hideOverlay ? null : savedNumber(row["Projected Home"])} awayAdjustment={hideOverlay ? undefined : adjustments?.awayScore} homeAdjustment={hideOverlay ? undefined : adjustments?.homeScore}
     time={time(group.time)} status={gameStatus || (hasForecast ? "Preview" : "Pending")}
-    markets={hasForecast || qualifiedOnly ? markets.map(market => ({name:market.name, badge:market.badge, selection:market.selection || "No market line", ...(!qualifiedOnly && row["Model Version"]===trackingModelVersion(sport,true) ? {projection:market.model,adjustment:market.adjustment} : {}), detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`, grade:qualifiedOnly ? pending ? "Ungraded" : `Grade ${market.grade}` : undefined, result:market.result})) : []}
+    markets={hasForecast || qualifiedOnly ? markets.map(market => ({name:market.name, badge:market.badge, selection:market.selection || "No market line",
+      ...(!qualifiedOnly && (standalone || row["Model Version"]===trackingModelVersion(sport,true)) ? {projection:market.model,adjustment:market.adjustment} : {}),
+      detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`,
+      grade:market.paperGrade || (qualifiedOnly ? pending ? "Ungraded" : `Grade ${market.grade}` : undefined), result:market.result})) : []}
     finalScore={final ? {away:final.awayScore,home:final.homeScore,awayTeam:final.awayTeam,homeTeam:final.homeTeam} : gameStatus === "Final" ? {away:row["Away Score"] || row["Actual Away"] || "—", home:row["Home Score"] || row["Actual Home"] || "—"} : undefined}
     returnLabel={qualifiedOnly ? "Back to Model Plays" : "Back to slate"}>{card}</CompactMatchup>;
 }
