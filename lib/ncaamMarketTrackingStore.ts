@@ -6,6 +6,8 @@ import { ncaamTrackingInputs, ncaamBaselineTrackingInputs, ncaamTrackingFingerpr
 import { NCAAM_MARKET_TRACKING as P, NCAAM_REVERSED_SPREAD_FROM, NCAAM_REVERSED_SPREAD_MODEL, NCAAM_REVERSED_TOTAL_MODEL, NCAAM_REVERSED_TOTAL_FROM, NCAAM_TRACKING_ACTIVATION_TAB, NCAAM_TRACKING_FORECAST_TAB,
   type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
 import { marketCapPolicyForNewCapture, marketTime } from "./ncaamMarketFlow";
+import { REVISED_NCAAM_BASE } from "./ncaamBaseRevision";
+import { ncaamPointProjection } from "./ncaamPointEdges";
 export { ncaamTrackingDigest } from "./ncaamMarketTracking";
 type Row = Record<string, any>;
 const q = (value: unknown) => `'${String(value ?? "").replaceAll("'", "''")}'`;
@@ -70,10 +72,13 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     try {
       let inputs = ncaamTrackingInputs(game,splits,now);
       const cutoff = inputs?.finalPregame ? marketTime(inputs.observedAt) : now;
-      const candidates = baselines.filter(f=>String(f.gameId)===gid && f.modelVersion===P.baseline_model
+      const candidates = baselines.filter(f=>String(f.gameId)===gid && (f.modelVersion===P.baseline_model
+        || (f.modelVersion===REVISED_NCAAM_BASE && f.away_id===game["Away Team ID"] && f.home_id===game["Home Team ID"]))
         && Date.parse(f.lockedAt)<=cutoff && Date.parse(f.tipoff)===Date.parse(game["Game Time"])
-        && ncaamTeamKey(f.home_team)===ncaamTeamKey(game["Home Team"]) && ncaamTeamKey(f.away_team)===ncaamTeamKey(game["Away Team"]))
-        .sort((a,b)=>Date.parse(b.lockedAt)-Date.parse(a.lockedAt)||String(b.recordId).localeCompare(String(a.recordId)));
+        && ncaamTeamKey(f.home_team)===ncaamTeamKey(game["Home Team"]) && ncaamTeamKey(f.away_team)===ncaamTeamKey(game["Away Team"])
+        && ncaamPointProjection(f))
+        .sort((a,b)=>Number(b.modelVersion===REVISED_NCAAM_BASE)-Number(a.modelVersion===REVISED_NCAAM_BASE)
+          || Date.parse(b.lockedAt)-Date.parse(a.lockedAt)||String(b.recordId).localeCompare(String(a.recordId)));
       const base = candidates[0];
       if (!base) { waitingForBaseline++; continue; }
       if (!inputs) {

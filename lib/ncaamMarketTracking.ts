@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL } from "./ncaamConferenceHybrid";
 /** Forward-only forecasts from a captured team baseline and paired market observations. */
-import { ncaamPointProjection, NCAAM_POINT_MODEL } from "./ncaamPointEdges";
+import { ncaamPointProjection, isNcaamCalibratedBase } from "./ncaamPointEdges";
 import { ncaamDate, ncaamTeamKey, NCAAM_MARKET_POLICY } from "./ncaamMarketCore";
 import { ncaamFlowFeatures, ncaamMarketAdjustment, sameInputCappedComparator, validateMarketCapPolicy, marketNumber, marketTime, type MarketCapPolicy, type MarketPoint, type MarketName } from "./ncaamMarketFlow";
 import { NCAAM_MARKET_TRACKING as P, NCAAM_REVERSED_SPREAD_MODEL, NCAAM_REVERSED_SPREAD_FROM, NCAAM_REVERSED_TOTAL_MODEL, NCAAM_REVERSED_TOTAL_FROM, isNcaamMarketTracked,
@@ -110,7 +110,7 @@ export function ncaamTrackingFingerprint(base: Row, inputs: TrackingInputs, capP
 export function buildNcaamTrackedForecast(base: Row, inputs: TrackingInputs, activation: NcaamTrackingActivation, now: number, digest: string, capPolicy?: MarketCapPolicy, reversed = false, reversedSpread = false, hybrid?: HybridDecision): Row {
   validateMarketCapPolicy(capPolicy);
   const p = ncaamPointProjection(base), tip = marketTime(base.tipoff), lock = marketTime(base.lockedAt);
-  if (!p || base.modelVersion !== NCAAM_POINT_MODEL || now < marketTime(activation.activatedAt) || !(lock<=now && now<tip)
+  if (!p || !isNcaamCalibratedBase(base.modelVersion) || now < marketTime(activation.activatedAt) || !(lock<=now && now<tip)
     || activation.modelVersion !== P.model_version || activation.policy !== P.flow_policy
     || now-marketTime(base.ratings_observed_at)>30*3600_000 || !/^[a-f0-9]{64}$/.test(digest)) throw new Error("A current unadjusted captured baseline is required.");
   const observed = marketTime(inputs.observedAt);

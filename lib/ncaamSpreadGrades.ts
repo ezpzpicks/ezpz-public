@@ -1,6 +1,6 @@
 /** Validate captured spread grades and re-evaluate quotes using saved factors. */
 import { NcaamSelectionReview, ncaamSpreadReviewReasons, validSelectionReview } from "./ncaamSelectionReview";
-import { ncaamPointGrade, ncaamPointSpreadTier, isNcaamPointModel, NCAAM_POINT_POLICY, NCAAM_POINT_MODEL, type NcaamPointPolicy } from "./ncaamPointEdges";
+import { ncaamPointGrade, ncaamPointSpreadTier, isNcaamPointModel, isNcaamCalibratedBase, NCAAM_POINT_POLICY, type NcaamPointPolicy } from "./ncaamPointEdges";
 import { validNcaamSpreadBSelection } from "./ncaamSpreadCalibration";
 export const NCAAM_SPREAD_GRADE_TAB = "ncaam_matchup_spread_grades";
 export type NcaamSpreadPolicy = {
@@ -48,7 +48,7 @@ export function ncaamSpreadQuote(g: NcaamSpreadGrade, line: number) {
     const t = policy.thresholds, valid = Number.isFinite(line) && Number.isFinite(g.projected_margin)
       && Number.isFinite(t.spread_a_points) && Number.isFinite(t.spread_b_points)
       && t.spread_a_points > t.spread_b_points && t.spread_b_points > 0;
-    const versionOkay = g.projection_model_version === NCAAM_POINT_MODEL
+    const versionOkay = isNcaamCalibratedBase(g.projection_model_version)
       ? validNcaamSpreadBSelection(policy.spread_selection) : policy.spread_selection === undefined;
     const grade = valid && versionOkay ? ncaamPointSpreadTier(g.projected_margin+line,policy) : "Research";
     return {grade,edge,role,reason:`${edge.toFixed(2)}-point edge at this number`};
