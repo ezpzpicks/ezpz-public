@@ -107,3 +107,38 @@ test("NCAAF tiles badge only the matching eligible saved model play and its even
  assert.deepEqual(badges({tracker:[{...tracker[1],Selection:"Over 50"}]}),[]);
  assert.deepEqual(badges({boardStale:true}),[]);
 });
+
+test("NCAAM Projections displays only current, matching A/B receipts", (t) => {
+ const Board=component('app/NbaBoard.tsx').default;
+ const today='2035-11-23', tipoff=today+'T20:00:00Z', lockedAt=today+'T18:00:00Z';
+ const now=Date.parse(today+'T18:40:00Z'), displayUntil=Date.parse(today+'T19:48:00Z');
+ t.mock.method(Date,'now',()=>now);
+ const game={'Game ID':'one',Date:today,'Game Time':tipoff,'Away Team':'Away','Home Team':'Home',Status:'STATUS_SCHEDULED',Completed:'FALSE'};
+ const forecast={gameId:'one',modelVersion:'saved-model',lockedAt,tipoff,phase:'early',away_team:'Away',home_team:'Home',
+  away_score:70,home_score:79,total:149,fair_home_spread:-9,market:{home_spread:-5.5,total:146},
+  spread_pick:'Home -5.5',total_pick:'Over 146',home_spread_edge:3.5,total_edge:3};
+ const checked={policy:'ncaam-public-same-line-flips-v2',gameId:'one',away:'Away',home:'Home',tipoff,lockedAt,
+  quoteAt:lockedAt,expiresAt:now-1,displayUntil,
+  markets:[{market:'Spread',grade:'A',line:-5.5,pick:'Home -5.5'},{market:'Total',grade:'B',line:146,pick:'Over 146'}]};
+ const data={sport:'NCAAM',date:today,games:[game],forecasts:[forecast],splits:[],lastCheckedPendingGrades:[checked]};
+ const badges=(over={})=>{
+  const html=render(React.createElement(Board,{tab:'Full Slate',data:{...data,...over}}));
+  const doc=require('linkedom').parseHTML(html).document;
+  assert.ok(doc.querySelector('[aria-label="View NCAAM projections"]'));
+  return [...doc.querySelectorAll('.projectionGradeBadge')].map(b=>b.title || b.textContent);
+ };
+ assert.deepEqual(badges(),['A · Awaiting update','B · Awaiting update']);
+ const fresh={...checked,expiresAt:now+1,markets:[{...checked.markets[0],grade:'B'}]};
+ assert.deepEqual(badges({pendingAdjustedGrades:[fresh]}),['Pending model grade B']);
+ assert.deepEqual(badges({pendingAdjustedGrades:[fresh],pendingRefreshFailed:true}),['B · Awaiting update']);
+ assert.deepEqual(badges({pendingAdjustedGrades:[{...fresh,expiresAt:now}]}),['B · Awaiting update']);
+ assert.deepEqual(badges({pendingAdjustedGrades:[{...fresh,markets:[{...fresh.markets[0],line:-6,pick:'Home -6'}]}]}),[]);
+ const newQuote={'Game ID':'one',Market:'Spread',Selection:'Home',Line:'-5.5','Updated At':today+'T18:30:00Z'};
+ assert.deepEqual(badges({splits:[newQuote]}),['A · Awaiting update','B · Awaiting update']);
+ assert.deepEqual(badges({splits:[{...newQuote,Line:'-6'}]}),['B · Awaiting update']);
+ assert.deepEqual(badges({forecasts:[{...forecast,total_pick:'Under 146'}]}),['A · Awaiting update']);
+ assert.deepEqual(badges({forecasts:[{...forecast,market:{...forecast.market,home_spread:-6},spread_pick:'Home -6'}]}),['B · Awaiting update']);
+ assert.deepEqual(badges({pendingAdjustedGrades:[fresh],publicHybridGrades:[{...checked,markets:[checked.markets[0]]}]}),['Model grade A']);
+ assert.deepEqual(badges({publicHybridGrades:[{...checked,markets:[]}]}),[]);
+ assert.deepEqual(badges({lastCheckedPendingGrades:[{...checked,displayUntil:now}]}),[]);
+});

@@ -7149,8 +7149,8 @@ export default function Home() {
       return <div className="empty">NCAAM model grades are unavailable.</div>;
     if (activeSport === "NCAAM" && data.ncaamMarket) {
       const board = data.ncaamMarket;
-      if (error && active === "Today’s Model Plays") return <NbaBoard tab={active} data={{...board,pendingRefreshFailed:true}} />;
-      return <NbaBoard tab={active} data={error && active === "Full Slate" ? {...board,pendingAdjustedGrades:[]} : board} />;
+      if (error && (active === "Today’s Model Plays" || active === "Full Slate")) return <NbaBoard tab={active} data={{...board,pendingRefreshFailed:true}} />;
+      return <NbaBoard tab={active} data={board} />;
     }
 
     if (activeSport === "NBA" && data.nbaMarket) {
