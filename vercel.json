@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "fix/projections-ncaam-grade-badges": false
+    }
+  },
   "crons": [
     {
       "path": "/api/cron/nba-market",
