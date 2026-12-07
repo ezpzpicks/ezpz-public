@@ -5,6 +5,7 @@ import { footballTeamGameKey } from "./footballTeamTrends";
 import { readMarketProjectionBundle, refreshMarketProjections } from "./marketProjectionStore";
 import { normalizeProjectionBaseline, projectionTime, projectionGameKey, trackedFootballRow } from "./marketProjectionTracking";
 import { reversedMarketForCapture, REVERSED_MARKET_FROM, trackingModelVersion } from "./marketProjectionPolicy";
+import { NCAAF_STANDALONE_EFFECTIVE_AT, NCAAF_STANDALONE_TRACKING_MODEL } from "./ncaafStandalone";
 
 type Sport = "NFL" | "NCAAF";
 type Row = Record<string, any>;
@@ -54,7 +55,10 @@ export async function applyFootballMarketProjections(sport: Sport, core: Row, no
   const dates = [...new Set<string>((core.slateToday || []).map((r:Row) => isoDay(r.Date || r["Game Date"])))].filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(0,8);
   if (!dates.length) dates.push(day(now));
   const {activation,forecasts} = await readMarketProjectionBundle(sport,dates,now);
-  const marketTracking = {modelVersion:trackingModelVersion(sport,reversedMarketForCapture(now)), adjustmentPolicyEffectiveAt: REVERSED_MARKET_FROM,profile:"balanced",activatedAt:activation?.activatedAt || null,gradingStatus:"ungraded",historicalRecordsRegraded:false};
+  const standaloneActive = sport === "NCAAF" && now >= Date.parse(NCAAF_STANDALONE_EFFECTIVE_AT);
+  const marketTracking = {modelVersion:standaloneActive ? NCAAF_STANDALONE_TRACKING_MODEL : trackingModelVersion(sport,reversedMarketForCapture(now)),
+    adjustmentPolicyEffectiveAt:standaloneActive ? NCAAF_STANDALONE_EFFECTIVE_AT : REVERSED_MARKET_FROM,
+    profile:"balanced",activatedAt:activation?.activatedAt || null,gradingStatus:"ungraded",historicalRecordsRegraded:false};
   if (!activation) return {...core,marketTracking};
   const byGame = new Map(forecasts.map(f => [projectionGameKey(sport,f.market_tracking.baseline.date,f.away_team,f.home_team,f.tipoff),f]));
   const held = new Set<string>();

@@ -4,7 +4,8 @@ import { readTursoDatasetByDateKeys, runTursoSql, runTursoAtomicSql, invalidateT
 import { MARKET_PROJECTION_POLICY as POLICY, MARKET_PROJECTION_PARAMETERS as P, MARKET_PROJECTION_ACTIVATION as ACTIVATION,
   MARKET_PROJECTION_UPDATES as UPDATES, trackingModelVersion, reversedMarketForCapture, REVERSED_MARKET_FROM, type TrackingSport, type MarketProjectionActivation } from "./marketProjectionPolicy";
 import { buildMarketTrackedProjection, validMarketTrackedProjection, projectionTrackingInputs, projectionFingerprint,
-  ProjectionDataPending, projectionTime, projectionGameKey, type ProjectionBaseline } from "./marketProjectionTracking";
+  isStandaloneNcaafBaseline, ProjectionDataPending, projectionTime, projectionGameKey, type ProjectionBaseline } from "./marketProjectionTracking";
+import { NCAAF_STANDALONE_EFFECTIVE_AT, NCAAF_STANDALONE_TRACKING_MODEL } from "./ncaafStandalone";
 
 import { marketCapPolicyForNewCapture } from "./ncaamMarketFlow";
 
@@ -71,7 +72,9 @@ export function verifiedMarketProjections(rows: Row[], activation: MarketProject
   return rows.filter(f => {
     if (!validMarketTrackedProjection(f, activation, now)) return false;
     const t = f.market_tracking;
-    return t.input_digest === projectionDigest(projectionFingerprint(t.baseline, { histories: t.histories, observedAt: t.decision_as_of, finalPregame: t.final_pregame, source: t.source }, t.adjustment_cap_policy));
+    return t.input_digest === projectionDigest(projectionFingerprint(t.baseline, { histories: t.histories,
+      observedAt: t.decision_as_of, finalPregame: t.final_pregame, source: t.source,
+      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}) }, t.adjustment_cap_policy));
   });
 }
 export async function readMarketProjectionBundle(sport: TrackingSport, dates: string[], now = Date.now()) {
@@ -79,7 +82,7 @@ export async function readMarketProjectionBundle(sport: TrackingSport, dates: st
   return { activation, forecasts: verifiedMarketProjections(rows, activation, now) };
 }
 export async function refreshMarketProjections(sport: TrackingSport, baselines: ProjectionBaseline[], splits: TursoRow[], dates: string[], now: number) {
-  const capPolicy = marketCapPolicyForNewCapture();
+  const defaultCapPolicy = marketCapPolicyForNewCapture();
   const activation = await activate(sport, now), saved = verifiedMarketProjections(await readMarketProjectionUpdates(sport, dates), activation, now);
   const previous = new Map(saved.map(f => [projectionGameKey(sport, f.market_tracking.baseline.date, f.away_team, f.home_team, f.tipoff), f]));
   const grouped = new Map<string, ProjectionBaseline[]>();
@@ -92,13 +95,21 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
   for (const [key, candidates] of grouped) {
     const old = previous.get(key); if (old?.market_tracking.final_pregame) { frozen++; continue; }
     try {
-      const ordered = candidates.sort((a,b) => (sport === "NCAAF" ? Number(b.sourceDataset === "daily_slate") - Number(a.sourceDataset === "daily_slate") : 0) || projectionTime(b.lockedAt) - projectionTime(a.lockedAt) || b.recordId.localeCompare(a.recordId));
+      const preferStandalone = (a: ProjectionBaseline, b: ProjectionBaseline) =>
+        Number(isStandaloneNcaafBaseline(b)) - Number(isStandaloneNcaafBaseline(a));
+      const ordered = candidates.sort((a,b) => (sport === "NCAAF" ? Number(b.sourceDataset === "daily_slate") - Number(a.sourceDataset === "daily_slate") : 0)
+        || preferStandalone(a,b) || projectionTime(b.lockedAt) - projectionTime(a.lockedAt) || b.recordId.localeCompare(a.recordId));
       let base = ordered[0];
-      const inputs = projectionTrackingInputs(base, splits, now), cutoff = inputs.finalPregame ? projectionTime(inputs.observedAt) : now;
+      let inputs = projectionTrackingInputs(base, splits, now);
+      const cutoff = inputs.finalPregame ? projectionTime(inputs.observedAt) : now;
       const eligible = ordered.filter(b => (!(sport === "NCAAF" && inputs.finalPregame) || (b.sourceDataset === "daily_slate" && b.original["Build Phase"] !== "preview")) && projectionTime(b.lockedAt) <= cutoff && now - projectionTime(b.lockedAt) <= 30 * 3600000);
       if (!eligible.length) { waitingForBaseline++; continue; }
-      if (sport === "NCAAF" && inputs.finalPregame) eligible.sort((a,b) => projectionTime(a.lockedAt)-projectionTime(b.lockedAt) || a.recordId.localeCompare(b.recordId));
+      if (sport === "NCAAF" && inputs.finalPregame) eligible.sort((a,b) => preferStandalone(a,b)
+        || projectionTime(a.lockedAt)-projectionTime(b.lockedAt) || a.recordId.localeCompare(b.recordId));
       base = eligible[0];
+      const standalone = isStandaloneNcaafBaseline(base);
+      if (Boolean(inputs.prices) !== standalone) inputs = projectionTrackingInputs(base, splits, now);
+      const capPolicy = standalone ? "uncapped-v1" : defaultCapPolicy;
       if (projectionTime(base.tipoff) - now < 10 * 60000 && !inputs.finalPregame) continue;
       const digest = projectionDigest(projectionFingerprint(base, inputs, capPolicy));
       if (old?.market_tracking.input_digest === digest) continue;
@@ -111,7 +122,10 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
     }
   }
   await appendMarketProjectionRows(sport, UPDATES, rows);
-  const result = { sport, modelVersion: trackingModelVersion(sport,reversedMarketForCapture(now)), adjustmentPolicyEffectiveAt: REVERSED_MARKET_FROM, activatedAt: activation.activatedAt, gradingStatus: "ungraded",
+  const standaloneActive = sport === "NCAAF" && now >= Date.parse(NCAAF_STANDALONE_EFFECTIVE_AT);
+  const result = { sport, modelVersion: standaloneActive ? NCAAF_STANDALONE_TRACKING_MODEL : trackingModelVersion(sport,reversedMarketForCapture(now)),
+    adjustmentPolicyEffectiveAt: standaloneActive ? NCAAF_STANDALONE_EFFECTIVE_AT : REVERSED_MARKET_FROM,
+    activatedAt: activation.activatedAt, gradingStatus: "ungraded",
     captured: rows.length, baselineGames: grouped.size, waitingForFreshMarket, waitingForBaseline, frozen, errors };
   console.info("[market-projection]", JSON.stringify(result)); return result;
 }
