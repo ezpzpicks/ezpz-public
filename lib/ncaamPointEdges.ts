@@ -5,6 +5,8 @@ import type { NcaamSpreadGrade } from "./ncaamSpreadGrades";
 import { ncaamReboundPoints } from "./ncaamRebounding";
 import { ncaamExpectedOvertime, NCAAM_OVERTIME_PARAMETERS } from "./ncaamOvertime";
 import { NCAAM_SPREAD_MODEL, NCAAM_SPREAD_CALIBRATION, validNcaamSpreadBSelection } from "./ncaamSpreadCalibration";
+import { REVISED_NCAAM_BASE, REVISED_NCAAM_BASE_FROM, REVISED_NCAAM_PACE, REVISED_NCAAM_SPREAD, REVISED_NCAAM_TOTAL,
+  ncaamContextResponse, ncaamFittedPace } from "./ncaamBaseRevision";
 
 export const LEGACY_NCAAM_POINT_MODEL = "ncaam-v0.7-matchup-projection-2026-11-14";
 export const ADJUSTED_TEMPO_NCAAM_POINT_MODEL = "ncaam-v0.8-adjusted-tempo-2026-11-15";
@@ -21,8 +23,9 @@ export const NCAAM_TOTAL_MODEL = "ncaam-total-core-overtime-2026-11-21-v1";
 const POINT_MODELS = [LEGACY_NCAAM_POINT_MODEL, ADJUSTED_TEMPO_NCAAM_POINT_MODEL,
   INITIAL_OFFENSE_NCAAM_POINT_MODEL, PRE_REBOUND_NCAAM_POINT_MODEL, CAPPED_REBOUND_NCAAM_POINT_MODEL,
   PERCENTAGE_REBOUND_NCAAM_POINT_MODEL, OFFENSE_ONLY_NCAAM_POINT_MODEL, MIRRORED_DEFENSE_NCAAM_POINT_MODEL,
-  INDEPENDENT_NCAAM_POINT_MODEL, NCAAM_POINT_MODEL];
+  INDEPENDENT_NCAAM_POINT_MODEL, NCAAM_POINT_MODEL, REVISED_NCAAM_BASE];
 export const isNcaamPointModel = (value: unknown) => typeof value === "string" && POINT_MODELS.includes(value);
+export const isNcaamCalibratedBase = (value: unknown) => value === NCAAM_POINT_MODEL || value === REVISED_NCAAM_BASE;
 const OFFENSE_BONUS_POINTS = {very_strong:1,strong:3,above_average:5,below_average:5,weak:8,very_weak:15} as const;
 type DefenseBand = keyof typeof OFFENSE_BONUS_POINTS;
 const REVISED_OFFENSE_POLICY = { version: "ncaam-very-strong-offense-progressive-2026-11-16-v2", points: OFFENSE_BONUS_POINTS };
@@ -66,11 +69,61 @@ export type NcaamPointProjection = { model_version: string; status: string; as_o
   pairings: Record<"away" | "home", { expected_efficiency: number; neutral_points: number }>;
   adjustments: Record<"away" | "home", { player_points: number; home_court_points: number; offense_bonus?: OffenseBonus;
     opponent_defense_deduction?: DefenseDeduction; rebounding_points?: number }>;
-  rebounding_adjustment?: Record<string, any> };
+  rebounding_adjustment?: Record<string, any>;
+  base_revision?: { reference: NcaamPointProjection; team_history: Record<"away" | "home", number[]> } };
 type Row = Record<string, any>;
 const finite = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
 const time = (v: unknown) => typeof v === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(v) ? Date.parse(v) : NaN;
 const hash = (v: unknown) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
+const sameNumber = (given: unknown, expected: number) => finite(given) && Math.abs(given - expected) <= 1e-7;
+
+function matchesOvertime(actual: unknown, expected: NonNullable<ReturnType<typeof ncaamExpectedOvertime>>) {
+  const overtime = actual as typeof expected | undefined;
+  return overtime?.policy === expected.policy && overtime.parameters
+    && Object.keys(overtime.parameters).length === Object.keys(NCAAM_OVERTIME_PARAMETERS).length
+    && Object.entries(NCAAM_OVERTIME_PARAMETERS).every(([k, value]) => overtime.parameters[k as keyof typeof overtime.parameters] === value)
+    && (["estimated_overtime_probability", "expected_extra_total_points", "regulation_total", "total_including_expected_overtime"] as const)
+      .every(key => sameNumber(overtime[key], expected[key]));
+}
+
+function validNcaamBaseRevision(f: Row, p: NcaamPointProjection) {
+  const reference = p.base_revision?.reference;
+  if (time(f.lockedAt) < REVISED_NCAAM_BASE_FROM || reference?.model_version !== NCAAM_POINT_MODEL
+    || reference.benchmark_sha256 !== p.benchmark_sha256 || reference.season !== p.season
+    || ![f.away_id, f.home_id].every(id => typeof id === "string" && /^\d+$/.test(id)) || f.away_id === f.home_id
+    || !ncaamPointProjection({ ...f, modelVersion: NCAAM_POINT_MODEL, projection_engine: NCAAM_POINT_MODEL,
+      matchup_projection: reference, fair_home_spread: -reference.margin, total: reference.total })) return false;
+
+  const { away, home } = reference.team_inputs, national = reference.national_benchmark.metrics.tempo.mean;
+  const refPace = reference.possessions;
+  const pace = ncaamFittedPace(away.tempo, home.tempo, national, f.neutral_site);
+  const tempo = p.tempo_model;
+  if (!sameNumber(p.possessions, pace) || !sameNumber(f.possessions, pace) || tempo?.method !== REVISED_NCAAM_PACE
+    || tempo.national_tempo !== national || !sameNumber(tempo.away_ratio, away.tempo / national)
+    || !sameNumber(tempo.home_ratio, home.tempo / national)) return false;
+
+  const history = p.base_revision?.team_history;
+  const awayChange = ncaamContextResponse(history?.away, (home.offense - home.defense) / 10, (refPace - away.tempo) / 4);
+  const homeChange = ncaamContextResponse(history?.home, (away.offense - away.defense) / 10, (refPace - home.tempo) / 4);
+  const refSpread = reference.market_models?.spread, refTotal = reference.market_models?.total;
+  if (awayChange === null || homeChange === null || !refSpread || !refTotal) return false;
+  const delta = Math.max(-3, Math.min(3, homeChange - awayChange)), margin = reference.margin + delta;
+  const court = f.home_court_points, ratio = pace / refPace;
+  const regulation = refTotal.regulation_total * ratio;
+  const coreMargin = court + (refTotal.base_home_margin - court) * ratio;
+  const overtime = ncaamExpectedOvertime(regulation, coreMargin, court, f.neutral_site);
+  const models = p.market_models, spread = models?.spread, total = models?.total;
+  return Boolean(overtime && models?.policy === REVISED_NCAAM_BASE
+    && spread?.model_version === REVISED_NCAAM_SPREAD && total?.model_version === REVISED_NCAAM_TOTAL
+    && sameNumber(p.margin, margin) && sameNumber(spread.margin, margin)
+    && sameNumber(spread.away_points, refSpread.away_points - delta / 2)
+    && sameNumber(spread.home_points, refSpread.home_points + delta / 2)
+    && total.offense_extras_applied === false && total.defense_extras_applied === false
+    && sameNumber(total.regulation_total, regulation) && sameNumber(total.base_home_margin, coreMargin)
+    && matchesOvertime(total.overtime, overtime)
+    && sameNumber(total.total, overtime.total_including_expected_overtime) && sameNumber(p.total, total.total));
+}
+
 function validPolicy(policy: NcaamPointPolicy | undefined): policy is NcaamPointPolicy {
   if (policy?.version !== NCAAM_POINT_POLICY || policy.grading_basis !== "market_point_edge") return false;
   if (policy.spread_selection !== undefined && !validNcaamSpreadBSelection(policy.spread_selection)) return false;
@@ -109,6 +162,7 @@ export function ncaamPointProjection(f: Row): NcaamPointProjection | null {
       || !finite(p.pairings?.[side]?.expected_efficiency) || !finite(p.pairings?.[side]?.neutral_points)
       || !finite(p.adjustments?.[side]?.player_points) || !finite(p.adjustments?.[side]?.home_court_points)) return null;
   }
+  if (p.model_version === REVISED_NCAAM_BASE) return validNcaamBaseRevision(f, p) ? p : null;
   const a = p.team_inputs.away.tempo, h = p.team_inputs.home.tempo, national = b.metrics.tempo.mean;
   if (!(national > 45 && national < 95)) return null;
   const pace = p.model_version === LEGACY_NCAAM_POINT_MODEL ? (a+h)/2 : a*h/national;
@@ -204,12 +258,7 @@ export function ncaamPointProjection(f: Row): NcaamPointProjection | null {
         || Math.abs(proof.source_margin-rawMargin)>1e-7 || proof.home_court_points !== f.home_court_points
         || Math.abs(proof.player_margin-playerMargin)>1e-7 || Math.abs(proof.neutral_margin-neutralMargin)>1e-7) return null;
     } else if (proof !== undefined) return null;
-    const overtime = total.overtime;
-    if (!overtime || overtime.policy !== expected.policy || !overtime.parameters
-      || Object.keys(overtime.parameters).length !== Object.keys(NCAAM_OVERTIME_PARAMETERS).length
-      || Object.entries(NCAAM_OVERTIME_PARAMETERS).some(([key,value]) => overtime.parameters[key as keyof typeof overtime.parameters] !== value)
-      || (["estimated_overtime_probability","expected_extra_total_points","regulation_total","total_including_expected_overtime"] as const)
-        .some(key => !finite(overtime[key]) || Math.abs(overtime[key]-expected[key])>1e-7)
+    if (!matchesOvertime(total.overtime, expected)
       || Math.abs(p.away_points-(p.total-p.margin)/2)>1e-7 || Math.abs(p.home_points-(p.total+p.margin)/2)>1e-7) return null;
   } else {
     if (p.market_models !== undefined || Math.abs(p.total-baseline.away-baseline.home)>1e-7) return null;
@@ -239,7 +288,7 @@ export function ncaamPointGrade(f: Row, market: "Spread" | "Total") {
   const gap = market === "Spread" ? p.margin+line : p.total-line, prefix = market === "Spread" ? "spread" : "total";
   const t = (g.policy as NcaamPointPolicy).thresholds, edge = Math.abs(gap);
   const selection = (g.policy as NcaamPointPolicy).spread_selection;
-  const calibrated = p.model_version === NCAAM_POINT_MODEL;
+  const calibrated = isNcaamCalibratedBase(p.model_version);
   if (calibrated ? !validNcaamSpreadBSelection(selection) || t.spread_b_points !== 5 || t.spread_a_points !== 7
     : selection !== undefined) return null;
   const tierEdge = market === "Spread" && calibrated ? Math.round(edge*1e8)/1e8 : edge;

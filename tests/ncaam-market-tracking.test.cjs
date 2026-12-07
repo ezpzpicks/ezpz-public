@@ -35,6 +35,41 @@ function candidate({base=source,rows=splitRows(),now=clock,active=activation,cap
 }
 const close=(actual,expected,label)=>assert(Math.abs(actual-expected)<1e-8,`${label}: ${actual} != ${expected}`);
 
+test('the revised Python baseline uses the same frozen market flow and qualifies through the flip rule',()=>{
+ const base=require('./fixtures/ncaam-v21-native-forecast.json');
+ const {ncaamPointProjection,ncaamPointGrade}=require('../lib/ncaamPointEdges.ts');
+ const {conferenceHybridDecision}=require('../lib/ncaamConferenceHybrid.ts');
+ const {hybridGradeCard,gradeWindow}=require('../lib/ncaamPublicGrades.ts');
+ assert.ok(ncaamPointProjection(base));
+ assert.equal(ncaamPointGrade(base,'Spread').grade,'B');
+ assert.equal(ncaamPointGrade(base,'Total').grade,'B');
+ const p=base.matchup_projection,reference=p.base_revision.reference;
+ const old={...base,recordId:base.gameId+'|'+reference.model_version+'|early|fixture',modelVersion:reference.model_version,
+   projection_engine:reference.model_version,matchup_projection:reference,fair_home_spread:-reference.margin,total:reference.total};
+ const day='2026-12-07',g={...game,Date:day,'Game ID':base.gameId,'Game Key':day+'|ncaam|'+base.gameId,
+   'Game Time':base.tipoff,'Away Team ID':base.away_id,'Home Team ID':base.home_id,Completed:'FALSE'};
+ const {earliestFinal,decision}=gradeWindow(g['Game Time']),quote=earliestFinal+15_000;
+ const spread=-Math.ceil(p.margin+1),total=Math.ceil(p.total+1);
+ const rows=splitRows({now:quote,final:true,spread:[point(quote-300_000,spread+2),point(quote,spread,60,70)],
+   total:[point(quote-300_000,total-2),point(quote,total,60,70)]})
+   .map(r=>({...r,...g,Source:'ScoresAndOdds','Snapshot Time ET':iso(quote),
+     'Source URL':'https://www.scoresandodds.com/ncaab/consensus-picks?date='+day}));
+ const inputs=core.ncaamTrackingInputs(g,rows,quote),hybrid=conferenceHybridDecision({gameId:base.gameId,tipoff:base.tipoff});
+ const track=b=>core.buildNcaamTrackedForecast(b,inputs,activation,quote,
+   core.ncaamTrackingDigest(core.ncaamTrackingFingerprint(b,inputs,'uncapped-v1',hybrid)),'uncapped-v1',false,false,hybrid);
+ const current=track(base),previous=track(old);
+ for(const market of ['spread','total']) assert.equal(current.market_tracking[market+'_adjustment'],previous.market_tracking[market+'_adjustment']);
+ const card=hybridGradeCard(g,current,base,rows,activation,decision,iso(quote));
+ assert.deepEqual(card?.markets.map(m=>m.grade),['A','A']);
+ assert.equal(card.baselineId,base.recordId);
+ close(card.markets[0].baselineEdge,p.margin+spread,'spread on the frozen line');
+ close(card.markets[1].baselineEdge,p.total-total,'total on the frozen line');
+ assert(core.validNcaamTrackingForecast(previous,old,activation,decision));
+ const changed=structuredClone(base);
+ changed.matchup_projection.base_revision.team_history.home[8]+=100;
+ assert.equal(ncaamPointProjection(changed),null);
+});
+
 test('90 frozen Python examples match JavaScript features, multipliers and adjusted projections',()=>{
  assert.deepEqual(policy.NCAAM_MARKET_TRACKING,fixture.parameters);
  for(const c of fixture.cases){
