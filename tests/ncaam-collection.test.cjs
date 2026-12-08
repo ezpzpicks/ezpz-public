@@ -68,3 +68,29 @@ test('NCAAM obeys its independent refresh clock and incomplete saves never advan
   assert.deepEqual(partial.calls, ['NBA', 'NCAAM']);
   assert.deepEqual(partial.saved, []);
 });
+
+test('the NCAAM collector attempts archive and grade publication before ancillary odds writes',async()=>{
+  const source=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/ncaamMarket.ts'),'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText;
+  const calls=[], api={};
+  const imports={
+    './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
+    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>{throw new Error('Provider unavailable');}},
+    './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
+    './ncaamMarketCore':{ncaamDate:()=> '2026-12-08',bindNcaamSplits:()=>({rows:[]}),
+      advanceNcaamMarkets:()=>({latest:[],history:[{}],finals:[]})},
+    './ncaamAnalysis':{ncaamScheduleRows:()=>[]},
+    './ncaamMarketStore':{
+      archiveNcaamFinalMarkets:async()=>{calls.push('archive');},
+      saveNcaamMarketRows:async dataset=>{
+        calls.push(dataset);
+        if(dataset==='odds_snapshot')throw new Error('Ancillary history timed out');
+      },
+    },
+    './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async()=>{calls.push('grade');}},
+  };
+  vm.runInNewContext(source,{exports:api,Date,require:name=>imports[name]??{}});
+  await assert.rejects(()=>api.collectNcaamMarket(),/Ancillary history timed out/);
+  assert.deepEqual(calls,['schedule','posted_games','weekly_market_trends','archive','grade','odds_snapshot']);
+});

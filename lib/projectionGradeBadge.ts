@@ -1,6 +1,6 @@
 import { nflTrendTeamKey } from "./nflTrendIdentity";
 
-export type GradeBadge = { grade:"A"|"B"; pending:boolean; awaitingUpdate?:boolean };
+export type GradeBadge = { grade:"A"|"B"; pending:boolean; awaitingUpdate?:boolean; restoredAfterTip?:true };
 export type GradeMarket = {market:"Spread"|"Total";grade:"A"|"B";line:number;pick?:string;side?:string};
 export type GradeDecision = {gameId:string;away:string;home:string;tipoff:string;date?:string;
   expiresAt?:number;displayUntil?:number;quoteAt?:string;lockedAt?:string;recordId?:string;markets:GradeMarket[]};

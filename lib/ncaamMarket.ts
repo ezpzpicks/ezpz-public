@@ -3,7 +3,8 @@ import { flipActivation, readFlipRecords, readPublicHybridGrades } from "./ncaam
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, settleNcaamForecast } from "./ncaamMarketCore";
-import { saveNcaamMarketRows } from "./ncaamMarketStore";
+import { archiveNcaamFinalMarkets, saveNcaamMarketRows } from "./ncaamMarketStore";
+import { ncaamRestoredHybridGrades } from "./ncaamRestoredHybridGrades";
 import { readNcaamForecastBundle } from "./ncaamForecasts";
 import { refreshNcaamMarketTracking } from "./ncaamMarketTrackingStore";
 import { NCAAM_MARKET_TRACKING } from "./ncaamMarketTrackingPolicy";
@@ -58,9 +59,9 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
   let analysis, lineups, marketTracking;
   if (persist) {
     await saveNcaamMarketRows("weekly_market_trends", advanced.latest);
-    await saveNcaamMarketRows("odds_snapshot", advanced.history, true);
-    await saveNcaamMarketRows("public_split_snapshots", advanced.finals);
+    await archiveNcaamFinalMarkets(date, schedule);
     marketTracking = await refreshNcaamMarketTracking(date, schedule, capturedAt, new Map(games.map(g => [g.gameId, g.conferenceEvidence])));
+    await saveNcaamMarketRows("odds_snapshot", advanced.history, true);
     analysis = await refreshNcaamAnalysis(date, schedule, capturedAt, refresh, readSchedule);
     lineups = await refreshNcaamLineups(date, games, persist, capturedAt);
   }
@@ -88,6 +89,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
   const gameIds = new Set(games.map(game => game["Game ID"]));
   const splits = savedSplits.filter(row => gameKeys.has(row["Game Key"]));
   const now = Date.now();
+  const restoredHybridGrades = ncaamRestoredHybridGrades(date, games, savedSplits, forecastBundle.forecasts, publicHybridGrades, now);
   const forecasts = forecastBundle.forecasts.filter(forecast => gameIds.has(forecast.gameId)).map(forecast => {
     const game = games.find(game => game["Game ID"] === forecast.gameId && Date.parse(game["Game Time"]) === Date.parse(forecast.tipoff)
       && game["Away Team"] === forecast.away_team && game["Home Team"] === forecast.home_team);
@@ -129,7 +131,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
-      forecasts: publicForecasts, publicHybridGrades, flipRecords:await readFlipRecords(date),
+      forecasts: publicForecasts, publicHybridGrades, restoredHybridGrades, flipRecords:await readFlipRecords(date),
       pendingAdjustedGrades:checkedGrades.filter(card => now < card.expiresAt),
       lastCheckedPendingGrades:checkedGrades.filter(card => now >= card.expiresAt),
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,
