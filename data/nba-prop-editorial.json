@@ -2269,5 +2269,64 @@
     "source": "https://linesmart.app/nba/props/josh-hart/",
     "receipt": "linesmart-hart-dk-ast-20261206T1815Z",
     "capturedAt": "2026-12-06T18:15:00Z"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601229",
+    "espnEventId": "401937079",
+    "playerId": "1629674",
+    "espnPlayerId": "4397424",
+    "team": "BOS",
+    "away": "BOS",
+    "home": "ATL",
+    "player": "Neemias Queta",
+    "market": "Points",
+    "date": "2026-12-08",
+    "tip": "2026-12-09T00:00:00Z",
+    "rank": 1,
+    "grade": "B-",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-08T13:39:25.507712+00:00",
+    "source": "https://nbahouse.net/minutes/2026-12-08",
+    "why": "Over lean. Atlanta allowed 50.0 paint points per game. Queta scored on two layups and a tip against Detroit on Dec. 5. At NBA House’s projected 22 minutes, his season rate of 10.6 points in 23.4 minutes projects to about 10 points before any matchup adjustment.",
+    "sample": "Season through Dec. 7: 22 Atlanta games and 22 Queta appearances. The Detroit scoring examples are from one game.",
+    "caveat": "A 19-minute role projects to about 8.6 points. Queta fouled out in 19 minutes against Detroit, and Mitchell Robinson also competes for center minutes. Atlanta’s paint allowance is a team figure, not an individual matchup projection.",
+    "defense": {
+      "source": "https://www.teamrankings.com/nba/matchup/celtics-hawks-2026-12-08",
+      "observedAt": "2026-12-08T13:39:25.507712+00:00",
+      "metrics": [
+        {
+          "label": "Opponent paint scoring",
+          "value": "50.0 points per game",
+          "sample": "1,100 points in Atlanta’s first 22 games"
+        },
+        {
+          "label": "Boston comparison",
+          "value": "38.1 opponent paint points per game",
+          "sample": "Boston season to date, entering Dec. 8"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/player/gamelog/_/id/4397424/neemias-queta",
+      "observedAt": "2026-12-08T13:39:25.507712+00:00",
+      "metrics": [
+        {
+          "label": "Scoring and minutes",
+          "value": "10.6 points in 23.4 minutes per appearance",
+          "sample": "22 regular-season appearances through Dec. 5"
+        },
+        {
+          "label": "Recent workload",
+          "value": "10 points in 19 minutes with 6 fouls",
+          "sample": "Dec. 5 at Detroit"
+        },
+        {
+          "label": "Longer outing",
+          "value": "11 points in 33 minutes",
+          "sample": "Nov. 27"
+        }
+      ]
+    }
   }
 ]
