@@ -353,6 +353,7 @@ test('the tracker publishes a committed final and exact quartet through the preg
  const {DatabaseSync}=require('node:sqlite'), sqlite=new DatabaseSync(':memory:');
  const {hybridGradeCard,gradeWindow}=require('../lib/ncaamPublicGrades.ts');
  const {readPublicHybridGrades}=require('../lib/ncaamPublicGradeStore.ts');
+ const {archiveNcaamFinalMarkets}=require('../lib/ncaamMarketStore.ts');
  const offset=17*86400_000, shift=obj=>JSON.parse(JSON.stringify(obj),(_,v)=>typeof v==='string' && /^\d{4}-\d\d-\d\dT/.test(v) && Number.isFinite(Date.parse(v)) ? iso(Date.parse(v)+offset) : v);
  const base=shift(source), day=base.tipoff.slice(0,10);
  base.matchup_projection.market_models.spread.calibration.parameters=structuredClone(source.matchup_projection.market_models.spread.calibration.parameters);
@@ -374,7 +375,9 @@ test('the tracker publishes a committed final and exact quartet through the preg
  const read=()=>readPublicHybridGrades(day,[g]), refresh=()=>store.refreshNcaamMarketTracking(day,[g],current);
  const clearGrades=()=>sqlite.exec("DELETE FROM dataset_rows WHERE dataset='ncaam_public_flip_grades_v2' AND market IN ('Sealed','Published')");
  try{
-  for(const [d,rows] of [['schedule',[g]],['public_split_snapshots',sides],['weekly_market_trends',sides],['ncaam_model_forecasts',[{...g,Market:'Forecast',Selection:base.recordId,'Updated At':base.lockedAt,'Details JSON':JSON.stringify(base)}]]])
+  // The interrupted tick has committed its weekly freeze, but no archive.
+  const weekly=sides.map(({['Snapshot Time ET']:unused,...row})=>row);
+  for(const [d,rows] of [['schedule',[g]],['weekly_market_trends',weekly],['ncaam_model_forecasts',[{...g,Market:'Forecast',Selection:base.recordId,'Updated At':base.lockedAt,'Details JSON':JSON.stringify(base)}]]])
     await store.appendNcaamTrackingRows(d,rows);
   assert.equal((await refresh()).captured,1);
   assert.deepEqual(await read(),[]);
@@ -423,8 +426,19 @@ test('the tracker publishes a committed final and exact quartet through the preg
   assert.equal(card(f,sides,{...g,Status:'STATUS_IN_PROGRESS'}),null);
   assert.equal(card(f,sides,g,deadline+1),null);
   current=dbNow=decision-1;await refresh();assert.deepEqual(await read(),[]);
-  current=decision;dbNow=deadline+1;await refresh();assert.deepEqual(await read(),[],'late database write refused');
-  current=dbNow=decision+500;await refresh();await refresh();
+  current=dbNow=decision;
+  await refresh();assert.deepEqual(await read(),[],'the weekly freeze alone is not a grade receipt');
+  dbNow=deadline+1;
+  await archiveNcaamFinalMarkets(day,[g],current);
+  assert.deepEqual(await db.readTursoDatasetByDateKeys('NCAAM','public_split_snapshots',[day]),[],'late database archive refused');
+  current=dbNow=decision+500;
+  await archiveNcaamFinalMarkets(day,[g],current);
+  const archived=await db.readTursoDatasetByDateKeys('NCAAM','public_split_snapshots',[day]);
+  assert.equal(archived.length,4);
+  assert.deepEqual(archived,sides);
+  await archiveNcaamFinalMarkets(day,[g],current);
+  assert.deepEqual(await db.readTursoDatasetByDateKeys('NCAAM','public_split_snapshots',[day]),archived);
+  await refresh();await refresh();
   const published=await read();assert.equal(published.length,1);assert.deepEqual(published[0],{...expected,publishedAt:iso(current)});
   const records = require('../lib/ncaamPublicGradeStore.ts').readFlipRecords;
   assert.deepEqual((await records(day)).map(m=>m.result),['Pending','Pending']);

@@ -142,3 +142,31 @@ test("NCAAM Projections displays only current, matching A/B receipts", (t) => {
  assert.deepEqual(badges({publicHybridGrades:[{...checked,markets:[]}]}),[]);
  assert.deepEqual(badges({lastCheckedPendingGrades:[{...checked,displayUntil:now}]}),[]);
 });
+
+test('the Bucknell B is visibly restored on both dated tabs and yields to a timely grade',t=>{
+ const Board=component('app/NbaBoard.tsx').default;
+ const {game,quotes,forecast}=require('./fixtures/ncaam-bucknell-frozen-market.json');
+ const {ncaamRestoredHybridGrades}=require('../lib/ncaamRestoredHybridGrades.ts');
+ const now=Date.parse(game['Game Time'])+1;
+ t.mock.method(Date,'now',()=>now);
+ const staleScore={...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'61','Home Score':'72'};
+ const restored=ncaamRestoredHybridGrades(game.Date,[staleScore],quotes,[forecast],[],now);
+ const data={sport:'NCAAM',date:game.Date,games:[staleScore],splits:quotes,forecasts:[forecast],restoredHybridGrades:restored};
+ const show=(tab,over={})=>require('linkedom').parseHTML(render(React.createElement(Board,{tab,data:{...data,...over}}))).document;
+ const projected=show('Full Slate');
+ assert.equal(projected.querySelector('[aria-label="Spread forecast"] [data-restored-after-tip]').textContent,'B · Restored after tip');
+ assert.equal(projected.querySelector('[aria-label="Total forecast"] .projectionGradeBadge'),null);
+ const graded=show('Today’s Model Plays');
+ assert.match(graded.querySelector('article .nbaMeta').textContent,/Restored after tip/);
+ assert.equal(graded.querySelector('[aria-label="Spread grade"] .nbaGrade').textContent,'Model grade B');
+ assert.equal(graded.querySelector('[aria-label="Spread grade"] .nbaSelection').textContent,'Bucknell Bison +4.5');
+ assert.equal(graded.querySelector('[aria-label="Total grade"]'),null);
+ const {restoredAfterTip,evidence,...ordinary}=restored[0];
+ const over={publicHybridGrades:[{...ordinary,policy:'ncaam-public-same-line-flips-v2',publishedAt:'2026-12-08T22:45:33Z'}]};
+ assert.equal(show('Full Slate',over).querySelector('[data-restored-after-tip]'),null);
+ assert.equal(show('Full Slate',over).querySelector('.projectionGradeBadge').title,'Model grade B');
+ const deduped=show('Today’s Model Plays',over);
+ assert.equal(deduped.querySelectorAll(`article[data-game-id="${game['Game ID']}"]`).length,1);
+ assert.doesNotMatch(deduped.querySelector('article .nbaMeta').textContent,/Restored after tip/);
+ assert.equal(show('Today’s Model Plays',{date:'2026-12-09'}).querySelector('article'),null);
+});

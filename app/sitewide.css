@@ -66,3 +66,4 @@ body:has(.ez-sitewide)::before{display:none}
 .projectionGradeBadge{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-inline-start:.4em;min-width:1.55em;height:1.55em;border:1px solid currentColor;border-radius:.38em;color:#a5e5bd;background:#19332b;font-size:.72rem;font-weight:800;line-height:1}
 .projectionGradeBadge[data-pending=true]{border-style:dashed;color:#ffe0a3;background:#39301f}
 .projectionGradeBadge[data-awaiting-update]{padding-inline:.35em}
+.projectionGradeBadge[data-restored-after-tip]{height:auto;min-height:1.55em;padding:.15em .35em;line-height:1.2;color:#c5defa;background:#25374d}
