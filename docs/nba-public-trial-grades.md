@@ -1,5 +1,15 @@
 # NBA public trial grades
 
+## Rolling NBA paper grades
+
+The NBA builder writes versioned pregame projections from earlier Eastern dates into `nba_rolling_forecasts`. The spread uses rolling opponent-adjusted scoring and schedule context. The total uses team pace, adjusted efficiency and expected overtime. Official injury reports support a monthly player-impact adjustment when both teams have a usable report.
+
+The Projections badge uses A for the four-point calibrated totals reversal. B identifies a three-point spread fade or a one-point injury adjustment with the same qualifying total side before and after the adjustment. A total that satisfies both rules uses one A badge. A checked DraftKings price must match the saved ScoresAndOdds line. Otherwise the card records assumed −110.
+
+The production collector issues one decision per game in `nba_selective_paper_grades_v1` from the committed rolling forecast and exact four frozen market rows. The quote window runs from 20 to 10 minutes before tipoff. The database can issue the decision from 15 to seven minutes before tipoff while the game is scheduled. Graded Plays and Projections use the same receipt. Prior paper records remain readable under their own policy. The production write switch is `EZPZ_NBA_PUBLIC_GRADES_ENABLED=0` when a pause is needed.
+
+## Earlier 2× model trial
+
 The Graded Plays tab reads a new, prospective dataset `nba_public_normal_grades_v1`. It never uses old native A/B or the canonical minus-2x grade fields. It calculates baseline plus **twice the original signed saved adjustment**, using the validated original shadows. Absolute full adjusted edges qualify at spread B=4/A=6 and total B=5/A=7, without rounding or an additional probability, native-grade, base-side, or reinforcement gate. Side follows that full adjusted edge. This is a model trial, not official picks or calibrated probabilities. Existing records, settlement, odds, props, social and official selection paths are unchanged.
 
 The existing NBA collector is the only writer. A real immutable canonical forecast, its exact native research record (including RotoWire and live input lineage), and four paired same-time ScoresAndOdds observations are required. A live canonical snapshot is acceptable only with the same immutable evidence and clocks; the browser's live-input fallback is never an evidence source. Missing or invalid evidence holds publication. Neither a later lineup nor a new quote is used to reconstruct an old decision.

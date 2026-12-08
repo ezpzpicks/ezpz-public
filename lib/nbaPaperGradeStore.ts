@@ -1,0 +1,126 @@
+import { nbaPaperDecision, nbaPaperQuote, nbaPaperWindow, projectRollingNba, rollingGameMatches, validRollingForecast,
+  type NbaPaperGrade, type PaperQuote, type PublishedNbaPaperGrade, type SavedRollingForecast } from "./nbaPaperGrades";
+import { pendingGradeExpiry } from "./pendingGradeExpiry";
+import { readTursoDatasetByDateKeys, runTursoAtomicSql, runTursoSql, type TursoRow } from "./tursoStore";
+
+const dataset = "nba_selective_paper_grades_v1";
+const quoted = (v: string) => "'" + v.replaceAll("'", "''") + "'";
+const dbClock = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+const canonicalRow = (row: TursoRow) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b))));
+
+type StoredForecast = SavedRollingForecast & { raw: string };
+type DecisionEvidence = { card: NbaPaperGrade; forecast: SavedRollingForecast; quartet: TursoRow[] };
+
+async function rollingForecasts(date: string): Promise<StoredForecast[]> {
+  try {
+    const [rows] = await runTursoSql([`SELECT payload_json,saved_at FROM nba_rolling_forecasts WHERE date_key=${quoted(date)} ORDER BY saved_at DESC,record_id`]);
+    return rows.flatMap(r=>{
+      try { return [{raw:r.payload_json,savedAt:r.saved_at,forecast:JSON.parse(r.payload_json)}]; }
+      catch { return []; }
+    });
+  } catch (error) {
+    if (/no such table.*nba_rolling_forecasts/i.test(String(error))) return [];
+    throw error;
+  }
+}
+
+function receiptSql(card: NbaPaperGrade, forecast: StoredForecast, quartet: TursoRow[]) {
+  const {raw,...evidence} = forecast;
+  const w = nbaPaperWindow(card.tipoff), date = quoted(card.date), key = quoted(`${card.date}|nba|${card.gameId}`);
+  const qtime = (n: number) => quoted(new Date(n).toISOString());
+  const own = `sport='NBA' AND dataset='${dataset}'`;
+  const snapshot = quartet.map(r=>quoted(canonicalRow(r))).join(",");
+  const schedule = `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NBA' AND dataset='schedule' AND date_key=${date} AND game_key=${key}
+    AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED' AND json_extract(payload_json,'$.Completed')='FALSE'
+    AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${quoted(card.tipoff)})
+    AND json_extract(payload_json,'$."Away Team ID"')=${quoted(card.awayId)} AND json_extract(payload_json,'$."Home Team ID"')=${quoted(card.homeId)}
+    AND json_extract(payload_json,'$."Away Team"')=${quoted(card.away)} AND json_extract(payload_json,'$."Home Team"')=${quoted(card.home)})`;
+  return `INSERT INTO dataset_rows (sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
+    SELECT 'NBA','${dataset}',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE ${own}),${date},${key},
+    ${quoted(`${card.away} @ ${card.home}`)},'Published',${quoted(card.recordId)},'',
+    ${quoted(JSON.stringify({card,forecast:evidence,quartet}))},'',${dbClock},${dbClock}
+    WHERE ${dbClock} BETWEEN ${qtime(w.target)} AND ${qtime(w.deadline)} AND ${schedule}
+    AND EXISTS (SELECT 1 FROM nba_rolling_forecasts WHERE record_id=${quoted(card.recordId)} AND date_key=${date}
+      AND saved_at=${quoted(forecast.savedAt)} AND julianday(saved_at)<=julianday(${quoted(card.quoteAt)}) AND payload_json=${quoted(raw)})
+    AND (SELECT COUNT(DISTINCT payload_json) FROM dataset_rows WHERE sport='NBA' AND dataset='public_split_snapshots' AND date_key=${date}
+      AND game_key=${key} AND payload_json IN (${snapshot}))=4
+    AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${own} AND date_key=${date} AND game_key=${key} AND market='Published')`;
+}
+
+export async function advanceNbaPaperGrades(date: string, schedule: TursoRow[]) {
+  if (process.env.VERCEL_ENV !== "production" || process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED === "0") return;
+  const now = Date.now();
+  const due = schedule.filter(g => {
+    const w = nbaPaperWindow(g["Game Time"]);
+    return g.Date===date && g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" && now>=w.target && now<=w.deadline;
+  });
+  if (!due.length) return;
+  const [saved,finals] = await Promise.all([rollingForecasts(date),readTursoDatasetByDateKeys("NBA","public_split_snapshots",[date])]);
+  if (!saved.length || !finals.length) return;
+  const statements: string[] = [];
+  for (const game of due) {
+    const id = game["Game ID"];
+    if (due.filter(g=>g["Game ID"]===id).length!==1) continue;
+    const quartet = finals.filter(row=>row["Game ID"]===id), quote = nbaPaperQuote(game,quartet,now);
+    if (!quote?.final) continue;
+    const forecast = saved.find(f=>validRollingForecast(f,game,Date.parse(quote.at)));
+    if (forecast) statements.push(receiptSql(nbaPaperDecision(forecast.forecast,quote),forecast,quartet));
+  }
+  if (statements.length) await runTursoAtomicSql(statements);
+}
+
+function issuedCard(raw: string, publishedAt: string, games: TursoRow[], now: number) {
+  try {
+    const {card,forecast,quartet}: DecisionEvidence = JSON.parse(raw);
+    const matched = games.filter(g=>rollingGameMatches(forecast.forecast,g));
+    if (matched.length!==1) return;
+    const game = matched[0], stamp = Date.parse(publishedAt), w = nbaPaperWindow(card.tipoff);
+    const quote = nbaPaperQuote(game,quartet,stamp);
+    if (!quote?.final || !(stamp<=now && stamp>=w.target && stamp<=w.deadline)
+      || !validRollingForecast(forecast,game,Date.parse(quote.at))
+      || JSON.stringify(nbaPaperDecision(forecast.forecast,quote))!==JSON.stringify(card)) return;
+    return {card:{...card,publishedAt},forecast:forecast.forecast,quote};
+  } catch { return; }
+}
+
+export async function readNbaPaperSlate(date: string, games: TursoRow[], splits: TursoRow[], now = Date.now()) {
+  const [[issued],saved] = await Promise.all([
+    runTursoSql([`SELECT payload_json,imported_at FROM dataset_rows WHERE sport='NBA' AND dataset='${dataset}'
+      AND date_key=${quoted(date)} AND market='Published' ORDER BY snapshot_time,game_key`]), rollingForecasts(date),
+  ]);
+  const finals: PublishedNbaPaperGrade[] = [], pending: Array<NbaPaperGrade & {expiresAt:number}> = [];
+  const forecasts: ReturnType<typeof projectRollingNba>[] = [];
+  const posted = issued.flatMap(row=>{ const found=issuedCard(row.payload_json,row.imported_at,games,now); return found ? [found] : []; });
+  const group = new Map<string,TursoRow[]>();
+  for (const row of splits) {
+    const id = row["Game ID"];
+    if (!group.has(id)) group.set(id,[]);
+    group.get(id)!.push(row);
+  }
+  for (const game of games) {
+    const id = game["Game ID"], frozen = posted.filter(p=>p.card.gameId===id);
+    if (games.filter(g=>g["Game ID"]===id).length!==1 || frozen.length>1) continue;
+    if (frozen.length) {
+      const p = frozen[0];
+      if (p.card.markets.length) finals.push(p.card);
+      forecasts.push(projectRollingNba(p.forecast,game,p.quote,p.card,now));
+      continue;
+    }
+    const quote: PaperQuote | null = nbaPaperQuote(game,group.get(id) || [],now);
+    const cutoff = quote?.final ? Date.parse(quote.at) : now;
+    const row = saved.find(f=>validRollingForecast(f,game,cutoff));
+    if (!row) continue;
+    const tip = Date.parse(game["Game Time"]), w = nbaPaperWindow(game["Game Time"]);
+    let candidate: NbaPaperGrade | undefined;
+    if (process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && quote && game.Status==="STATUS_SCHEDULED" && game.Completed==="FALSE"
+      && validRollingForecast(row,game,Date.parse(quote.at))) {
+      const expiresAt = quote.final ? w.deadline : Math.min(w.deadline,pendingGradeExpiry(tip,Date.parse(quote.at)));
+      if (now<expiresAt) {
+        const card = nbaPaperDecision(row.forecast,quote);
+        if (card.markets.length) { candidate=card; pending.push({...card,expiresAt}); }
+      }
+    }
+    forecasts.push(projectRollingNba(row.forecast,game,quote,candidate,now));
+  }
+  return {forecasts,pending,finals};
+}
