@@ -2328,5 +2328,64 @@
         }
       ]
     }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022601230",
+    "espnEventId": "401937080",
+    "playerId": "1642285",
+    "espnPlayerId": "4433083",
+    "team": "MEM",
+    "away": "SAS",
+    "home": "MEM",
+    "player": "Cam Spencer",
+    "market": "Assists",
+    "date": "2026-12-08",
+    "tip": "2026-12-09T02:30:00Z",
+    "rank": 1,
+    "grade": "B-",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-08T18:35:32.460440+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-08_01_30PM.pdf",
+    "why": "Conditional Over lean. With Ty Jerome out, Spencer could handle more of the offense. He had at least six assists in all five starts without Jerome and Scotty Pippen Jr. At 30 lead-guard minutes, a conservative estimate of 0.25 assists per minute gives about 7.5, between his starter and bench rates.",
+    "sample": "All 24 Memphis and 24 San Antonio regular-season boxes before Dec. 8. Minutes are rounded box-score minutes. The Spurs allowed 25.75 assists per game across the season.",
+    "caveat": "Pippen was questionable at 1:30 p.m. ET. Memphis has no game this season with Pippen playing and Jerome absent. If Spencer shares creation, roughly 5–6 assists in 24–26 minutes is a scenario estimate. His starting status and minutes remain uncertain.",
+    "defense": {
+      "source": "https://www.espn.com/nba/team/schedule/_/name/sa/season/2027",
+      "observedAt": "2026-12-08T18:35:32.460440+00:00",
+      "metrics": [
+        {
+          "label": "Opponent assists",
+          "value": "618 in 24 games",
+          "sample": "25.75 per game through Dec. 7"
+        },
+        {
+          "label": "Recent opponent assists",
+          "value": "170 in six games (28.3 per game)",
+          "sample": "One opponent had 38. Team totals across all positions."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.espn.com/nba/team/schedule/_/name/mem/season/2027",
+      "observedAt": "2026-12-08T18:35:32.460440+00:00",
+      "metrics": [
+        {
+          "label": "Jerome and Pippen both absent",
+          "value": "48 assists in 147 minutes",
+          "sample": "5 starts, at least 6 assists in all 5"
+        },
+        {
+          "label": "Jerome played, Pippen absent",
+          "value": "71 assists in 339 minutes",
+          "sample": "14 bench appearances, six or more assists in five"
+        },
+        {
+          "label": "Jerome and Pippen both played",
+          "value": "17 assists in 90 minutes",
+          "sample": "5 bench appearances, at least 6 assists in 1"
+        }
+      ]
+    }
   }
 ]
