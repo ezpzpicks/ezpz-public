@@ -16,17 +16,17 @@ type Forecast = Record<string, any>;
 const minute = 60_000;
 export function gradeWindow(tip: string) {
   const t = Date.parse(tip);
-  return { earliestFinal: t - 20*minute, decision: t - 15*minute, deadline: t - 12*minute };
+  return { earliestFinal: t - 20*minute, decision: t - 15*minute, deadline: t - 7*minute };
 }
 export function hybridGradeCard(game: TursoRow, f: Forecast, base: Forecast | undefined, finals: TursoRow[],
   activation: NcaamTrackingActivation, now: number, effectiveAt: string): HybridGradeCard | null {
-  const t = f.market_tracking, { decision, deadline } = gradeWindow(game["Game Time"]);
-  if (!base || !t || f.modelVersion !== NCAAM_CONFERENCE_HYBRID_MODEL || game.Status !== "STATUS_SCHEDULED"
+  const t = f.market_tracking, { deadline } = gradeWindow(game["Game Time"]);
+  if (now > deadline || !base || !t || f.modelVersion !== NCAAM_CONFERENCE_HYBRID_MODEL || game.Status !== "STATUS_SCHEDULED"
     || game.Completed !== "FALSE" || game.Source !== "ESPN NCAAM schedule; ScoresAndOdds market lines"
     || !isConferenceHybridDisplay(f,game) || t.final_pregame !== true || t.status !== "applied"
     || t.source !== "ScoresAndOdds" || f.market?.source !== t.source || f.market.as_of !== t.decision_as_of
     || f.phase !== "pregame" || t.published_at !== f.lockedAt || f.inputDigest !== t.input_digest || !(Date.parse(f.lockedAt) >= Date.parse(effectiveAt))
-    || !validNcaamTrackingForecast(f,base,activation,Math.min(now,decision)) || now > deadline) return null;
+    || !validNcaamTrackingForecast(f,base,activation,now)) return null;
   const key = game["Game Key"], url = `https://www.scoresandodds.com/ncaab/consensus-picks?date=${game.Date}`;
   if (key !== `${game.Date}|ncaam|${f.gameId}` || t.source_url !== url || f.market.source_url !== url
     || finals.length !== 4 || finals.some(r => Date.parse(r["Game Time"]) !== Date.parse(game["Game Time"])
@@ -42,7 +42,7 @@ export function hybridGradeCard(game: TursoRow, f: Forecast, base: Forecast | un
     return !r.Line?.trim() || Number(r.Line) !== line || (!spread && r.Side !== r.Selection);
   })) return null;
   try {
-    const input = ncaamTrackingInputs(game,finals, Math.min(now,decision));
+    const input = ncaamTrackingInputs(game,finals,now);
     if (!input?.finalPregame || Math.max(input.histories.Spread.length,input.histories.Total.length) < 2
       || ncaamTrackingDigest(input.histories) !== ncaamTrackingDigest(t.histories)
       || input.histories.Spread.at(-1)?.line !== f.market.home_spread || input.histories.Total.at(-1)?.line !== f.market.total) return null;

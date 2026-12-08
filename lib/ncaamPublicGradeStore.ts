@@ -29,12 +29,12 @@ export function gradeInsert(card: HybridGradeCard, stage: "Sealed" | "Published"
     AND json_extract(payload_json,'$."Away Team ID"')=${q(card.awayId)} AND json_extract(payload_json,'$."Home Team ID"')=${q(card.homeId)})`;
   const evidence = stage === "Sealed"
     ? `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND date_key=${date} AND game_key=${key} AND selection=${id} AND snapshot_time=${q(card.lockedAt)})`
-    : `EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND market='Sealed' AND selection=${id} AND payload_json=${payload} AND imported_at<=${iso(decision)})`;
+    : `EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND market='Sealed' AND selection=${id} AND payload_json=${payload}
+      AND imported_at BETWEEN ${q(card.lockedAt)} AND ${dbClock})`;
   const start = stage === "Sealed" ? q(card.lockedAt) : iso(decision);
-  const end = stage === "Sealed" ? iso(decision) : iso(deadline);
   return `INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
     SELECT 'NCAAM','${dataset}',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE ${rows}),${date},${key},${q(card.away+" @ "+card.home)},${q(stage)},${id},'',${payload},'',${dbClock},${dbClock}
-    WHERE ${dbClock} BETWEEN ${start} AND ${end} AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${rows} AND market='Activation' AND row_index=0 AND imported_at<=${q(card.lockedAt)}) AND ${active} AND ${evidence}
+    WHERE ${dbClock} BETWEEN ${start} AND ${iso(deadline)} AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${rows} AND market='Activation' AND row_index=0 AND imported_at<=${q(card.lockedAt)}) AND ${active} AND ${evidence}
     AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND market=${q(stage)})`;
 }
 
@@ -58,9 +58,10 @@ export async function advancePublicGrades(date: string, schedule: TursoRow[], fo
   for (const game of due) {
     const gid = game["Game ID"], matches = forecasts.filter(f => f.gameId === gid && f.market_tracking?.final_pregame);
     if (matches.length !== 1 || due.filter(g => g["Game ID"] === gid).length !== 1) continue;
-    const f = matches[0], cutoff = gradeWindow(game["Game Time"]).decision;
+    const f = matches[0];
     const card = hybridGradeCard(game,f,bases.get(f.market_tracking.baseline_forecast_record_id),finals.filter(r => r["Game ID"] === gid),activation,now,effectiveAt);
-    if (card) statements.push(gradeInsert(card,now < cutoff ? "Sealed" : "Published"));
+    // The database clock controls publication, including when this tick crosses the target.
+    if (card) statements.push(gradeInsert(card,"Sealed"),gradeInsert(card,"Published"));
   }
   if (statements.length) await runTursoAtomicSql(statements);
 }
