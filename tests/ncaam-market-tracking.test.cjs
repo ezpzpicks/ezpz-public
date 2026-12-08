@@ -349,7 +349,7 @@ test("NCAAM conference hybrid is prospective, uses canonical sizing once, and su
  assert.equal(core.validNcaamTrackingForecast(old,base,active,publish),true);
 });
 
-test('the real tracker and grade publisher require an earlier committed final, exact quartet and timely publication',async()=>{
+test('the tracker publishes a committed final and exact quartet through the pregame cutoff',async()=>{
  const {DatabaseSync}=require('node:sqlite'), sqlite=new DatabaseSync(':memory:');
  const {hybridGradeCard,gradeWindow}=require('../lib/ncaamPublicGrades.ts');
  const {readPublicHybridGrades}=require('../lib/ncaamPublicGradeStore.ts');
@@ -358,6 +358,8 @@ test('the real tracker and grade publisher require an earlier committed final, e
  base.matchup_projection.market_models.spread.calibration.parameters=structuredClone(source.matchup_projection.market_models.spread.calibration.parameters);
  const g={...shift(game),Date:day,'Game Key':day+'|ncaam|'+source.gameId,'Game Time':base.tipoff.replace('.000Z','Z'),'Away Team ID':'66','Home Team ID':'150',Season:'2027',Completed:'FALSE'};
  const {earliestFinal,decision,deadline}=gradeWindow(g['Game Time']),quote=earliestFinal+15_000;
+ assert.equal(decision,Date.parse(base.tipoff)-15*60_000);
+ assert.equal(deadline,Date.parse(base.tipoff)-7*60_000);
  const sides=splitRows({now:quote,final:true,spread:[point(quote-300_000,-4),point(quote,-6,60,70)],total:[point(quote-300_000,162),point(quote,164,60,70)]})
   .map(r=>({...r,...g,Source:'ScoresAndOdds','Snapshot Time ET':iso(quote),'Source URL':'https://www.scoresandodds.com/ncaab/consensus-picks?date='+day}));
  const old={read:db.readTursoDatasetByDateKeys,sql:db.runTursoSql,write:db.runTursoAtomicSql,now:Date.now,env:process.env.VERCEL_ENV};
@@ -370,6 +372,7 @@ test('the real tracker and grade publisher require an earlier committed final, e
  db.runTursoAtomicSql=async sql=>{sqlite.exec('BEGIN IMMEDIATE');try{for(const s of sql)sqlite.exec(s);sqlite.exec('COMMIT');}catch(e){sqlite.exec('ROLLBACK');throw e;}};
  db.readTursoDatasetByDateKeys=async(s,d,dates)=>sqlite.prepare('SELECT payload_json FROM dataset_rows WHERE sport=? AND dataset=? AND date_key=?').all(s,d,dates[0]).map(r=>JSON.parse(r.payload_json));
  const read=()=>readPublicHybridGrades(day,[g]), refresh=()=>store.refreshNcaamMarketTracking(day,[g],current);
+ const clearGrades=()=>sqlite.exec("DELETE FROM dataset_rows WHERE dataset='ncaam_public_flip_grades_v2' AND market IN ('Sealed','Published')");
  try{
   for(const [d,rows] of [['schedule',[g]],['public_split_snapshots',sides],['weekly_market_trends',sides],['ncaam_model_forecasts',[{...g,Market:'Forecast',Selection:base.recordId,'Updated At':base.lockedAt,'Details JSON':JSON.stringify(base)}]]])
     await store.appendNcaamTrackingRows(d,rows);
@@ -430,9 +433,27 @@ test('the real tracker and grade publisher require an earlier committed final, e
   sqlite.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='schedule'").run(JSON.stringify(completed));
   assert.deepEqual((await records(day)).map(m=>m.result),['P','P']);
   sqlite.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='schedule'").run(JSON.stringify(g));
-  current=decision+500;
-  sqlite.exec("DELETE FROM dataset_rows WHERE market='Sealed' OR market='Published'");
-  await refresh();assert.deepEqual(await read(),[],'missed seal never reconstructed');
+  clearGrades();
+  sqlite.prepare('DELETE FROM dataset_rows WHERE dataset=?').run(policy.NCAAM_TRACKING_FORECAST_TAB);
+  current=dbNow=decision+11_946;
+  assert.equal((await refresh()).captured,1);
+  const recovered=await read();
+  assert.equal(recovered.length,1,'a final first saved just after T−15 publishes on the same tick');
+  assert.equal(recovered[0].quoteAt,iso(quote));
+  assert.equal(recovered[0].lockedAt,iso(current));
+  assert.equal(recovered[0].publishedAt,iso(current));
+  assert.deepEqual(recovered[0].markets,expected.markets);
+  await refresh();assert.deepEqual(await read(),recovered);
+
+  clearGrades();
+  current=dbNow=deadline;
+  await refresh();assert.equal((await read())[0]?.publishedAt,iso(deadline));
+  clearGrades();
+  current=deadline;dbNow=deadline+1;
+  await refresh();assert.deepEqual(await read(),[],'the database blocks both writes after the cutoff');
+  assert.equal(sqlite.prepare("SELECT COUNT(*) AS count FROM dataset_rows WHERE market='Sealed'").get().count,0);
+  current=dbNow=Date.parse(base.tipoff);
+  await refresh();assert.deepEqual(await read(),[]);
   assert.equal(f.spread_grade,'Ungraded');assert.equal(f.official_pick_eligible,false);
  }finally{
   db.readTursoDatasetByDateKeys=old.read;db.runTursoSql=old.sql;db.runTursoAtomicSql=old.write;Date.now=old.now;
