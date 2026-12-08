@@ -26,12 +26,13 @@ const nba = component('app/NbaPublicSplits.tsx', { './FootballTrendMarketBoard':
 const records = component('app/NbaRecords.tsx', { './FootballTrendMarketBoard': markets });
 const ezpz = component('app/NbaEzpzPicks.tsx', { './FootballSignalsBoard': football });
 const ncaamPointGrade = component('app/NcaamPointGrade.tsx');
-const nbaBoard = component('app/NbaBoard.tsx', { 'next/dynamic': { default: loader => String(loader).includes('NbaRecords') ? records.default : () => null },
+const nbaBoardImports = { 'next/dynamic': { default: loader => String(loader).includes('NbaRecords') ? records.default : () => null },
   './NbaRecords': records, './NbaEzpzPicks': ezpz,
   './NcaamModelDetails': component('app/NcaamModelDetails.tsx'),
   './NcaamMatchupGrade': component('app/NcaamMatchupGrade.tsx', { './NcaamPointGrade': ncaamPointGrade }),
   './NcaamSpreadGrade': component('app/NcaamSpreadGrade.tsx', { './NcaamPointGrade': ncaamPointGrade }),
-  './TeamLogoName': { MatchupWithLogos: props => props.game } });
+  './TeamLogoName': { MatchupWithLogos: props => props.game } };
+const nbaBoard = component('app/NbaBoard.tsx', nbaBoardImports);
 const date = '2026-10-22', time = date + 'T23:00:00Z';
 const keys = ['money', 'move', 'system', 'team', 'model'];
 const side = name => ({ id: name, date, gameKey: 'nba-game', game: 'Cleveland Cavaliers @ Philadelphia 76ers', gameTime: time,
@@ -185,8 +186,24 @@ test('NBA Graded Plays accepts only published trial cards and never native legac
   assert.match(empty,/NBA Graded Plays/);assert.match(empty,/No NBA trial model grades/);assert.doesNotMatch(empty,/Grade A|Under 236.5|assumed -110/);
   const html=renderNba('Today’s Model Plays',{...forecastData,publicTrialGrades:[{gameId:'second',away:'Denver Nuggets',home:'Oklahoma City Thunder',tipoff:time,publishedAt:time,
     markets:[{market:'Spread',grade:'B',pick:'Denver Nuggets +8.5',edge:-4,line:8.5},{market:'Total',grade:'A',pick:'Over 236.5',edge:7,line:236.5}]}]});
-  for(const text of ['Model grade B','Model grade A','Denver Nuggets +8.5','Over 236.5','Not official EZPZ picks or calibrated probabilities'])assert(html.includes(text),text);
+  for(const text of ['Model grade B','Model grade A','Denver Nuggets +8.5','Over 236.5','Paper model grades'])assert(html.includes(text),text);
   assert.doesNotMatch(html,/<table|assumed -110|ROI|Net units|Under 236.5/);
+});
+test('NBA rolling projections keep the existing badge on the exact paper-grade side and line', () => {
+  const f={...pregame,modelVersion:'nba-rolling-ratings-v1',recordId:'rolling-nba-test',total:245,
+    total_grade:'Ungraded',total_pick:'Under 236.5',total_edge:-8.5,rollingAdjustment:{margin:.5,total:1.25}};
+  const card={gameId:f.gameId,away:f.away_team,home:f.home_team,tipoff:f.tipoff,date,recordId:f.recordId,lockedAt:f.lockedAt,
+    quoteAt:f.market.as_of,publishedAt:time,markets:[{market:'Total',grade:'A',line:236.5,pick:'Under 236.5',edge:8.5,rules:['Totals reversal'],odds:-110}]};
+  const data={...forecastData,date,games:[{...slate[1],Date:date}],forecasts:[f],publicTrialGrades:[card]};
+  const {document}=require('linkedom').parseHTML(renderNba('Full Slate',data));
+  assert(document.querySelector('.nbaMarketCard[aria-label="Total forecast"] .projectionGradeBadge[title="Model grade A"]'));
+  const compact = component('app/CompactMatchup.tsx',{react:{...React,useState:()=>[true,()=>{}],useEffect:()=>{}}});
+  const mobile = component('app/NcaamMobileMatchup.tsx',{'./CompactMatchup':compact});
+  const phoneBoard = component('app/NbaBoard.tsx',{...nbaBoardImports,'./NcaamMobileMatchup':mobile});
+  const phone = render(React.createElement(phoneBoard.default,{tab:'Full Slate',data}));
+  assert(require('linkedom').parseHTML(phone).document.querySelector('.ncaamCompactMarkets .projectionGradeBadge[title="Model grade A"]'));
+  const other=renderNba('Full Slate',{...data,publicTrialGrades:[{...card,markets:[{...card.markets[0],line:237.5}]}]});
+  assert.doesNotMatch(other,/title="Model grade A"/);
 });
 test('NBA model and Full Slate choose the newest lock regardless of API response order; Records show official summaries', () => {
   const staleForecast = { ...early, away_score: 98.7, total: 218.1 };

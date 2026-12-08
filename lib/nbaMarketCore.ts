@@ -8,6 +8,7 @@ export type NbaGame = {
   gameId: string; date: string; tipoff: string; away: string; home: string;
   awayId: string; homeId: string; status: string; completed: boolean;
   awayScore: number | null; homeScore: number | null; aliases: { away: string[]; home: string[] };
+  bookPrices?: { checkedAt: string; spread?: { line: number; plus: number; minus: number }; total?: { line: number; plus: number; minus: number } };
 };
 export const nbaDate = (now = Date.now()) => new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
@@ -18,7 +19,26 @@ export const nbaTeamKey = (name: string) => name.toLowerCase().normalize("NFD")
 export const nbaRowKey = (row: TursoRow) => [row.Date, row["Game Key"], row.Market, row.Selection].join("|");
 const finite = (value: unknown) => value !== "" && value != null && Number.isFinite(Number(value)) ? Number(value) : null;
 
-export function normalizeNbaSlate(payload: any, date: string): NbaGame[] {
+function draftKingsPrices(input: any, homeId: string, awayId: string, observedAt: number): NbaGame["bookPrices"] {
+  const books = (Array.isArray(input) ? input : []).filter(v => String(v?.provider?.id) === "100" && v.provider?.name === "DraftKings");
+  if (books.length !== 1 || !Number.isFinite(observedAt)) return;
+  const book = books[0];
+  if (String(book.homeTeamOdds?.team?.id) !== homeId || String(book.awayTeamOdds?.team?.id) !== awayId) return;
+  const price = (v: any) => /^[+-]?\d{3}$/.test(String(v)) && Math.abs(Number(v)) >= 100 && Math.abs(Number(v)) <= 200 ? Number(v) : null;
+  const paired = (plus: any, minus: any, total: boolean) => {
+    const pl = String(plus?.line || ""), ml = String(minus?.line || "");
+    if (total ? !/^o\d+(?:\.\d+)?$/i.test(pl) || !/^u\d+(?:\.\d+)?$/i.test(ml)
+      : !/^[+-]?\d+(?:\.\d+)?$/.test(pl) || !/^[+-]?\d+(?:\.\d+)?$/.test(ml)) return;
+    const line = Number(total ? pl.slice(1) : pl), reverse = Number(total ? ml.slice(1) : ml);
+    const p = price(plus?.odds), m = price(minus?.odds);
+    if ((total ? line !== reverse || line !== finite(book.overUnder) : line !== -reverse || line !== finite(book.spread)) || p === null || m === null) return;
+    return {line,plus:p,minus:m};
+  };
+  return {checkedAt:new Date(observedAt).toISOString(),spread:paired(book.pointSpread?.home?.close,book.pointSpread?.away?.close,false),
+    total:paired(book.total?.over?.close,book.total?.under?.close,true)};
+}
+
+export function normalizeNbaSlate(payload: any, date: string, observedAt?: number): NbaGame[] {
   if (!Array.isArray(payload?.events)) throw new Error("ESPN NBA slate is missing events.");
   const games: NbaGame[] = [];
   for (const event of payload.events) {
@@ -49,6 +69,7 @@ export function normalizeNbaSlate(payload: any, date: string): NbaGame[] {
       awayId: String(away.team.id), homeId: String(home.team.id),
       status: competition.timeValid !== true && event.timeValid !== true ? "UNKNOWN_TIME" : status.name,
       completed, awayScore: aScore, homeScore: hScore,
+      ...(status.state === "pre" && observedAt !== undefined ? {bookPrices:draftKingsPrices(competition.odds,String(home.team.id),String(away.team.id),observedAt)} : {}),
       aliases: { away: aliases(away.team), home: aliases(home.team) } });
   }
   if (new Set(games.map(g => g.gameId)).size !== games.length) throw new Error("Duplicate NBA games.");
@@ -84,6 +105,10 @@ export function bindNbaSplits(splits: ScoresAndOddsMarketSplit[], games: NbaGame
     }
     for (let i = 0; i < quartet.length; i++) {
       const split = quartet[i]!;
+      const books = game.bookPrices, clock = Date.parse(books?.checkedAt || "");
+      const priced = i < 2 ? books?.spread : books?.total;
+      const verifiedPrice = priced && books && now >= clock && now - clock <= 120_000
+        && (i === 0 ? -priced.line : priced.line) === split.line;
       rows.push({ Date: game.date, "Game ID": game.gameId, "Game Key": `${game.date}|nba|${game.gameId}`,
         "Game Time": game.tipoff, Game: label, "Away Team": game.away, "Home Team": game.home,
         "Away Team ID": game.awayId, "Home Team ID": game.homeId,
@@ -92,7 +117,8 @@ export function bindNbaSplits(splits: ScoresAndOddsMarketSplit[], games: NbaGame
         "Current Bets %": String(split.betsPct), "Current Handle %": String(split.moneyPct),
         "Public Gap %": String(split.moneyPct - split.betsPct), "Updated At": new Date(now).toISOString(),
         "Snapshot Status": "LIVE", Source: NBA_MARKET_SOURCE, "Source URL": split.sourceUrl,
-        "Market Policy": NBA_MARKET_POLICY, "Odds Basis": "Assumed -110 spread/total prices" });
+        "Market Policy": NBA_MARKET_POLICY, "Odds Basis": "Assumed -110 spread/total prices",
+        ...(verifiedPrice ? {"Trial Odds":String(i === 0 || i === 3 ? priced.minus : priced.plus),"Trial Book":"DraftKings","Trial Price At":books.checkedAt} : {}) });
     }
   }
   return { rows, missing, errors };
