@@ -1943,6 +1943,42 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261209_ncaam_401911266_total_under163_5",
+      "gameId": "401911266",
+      "sport": "NCAAM",
+      "game": "St. Bonaventure Bonnies @ Siena Saints",
+      "gameTime": "2026-12-10T00:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 163.5",
+      "line": 163.5,
+      "odds": null,
+      "date": "2026-12-09",
+      "approvedAt": "2026-12-09T23:52:25.008Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
+    },
+    {
+      "id": "manual_20261209_ncaam_401911045_spread_toledo_minus2_5",
+      "gameId": "401911045",
+      "sport": "NCAAM",
+      "game": "Eastern Michigan Eagles @ Toledo Rockets",
+      "gameTime": "2026-12-10T00:00:00.000Z",
+      "market": "Spread",
+      "selection": "Toledo -2.5",
+      "line": -2.5,
+      "odds": null,
+      "date": "2026-12-09",
+      "approvedAt": "2026-12-09T23:52:25.008Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
