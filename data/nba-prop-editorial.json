@@ -2387,5 +2387,19 @@
         }
       ]
     }
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601230",
+    "playerId": "1642285",
+    "market": "Assists",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "source": "https://betsharp.com/nba/player/cam-spencer",
+    "observedAt": "2026-12-09T00:19:56.632Z",
+    "receipt": "dec8-fanduel-spencer-assists-betsharp-1796775596632",
+    "thesis": "Over"
   }
 ]
