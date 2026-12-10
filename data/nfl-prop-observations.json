@@ -310,5 +310,19 @@
     "designation": "main",
     "status": "reported-main",
     "thesis": "Over"
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_14_MIN_NE",
+    "kickoff": "2026-12-11T01:15:00.000Z",
+    "playerId": "00-0036322",
+    "market": "Receptions",
+    "book": "BetMGM",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://sports.betmgm.com/en/blog/nfl/justin-jefferson-props-odds-gaa/",
+    "observedAt": "2026-12-10T23:37:00.553Z",
+    "receipt": "betmgm-editorial-2026-12-09-min-ne-jefferson-receptions-7-5",
+    "threshold": 7.5
   }
 ]
