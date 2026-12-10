@@ -2401,5 +2401,564 @@
     "observedAt": "2026-12-09T00:19:56.632Z",
     "receipt": "dec8-fanduel-spencer-assists-betsharp-1796775596632",
     "thesis": "Over"
+  },
+  {
+    "eventId": "0022601216",
+    "home": "CHA",
+    "away": "NYK",
+    "team": "CHA",
+    "player": "Moussa Diabaté",
+    "playerId": "1631217",
+    "tip": "2026-12-11T00:00:00Z",
+    "espnEventId": "401937107",
+    "espnPlayerId": "4433249",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Rebounds",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Rebounds Over lean. Diabaté averaged 23.9 rebound chances in 30.6 minutes, converting 43% in 16 tracked games: about 10.4 boards in 31 minutes. His volume can survive a tough opponent when he keeps his usual role.",
+    "caveat": "The Knicks slow possessions and concede few offensive boards. At 27 minutes the same rate gives 9.1. No line verified.",
+    "sample": "16 tracked games for Diabaté; 23 Knicks team games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Opponent offensive rebounds",
+          "value": "10.6 per game; third fewest",
+          "sample": "23 Knicks games"
+        },
+        {
+          "label": "New York pace",
+          "value": "97.3 possessions per 48 minutes",
+          "sample": "23 completed games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/players/rebounding?Season=2026-27&dir=D&sort=REB_CHANCES",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Rebound chances",
+          "value": "23.9 in 30.6 minutes",
+          "sample": "16 tracked games"
+        },
+        {
+          "label": "Chance conversion",
+          "value": "43%",
+          "sample": "Same 16-game sample"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601217",
+    "home": "ORL",
+    "away": "CHI",
+    "team": "ORL",
+    "player": "Franz Wagner",
+    "playerId": "1630532",
+    "tip": "2026-12-11T00:00:00Z",
+    "espnEventId": "401937108",
+    "espnPlayerId": "4566434",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Points",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Points Over lean on matchup, not at an elevated line. Wagner averaged 25.7 points in 36.8 minutes without Banchero. Chicago concedes 54.9 paint points per game and Wagner gets about 65% of his attempts in the paint. Same-role estimate: 23.7–25.7 in 34–37 minutes.",
+    "caveat": "Banchero is already out of 19 of Wagner’s games; do not add the role bump twice. Pass at 27.5. No exact line verified.",
+    "sample": "19 no-Banchero games; 22 Bulls team games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Paint points allowed",
+          "value": "54.9 per game",
+          "sample": "22 Chicago games"
+        },
+        {
+          "label": "Chicago pace",
+          "value": "103.2 possessions per 48 minutes",
+          "sample": "22 completed games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1630532/franz-wagner",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Points with Banchero out",
+          "value": "25.7 points in 36.8 minutes",
+          "sample": "19 games without Banchero"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601218",
+    "home": "WAS",
+    "away": "IND",
+    "team": "IND",
+    "player": "Tyrese Haliburton",
+    "playerId": "1630169",
+    "tip": "2026-12-11T00:00:00Z",
+    "espnEventId": "401937109",
+    "espnPlayerId": "4396993",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Assists",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Assists Under lean based on a short rotation. Four assists in 21 minutes Monday, his second game back. The six-game rate of 8.0 in 28.2 gives 5.1–6.8 in 18–24 minutes. Washington’s defense is not the core Under argument.",
+    "caveat": "His finger complaint and blowout affected Monday’s minutes; there is no confirmed cap. At 28 minutes the season rate points to 7.9. No line verified.",
+    "sample": "Six current-season games; two since his return; 23 Washington games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/advanced?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Washington pace",
+          "value": "99.6 possessions per 48 minutes",
+          "sample": "23 Wizards games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/pacers/news/rewind-pacers-heat-261207",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Second game back",
+          "value": "4 assists in 21 minutes",
+          "sample": "December 7 versus Miami"
+        },
+        {
+          "label": "Season passing rate",
+          "value": "8.0 assists in 28.2 minutes",
+          "sample": "6 games; not a pure post-injury split"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601219",
+    "home": "BKN",
+    "away": "NOP",
+    "team": "NOP",
+    "player": "Zion Williamson",
+    "playerId": "1629627",
+    "tip": "2026-12-11T00:30:00Z",
+    "espnEventId": "401937110",
+    "espnPlayerId": "4395628",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Points",
+    "grade": "B",
+    "rank": 1,
+    "why": "Points Over lean on shot location. Williamson made 130 of 205 rim attempts and takes about 69% of his attempts there. Brooklyn ranks 28th in opponent paint field-goal percentage. He projects to 20.0 at 29 minutes or 22.7 at 33.",
+    "caveat": "An abbreviated rotation loses the matchup’s scoring upside. Work’s reported 22.5 offers little room even in the full workload. No confirmed line.",
+    "sample": "21 Williamson games and 22 Brooklyn games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/news/power-rankings-2026-27-week-8",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Brooklyn opponent paint FG%",
+          "value": "28th of 30",
+          "sample": "Season through 22 Brooklyn games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1629627",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Scoring baseline",
+          "value": "22.8 points per 33.1 minutes",
+          "sample": "21 games"
+        },
+        {
+          "label": "Rim shot volume",
+          "value": "130 makes on 205 attempts",
+          "sample": "21 games; about 69% of attempts"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601221",
+    "home": "MIL",
+    "away": "TOR",
+    "team": "TOR",
+    "player": "Immanuel Quickley",
+    "playerId": "1630193",
+    "tip": "2026-12-11T01:00:00Z",
+    "espnEventId": "401937112",
+    "espnPlayerId": "4395724",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Assists",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Assists Over lean if Quickley retains lead creation. Milwaukee allows 28.0 assists per game, 27th in the league. Quickley’s 7.2 in 32.5 minutes projects to 7.1 in 32 minutes and 6.4 in 29.",
+    "caveat": "Barrett is questionable; do not assume his absence or a full-minute role. A 29-minute rotation would not support the reported 6.5. No verified line.",
+    "sample": "19 Quickley games and 24 Milwaukee games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Milwaukee opponent assists",
+          "value": "28.0 per game; 27th of 30",
+          "sample": "24 Bucks games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/players/passing?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Assists and minutes",
+          "value": "7.2 in 32.5 minutes",
+          "sample": "19 appearances"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601222",
+    "home": "PHX",
+    "away": "OKC",
+    "team": "OKC",
+    "player": "Shai Gilgeous-Alexander",
+    "playerId": "1628983",
+    "tip": "2026-12-11T02:00:00Z",
+    "espnEventId": "401937113",
+    "espnPlayerId": "4278073",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Points",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Points Over lean if Gilgeous-Alexander gets his usual minutes. He averaged 31.6 in 34.4 and made 66 of 110 at the rim. Phoenix has allowed 47.5 paint points per game and is without Mark Williams. At 35 minutes, the baseline projects to 32.2.",
+    "caveat": "Jalen Williams and Holmgren are out, but their absences do not guarantee extra attempts. At 32 minutes, the estimate falls to 29.4. No line verified.",
+    "sample": "22 Gilgeous-Alexander games and 22 Phoenix games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Phoenix paint points allowed",
+          "value": "47.5 per game",
+          "sample": "22 Phoenix games"
+        },
+        {
+          "label": "Phoenix defensive rating",
+          "value": "115.5 per 100 possessions; 21st of 30",
+          "sample": "22 completed games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1628983/shai-gilgeous-alexander",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Points and minutes",
+          "value": "31.6 in 34.4 minutes",
+          "sample": "22 appearances"
+        },
+        {
+          "label": "Restricted-area finishing",
+          "value": "66 makes on 110 attempts",
+          "sample": "22 appearances"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601224",
+    "home": "LAL",
+    "away": "UTA",
+    "team": "LAL",
+    "player": "Walker Kessler",
+    "playerId": "1631117",
+    "tip": "2026-12-11T03:00:00Z",
+    "espnEventId": "401937115",
+    "espnPlayerId": "4433136",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Rebounds",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Rebounds Over lean only with a full role. Kessler averaged about 22 rebound chances in 31.7 minutes, converting 52%. That is about 12.3 at 34 minutes but 10.8 at 30. Utah’s baseline itself is not enough to force the Over.",
+    "caveat": "A separate rotation estimate has him around 31 minutes. Utah’s recent rebounding environment is not a clear boost; needs a closing role. No exact line verified.",
+    "sample": "20 Kessler tracking games; 24 Utah games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Utah opponent effective shooting",
+          "value": "51.8%",
+          "sample": "24 Jazz games, shot-quality context only"
+        },
+        {
+          "label": "Recent opponent rebounds",
+          "value": "41.6 per game",
+          "sample": "Utah’s last 10 completed games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/players/rebounding?Season=2026-27&dir=D&sort=REB_CHANCES",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Chance volume",
+          "value": "22.0 in 31.7 minutes",
+          "sample": "20 tracked games"
+        },
+        {
+          "label": "Chance conversion",
+          "value": "52%",
+          "sample": "20 tracked games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601225",
+    "home": "SAC",
+    "away": "MIN",
+    "team": "SAC",
+    "player": "Domantas Sabonis",
+    "playerId": "1627734",
+    "tip": "2026-12-11T03:00:00Z",
+    "espnEventId": "401937116",
+    "espnPlayerId": "3155942",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Points",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Points Under lean if Sabonis lands near 30 minutes. He averaged 14.7 in 32.3 minutes and took 98 rim attempts. Minnesota allowed 50.1% opponent effective field-goal shooting and 106.3 points per game. His scoring rate projects to 13.7 in 30 minutes.",
+    "caveat": "Normal 32–33 minutes materially reduce the margin. The reported 13.5 is below this estimate and 14.5 is not verified. No exact-line pick.",
+    "sample": "21 Sabonis appearances and 24 Minnesota games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Minnesota opponent eFG",
+          "value": "50.1%",
+          "sample": "24 Minnesota games"
+        },
+        {
+          "label": "Minnesota opponent scoring",
+          "value": "106.3 per game",
+          "sample": "Same 24 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1627734/domantas-sabonis",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Scoring and minutes",
+          "value": "14.7 in 32.3 minutes",
+          "sample": "21 games"
+        },
+        {
+          "label": "Rim finishing",
+          "value": "68 makes on 98 attempts",
+          "sample": "21 games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601226",
+    "home": "LAC",
+    "away": "HOU",
+    "team": "HOU",
+    "player": "Alperen Sengun",
+    "playerId": "1630578",
+    "tip": "2026-12-11T03:30:00Z",
+    "espnEventId": "401937117",
+    "espnPlayerId": "4871144",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Points",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Points Over lean on the shot-location matchup. Sengun made 114 of 163 rim attempts, about 51% of his shots. The Clippers allow 51.6 paint points per game, 29th. His 22.7 in 33.4 minutes scales to 21.7–23.1 in 32–34 minutes.",
+    "caveat": "The Clippers’ defense improved in its last five and Houston plays slowly. Thirty minutes drops the estimate to 20.4; pass at 21.5 on a 32-minute expectation. No exact line verified.",
+    "sample": "21 Sengun appearances and 22 Clippers games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Clippers paint points allowed",
+          "value": "51.6 per game; 29th of 30",
+          "sample": "22 Clippers games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1630578/alperen_sengun",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Scoring baseline",
+          "value": "22.7 points in 33.4 minutes",
+          "sample": "21 appearances"
+        },
+        {
+          "label": "Rim attempts",
+          "value": "114 makes on 163 attempts",
+          "sample": "21 appearances; about 51% of attempts"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601227",
+    "home": "PHI",
+    "away": "DET",
+    "team": "DET",
+    "player": "Ausar Thompson",
+    "playerId": "1641709",
+    "tip": "2026-12-11T00:00:00Z",
+    "espnEventId": "401938680",
+    "espnPlayerId": "4684742",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Points",
+    "grade": "B",
+    "rank": 1,
+    "why": "Points Over lean on the interior. Thompson made 76 of 114 rim attempts, about 64% of his shots. The Sixers have allowed 51.3 paint points per game. His 11.1 points per 30 minutes projects to 12.6 at 34.",
+    "caveat": "Cunningham and Duren are out, but that does not guarantee Thompson extra shots. The 30-minute estimate is 11.1, and foul trouble threatens minutes. No line verified.",
+    "sample": "21 Thompson games and 24 Philadelphia games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Philadelphia paint points allowed",
+          "value": "51.3 per game",
+          "sample": "24 completed games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/players/shooting?Season=2026-27&DistanceRange=By+Zone",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Restricted-area volume",
+          "value": "76 of 114 at the rim; 64% share",
+          "sample": "21 regular-season games"
+        },
+        {
+          "label": "Scoring rate",
+          "value": "11.1 points per 30 minutes",
+          "sample": "Same 21-game sample"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022601228",
+    "home": "DAL",
+    "away": "POR",
+    "team": "POR",
+    "player": "Donovan Clingan",
+    "playerId": "1642270",
+    "tip": "2026-12-11T01:00:00Z",
+    "espnEventId": "401938765",
+    "espnPlayerId": "5105565",
+    "date": "2026-12-10",
+    "kind": "finding",
+    "market": "Rebounds",
+    "grade": "B",
+    "rank": 1,
+    "why": "Rebounds Over lean in a normal closing rotation. Clingan averaged 21.3 chances in 27.3 minutes with 53% conversion, about 12.4–12.5 at 30 minutes. Dallas center Dereck Lively II is out and P.J. Washington is questionable.",
+    "caveat": "At 26 minutes the same rate gives 10.8. Dallas does not concede unusually high total boards, and a smaller Portland closing lineup would weaken the case. No exact line verified.",
+    "sample": "23 Clingan tracking games and 22 Dallas team games.",
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-10T13:42:29.066544+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-10_08_30AM.pdf",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent?Season=2026-27",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Dallas opponent rebounds",
+          "value": "About 43 per game; not a bottom-tier allowance",
+          "sample": "22 Dallas games"
+        },
+        {
+          "label": "Dallas frontcourt",
+          "value": "1 listed Out and 1 Questionable among Lively and Washington",
+          "sample": "League injury filing at 8:30 a.m. ET"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/players/rebounding?Season=2026-27&dir=D&sort=REB_CHANCES",
+      "observedAt": "2026-12-10T13:42:29.066544+00:00",
+      "metrics": [
+        {
+          "label": "Rebound chances",
+          "value": "21.3 per game in 27.3 minutes",
+          "sample": "23 tracked appearances"
+        },
+        {
+          "label": "Conversion",
+          "value": "53% of chances",
+          "sample": "Same 23-game sample"
+        }
+      ]
+    }
   }
 ]
