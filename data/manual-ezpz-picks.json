@@ -2033,6 +2033,24 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261210_ncaam_401918459_spread_williammary_minus1_5",
+      "gameId": "401918459",
+      "sport": "NCAAM",
+      "game": "William & Mary Tribe @ Delaware Blue Hens",
+      "gameTime": "2026-12-11T00:00:00.000Z",
+      "market": "Spread",
+      "selection": "William & Mary -1.5",
+      "line": -1.5,
+      "odds": null,
+      "date": "2026-12-10",
+      "approvedAt": "2026-12-10T23:45:45.410Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
