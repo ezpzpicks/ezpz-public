@@ -2015,6 +2015,24 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261209_ncaam_401921743_spread_utahstate_plus4_5",
+      "gameId": "401921743",
+      "sport": "NCAAM",
+      "game": "Utah State Aggies @ BYU Cougars",
+      "gameTime": "2026-12-10T03:00:00.000Z",
+      "market": "Spread",
+      "selection": "Utah State +4.5",
+      "line": 4.5,
+      "odds": null,
+      "date": "2026-12-09",
+      "approvedAt": "2026-12-10T02:51:43.774Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
