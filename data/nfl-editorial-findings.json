@@ -741,5 +741,66 @@
         }
       ]
     }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_14_MIN_NE_jefferson_receptions",
+    "date": "2026-12-10",
+    "eventId": "2026_14_MIN_NE",
+    "team": "MIN",
+    "playerId": "00-0036322",
+    "player": "Justin Jefferson",
+    "kickoff": "2026-12-11T01:15:00.000Z",
+    "market": "Receptions",
+    "angle": "Receptions Over lean: short targets from Cousins",
+    "grade": "B-",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Jefferson caught 26 of 34 looks under 10 air yards in four Kirk Cousins starts. New England allowed 6.38 yards per target at that depth, fifth most. A discounted workload projects 6.9 catches; EZPZ’s early model projects 4.76 on 7.8 targets.",
+    "sample": "193 completed games, Weeks 1–13. New England: 12 games. Jefferson’s role: 4 Minnesota starts with Cousins.",
+    "caveat": "Addison is expected to play, and New England can bracket Jefferson with two high safeties. The gap between the 6.9 and 4.76 estimates is a reason not to make a line-based pick.",
+    "source": "https://www.vikings.com/news/patriots-injury-report-week-14-2026-nfl-season",
+    "observedAt": "2026-12-10T13:12:57.587Z",
+    "reviewedAt": "2026-12-10T13:12:57.587Z",
+    "reviewer": "ChatGPT",
+    "defense": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-10T13:12:57.587Z",
+      "metrics": [
+        {
+          "label": "Yards per target under 10 air yards",
+          "value": "6.38 yards per target",
+          "sample": "1,576 yards on 247 attempts with known target/depth; NE’s 12 games",
+          "rank": 5,
+          "outOf": 32
+        },
+        {
+          "label": "Completions allowed at that depth",
+          "value": "186 of 247 (75.3%)",
+          "sample": "NE’s 12 games, including behind the line of scrimmage"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://github.com/nflverse/nflverse-data/releases/download/pbp/play_by_play_2026.parquet",
+      "observedAt": "2026-12-10T13:12:57.587Z",
+      "metrics": [
+        {
+          "label": "Short catch volume",
+          "value": "26 catches on 34 targets under 10 air yards",
+          "sample": "4 Cousins starts with Minnesota"
+        },
+        {
+          "label": "Share of charted targets",
+          "value": "54 of 135 (40.0%)",
+          "sample": "Cousins’ 4 Minnesota starts; excludes throws with no player/depth"
+        },
+        {
+          "label": "Total catches by game",
+          "value": "9, 7, 8, 13",
+          "sample": "4 Minnesota starts by Cousins, Weeks 10–13"
+        }
+      ]
+    }
   }
 ]
