@@ -1979,6 +1979,24 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261209_ncaam_401925090_total_over150_5",
+      "gameId": "401925090",
+      "sport": "NCAAM",
+      "game": "UT Arlington Mavericks @ Stephen F. Austin Lumberjacks",
+      "gameTime": "2026-12-10T00:30:00.000Z",
+      "market": "Total",
+      "selection": "Over 150.5",
+      "line": 150.5,
+      "odds": null,
+      "date": "2026-12-09",
+      "approvedAt": "2026-12-10T00:21:40.161Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
