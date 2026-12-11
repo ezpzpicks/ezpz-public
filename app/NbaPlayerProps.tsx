@@ -45,12 +45,11 @@ export default function NbaPlayerProps() {
     <header><h2>NBA Player Props</h2><label>Game date<input type="date" value={date} onChange={e=>changeDate(e.target.value)}/></label></header>
     <section aria-label="Matchup shortlist"><h3>What to focus on</h3>
       <p className="hint">Grades describe matchup fit. These are reviewed scouting angles.</p>
-      {failed===date?<p role="alert">Scouting is unavailable.</p>:board?.date!==date?<p role="status">Loading scouting…</p>:!rows.length?<p>No reviewed matchup findings for this date.</p>:
+      {failed===date?<p role="alert">Scouting is unavailable.</p>:board?.date!==date?<p role="status">Loading scouting…</p>:!rows.length?<p>No player props with a sourced line for this date.</p>:
       [...games.values()].map(group=><section key={group[0].eventId} className="game">
         <h4>{group[0].away} at {group[0].home} <small>{time(group[0].tip)}</small></h4>
         <ol>{group.map(f=><li key={f.playerId+f.market} value={f.rank}><article>
           <header><PlayerPortrait sport="NBA" team={f.team} name={f.player} image={f.image}/><div className="identity"><strong>{f.player}</strong><span>{f.market}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
-          {!board.observations.some(q=>q.eventId===f.eventId&&q.playerId===f.playerId&&q.market===f.market)&&<small>No confirmed line</small>}
           <LineHistory successive observations={board.observations} eventId={f.eventId} playerId={f.playerId} market={f.market}/>
           <WhyItFits why={f.why} sample={f.sample} caveat={f.caveat} sections={[
             {title:"What "+(f.team===f.home?f.away:f.home)+" allows",block:f.defense},
