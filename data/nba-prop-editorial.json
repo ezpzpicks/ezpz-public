@@ -2960,5 +2960,18 @@
         }
       ]
     }
+  },
+  {
+    "kind": "market",
+    "eventId": "0022601226",
+    "playerId": "1630578",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 20.5,
+    "source": "https://parlayplug.com/props/nba/alperen-sengun",
+    "observedAt": "2026-12-11T02:12:23.405Z",
+    "receipt": "parlayplug-dk-0022601226-1630578-2026-12-11T02:12:23.405Z"
   }
 ]
