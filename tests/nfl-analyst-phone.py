@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory() as d:
     site=Path(d)/"site"
     shutil.copytree(root,site,ignore=shutil.ignore_patterns(".git",".next","node_modules","*.tsbuildinfo"))
     (site/"node_modules").symlink_to((root/"node_modules").resolve())
-    for name in ["nfl-practice-replays","nfl-editorial-findings","nfl-analyst-ledger","nfl-prop-observations"]:
+    for name in ["nfl-practice-replays","nfl-editorial-findings","nfl-analyst-ledger","nfl-prop-observations","nfl-prop-withdrawals","nfl-editorial-line-reviews"]:
         (site/"data"/(name+".json")).write_text("[]")
     now=datetime.now(timezone.utc)
     stamp=lambda dt:dt.isoformat()
@@ -34,7 +34,9 @@ with tempfile.TemporaryDirectory() as d:
     finding=dict(kind="finding",id="finding_receiver",eventId=contract["eventId"],team="CLE",playerId=pick["playerId"],player=pick["player"],date=date,kickoff=pick["kickoff"],market="Receptions",angle="Short-area catches",grade="A",support="Strong",rank=1,why=pick["why"],sample=pick["evidence"]["sample"],caveat="Target share depends on receiver availability.",source=pick["evidence"]["source"],observedAt=pick["evidence"]["observedAt"],reviewedAt=pick["reviewedAt"],reviewer=pick["reviewer"])
     finding["defense"]={"source":finding["source"],"observedAt":finding["observedAt"],"metrics":[{"label":"WR catch rate allowed","value":"70%","sample":"100 prior WR targets","rank":6,"outOf":32}]}
     finding["usage"]={"source":finding["source"],"observedAt":finding["observedAt"],"metrics":[{"label":"Short-area targets","value":"19","sample":"4 prior games"}]}
-    for event in [finding,{**finding,"id":"finding_watch","playerId":"00-9999002","player":"Second Receiver","team":"TB","rank":2,"grade":"B+","support":"Conditional"}]:
+    watch={**finding,"id":"finding_watch","playerId":"00-9999002","player":"Second Receiver","team":"TB","rank":2,"grade":"B+","support":"Conditional",
+           "caveat":"Fixture watch text awaiting a sourced line."}
+    for event in [finding,watch]:
         draft.write_text(json.dumps(event))
         subprocess.run(["node","scripts/append-nfl-analyst.mjs",str(draft)],cwd=site,check=True)
     common={"eventId":contract["eventId"],"kickoff":stamp(start),"observedAt":stamp(now-timedelta(minutes=3)),"source":"https://example.org/source","receipt":"first"}
@@ -119,7 +121,12 @@ with tempfile.TemporaryDirectory() as d:
                 link.click()
                 section=page.get_by_role("region",name="Matchup shortlist",exact=True)
                 section.get_by_text("Fixture Receiver",exact=True).wait_for()
-                assert section.locator("article").count()==2
+                assert section.locator("article").count()==1
+                assert not section.get_by_text("Second Receiver",exact=True).count()
+                with urlopen(base+"/api/nfl-analyst-picks?date="+date,timeout=10) as r:
+                    body=json.load(r)
+                    assert len(body["rows"])==1 and watch["caveat"] not in json.dumps(body)
+                    assert calls==["/teams/cle/roster"]
                 assert not page.get_by_role("button",name="All Props").count()
                 first=section.locator("article").first
                 first.get_by_text("Analyst Pick · Over 3.5 Receptions").wait_for()
@@ -135,8 +142,21 @@ with tempfile.TemporaryDirectory() as d:
                 first.get_by_text("Line details",exact=False).first.focus()
                 page.keyboard.press("Enter")
                 first.get_by_text("Movement shows market agreement",exact=False).wait_for()
-                second=section.locator("article").nth(1)
-                second.get_by_text("No confirmed line").wait_for()
+                restored={**common,"kind":"market","book":"Fixture book","playerId":watch["playerId"],"market":watch["market"],
+                          "designation":"main","threshold":0,"status":"reported-main","receipt":"reported-zero"}
+                # Check caching separately after replacing the fixture, which recompiles the route.
+                calls.clear()
+                draft.write_text(json.dumps(restored))
+                subprocess.run(["node","scripts/nfl-prop-observation.mjs","append",str(draft)],cwd=site,check=True)
+                for _ in range(60):
+                    with urlopen(base+"/api/nfl-analyst-picks?date="+date,timeout=10) as r:
+                        if len(json.load(r)["rows"])==2: break
+                    time.sleep(.25)
+                else: raise RuntimeError("NFL sourced line never restored the finding")
+                page.evaluate("window.dispatchEvent(new Event('refresh-nfl-scouting'))")
+                second=section.locator("article").filter(has_text="Second Receiver")
+                second.get_by_text("0",exact=True).wait_for()
+                second.get_by_text("Reported",exact=True).wait_for()
                 assert second.locator("img[alt='']").count()==0
                 second.locator("img[alt='TB logo']").wait_for()
                 first.get_by_text("Why it fits").click()
@@ -150,7 +170,7 @@ with tempfile.TemporaryDirectory() as d:
                 if os.environ.get("ANALYST_RENDER_PATH"):
                     section.screenshot(path=os.environ["ANALYST_RENDER_PATH"])
                 page.get_by_label("Game date").fill(other)
-                section.get_by_text("No reviewed matchup findings or picks for this date.").wait_for()
+                section.get_by_text("No player props with a sourced line for this date.").wait_for()
                 assert not section.get_by_text("Fixture Receiver",exact=True).count()
                 page.get_by_label("Game date").fill("2026-11-29")
                 archive=page.get_by_role("region",name="Retrospective practice replay")
@@ -172,6 +192,7 @@ with tempfile.TemporaryDirectory() as d:
                 desk.route("**/*",offline)
                 desk.goto(base+"/?sport=NFL&tab=Player+Props&date="+date,wait_until="domcontentloaded")
                 desk.get_by_role("region",name="Matchup shortlist").get_by_text("Fixture Receiver",exact=True).wait_for()
+                desk.locator("article").filter(has_text="Second Receiver").get_by_text("Reported",exact=True).wait_for()
                 assert desk.locator("body").evaluate("(el)=>el.scrollWidth<=innerWidth")
                 assert len(calls)==len(set(calls)) and "/teams/cle/roster" in calls and "/teams/tb/roster" in calls,calls
                 assert not set(requests).intersection({"/api/nfl-player-props","/api/sport-public-data","/api/nba-public-data"}),requests
@@ -221,7 +242,7 @@ with tempfile.TemporaryDirectory() as d:
                         if os.environ.get("EVIDENCE_SCREEN_DIR"):
                             card.screenshot(path=str(Path(os.environ["EVIDENCE_SCREEN_DIR"])/f"{width}-{f['playerId']}.png"))
                 b.close()
-                print("PASS: real analyst GET, reviewed no-price card, grade separation, empty date, mismatched response, mobile More, direct desktop, ranked grades, linked exact line, watch, shared roster cache and ambiguous-name fallback")
+                print("PASS: real analyst GET, private unlined findings, reported zero restoration, reviewed no-price pick, empty date, mobile and desktop, archive, and portrait fallback")
         except Exception:
             log.seek(0)
             print(log.read()[-1500:])

@@ -45,7 +45,7 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
         {title:f.player+" usage",block:{...f.usage,observedAt:f.usage.asOf},retrievedAt:f.usage.retrievedAt}
       ]}/></article></li>)}</ol>}</section>)}</section>}
     {archive && !!rows?.length && <h4>Pregame editorial record</h4>}
-    {failed?<p role="alert">Scouting is unavailable.</p>:rows===null?<p role="status">Loading scouting…</p>:!rows.length?(archive?null:<p>No reviewed matchup findings or picks for this date.</p>):
+    {failed?<p role="alert">Scouting is unavailable.</p>:rows===null?<p role="status">Loading scouting…</p>:!rows.length?(archive?null:<p>No player props with a sourced line for this date.</p>):
     [...groups.entries()].map(([event,group])=><section className="game" key={event}>
       <h4>{event.split("_").slice(2).join(" at ")} <small>{time(group[0].kickoff)}</small></h4>
       <ol>{group.map(({finding:f,pick:p,player,playerId,image,team})=><li key={f?.id??p!.id} value={f?.rank}>
@@ -53,7 +53,6 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
           <div className="identity"><strong>{player}</strong><span>{angleLabel(player,f?.angle??p!.market)}</span></div>
           {f ? <b aria-label={"Matchup grade "+f.grade}>{f.grade}</b> : <small>Ungraded</small>}</header>
           {p && <p>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</p>}
-          {!p && !observations.some(o=>o.kind==="market" && o.eventId===event && o.playerId===playerId && o.market===f?.market) && <small>No confirmed line</small>}
           <LineHistory observations={observations} eventId={event} playerId={playerId} market={f?.market??p!.market}/>
           <WhyItFits why={f?.why??p!.why} sample={f?.sample??p!.evidence.sample} caveat={f?.caveat}
             sections={f?[

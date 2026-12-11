@@ -15,8 +15,11 @@ with TemporaryDirectory() as tmp:
         return json.loads(s.replace("2026-11-30","2025-11-30").replace("2026-12-01","2025-12-01"))
     f,q=fixture("finding"),fixture("quote")
     second={**q,"threshold":7.5,"receipt":"second","observedAt":"2025-11-30T16:01:00Z","capturedAt":"2025-11-30T16:00:00Z"}
-    no_line={**f,"playerId":"9999998","rank":2,"player":"Second Guard","market":"Points"}
-    (site/"data/nba-prop-editorial.json").write_text(json.dumps([f,no_line,q,second]))
+    no_line={**f,"playerId":"9999998","rank":2,"player":"Second Guard","market":"Made threes"}
+    only_scout={**no_line,"eventId":"0022600998","date":"2025-12-02","tip":"2025-12-03T00:00:00Z"}
+    entries=[f,no_line,only_scout,q,second]
+    ledger=site/"data/nba-prop-editorial.json"
+    ledger.write_text(json.dumps(entries))
     (site/"data/nba-editorial-line-reviews.json").write_text("[]")
     (site/"data/nba-prop-withdrawals.json").write_text("[]")
     with socket.socket() as sock:
@@ -28,11 +31,15 @@ with TemporaryDirectory() as tmp:
         for _ in range(100):
             try:
                 with urlopen(base+"/api/nba-analyst-picks?date=2025-11-30",timeout=10) as r:
-                    assert len(json.load(r)["rows"])==2
+                    body=json.load(r)
+                    assert [row["player"] for row in body["rows"]]==["Fixture Guard"]
+                    assert "Second Guard" not in json.dumps(body)
                 break
             except OSError: time.sleep(.3)
+        else: raise RuntimeError("NBA scouting API never became ready")
         with sync_playwright() as pw:
             b=pw.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),args=["--no-sandbox"])
+            restore_pages=[]
             for width in [320,375,1366]:
                 page=b.new_page(viewport={"width":width,"height":900})
                 def offline(route):
@@ -57,13 +64,36 @@ with TemporaryDirectory() as tmp:
                 assert card.get_by_role("link",name="Scouting reference").get_attribute("href")==f["source"]
                 card.locator("summary").filter(has_text="Line details").press("Enter")
                 assert card.get_by_text("Verified main line",exact=False).count()==2
-                page.get_by_text("No confirmed line",exact=True).wait_for()
+                assert page.locator("article").count()==1
+                assert not page.get_by_text("Second Guard",exact=True).count()
                 assert card.evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth")
                 if os.environ.get("NBA_SCREEN_DIR"):card.screenshot(path=str(Path(os.environ["NBA_SCREEN_DIR"])/f"nba-{width}.png"))
                 page.get_by_label("Game date").fill("2025-12-02")
-                page.get_by_text("No reviewed matchup findings for this date.").wait_for()
+                page.get_by_text("No player props with a sourced line for this date.").wait_for()
+                if width==320:
+                    page.close()
+                    continue
+                page.get_by_label("Game date").fill("2025-11-30")
+                card.wait_for()
+                restore_pages.append(page)
+            restored={**q,"playerId":no_line["playerId"],"market":no_line["market"],"receipt":"reported-zero",
+                      "status":"reported-main","threshold":0}
+            restored.pop("capturedAt")
+            restored.pop("thesis")
+            ledger.write_text(json.dumps([*entries,restored]))
+            for _ in range(60):
+                with urlopen(base+"/api/nba-analyst-picks?date=2025-11-30",timeout=10) as r:
+                    if len(json.load(r)["rows"])==2: break
+                time.sleep(.25)
+            else: raise RuntimeError("NBA sourced line never restored the finding")
+            for page in restore_pages:
+                page.evaluate("window.dispatchEvent(new Event('refresh-nba-scouting'))")
+                line=page.locator("article").filter(has_text="Second Guard").get_by_role("region",name="Book line history")
+                line.get_by_text("0",exact=True).wait_for()
+                line.get_by_text("Reported",exact=True).wait_for()
                 page.close()
             b.close()
+            print("PASS: NBA private unlined finding, empty date, and reported zero restoration at phone and desktop widths")
     finally:
         os.killpg(server.pid,signal.SIGTERM)
         server.wait(timeout=20)
