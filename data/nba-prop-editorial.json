@@ -2973,5 +2973,73 @@
     "source": "https://parlayplug.com/props/nba/alperen-sengun",
     "observedAt": "2026-12-11T02:12:23.405Z",
     "receipt": "parlayplug-dk-0022601226-1630578-2026-12-11T02:12:23.405Z"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0062600001",
+    "playerId": "1628369",
+    "espnEventId": "401909456",
+    "espnPlayerId": "4065648",
+    "date": "2026-12-11",
+    "tip": "2026-12-12T01:00:00Z",
+    "home": "BOS",
+    "away": "SAS",
+    "team": "BOS",
+    "player": "Jayson Tatum",
+    "market": "Made threes",
+    "grade": "B-",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-11T17:37:52.352352+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-11_12_30PM.pdf",
+    "why": "Over lean. Tatum took 160 of his 182 charted threes above the break. San Antonio allowed 26.6 attempts per game from there against a league average of 25.4. At his season rate, 36–37 minutes projects to about 2.9–3.0 makes on a neutral court.",
+    "sample": "22 Tatum appearances and 13 Spurs games in the opponent shot-zone window before the Cup final.",
+    "caveat": "At 32 minutes the estimate falls to about 2.6. Tatum shot 1-for-7 from three in the prior meeting. San Antonio allowed slightly below-average accuracy above the break. Wembanyama and Harper were questionable at 12:30 p.m. ET. Reassess the matchup if Wembanyama sits.",
+    "defense": {
+      "source": "https://nbahouse.net/defense-vs-position?m=pct&team=SAS&tf=last30&view=zones",
+      "observedAt": "2026-12-11T17:37:52.352352+00:00",
+      "metrics": [
+        {
+          "label": "Above-the-break attempts allowed",
+          "value": "26.6 per game, league 25.4",
+          "sample": "13 San Antonio games in the last 30 days"
+        },
+        {
+          "label": "Above-the-break accuracy allowed",
+          "value": "34.1%, league 35.0%",
+          "sample": "Same 13-game sample"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/jayson-tatum",
+      "observedAt": "2026-12-11T17:37:52.352352+00:00",
+      "metrics": [
+        {
+          "label": "Above-the-break threes",
+          "value": "56 makes on 160 attempts",
+          "sample": "22 games before the Cup final"
+        },
+        {
+          "label": "Corner threes",
+          "value": "6 makes on 22 attempts",
+          "sample": "Same 22 games"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "market",
+    "eventId": "0062600001",
+    "playerId": "1628369",
+    "market": "Made threes",
+    "book": "BetMGM",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 2.5,
+    "source": "https://betsharp.com/nba/player/jayson-tatum",
+    "observedAt": "2026-12-11T17:38:37.467921+00:00",
+    "receipt": "betsharp-tatum-mgm-2.5-20261211T173837Z"
   }
 ]
