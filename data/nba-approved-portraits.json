@@ -158,5 +158,85 @@
     "espnPlayerId": "5105565",
     "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/22/roster",
     "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/5105565.png"
+  },
+  {
+    "playerId": "1631217",
+    "team": "CHA",
+    "path": "/players/nba/1631217.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Moussa Diabaté",
+    "espnPlayerId": "4433249",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/30/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4433249.png"
+  },
+  {
+    "playerId": "1630532",
+    "team": "ORL",
+    "path": "/players/nba/1630532.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Franz Wagner",
+    "espnPlayerId": "4566434",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/19/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4566434.png"
+  },
+  {
+    "playerId": "1630169",
+    "team": "IND",
+    "path": "/players/nba/1630169.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Tyrese Haliburton",
+    "espnPlayerId": "4396993",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/11/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4396993.png"
+  },
+  {
+    "playerId": "1641709",
+    "team": "DET",
+    "path": "/players/nba/1641709.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Ausar Thompson",
+    "espnPlayerId": "4684742",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/8/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4684742.png"
+  },
+  {
+    "playerId": "1629627",
+    "team": "NOP",
+    "path": "/players/nba/1629627.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Zion Williamson",
+    "espnPlayerId": "4395628",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/3/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4395628.png"
+  },
+  {
+    "playerId": "1630193",
+    "team": "TOR",
+    "path": "/players/nba/1630193.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Immanuel Quickley",
+    "espnPlayerId": "4395724",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/28/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4395724.png"
+  },
+  {
+    "playerId": "1631117",
+    "team": "LAL",
+    "path": "/players/nba/1631117.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Walker Kessler",
+    "espnPlayerId": "4433136",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/13/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4433136.png"
+  },
+  {
+    "playerId": "1627734",
+    "team": "SAC",
+    "path": "/players/nba/1627734.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Domantas Sabonis",
+    "espnPlayerId": "3155942",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/23/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/3155942.png"
   }
 ]
