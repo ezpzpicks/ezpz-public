@@ -15,7 +15,8 @@ with TemporaryDirectory() as tmp:
         return json.loads(s.replace("2026-11-30","2025-11-30").replace("2026-12-01","2025-12-01"))
     f,q=fixture("finding"),fixture("quote")
     second={**q,"threshold":7.5,"receipt":"second","observedAt":"2025-11-30T16:01:00Z","capturedAt":"2025-11-30T16:00:00Z"}
-    no_line={**f,"playerId":"9999998","rank":2,"player":"Second Guard","market":"Made threes"}
+    no_line={**f,"playerId":"9999998","rank":2,"player":"Second Guard","market":"Made threes",
+             "why":"Made threes Under lean. "+f["why"]}
     only_scout={**no_line,"eventId":"0022600998","date":"2025-12-02","tip":"2025-12-03T00:00:00Z"}
     entries=[f,no_line,only_scout,q,second]
     ledger=site/"data/nba-prop-editorial.json"
@@ -57,6 +58,8 @@ with TemporaryDirectory() as tmp:
                 page.locator("#ez-more-menu").get_by_role("button",name="Player Props",exact=True).click()
                 card=page.locator("article").filter(has_text="Fixture Guard")
                 card.locator("img[alt='New York Knicks logo']").wait_for()
+                assert card.locator(".quote strong").inner_text()=="7.5"
+                card.locator(".quote").get_by_text("Scouting Over lean",exact=True).wait_for()
                 card.get_by_text("↑ with Over",exact=True).first.wait_for()
                 card.get_by_text("Why it fits",exact=True).press("Enter")
                 card.get_by_text(f["caveat"],exact=True).wait_for()
@@ -91,9 +94,10 @@ with TemporaryDirectory() as tmp:
                 line=page.locator("article").filter(has_text="Second Guard").get_by_role("region",name="Book line history")
                 line.get_by_text("0",exact=True).wait_for()
                 line.get_by_text("Reported",exact=True).wait_for()
+                line.locator(".quote").get_by_text("Scouting Under lean",exact=True).wait_for()
                 page.close()
             b.close()
-            print("PASS: NBA private unlined finding, empty date, and reported zero restoration at phone and desktop widths")
+            print("PASS: NBA explicit Over and Under leans, private unlined finding, empty date, and reported zero restoration at phone and desktop widths")
     finally:
         os.killpg(server.pid,signal.SIGTERM)
         server.wait(timeout=20)

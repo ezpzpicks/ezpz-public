@@ -50,7 +50,7 @@ export default function NbaPlayerProps() {
         <h4>{group[0].away} at {group[0].home} <small>{time(group[0].tip)}</small></h4>
         <ol>{group.map(f=><li key={f.playerId+f.market} value={f.rank}><article>
           <header><PlayerPortrait sport="NBA" team={f.team} name={f.player} image={f.image}/><div className="identity"><strong>{f.player}</strong><span>{f.market}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
-          <LineHistory successive observations={board.observations} eventId={f.eventId} playerId={f.playerId} market={f.market}/>
+          <LineHistory successive observations={board.observations} eventId={f.eventId} playerId={f.playerId} market={f.market} scouting={f.why}/>
           <WhyItFits why={f.why} sample={f.sample} caveat={f.caveat} sections={[
             {title:"What "+(f.team===f.home?f.away:f.home)+" allows",block:f.defense},
             {title:f.player+" usage",block:f.usage}
