@@ -130,6 +130,8 @@ with tempfile.TemporaryDirectory() as d:
                 assert not page.get_by_role("button",name="All Props").count()
                 first=section.locator("article").first
                 first.get_by_text("Analyst Pick · Over 3.5 Receptions").wait_for()
+                assert first.locator(".quote strong").inner_text()=="4.5"
+                assert first.locator(".scouting-side").count()==0
                 first.get_by_text("Short-area catches").wait_for()
                 first.get_by_label("Matchup grade A",exact=True).wait_for()
                 first.locator("img[alt='']").wait_for()
@@ -157,6 +159,7 @@ with tempfile.TemporaryDirectory() as d:
                 second=section.locator("article").filter(has_text="Second Receiver")
                 second.get_by_text("0",exact=True).wait_for()
                 second.get_by_text("Reported",exact=True).wait_for()
+                second.locator(".quote").get_by_text("No side selected",exact=True).wait_for()
                 assert second.locator("img[alt='']").count()==0
                 second.locator("img[alt='TB logo']").wait_for()
                 first.get_by_text("Why it fits").click()
@@ -193,6 +196,7 @@ with tempfile.TemporaryDirectory() as d:
                 desk.goto(base+"/?sport=NFL&tab=Player+Props&date="+date,wait_until="domcontentloaded")
                 desk.get_by_role("region",name="Matchup shortlist").get_by_text("Fixture Receiver",exact=True).wait_for()
                 desk.locator("article").filter(has_text="Second Receiver").get_by_text("Reported",exact=True).wait_for()
+                desk.locator("article").filter(has_text="Second Receiver").locator(".quote").get_by_text("No side selected",exact=True).wait_for()
                 assert desk.locator("body").evaluate("(el)=>el.scrollWidth<=innerWidth")
                 assert len(calls)==len(set(calls)) and "/teams/cle/roster" in calls and "/teams/tb/roster" in calls,calls
                 assert not set(requests).intersection({"/api/nfl-player-props","/api/sport-public-data","/api/nba-public-data"}),requests

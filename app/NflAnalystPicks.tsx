@@ -53,7 +53,8 @@ export default function NflAnalystPicks({date,revision}:{date:string;revision:nu
           <div className="identity"><strong>{player}</strong><span>{angleLabel(player,f?.angle??p!.market)}</span></div>
           {f ? <b aria-label={"Matchup grade "+f.grade}>{f.grade}</b> : <small>Ungraded</small>}</header>
           {p && <p>Analyst Pick · {p.side} {p.line} {p.market}{p.odds!==undefined?` · ${p.odds>0?"+":""}${p.odds} at ${p.book}`:""}</p>}
-          <LineHistory observations={observations} eventId={event} playerId={playerId} market={f?.market??p!.market}/>
+          <LineHistory observations={observations} eventId={event} playerId={playerId} market={f?.market??p!.market}
+            scouting={!p && f ? angleLabel(player,f.angle) : undefined}/>
           <WhyItFits why={f?.why??p!.why} sample={f?.sample??p!.evidence.sample} caveat={f?.caveat}
             sections={f?[
               {title:"What "+event.split("_").slice(2).find(t=>t!==f.team)+" allows",block:f.defense},
