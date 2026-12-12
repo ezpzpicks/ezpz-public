@@ -3288,5 +3288,353 @@
     "source": "https://sportsbook.fanduel.com/teams/nba/roster/cedric-coward-3435/player-props",
     "observedAt": "2026-12-12T21:08:19Z",
     "receipt": "fd-cedric-coward-3435-20261212T210819Z"
+  },
+  {
+    "eventId": "0022600343",
+    "playerId": "1630532",
+    "market": "Assists",
+    "kind": "finding",
+    "espnEventId": "401910092",
+    "espnPlayerId": "4566434",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T00:30:00Z",
+    "home": "PHI",
+    "away": "ORL",
+    "team": "ORL",
+    "player": "Franz Wagner",
+    "grade": "B+",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:11:24Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Over lean. Wagner created 14.2 potential assists per game, or 13.8 over his last ten. At 55% conversion that yields 7.6–7.8. With Banchero out, his drives can produce passes near the rim.",
+    "sample": "22 Wagner games; 25 Philadelphia games.",
+    "caveat": "Finishing the drives himself would lower his assist total.",
+    "defense": {
+      "source": "https://nbahouse.net/defense-vs-position?m=pct&team=PHI&tf=season&view=zones",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Opponent opportunity",
+          "value": "30.3 opponent rim attempts per game vs 24.9 league-wide",
+          "sample": "25 Philadelphia games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/franz-wagner",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "14.2 potential assists per game",
+          "sample": "22 Wagner games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600343",
+    "playerId": "1630532",
+    "market": "Assists",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 6.5,
+    "source": "https://sportsbook.fanduel.com/teams/nba/roster/franz-wagner-2970/player-props",
+    "observedAt": "2026-12-12T21:11:34Z",
+    "receipt": "franz-wagner-2970-fd-20261212T211134Z"
+  },
+  {
+    "eventId": "0022600343",
+    "playerId": "203954",
+    "market": "Points",
+    "kind": "finding",
+    "espnEventId": "401910092",
+    "espnPlayerId": "3059318",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T00:30:00Z",
+    "home": "PHI",
+    "away": "ORL",
+    "team": "PHI",
+    "player": "Joel Embiid",
+    "grade": "B",
+    "rank": 2,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:11:24Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Under lean. Embiid averaged 19.6 points in 31.8 minutes, or 18.5 at 30 minutes. Orlando limits rim attempts. The expected range is 18.5–20.5.",
+    "sample": "18 Embiid games; 22 Orlando games.",
+    "caveat": "With Jaylen Brown out, 35 minutes would imply 21.6 points before extra free throws. Orlando also allowed 47.2% from midrange.",
+    "defense": {
+      "source": "https://nbahouse.net/defense-vs-position?m=pct&team=ORL&tf=season&view=zones",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Opponent opportunity",
+          "value": "20.2 opponent rim attempts per game",
+          "sample": "22 Orlando games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/joel-embiid",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "19.6 points in 31.8 minutes per game",
+          "sample": "18 Embiid games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600343",
+    "playerId": "203954",
+    "market": "Points",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 21.5,
+    "source": "https://betsharp.com/nba/player/joel-embiid",
+    "observedAt": "2026-12-12T21:11:34Z",
+    "receipt": "joel-embiid-dk-20261212T211134Z"
+  },
+  {
+    "eventId": "0022600344",
+    "playerId": "1630596",
+    "market": "Rebounds",
+    "kind": "finding",
+    "espnEventId": "401910093",
+    "espnPlayerId": "4432158",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T01:00:00Z",
+    "home": "CLE",
+    "away": "GSW",
+    "team": "CLE",
+    "player": "Evan Mobley",
+    "grade": "B-",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:11:24Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Under lean. At 15.3 rebound chances per 31.5 minutes and 47% conversion, Mobley projects to 5.7–6.9 boards in 25–30 minutes. He had six in 25 minutes on his return.",
+    "sample": "2026–27 season through Dec. 10; 5 recent Golden State games.",
+    "caveat": "His return followed an 11-game absence and came in a 50-point loss. Saturday has no confirmed cap. At 34 minutes the estimate reaches 7.8.",
+    "defense": {
+      "source": "https://www.espn.com/nba/team/schedule/_/name/gs",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Opponent opportunity",
+          "value": "41.2 opponent rebounds per game",
+          "sample": "5 recent Golden State games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/evan-mobley",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "15.3 rebound chances per 31.5 minutes",
+          "sample": "2026–27 season through Dec. 10"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600344",
+    "playerId": "1630596",
+    "market": "Rebounds",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 7.5,
+    "source": "https://sportsbook.fanduel.com/teams/nba/roster/evan-mobley-2965/player-props",
+    "observedAt": "2026-12-12T21:11:34Z",
+    "receipt": "evan-mobley-2965-fd-20261212T211134Z"
+  },
+  {
+    "eventId": "0022600345",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "kind": "finding",
+    "espnEventId": "401910094",
+    "espnPlayerId": "3136195",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T01:30:00Z",
+    "home": "MIA",
+    "away": "NYK",
+    "team": "NYK",
+    "player": "Karl-Anthony Towns",
+    "grade": "B+",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:11:24Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Over lean. At 32 projected minutes, 19.6 recent rebound chances and 63% conversion support 12–13 rebounds. Towns cleared the threshold in 16 of 22 games.",
+    "sample": "22 Towns games; 5 recent Miami games.",
+    "caveat": "He cleared it in just four of his last eight. At 28 minutes, his recent opportunity rate implies about 10.5 boards.",
+    "defense": {
+      "source": "https://www.espn.com/nba/team/schedule/_/name/mia",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Opponent opportunity",
+          "value": "43.2 opponent rebounds per game",
+          "sample": "5 recent Miami games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/karl-anthony-towns",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "20.9 rebound chances per game; 19.6 over the last 10",
+          "sample": "22 Towns games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600345",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 11.5,
+    "source": "https://betsharp.com/nba/player/karl-anthony-towns",
+    "observedAt": "2026-12-12T21:11:34Z",
+    "receipt": "karl-anthony-towns-dk-20261212T211134Z"
+  },
+  {
+    "eventId": "0022600347",
+    "playerId": "1641718",
+    "market": "Points",
+    "kind": "finding",
+    "espnEventId": "401910096",
+    "espnPlayerId": "4433627",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T02:30:00Z",
+    "home": "UTA",
+    "away": "DEN",
+    "team": "UTA",
+    "player": "Keyonte George",
+    "grade": "B",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:11:24Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Over lean. George scored 21.2 per 34.3 minutes. At 33 minutes that yields 20.4. He took 134 above-break threes, a zone where Denver allowed above-average accuracy.",
+    "sample": "24 George games; 21 Denver games.",
+    "caveat": "At 29 minutes his baseline falls to 17.9. A shortened fourth quarter could erase the margin.",
+    "defense": {
+      "source": "https://nbahouse.net/defense-vs-position?m=pct&team=DEN&tf=season&view=zones",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Opponent opportunity",
+          "value": "36.5% opponent above-break accuracy vs 34.8% league-wide",
+          "sample": "21 Denver games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/keyonte-george",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "21.2 points in 34.3 minutes",
+          "sample": "24 George games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600347",
+    "playerId": "1641718",
+    "market": "Points",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 18.5,
+    "source": "https://betsharp.com/nba/player/keyonte-george",
+    "observedAt": "2026-12-12T21:11:34Z",
+    "receipt": "keyonte-george-fd2-20261212T211134Z"
+  },
+  {
+    "eventId": "0022600348",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "kind": "finding",
+    "espnEventId": "401910097",
+    "espnPlayerId": "4869342",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T03:00:00Z",
+    "home": "POR",
+    "away": "ATL",
+    "team": "ATL",
+    "player": "Dyson Daniels",
+    "grade": "B+",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:11:24Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Over lean. Daniels averaged 15.6 rebound chances, rising to 17.4 over ten games. At 55% conversion that implies 8.6–9.6 rebounds before any increase in minutes.",
+    "sample": "23 Daniels games; 2026–27 season through Dec. 11.",
+    "caveat": "Portland can reclaim misses on the offensive glass. Around 28 minutes would bring his season-based estimate below 7.5.",
+    "defense": {
+      "source": "https://www.teamrankings.com/nba/matchup/hawks-trail-blazers-2026-12-12/efficiency",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Opponent opportunity",
+          "value": "29.6% offensive rebound rate",
+          "sample": "2026–27 season through Dec. 11"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/dyson-daniels",
+      "observedAt": "2026-12-12T21:11:24Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "15.6 rebound chances per game; 17.4 over the last 10",
+          "sample": "23 Daniels games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600348",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 7.5,
+    "source": "https://betsharp.com/nba/player/dyson-daniels",
+    "observedAt": "2026-12-12T21:11:34Z",
+    "receipt": "dyson-daniels-dk-20261212T211134Z"
   }
 ]
