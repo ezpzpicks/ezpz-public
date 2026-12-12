@@ -3154,10 +3154,10 @@
     "designation": "main",
     "status": "reported-main",
     "thesis": "Over",
-    "threshold": 10.5,
+    "threshold": 9.5,
     "source": "https://sportsbook.fanduel.com/teams/nba/roster/moussa-diabat-3138/player-props",
-    "observedAt": "2026-12-12T13:38:57Z",
-    "receipt": "fd-moussa-diabate-pts-20261212T133857Z"
+    "observedAt": "2026-12-12T13:46:31Z",
+    "receipt": "fd-moussa-diabate-pts-9.5-20261212T134631Z"
   },
   {
     "eventId": "0022600346",
