@@ -238,5 +238,15 @@
     "espnPlayerId": "3155942",
     "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/23/roster",
     "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/3155942.png"
+  },
+  {
+    "playerId": "1629639",
+    "team": "MIL",
+    "path": "/players/nba/1629639.webp",
+    "rightsReference": "Ryan approval 2026-11-30, Sentinel_ee6aa3a1add081918e1e4ee8c834e7a4",
+    "player": "Tyler Herro",
+    "espnPlayerId": "4395725",
+    "rosterSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/teams/15/roster",
+    "imageSource": "https://a.espncdn.com/i/headshots/nba/players/full/4395725.png"
   }
 ]
