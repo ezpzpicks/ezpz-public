@@ -438,5 +438,16 @@
     "source": "https://www.nba.com/game/sas-vs-mem-0022601230/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401937080",
     "checkedAt": "2026-12-09T12:27:11.992Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0062600001",
+    "playerId": "1628369",
+    "market": "Made threes",
+    "receipt": "betsharp-tatum-mgm-2.5-20261211T173837Z",
+    "actual": 0,
+    "source": "https://www.nba.com/game/sas-vs-bos-0062600001/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909456",
+    "checkedAt": "2026-12-12T14:00:43.795Z"
   }
 ]
