@@ -2069,6 +2069,24 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261212_ncaam_401909701_spread_texasam_minus6_5",
+      "gameId": "401909701",
+      "sport": "NCAAM",
+      "game": "Florida State Seminoles @ Texas A&M Aggies",
+      "gameTime": "2026-12-12T20:00:00.000Z",
+      "market": "Spread",
+      "selection": "Texas A&M -6.5",
+      "line": -6.5,
+      "odds": null,
+      "date": "2026-12-12",
+      "approvedAt": "2026-12-12T19:50:20.703Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
