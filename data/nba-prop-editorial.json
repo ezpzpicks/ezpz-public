@@ -3041,5 +3041,136 @@
     "source": "https://betsharp.com/nba/player/jayson-tatum",
     "observedAt": "2026-12-11T17:38:37.467921+00:00",
     "receipt": "betsharp-tatum-mgm-2.5-20261211T173837Z"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600342",
+    "playerId": "1631217",
+    "espnEventId": "401910091",
+    "espnPlayerId": "4433249",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T00:00:00Z",
+    "home": "WAS",
+    "away": "CHA",
+    "team": "CHA",
+    "player": "Moussa Diabaté",
+    "market": "Points",
+    "grade": "B+",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T13:38:37.980524+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_08_30AM.pdf",
+    "why": "Over lean. Diabaté took 82% of his shots at the rim, where Washington allowed 2.4 more attempts per game than the league average. His season scoring rate projects to 10.9 points in 32 minutes. Extra attempts at the rim support an 11–12 point estimate.",
+    "sample": "19 Diabaté appearances and 24 Washington games before Dec. 12.",
+    "caveat": "At 26 minutes his season rate gives 8.9 points. Washington held opponents to 64.3% at the rim, so the case depends on attempts and playing time.",
+    "defense": {
+      "source": "https://nbahouse.net/defense-vs-position?m=pct&team=WAS&tf=season&view=zones",
+      "observedAt": "2026-12-12T13:38:37.980524+00:00",
+      "metrics": [
+        {
+          "label": "Opponent rim attempts",
+          "value": "27.3 per game against a 24.9 league average",
+          "sample": "24 Washington games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/moussa-diabate",
+      "observedAt": "2026-12-12T13:38:37.980524+00:00",
+      "metrics": [
+        {
+          "label": "Rim scoring",
+          "value": "74 makes on 97 attempts",
+          "sample": "82% of his shots across 19 games"
+        },
+        {
+          "label": "Scoring workload",
+          "value": "10.5 points in 30.8 minutes per game",
+          "sample": "19 appearances"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600346",
+    "playerId": "1626164",
+    "espnEventId": "401910095",
+    "espnPlayerId": "3136193",
+    "date": "2026-12-12",
+    "tip": "2026-12-13T02:00:00Z",
+    "home": "PHX",
+    "away": "MIN",
+    "team": "PHX",
+    "player": "Devin Booker",
+    "market": "Points",
+    "grade": "B+",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T13:38:37.980524+00:00",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_08_30AM.pdf",
+    "why": "Under lean. Nearly two-thirds of Booker’s shots came from midrange or above the break. Minnesota held opponents below league accuracy in both zones. The matchup estimate is 23–25 points.",
+    "sample": "23 Booker games and 25 Minnesota games before Dec. 12.",
+    "caveat": "At his season scoring rate, 37 minutes would yield 26.0 points. A full workload or extra trips to the line can erase the projected margin.",
+    "defense": {
+      "source": "https://nbahouse.net/defense-vs-position?m=pct&team=MIN&tf=season&view=zones",
+      "observedAt": "2026-12-12T13:38:37.980524+00:00",
+      "metrics": [
+        {
+          "label": "Opponent midrange accuracy",
+          "value": "35.0%, league 40.4%",
+          "sample": "25 Minnesota games"
+        },
+        {
+          "label": "Opponent above-break accuracy",
+          "value": "33.4%, league 34.9%",
+          "sample": "25 Minnesota games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/devin-booker",
+      "observedAt": "2026-12-12T13:38:37.980524+00:00",
+      "metrics": [
+        {
+          "label": "Jump-shot volume",
+          "value": "131 midrange and 131 above-break attempts",
+          "sample": "23 games"
+        },
+        {
+          "label": "Scoring workload",
+          "value": "24.6 points in 35 minutes per game",
+          "sample": "23 games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600342",
+    "playerId": "1631217",
+    "market": "Points",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 9.5,
+    "source": "https://sportsbook.fanduel.com/teams/nba/roster/moussa-diabat-3138/player-props",
+    "observedAt": "2026-12-12T13:46:31Z",
+    "receipt": "fd-moussa-diabate-pts-9.5-20261212T134631Z"
+  },
+  {
+    "eventId": "0022600346",
+    "playerId": "1626164",
+    "market": "Points",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 25.5,
+    "source": "https://sportsbook.fanduel.com/teams/nba/roster/devin-booker-2338/player-props",
+    "observedAt": "2026-12-12T13:38:57Z",
+    "receipt": "fd-devin-booker-pts-20261212T133857Z"
   }
 ]
