@@ -2051,6 +2051,24 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261212_ncaam_401921888_spread_pennstate_plus28_5",
+      "gameId": "401921888",
+      "sport": "NCAAM",
+      "game": "Penn State Nittany Lions @ Illinois Fighting Illini",
+      "gameTime": "2026-12-12T19:00:00.000Z",
+      "market": "Spread",
+      "selection": "Penn State +28.5",
+      "line": 28.5,
+      "odds": null,
+      "date": "2026-12-12",
+      "approvedAt": "2026-12-12T18:51:05.086Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
