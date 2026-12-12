@@ -2087,6 +2087,24 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261212_ncaam_401918952_total_under153_5",
+      "gameId": "401918952",
+      "sport": "NCAAM",
+      "game": "Louisville Cardinals @ Kentucky Wildcats",
+      "gameTime": "2026-12-12T21:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 153.5",
+      "line": 153.5,
+      "odds": null,
+      "date": "2026-12-12",
+      "approvedAt": "2026-12-12T20:45:30.029Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
