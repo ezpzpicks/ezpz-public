@@ -3172,5 +3172,121 @@
     "source": "https://sportsbook.fanduel.com/teams/nba/roster/devin-booker-2338/player-props",
     "observedAt": "2026-12-12T13:38:57Z",
     "receipt": "fd-devin-booker-pts-20261212T133857Z"
+  },
+  {
+    "eventId": "0022600341",
+    "playerId": "1629639",
+    "market": "Assists",
+    "kind": "finding",
+    "espnEventId": "401910090",
+    "espnPlayerId": "4395725",
+    "date": "2026-12-12",
+    "tip": "2026-12-12T22:00:00Z",
+    "home": "MEM",
+    "away": "MIL",
+    "team": "MIL",
+    "player": "Tyler Herro",
+    "grade": "B",
+    "rank": 1,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:08:10Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "At 46% conversion, 10.4 season potential assists and 11.9 recently imply 4.8–5.5 assists. The case depends on his initiating role over roughly 32–34 minutes.",
+    "caveat": "Memphis allowed only 24.2 assists per game. Herro cleared this mark in 10 of 23 games, including six of his last nine. Shorter shifts reduce his margin.",
+    "sample": "23 Herro games before Dec. 12.",
+    "defense": {
+      "source": "https://www.teamrankings.com/nba/matchup/bucks-grizzlies-2026-12-12/stats",
+      "observedAt": "2026-12-12T21:08:10Z",
+      "metrics": [
+        {
+          "label": "Opponent allowance",
+          "value": "24.2 assists allowed per game",
+          "sample": "25 team games before Dec. 12"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/tyler-herro",
+      "observedAt": "2026-12-12T21:08:10Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "10.4 potential assists per game; 11.9 over his last 10",
+          "sample": "23 Herro games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600341",
+    "playerId": "1629639",
+    "market": "Assists",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Over",
+    "threshold": 4.5,
+    "source": "https://sportsbook.fanduel.com/teams/nba/roster/tyler-herro-2762/player-props",
+    "observedAt": "2026-12-12T21:08:19Z",
+    "receipt": "fd-tyler-herro-2762-20261212T210819Z"
+  },
+  {
+    "eventId": "0022600341",
+    "playerId": "1642907",
+    "market": "Points + rebounds + assists",
+    "kind": "finding",
+    "espnEventId": "401910090",
+    "espnPlayerId": "4903027",
+    "date": "2026-12-12",
+    "tip": "2026-12-12T22:00:00Z",
+    "home": "MEM",
+    "away": "MIL",
+    "team": "MEM",
+    "player": "Cedric Coward",
+    "grade": "B-",
+    "rank": 2,
+    "reviewer": "ChatGPT",
+    "reviewedAt": "2026-12-12T21:08:10Z",
+    "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-12_04_00PM.pdf",
+    "why": "Coward averaged 15.6 points, 8.0 rebounds and 3.3 assists in 29.1 minutes. At 30 minutes those rates yield 27.7 combined, supporting a 26–28 range.",
+    "caveat": "Milwaukee allows 120.1 points per game. Strong shooting or an extended shift can defeat the Under. at 33 minutes his baseline reaches 30.5.",
+    "sample": "24 Coward games before Dec. 12.",
+    "defense": {
+      "source": "https://www.teamrankings.com/nba/matchup/bucks-grizzlies-2026-12-12/stats",
+      "observedAt": "2026-12-12T21:08:10Z",
+      "metrics": [
+        {
+          "label": "Opponent allowance",
+          "value": "120.1 points allowed per game",
+          "sample": "25 team games before Dec. 12"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://nbahouse.net/cedric-coward",
+      "observedAt": "2026-12-12T21:08:10Z",
+      "metrics": [
+        {
+          "label": "Player opportunity",
+          "value": "15.6 points, 8.0 rebounds and 3.3 assists in 29.1 minutes",
+          "sample": "24 Coward games"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600341",
+    "playerId": "1642907",
+    "market": "Points + rebounds + assists",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "thesis": "Under",
+    "threshold": 29.5,
+    "source": "https://sportsbook.fanduel.com/teams/nba/roster/cedric-coward-3435/player-props",
+    "observedAt": "2026-12-12T21:08:19Z",
+    "receipt": "fd-cedric-coward-3435-20261212T210819Z"
   }
 ]
