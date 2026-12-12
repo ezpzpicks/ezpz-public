@@ -26,6 +26,21 @@ test("official identity, final status, participation and exact fields are mandat
  assert.throws(()=>nbaFinal(html(g),{...row,playerId:"2"}));assert.throws(()=>nbaFinal(html(g),{...row,market:"Rebounds"}));
  assert.throws(()=>nflFinal("",{header:{competitions:[]}},f,"test","1"));
 });
+test("NBA participation requires a positive box-score clock or league duration",()=>{
+ const row={...f,team:"BOS",home:"BOS",away:"SAS",player:"Test Guard",market:"Made threes"};
+ function read(minutes,comment){
+  const player={personId:1,firstName:"Test",familyName:"Guard",comment,statistics:{minutes,threePointersMade:0}};
+  const game={gameId:f.eventId,gameStatus:3,gameStatusText:"Final",period:4,gameTimeUTC:f.start,
+   homeTeam:{teamTricode:"BOS",players:[player]},awayTeam:{teamTricode:"SAS",players:[]}};
+  return nbaFinal('<script id="__NEXT_DATA__">'+JSON.stringify({props:{pageProps:{game}}})+'</script>',row);
+ }
+ for(const minutes of ["PT40M46.00S","PT0M00.01S","40:46","0:01"])
+  assert.deepEqual(read(minutes),{actual:0},minutes);
+ for(const minutes of ["0:00","PT0M00.00S","1:60","PT40M60.00S","PT40M46.S","PT40M","40:4","-1:10","PT40M46.00S extra","DNP","",undefined,null,42])
+  assert.throws(()=>read(minutes),/participation unknown/,String(minutes));
+ for(const comment of ["DNP - Coach's Decision","DND","NWT"])
+  assert.deepEqual(read(undefined,comment),{actual:null,reason:"Did not play"});
+});
 test("hosted final matches archived ESPN identity and keeps reported basis",async()=>{
  const {espnNbaFinal}=await import("../scripts/editorial-prop-finals.mjs");
  const row={...f,player:"Fixture Guard",home:"CHA",away:"WAS",team:"CHA",espnEventId:"123",espnPlayerId:"234"};

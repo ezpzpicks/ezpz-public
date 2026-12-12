@@ -18,7 +18,10 @@ export function nbaFinal(html,f){
   const p=one(t.players.filter(p=>String(p.personId)===f.playerId || norm(p.firstName+" "+p.familyName)===norm(f.player)),"missing or ambiguous NBA athlete");
   need(String(p.personId)===f.playerId && norm(p.firstName+" "+p.familyName)===norm(f.player),"NBA identity mismatch");
   if(/^(DNP|DND|NWT)\b/i.test(p.comment||""))return {actual:null,reason:"Did not play"};
-  need(/^\d+:\d{2}$/.test(p.statistics?.minutes) && /[1-9]/.test(p.statistics.minutes),"participation unknown");
+  const minutes=p.statistics?.minutes;
+  const validClock=typeof minutes==="string" && (/^\d+:[0-5]\d$/.test(minutes) ||
+    /^PT\d+M[0-5]\d(?:\.\d+)?S$/.test(minutes));
+  need(validClock && /[1-9]/.test(minutes),"participation unknown");
   const fields={points:"points",rebounds:"reboundsTotal",assists:"assists","made threes":"threePointersMade"};
   const stats=f.market.toLowerCase().split(" + ").map(k=>p.statistics[fields[k]]);
   need(stats.every(n=>Number.isInteger(n)&&n>=0),"missing exact NBA statistic");
