@@ -49,16 +49,19 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
   const clock = Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString("en-US", {
     timeZone: "America/New_York", hour: "numeric", minute: "2-digit",
   }) + " ET" : "Time unavailable";
-  const scores = teamScore ? [teamScore.away, teamScore.home] : [implied?.awayPoints, implied?.homePoints];
+  // The headline score and spread must use the same Astra evaluation.
+  const astraScore = implied && Number.isFinite(implied.awayPoints) && implied.awayPoints > 0
+    && Number.isFinite(implied.homePoints) && implied.homePoints > 0 ? implied : undefined;
+  const scores = astraScore ? [astraScore.awayPoints, astraScore.homePoints] : [teamScore?.away, teamScore?.home];
+  const scoreLabel = astraScore ? (astraScore.combinedHome == null ? "Market implied" : "Astra implied")
+    : teamScore ? "Team projection" : "Score unavailable";
   const side = implied?.side;
   return <article className="ncaamAstra" data-game-id={game["Game ID"]} data-primary={!!spread.astraPrimary}
     aria-label={view.away+" at "+view.home}>
     <div className="nflAstraMeta"><span>{clock}</span><span>{status}</span></div>
     <div className="nflAstraScore">
       <span>Matchup</span>
-      <span title={teamScore ? "Team model projection" : primaryLabel(view)}>
-        {teamScore ? "Projected" : implied ? "Astra implied" : "Score unavailable"}
-      </span>
+      <span title={astraScore ? primaryLabel(view) : scoreLabel}>{scoreLabel}</span>
       {showActual && <span aria-label={final ? "Final score" : "Current score"}>{final ? "Final" : "Live"}</span>}
     </div>
     {[view.away, view.home].map((team, i) => <div key={team} className="nflAstraScore">
@@ -85,9 +88,8 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
     </div>
     <details>
       <summary>Matchup details</summary>
-      {teamScore && implied
-        ? <p>Astra implied (away / home) · {implied.awayPoints.toFixed(1)} / {implied.homePoints.toFixed(1)} · Market total {implied.total}</p>
-        : !teamScore && <p>{primaryLabel(view)}</p>}
+      {astraScore && <p>{scoreLabel} score uses the posted total of {astraScore.total}; the Total tile uses a separate forecast.</p>}
+      {astraScore && teamScore && <p>Team model (away / home) · {teamScore.away.toFixed(1)} / {teamScore.home.toFixed(1)}</p>}
       {children}
     </details>
   </article>;
