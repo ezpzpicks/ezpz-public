@@ -26,7 +26,7 @@ import { ncaamProjectionAdjustments } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import type { SpreadView } from "../lib/ncaamPrimaryStore";
 import { dec12Replay, REPLAY_DATE, REPLAY_LABEL, type ProjectionSpread } from "../lib/ncaamDec12Replay";
-import NcaamMobileMatchup, { primaryCompact, primaryLabel, primaryStatus } from "./NcaamMobileMatchup";
+import NcaamMobileMatchup, { primaryCompact, primaryLabel } from "./NcaamMobileMatchup";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import { workloadExpiry, workloadStillCurrent } from "../lib/nbaConditionalWorkload";
 import { usePendingGradeClock } from "./usePendingGradeClock";
@@ -97,20 +97,25 @@ function PrimaryScore({view:v}:{view:ProjectionSpread}) {
   return s ? <Score away={v.away} home={v.home} awayScore={s.awayPoints.toFixed(1)} homeScore={s.homePoints.toFixed(1)} label={primaryLabel(v)} /> : v.state==="Replay" ? <p className="nbaSmall">{primaryLabel(v)}</p> : null;
 }
 function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boolean}) {
-  const item=primaryCompact(v), e=v.evaluation, s=e?.score;
+  const item=primaryCompact(v,graded), e=v.evaluation, s=e?.score;
+  const status=graded ? v.grade : item.grade;
   const side=(p:number)=> (p>.5?v.home:p<.5?v.away:"Even")+" "+(100*Math.max(p,1-p)).toFixed(2)+"%";
   return <section className="nbaMarketCard" aria-label={graded?"Spread grade":"Spread forecast"}>
-    <div className="nbaMarketHeading"><h4>Spread</h4><span className="nbaGrade" data-grade={v.grade||undefined}>{primaryStatus(v)}</span></div>
+    <div className="nbaMarketHeading">
+      <h4>Spread{item.astraPrimary && <span className="astraPrimaryBadge">Primary</span>}</h4>
+      {status && <span className="nbaGrade" data-grade={graded ? v.grade : undefined}>{status}</span>}
+    </div>
     <strong className="nbaSelection">{item.selection}</strong>
     {e && s && <>
-      <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>
+      {graded ? <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>
+        : <p className="nbaSmall astraEdge">{item.detail}</p>}
       <p className="nbaSmall">Market model · {side(s.marketHome)}<br/>Combined model · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
       <p className="nbaSmall">Spread dollars · Away {s.awayMoney}% · Home {s.homeMoney}%</p>
       <p className="nbaSmall">Spread line from ScoresAndOdds · {v.state==="Replay"
         ? <><time dateTime={e.quoteAt}>{time(e.quoteAt)}</time>{s.combinedHome!==null && " · Forecast matched at this time"}</>
         : time(e.quoteAt)}</p>
     </>}
-    {v.reason && <p className="nbaSmall">{v.reason}</p>}
+    {v.reason && <p className="nbaSmall">{e ? v.reason : item.detail}</p>}
   </section>;
 }
 
@@ -358,9 +363,7 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
   </Fragment>);
   return <section className={`nbaBoard${fullSlate && sport === "NCAAM" ? " ncaamSlateTrial" : ""}`}>
     <div className="nbaIntro"><h2>{fullSlate ? <><span className="ncaamTitleSport">{sport} </span>Projections</> : `${sport} Model Plays`}</h2></div>
-    {replay && <div className="nbaNotice"><strong>{REPLAY_LABEL}</strong>
-      <p>These spreads were calculated after the fact from saved pregame lines. Eligibility is for review only. Posted totals anchor the scores. Total forecasts, grades and records are unchanged.</p>
-    </div>}
+    {replay && <p className="nbaSmall astraHistory">{REPLAY_LABEL} · Spread labels show what would have qualified. They were never issued as pregame grades.</p>}
     {fullSlate ? <>{timedCards(activeGames)}
       {completed.length ? <details className="completedGames" open={!activeGames.length}>
         <summary>Completed games <span>{completed.length}</span></summary>

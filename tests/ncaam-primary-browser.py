@@ -10,6 +10,25 @@ from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
 
+
+def check_tile(card, width, primary, edge=None):
+    image, border, fits = card.evaluate("""e => [
+        getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopColor, e.scrollWidth <= e.clientWidth
+    ]""")
+    assert fits
+    assert ("linear-gradient" in image) == primary, (width, image, card.inner_text())
+    assert (border == "rgb(67, 157, 246)") == primary
+    assert card.locator(".astraPrimaryBadge").count() == int(primary)
+    assert card.get_by_text("Primary", exact=True).count() == int(primary)
+    assert "replay" not in card.inner_text().lower()
+    spread = card.locator(".ncaamCompactMarket").first if width == 390 else card.locator('[aria-label="Spread forecast"]')
+    text = spread.inner_text()
+    assert all(value not in text for value in ["Odds -", "Odds +", "home cover", "Projected", "-110"]), text
+    assert text.count("pt edge") == int(edge is not None), text
+    if edge:
+        assert edge in text, (width, edge, text)
+
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("boards", type=Path)
 parser.add_argument("--chromium")
@@ -34,8 +53,15 @@ try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium, args=["--no-sandbox", "--disable-dev-shm-usage"])
         for width in [390, 1280]:
-            for case in ["preview", "locked", "unpriced", "unassigned", "settled", "fallback"]:
-                data = json.loads((args.boards/(case+".json")).read_bytes())
+            for case in ["preview", "locked", "unpriced", "unassigned", "settled", "fallback", "watch", "ungraded"]:
+                fixture = "locked" if case in ("watch", "ungraded") else case
+                data = json.loads((args.boards/(fixture+".json")).read_bytes())
+                if case in ("watch", "ungraded"):
+                    # Hold the same edge constant to prove it never drives the highlight.
+                    view = data["ncaamMarket"]["primarySpreads"][0]
+                    view["grade"] = None
+                    view["evaluation"]["score"]["classification"] = "Watch" if case == "watch" else "Below threshold"
+                    data["ncaamMarket"]["primarySpreadRecords"] = []
                 page = browser.new_page(viewport={"width": width, "height": 870})
                 page.set_default_timeout(8000)
                 errors = []
@@ -65,7 +91,7 @@ try:
                 if case == "unassigned":
                     assert grades.locator('[aria-label="Spread grade"]').count() == 0
                     assert "Model grade A" in grades.locator('[aria-label="Total grade"]').inner_text()
-                elif case in ("preview", "fallback"):
+                elif case in ("preview", "fallback", "watch", "ungraded"):
                     assert selected.count() == 0
                 else:
                     selected.wait_for()
@@ -83,16 +109,20 @@ try:
                 game_id = data["ncaamMarket"]["games"][0]["Game ID"]
                 card = page.locator(f'[data-game-id="{game_id}"]').first
                 card.wait_for()
+                edge = None if case == "unassigned" else "1.67 pt edge" if case == "fallback" else "1.99 pt edge"
+                check_tile(card, width, case in ("locked", "unpriced", "settled"), edge)
                 if case == "unassigned":
                     assert "Unavailable" in card.inner_text()
                     assert card.locator('[aria-label="Spread forecast"] [data-grade]').count() == 0
+                elif case in ("watch", "ungraded"):
+                    assert ("Watch · Ungraded" if case == "watch" else "No grade") in card.inner_text()
                 elif case == "preview":
                     card.get_by_text("Pending preview", exact=True).first.wait_for()
                 elif case == "fallback":
                     card.get_by_text("Market only · Ineligible", exact=True).first.wait_for()
                 else:
                     card.get_by_text("Primary", exact=True).first.wait_for()
-                    for value in ["71.5", "103.0", "+31.51", "43.35%", "Odds -110", "Under 174.5", "162.7"]:
+                    for value in ["71.5", "103.0", "Winthrop Eagles +33.5", "1.99 pt edge", "Under 174.5", "162.7"]:
                         assert value in card.inner_text(), (case, width, value, card.inner_text())
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 if width == 390:
@@ -100,7 +130,8 @@ try:
                     dialog = page.get_by_role("dialog")
                     dialog.wait_for()
                     if case in ("locked", "unpriced"):
-                        assert "Odds -110" in dialog.locator('[aria-label="Spread forecast"]').inner_text()
+                        spread = dialog.locator('[aria-label="Spread forecast"]').inner_text()
+                        assert spread.count("1.99 pt edge") == 1 and "Odds -" not in spread and "home cover" not in spread, spread
                         assert "55.59%" in dialog.inner_text() and "57.70%" in dialog.inner_text()
                         assert "independent total" in dialog.inner_text().lower(), dialog.inner_text()
                     dialog.get_by_role("button", name="Back to slate").click()
@@ -127,34 +158,42 @@ try:
                     dates = page.get_by_label("View NCAAM projections", exact=True)
                     dates.select_option("2026-12-12")
                     slate = page.locator(".ncaamSlateTrial")
-                    slate.get_by_text("Astra replay · Dec 12", exact=True).first.wait_for()
+                    slate.locator(".astraHistory").wait_for()
+                    assert slate.inner_text().count("Astra replay · Dec 12") == 1
+                    assert "never issued as pregame grades" in slate.locator(".astraHistory").inner_text()
                     completed = slate.locator(".completedGames")
                     if completed.count() and not completed.evaluate("el => el.open"):
                         completed.locator(":scope > summary").click()
                     cards = slate.locator("article[data-game-id]")
                     assert cards.count() == 91
-                    assert slate.get_by_text("Replay Primary", exact=True).count() == 3
+                    assert cards.locator(".astraPrimaryBadge").count() == 3
+                    highlighted = cards.evaluate_all("""cards => cards
+                        .filter(c => getComputedStyle(c).backgroundImage.includes('linear-gradient'))
+                        .map(c => c.dataset.gameId).sort()""")
+                    assert highlighted == ["401924747", "401924915", "401925714"]
+                    assert cards.filter(has_text="replay").count() == 0
                     assert slate.get_by_text("Market only · Ineligible", exact=True).count() == 2
-                    assert cards.filter(has_text="Spread and score unavailable").count() == 20
+                    assert cards.filter(has_text="score unavailable").count() == 20
                     assert slate.locator('[data-grade="Primary"]').count() == 0
                     cases = [
-                        ("401924915", "+5.5", "+3.69", "75.9", "79.6", "56.02%", "56.08%"),
-                        ("401924747", "+8.5", "+6.84", "65.3", "72.2", "55.10%", "56.01%"),
-                        ("401925714", "+33.5", "+31.51", "71.5", "103.0", "55.59%", "57.70%"),
-                        ("401909549", "+24.5", "+22.78", "72.4", "95.1", "55.74%", "Unavailable"),
-                        ("401920205", None, None, None, None, None, None),
+                        ("401924915", "Washington State Cougars +5.5", "1.81 pt edge", "75.9", "79.6", "56.02%", "56.08%", True),
+                        ("401924747", "Yale Bulldogs +8.5", "1.66 pt edge", "65.3", "72.2", "55.10%", "56.01%", True),
+                        ("401925714", "Winthrop Eagles +33.5", "1.99 pt edge", "71.5", "103.0", "55.59%", "57.70%", True),
+                        ("401920301", "North Dakota Fighting Hawks +10.5", "0.68 pt edge", "78.3", "88.2", "52.64%", "51.90%", False),
+                        ("401909549", "Florida International Panthers +24.5", "1.72 pt edge", "72.4", "95.1", "55.74%", "Unavailable", False),
+                        ("401920205", None, None, None, None, None, None, False),
                     ]
-                    for event, line, fair, away, home, market, combined in cases:
+                    for event, line, edge, away, home, market, combined, primary in cases:
                         row = slate.locator(f'article[data-game-id="{event}"]').first
+                        check_tile(row, width, primary, edge)
                         summary = row.inner_text()
-                        assert "Astra replay · Dec 12" in summary
                         if line:
-                            for value in [line, fair, away, home]:
+                            for value in [line, away, home]:
                                 assert value in summary, (width, event, value, summary)
-                            tag = "Market only" if combined == "Unavailable" else "Replay Primary"
-                            assert tag in summary
+                            if combined == "Unavailable":
+                                assert "Market only" in summary
                         else:
-                            assert "Spread and score unavailable" in summary
+                            assert "score unavailable" in summary.lower()
                             assert "Florida Atlantic Owls +10.5" not in summary
                         if width == 390:
                             row.get_by_role("button", name="Matchup details").click()
@@ -163,9 +202,10 @@ try:
                         else:
                             details = row
                         text = details.inner_text()
-                        assert "Astra replay · Dec 12" in text
+                        assert "replay" not in text.lower()
+                        assert details.locator(".astraPrimaryBadge").count() == int(primary)
                         if line:
-                            for value in [tag, market, combined, line, fair, away, home]:
+                            for value in [market, combined, line, edge, away, home]:
                                 assert value in text, (event, value, text)
                         else:
                             assert "Spread and score unavailable" in text and "Florida Atlantic Owls +10.5" not in text
@@ -183,7 +223,8 @@ try:
                     assert "Astra replay" not in slate.inner_text()
                     page.get_by_role("button", name="Graded Plays", exact=True).first.click()
                     grades.get_by_text("Primary", exact=True).wait_for()
-                    assert "Replay Primary" not in grades.inner_text()
+                    assert "replay" not in grades.inner_text().lower()
+                    assert grades.locator(".astraPrimaryBadge").count() == 0
                     print(width, "Dec 12 date navigation and full capture passed")
                 assert not errors, errors
                 page.close()

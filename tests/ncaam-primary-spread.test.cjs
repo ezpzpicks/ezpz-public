@@ -17,6 +17,7 @@ for (const ext of ['.ts', '.tsx'])
       }).outputText,
       f,
     );
+const { primaryCompact } = require('../app/NcaamMobileMatchup.tsx');
 const fixtures = require('./fixtures/ncaam-primary-v1.json');
 const policy = require('../lib/ncaamMarketTrackingPolicy.ts');
 const core = require('../lib/ncaamMarketTracking.ts');
@@ -342,6 +343,39 @@ test('production collector through both board routes, pregame release, rollback 
   assert.equal((await store.primaryRecords(g.Date))[0].result, 'Pending');
   assert.equal((await read())[0].grade, 'Primary');
 });
+test('Astra tiles use the canonical edge and only a released Primary lock can highlight', async (t) => {
+  const { refresh, freeze, read, set, w } = database(t);
+  await refresh();
+  await freeze();
+  const [preview] = await read();
+  assert.equal(primaryCompact(preview).astraPrimary, false);
+  set(w.decision);
+  const [saved] = await read();
+  const tile = primaryCompact(saved);
+  assert.equal(tile.selection, 'Winthrop Eagles +33.5');
+  assert.equal(tile.detail, '1.99 pt edge');
+  assert.equal(tile.astraPrimary, true);
+  assert.equal(tile.projection, undefined);
+  const evaluation = saved.evaluation;
+  const score = (changes) => ({ ...evaluation, score: { ...evaluation.score, ...changes } });
+  assert.equal(primaryCompact({ ...saved, evaluation: score({ edge: -0.126 }) }).detail, '0.13 pt edge');
+  for (const change of [
+    { state: 'Preview' },
+    { state: 'Market only' },
+    { state: 'Unavailable', evaluation: undefined },
+    { grade: null },
+    { sealedAt: undefined },
+    { sealedAt: iso(w.decision + 1) },
+    { evaluation: score({ combinedHome: null }) },
+    { evaluation: score({ classification: 'Watch' }) },
+    { evaluation: score({ classification: 'Below threshold' }) },
+  ]) {
+    const other = primaryCompact({ ...saved, ...change });
+    assert.ok(!other.astraPrimary);
+    assert.notEqual(other.grade, 'Primary');
+  }
+});
+
 test('Gonzaga gets a saved projection only', async (t) => {
   const { refresh, freeze, read, set, w, g } = database(t, 1);
   await refresh();
@@ -673,6 +707,14 @@ test('Dec 12 frozen market replay has exactly three retrospective qualifiers and
     };
     const view = dec12Replay(game, true);
     assert.equal(view.state, 'Replay');
+    const tile = primaryCompact(view);
+    assert.equal(!!tile.astraPrimary, r.primary === true);
+    assert.equal(tile.projection, undefined);
+    if (id === '401920301') {
+      assert.equal(tile.selection, 'North Dakota Fighting Hawks +10.5');
+      assert.equal(tile.detail, '0.68 pt edge');
+      assert.equal(tile.grade, undefined);
+    }
     assert.ok(!('grade' in view) && !('policy' in view) && !('sealedAt' in view));
     assert.deepEqual(
       dec12Replay({ ...game, Completed: 'TRUE', 'Away Score': '123', 'Home Score': '34' }, true),
@@ -749,7 +791,8 @@ test('Dec 12 replay rejects mismatched evidence and stays out of the board API, 
   const slate = render('Full Slate');
   for (const text of [
     'Astra replay · Dec 12',
-    'Replay Primary',
+    '<span class="astraPrimaryBadge">Primary</span>',
+    '1.99 pt edge',
     'Winthrop Eagles +33.5',
     '71.5',
     '103.0',
@@ -759,16 +802,18 @@ test('Dec 12 replay rejects mismatched evidence and stays out of the board API, 
     '162.7',
   ])
     assert.ok(slate.includes(text), text);
-  assert.doesNotMatch(slate, /data-grade="Primary"/);
-  assert.doesNotMatch(render('Today’s Model Plays'), /Astra replay|Replay Primary/);
+  assert.equal(slate.split('Astra replay').length - 1, 1);
+  assert.doesNotMatch(slate, /data-grade="Primary"|Replay Primary|Replay only|Blended home cover|Odds -110|Projected spread/);
+  assert.doesNotMatch(render('Today’s Model Plays'), /Astra replay|astraPrimaryBadge/);
+  assert.doesNotMatch(render('Full Slate', { ...data, sport: 'NBA' }), /Astra replay|astraPrimaryBadge|astraEdge/);
   for (const day of ['2026-12-11', '2026-12-13'])
-    assert.doesNotMatch(render('Full Slate', { ...data, date: day }), /Astra replay|Replay Primary/);
+    assert.doesNotMatch(render('Full Slate', { ...data, date: day }), /Astra replay|astraPrimaryBadge/);
   const mismatch = render('Full Slate', {
     ...data,
     games: [{ ...data.games[0], 'Game Time': iso(Date.parse(g['Game Time']) + 1) }],
   });
   assert.match(mismatch, /Spread and score unavailable/);
-  assert.doesNotMatch(mismatch, /Replay Primary|Winthrop Eagles \+33.5|Projected score/);
+  assert.doesNotMatch(mismatch, /astraPrimaryBadge|Winthrop Eagles \+33.5|Projected score/);
   assert.equal(JSON.stringify(data), before);
   assert.equal(JSON.stringify((await request('ncaam-public-data', g.Date)).ncaamMarket), before);
 });
