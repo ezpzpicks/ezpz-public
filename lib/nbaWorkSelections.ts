@@ -1,0 +1,33 @@
+type Pinned = {
+  date: string; eventId: string; playerId: string; market: string; start: string;
+  quote?: {receipt: string; observedAt: string};
+};
+
+function receiptKey(row: Pinned) {
+  return [row.date, row.eventId, row.playerId, row.market, row.quote?.receipt].join("|");
+}
+
+const selected = new Set([
+  "2026-12-13|0022600349|1628369|Rebounds|reported-astra63-dec13-1628369-7.5",
+  "2026-12-13|0022600350|1630567|Points|reported-astra63-dec13-1630567-24.5",
+  "2026-12-13|0022600351|1627783|Assists|reported-astra63-dec13-1627783-2.5",
+  "2026-12-13|0022600352|1631095|Points|reported-astra63-dec13-1631095-13.5",
+  "2026-12-13|0022600353|1629636|Assists|reported-astra63-dec13-1629636-6.5",
+]);
+
+export const isNbaWorkSelection = (row: Pinned) => selected.has(receiptKey(row));
+
+// Owner-approved editorial replacement, Work review 1adf9e71-b9ca-5a47-8f19-f1fbdc601765.
+// Both pinned contracts stay in Records. This decision affects the active board only.
+const replacement = {
+  original: "2026-12-13|0022600352|1630578|Points|reported-8d014639a6186ab6c4476797",
+  successor: "2026-12-13|0022600352|1631095|Points|reported-astra63-dec13-1631095-13.5",
+  reviewedAt: Date.parse("2026-12-13T21:38:35Z"),
+};
+
+export function supersededNbaFinding(rows: Pinned[]) {
+  const matches = (row: Pinned) => row.quote && Date.parse(row.quote.observedAt) <= replacement.reviewedAt &&
+    replacement.reviewedAt < Date.parse(row.start);
+  const original = rows.find(row => receiptKey(row) === replacement.original && matches(row));
+  if (original && rows.some(row => receiptKey(row) === replacement.successor && matches(row))) return original;
+}
