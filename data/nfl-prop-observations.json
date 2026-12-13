@@ -324,5 +324,20 @@
     "observedAt": "2026-12-10T23:37:00.553Z",
     "receipt": "betmgm-editorial-2026-12-09-min-ne-jefferson-receptions-7-5",
     "threshold": 7.5
+  },
+  {
+    "eventId": "2026_14_LAC_LV",
+    "kickoff": "2026-12-13T21:05:00.000Z",
+    "playerId": "00-0040666",
+    "market": "Rushing Yards",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/omarion-hampton/",
+    "observedAt": "2026-12-13T19:57:09.741Z",
+    "receipt": "reported-astra63-dec13-0040666-70.5",
+    "threshold": 70.5,
+    "thesis": "Over"
   }
 ]

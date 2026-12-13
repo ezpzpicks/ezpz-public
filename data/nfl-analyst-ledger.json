@@ -1,1 +1,40 @@
-[]
+[
+  {
+    "eventId": "2026_14_LAC_LV",
+    "playerId": "00-0040666",
+    "team": "LAC",
+    "market": "Rushing Yards",
+    "side": "Over",
+    "line": 70.5,
+    "kind": "selection",
+    "id": "analyst_astra63_2026_14_LAC_LV_0040666",
+    "date": "2026-12-13",
+    "away": "LAC",
+    "home": "LV",
+    "kickoff": "2026-12-13T21:05:00.000Z",
+    "player": "Omarion Hampton",
+    "decision": "reviewed-qualified",
+    "analyst": "ChatGPT",
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T19:57:09.741Z",
+    "why": "Astra 6.3 projected 76–91 rushing yards. Las Vegas allows 124.1 RB rushing yards per game and 4.98 per carry. Hampton averaged 80.6 over five games; Kimani Vidal and Jaleel McLaughlin are inactive.",
+    "quote": {
+      "eventId": "2026_14_LAC_LV",
+      "playerId": "00-0040666",
+      "team": "LAC",
+      "market": "Rushing Yards",
+      "side": "Over",
+      "line": 70.5,
+      "kickoff": "2026-12-13T21:05:00.000Z",
+      "observedAt": "2026-12-13T19:57:09.741Z",
+      "validUntil": "2026-12-13T21:05:00.000Z",
+      "source": "https://linesmart.app/nfl/props/omarion-hampton/",
+      "book": "FanDuel"
+    },
+    "evidence": {
+      "source": "https://amp.nfl.com/news/nfl-week-14-inactives-players-ruled-out-sunday-2026-season",
+      "observedAt": "2026-12-13T19:57:09.741Z",
+      "sample": "Work reviewed 5 recent Hampton games and season-to-date Las Vegas RB defense through Week 13."
+    }
+  }
+]
