@@ -1,6 +1,7 @@
 import { runTursoSql, runTursoAtomicSql, type TursoRow } from "./tursoStore";
 import { projectionDigest as digest } from "./marketProjectionStore";
 import { readNflBoardForPending } from "./publicBoardSnapshot";
+import { restoreFootballPublicDisplay } from "./footballPublicDisplay";
 import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { etDate, gradeWindow, type EvidenceRow as Row } from "./nflPublicGrades";
@@ -204,7 +205,10 @@ export async function readAstra(date:string,now:number,legacy:{gameId:string}[])
   if(current){
     let stage="board";
     try {
-      const board=await readNflBoardForPending(date,now);
+      const saved=await readNflBoardForPending(date,now);
+      // The seal receives expanded histories. Pending reads get compact chart
+      // references in two independent dictionaries on the saved board.
+      const board=saved && restoreFootballPublicDisplay(saved);
       stage="pregame evidence";
       prepared=await evaluate(open,now,board,false);
     } catch(error) {
