@@ -36,7 +36,7 @@ export default function CompactMatchup({ id, sport, away, home, awayScore, homeS
     </div>)}
     <div className="ncaamCompactMeta"><span>{status}</span></div>
     {markets.length ? <div className="ncaamCompactMarkets">{markets.map((market, index) => <div className="ncaamCompactMarket" key={`${market.name}-${index}`}>
-      <span className="ncaamMarketLabel">{market.name}{market.astraPrimary && <span className="astraPrimaryBadge">Primary</span>}</span><strong>{market.selection}<ProjectionGradeBadge badge={market.badge} /></strong>
+      <span className="ncaamMarketLabel">{market.name}{market.astraPrimary && <span className="astraPrimaryBadge">Graded Play</span>}</span><strong>{market.selection}<ProjectionGradeBadge badge={market.badge} /></strong>
       {market.projection && <span className="compactMarketProjection">Projected <b>{market.projection}</b><ProjectionAdjustment points={market.adjustment} label={market.name} /></span>}
       {market.detail && <span className="ncaamEdge">{market.detail}</span>}
       {market.grade && <small className="compactGrade">{market.grade}</small>}

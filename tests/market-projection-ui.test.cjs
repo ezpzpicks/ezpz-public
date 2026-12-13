@@ -108,7 +108,7 @@ test("NCAAF tiles badge only the matching eligible saved model play and its even
  assert.deepEqual(badges({boardStale:true}),[]);
 });
 
-test("NCAAM Projections displays only current, matching A/B receipts", (t) => {
+test("NCAAM Projections displays matching spread receipts and keeps total grades hidden", (t) => {
  const Board=component('app/NbaBoard.tsx').default;
  const today='2035-11-23', tipoff=today+'T20:00:00Z', lockedAt=today+'T18:00:00Z';
  const now=Date.parse(today+'T18:40:00Z'), displayUntil=Date.parse(today+'T19:48:00Z');
@@ -125,19 +125,29 @@ test("NCAAM Projections displays only current, matching A/B receipts", (t) => {
   const html=render(React.createElement(Board,{tab:'Full Slate',data:{...data,...over}}));
   const doc=require('linkedom').parseHTML(html).document;
   assert.ok(doc.querySelector('[aria-label="View NCAAM projections"]'));
+  const total=doc.querySelector('[aria-label="Total forecast"]');
+  assert.equal(total.querySelector('.nbaGrade, .projectionGradeBadge, [data-grade]'),null);
+  assert.doesNotMatch(total.textContent,/grade|pending|awaiting update/i);
+  assert.match(total.textContent,/3\.0 pts/);
+  assert.doesNotMatch(doc.querySelector('.ncaamModelDetails summary')?.textContent || '',/Total [AB]/);
   return [...doc.querySelectorAll('.projectionGradeBadge')].map(b=>b.title || b.textContent);
  };
- assert.deepEqual(badges(),['A · Awaiting update','B · Awaiting update']);
+ assert.deepEqual(badges(),['A · Awaiting update']);
+ const rating={offense:110,defense:100,tempo:70};
+ const withFactors={...forecast,away_rating:{team:'Away',...rating},home_rating:{team:'Home',...rating},
+  matchup_total:{side:'Over',grade:'B'},total_grade:'B'};
+ assert.deepEqual(badges({forecasts:[withFactors],publicHybridGrades:[checked]}),['Model grade A']);
+ assert.deepEqual(badges({pendingAdjustedGrades:[{...checked,expiresAt:now+1}]}),['Pending model grade A']);
  const fresh={...checked,expiresAt:now+1,markets:[{...checked.markets[0],grade:'B'}]};
  assert.deepEqual(badges({pendingAdjustedGrades:[fresh]}),['Pending model grade B']);
  assert.deepEqual(badges({pendingAdjustedGrades:[fresh],pendingRefreshFailed:true}),['B · Awaiting update']);
  assert.deepEqual(badges({pendingAdjustedGrades:[{...fresh,expiresAt:now}]}),['B · Awaiting update']);
  assert.deepEqual(badges({pendingAdjustedGrades:[{...fresh,markets:[{...fresh.markets[0],line:-6,pick:'Home -6'}]}]}),[]);
  const newQuote={'Game ID':'one',Market:'Spread',Selection:'Home',Line:'-5.5','Updated At':today+'T18:30:00Z'};
- assert.deepEqual(badges({splits:[newQuote]}),['A · Awaiting update','B · Awaiting update']);
- assert.deepEqual(badges({splits:[{...newQuote,Line:'-6'}]}),['B · Awaiting update']);
+ assert.deepEqual(badges({splits:[newQuote]}),['A · Awaiting update']);
+ assert.deepEqual(badges({splits:[{...newQuote,Line:'-6'}]}),[]);
  assert.deepEqual(badges({forecasts:[{...forecast,total_pick:'Under 146'}]}),['A · Awaiting update']);
- assert.deepEqual(badges({forecasts:[{...forecast,market:{...forecast.market,home_spread:-6},spread_pick:'Home -6'}]}),['B · Awaiting update']);
+ assert.deepEqual(badges({forecasts:[{...forecast,market:{...forecast.market,home_spread:-6},spread_pick:'Home -6'}]}),[]);
  assert.deepEqual(badges({pendingAdjustedGrades:[fresh],publicHybridGrades:[{...checked,markets:[checked.markets[0]]}]}),['Model grade A']);
  assert.deepEqual(badges({publicHybridGrades:[{...checked,markets:[]}]}),[]);
  assert.deepEqual(badges({lastCheckedPendingGrades:[{...checked,displayUntil:now}]}),[]);

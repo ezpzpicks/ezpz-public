@@ -14,14 +14,18 @@ export type NcaamModelContext = { away_rating?: Rating; home_rating?: Rating; li
   lineup_margin_change?: number; lineup_total_change?: number; baseline_away_score?: number; baseline_home_score?: number;
   availability_scenarios?: { player: string; team: string; homeMarginChange: number; totalChange: number }[] };
 const signed = (n: number | null) => n == null ? "Unavailable" : `${n > 0 ? "+" : ""}${n.toFixed(1)}`;
-export default function NcaamModelDetails({ forecast, displayedTotalAdjustment, normalTotal, primaryInputs }: { primaryInputs?: boolean; forecast: NcaamModelContext; displayedTotalAdjustment?: number; normalTotal?: boolean }) {
+export default function NcaamModelDetails({ forecast, displayedTotalAdjustment, normalTotal, primaryInputs, hideTotalGrade }: { hideTotalGrade?: boolean; primaryInputs?: boolean; forecast: NcaamModelContext; displayedTotalAdjustment?: number; normalTotal?: boolean }) {
   const { away_rating: away, home_rating: home, lineup_adjustment: impact } = forecast;
   if (!away || !home) return <p className="nbaSmall">Team factor details unavailable · Player availability unchecked</p>;
-  const grade = forecast.matchup_total;
-  const badges = primaryInputs ? "Upstream model" : ncaamTrackingGradesPending(forecast) ? "Ungraded" : [forecast.matchup_spread?.side ? `Spread ${forecast.matchup_spread.grade}` : "", grade?.side ? `Total ${grade.grade}` : ""].filter(Boolean).join(" · ");
-  return <details className="nbaLineups ncaamModelDetails"><summary><span>Model factors & player impact</span><span className="nbaLineupStatus">{badges || "Research"}</span><span className="nbaLineupChevron" aria-hidden="true">⌄</span></summary>
+  const spread = forecast.matchup_spread, total = hideTotalGrade ? undefined : forecast.matchup_total;
+  const badges = primaryInputs ? "Upstream model"
+    : ncaamTrackingGradesPending(forecast) ? (hideTotalGrade ? "" : "Ungraded")
+    : [spread?.side ? `Spread ${spread.grade}` : "", total?.side ? `Total ${total.grade}` : ""].filter(Boolean).join(" · ");
+  return <details className="nbaLineups ncaamModelDetails"><summary><span>Model factors & player impact</span>
+    {(badges || !hideTotalGrade) && <span className="nbaLineupStatus">{badges || "Research"}</span>}
+    <span className="nbaLineupChevron" aria-hidden="true">⌄</span></summary>
     <div className="nbaLineupBody">
-      {forecast.market_tracking && <p className="nbaSmall">{primaryInputs ? "Hybrid input · Home margin" : "Market adjustment: home margin"} {signed(forecast.market_tracking.spread_adjustment)} pts · total {signed(displayedTotalAdjustment ?? forecast.market_tracking.total_adjustment)} pts{displayedTotalAdjustment != null ? (normalTotal ? " (normal 2×)" : " (reversed 2×)") : ""} · baseline score {forecast.market_tracking.baseline_away.toFixed(1)}–{forecast.market_tracking.baseline_home.toFixed(1)}.{!primaryInputs && " Grades pending."}</p>}
+      {forecast.market_tracking && <p className="nbaSmall">{primaryInputs ? "Hybrid input · Home margin" : "Market adjustment: home margin"} {signed(forecast.market_tracking.spread_adjustment)} pts · total {signed(displayedTotalAdjustment ?? forecast.market_tracking.total_adjustment)} pts{displayedTotalAdjustment != null ? (normalTotal ? " (normal 2×)" : " (reversed 2×)") : ""} · baseline score {forecast.market_tracking.baseline_away.toFixed(1)}–{forecast.market_tracking.baseline_home.toFixed(1)}.{!primaryInputs && !hideTotalGrade && " Grades pending."}</p>}
       {forecast.matchup_projection ? <p className="nbaSmall">Matchup baseline: {forecast.matchup_projection.possessions.toFixed(1)} possessions · {away.team}: {forecast.matchup_projection.pairings.away.expected_efficiency.toFixed(1)} points per 100 · {home.team}: {forecast.matchup_projection.pairings.home.expected_efficiency.toFixed(1)} points per 100. Home court and player impact are applied once.</p> : null}
       <div className="nbaLineupTeams">{([away, home] as Rating[]).map((rating, index) => {
         const teamImpact = impact?.[index === 0 ? "away" : "home"], competition = rating.prior_competition;

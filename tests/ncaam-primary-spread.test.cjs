@@ -501,6 +501,8 @@ for (const [label, price, basis] of [
       const html = require('react-dom/server').renderToStaticMarkup(grades);
       assert.match(html, /Winthrop Eagles \+33\.5/);
       assert.match(html, /Odds -110/);
+      assert.match(html, /data-grade="Primary">Graded Play<\/span>/);
+      assert.doesNotMatch(html, />Primary[ <]/);
       assert.doesNotMatch(html, /assumed|price unavailable|ScoresAndOdds[^<]*-110/i);
       assert.equal(data.ncaamMarket.primarySpreads[0].evaluation.odds, null);
       assert.equal(data.ncaamMarket.primarySpreads[0].evaluation.oddsBasis, null);
@@ -604,6 +606,18 @@ for (const scenario of [
     stubOtherSurfaces(t);
     const response = await request('sport-public-data', g.Date);
     const a = response.ncaamMarket;
+    if (scenario === 'late discovery') {
+      const Board = require('../app/NbaBoard.tsx').default;
+      const view = (tab) => require('linkedom').parseHTML(require('react-dom/server')
+        .renderToStaticMarkup(require('react').createElement(Board, { tab, data: a }))).document;
+      const total = view('Full Slate').querySelector('[aria-label="Total forecast"]');
+      assert.equal(total.querySelector('.nbaSelection').textContent, 'Over 163');
+      assert.equal(total.querySelector('.nbaGrade, .projectionGradeBadge, [data-grade]'), null);
+      assert.match(total.textContent, /10\.00 pt change/);
+      assert.match(total.textContent, /8\.5 pts/);
+      assert.match(view('Today’s Model Plays').querySelector('[aria-label="Total grade"]').textContent, /Model grade A/);
+      assert.equal(a.publicHybridGrades[0].markets[0].grade, 'A');
+    }
     if (process.env.EZPZ_SMOKE_DIR && scenario === 'late discovery')
       fs.writeFileSync(process.env.EZPZ_SMOKE_DIR + '/unassigned.json', JSON.stringify(response));
     assert.deepEqual(
@@ -791,7 +805,7 @@ test('Dec 12 replay rejects mismatched evidence and stays out of the board API, 
   const slate = render('Full Slate');
   for (const text of [
     'Astra replay · Dec 12',
-    '<span class="astraPrimaryBadge">Primary</span>',
+    '<span class="astraPrimaryBadge">Graded Play</span>',
     '1.99 pt edge',
     'Winthrop Eagles +33.5',
     '71.5',

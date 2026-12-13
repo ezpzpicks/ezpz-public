@@ -45,7 +45,7 @@ export default function NbaRecords({ data }: { data: NbaMarketPayload }) {
       <button type="button" aria-pressed={period === "last7Days"} onClick={() => setPeriod("last7Days")}>Last 7 days</button>
     </div>
     {sport==="NCAAM" && (!!data.primarySpreads?.length || !!data.primarySpreadRecords?.length) &&
-      <article className="nbaCard"><h3>Primary spreads · v1</h3>
+      <article className="nbaCard"><h3>Graded Play · Spreads · v1</h3>
         <p>{countPrimary("W")} W · {countPrimary("L")} L · {countPrimary("P")} pushes · {countPrimary("Pending")} pending</p></article>}
     {sport === "NCAAM" ? <article className="nbaCard"><h3>Live flip grades</h3>
       {(["Spread","Total"] as const).flatMap(market => ["A","B"].map(grade => {
