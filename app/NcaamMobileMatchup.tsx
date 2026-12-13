@@ -88,7 +88,8 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
     </div>
     <details>
       <summary>Matchup details</summary>
-      {astraScore && <p>{scoreLabel} score uses the posted total of {astraScore.total}; the Total tile uses a separate forecast.</p>}
+      {astraScore ? <p>{scoreLabel} score uses the posted total of {astraScore.total}; the Total tile uses a separate forecast.</p>
+        : !teamScore && <p>{primaryLabel(view)}</p>}
       {astraScore && teamScore && <p>Team model (away / home) · {teamScore.away.toFixed(1)} / {teamScore.home.toFixed(1)}</p>}
       {children}
     </details>
