@@ -354,5 +354,20 @@
     "receipt": "reported-astra63-dec13-0039337-59.5-1238et",
     "threshold": 59.5,
     "thesis": "Under"
+  },
+  {
+    "eventId": "2026_14_LA_SF",
+    "kickoff": "2026-12-13T21:25:00.000Z",
+    "playerId": "00-0039738",
+    "market": "Rushing Yards",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/blake-corum/",
+    "observedAt": "2026-12-13T20:38:29.203Z",
+    "receipt": "reported-astra63-dec13-0039738-78.5",
+    "threshold": 78.5,
+    "thesis": "Under"
   }
 ]
