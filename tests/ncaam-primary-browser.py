@@ -24,24 +24,34 @@ def check_totals(container, saved=False):
         assert "171.5" in evidence and "pt change" not in evidence, evidence
 
 
-def check_team_scores(card, case):
+def implied_score(market, game_id):
+    view = next((p for p in market["primarySpreads"] if p["gameId"] == game_id), {})
+    return (view.get("evaluation") or {}).get("score")
+
+
+def score_cells(score):
+    return [f"{score[side + 'Points']:.1f}" for side in ("away", "home")]
+
+
+def check_team_scores(card, case, market, game_id):
     summary = card.inner_text()
     assert card.locator(".projectionAdjustment").count() == 0
     assert all(t not in card.text_content() for t in ["↑", "↓", "Total adjustment", "market adjustment", "Hybrid input"])
-    assert "Model " not in summary and "Astra implied (" not in summary
+    assert "Model " not in summary
+    score = implied_score(market, game_id)
     if case == "settled":
         assert card.locator(".nflAstraMeta").inner_text().endswith("Final")
         assert card.locator(".nflAstraScore strong:nth-child(3)").all_inner_texts() == ["71", "103"]
+    if case == "unassigned":
+        assert "Team projection" in summary and "Astra implied" not in summary
+        assert card.locator(".ncaamAstraPoints").all_inner_texts() == ["84.0", "87.5"]
         return
-    if case == "fallback":  # market-only illustration, no saved team forecast
-        assert "Projected" not in summary and "Astra implied" in summary
-        assert card.locator(".projectionAdjustment").count() == 0
-        return
-    # A valid team forecast remains visible with or without a spread.
-    missing = case == "unassigned"
-    assert "Projected" in summary and "Astra implied" not in summary
-    assert card.locator(".ncaamAstraPoints").all_inner_texts() == (["84.0", "87.5"] if missing else ["65.5", "97.2"])
-    assert ("Astra implied (away / home) · 71.5 / 103.0" in card.locator(":scope > details").text_content()) == (not missing)
+    label = "Market implied" if score["combinedHome"] is None else "Astra implied"
+    assert label in summary
+    assert card.locator(".ncaamAstraPoints").all_inner_texts() == score_cells(score)
+    assert "posted total" in card.locator(":scope > details").text_content()
+    if case not in ("fallback", "settled"):
+        assert "Team model (away / home) · 65.5 / 97.2" in card.locator(":scope > details").text_content()
 
 
 def check_tile(card, width, primary, edge=None):
@@ -164,7 +174,7 @@ try:
                 card = page.locator(f'[data-game-id="{game_id}"]').first
                 card.wait_for()
                 check_totals(card, case == "unassigned")
-                check_team_scores(card, case)
+                check_team_scores(card, case, data["ncaamMarket"], game_id)
                 edge = None if case == "unassigned" else "1.67 pt edge" if case == "fallback" else "1.99 pt edge"
                 check_tile(card, width, case in ("locked", "unpriced", "settled"), edge)
                 if case == "unassigned":
@@ -227,14 +237,20 @@ try:
                     assert len(rows) == len(saved) == 28
                     for f in saved:
                         row = rows[f["gameId"]]
-                        expected = [f"{f[side + '_score']:.1f}" for side in ("away", "home")]
+                        score = implied_score(data["ncaamMarket"], f["gameId"])
+                        if score and min(score["awayPoints"], score["homePoints"]) > 0:
+                            expected = score_cells(score)
+                            label = "Market implied" if score["combinedHome"] is None else "Astra implied"
+                        else:
+                            expected = [f"{f[side + '_score']:.1f}" for side in ("away", "home")]
+                            label = "Team projection"
                         assert row["fits"] and row["scores"] == expected, (width, f["gameId"], row, expected)
-                        assert "Astra implied" not in row["body"] and "Model " not in row["body"]
+                        assert label in row["body"] and "Model " not in row["body"]
                     check_totals(page.locator(".ncaamSlateTrial"))
                     navy = page.locator('[data-game-id="401921246"]').first
                     check_tile(navy, width, False)
                     assert all(v in navy.inner_text() for v in ["Unavailable", "61.6", "68.6", "Under 133.5"])
-                    assert "Astra implied" not in navy.inner_text()
+                    assert "Team projection" in navy.inner_text()
                     lsu = page.locator('[data-game-id="401921705"]').first
                     market = data["ncaamMarket"]
                     forecast = next(f for f in market["forecasts"] if f["gameId"] == "401921705")
@@ -242,13 +258,10 @@ try:
                     check_tile(lsu, width, False, f"{abs(score['edge']):.2f} pt edge")
                     assert "Pending" in lsu.inner_text() and "LSU Tigers +10.5" in lsu.inner_text()
                     assert forecast["total_pick"] in lsu.inner_text()
-                    for i, side in enumerate(["away", "home"]):
-                        points = lsu.locator(".ncaamAstraPoints").nth(i)
-                        model = forecast[side + "_score"]
-                        assert points.inner_text() == f"{model:.1f}"
+                    assert lsu.locator(".ncaamAstraPoints").all_inner_texts() == score_cells(score)
                     lsu.locator(":scope > details > summary").click()
-                    assert "Astra implied (away / home)" in lsu.inner_text()
-                    assert all(f"{score[side + 'Points']:.1f}" in lsu.inner_text() for side in ["away", "home"])
+                    assert "Team model (away / home)" in lsu.inner_text()
+                    assert all(f"{forecast[side + '_score']:.1f}" in lsu.inner_text() for side in ["away", "home"])
                     print(width, "Dec 13 saved Navy and LSU score rows passed")
                 # Optional full private HTTP capture. No real requests, writes or replay API.
                 if args.dec12 and case == "locked":
