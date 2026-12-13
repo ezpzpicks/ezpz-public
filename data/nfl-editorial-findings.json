@@ -802,5 +802,115 @@
         }
       ]
     }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_14_IND_PHI_00_0036223",
+    "date": "2026-12-13",
+    "eventId": "2026_14_IND_PHI",
+    "team": "IND",
+    "playerId": "00-0036223",
+    "player": "Jonathan Taylor",
+    "kickoff": "2026-12-13T18:00:00.000Z",
+    "market": "Rushing Yards",
+    "angle": "Rushing yards Over lean: carries against Philadelphia’s front",
+    "grade": "B",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Taylor had 21 carries for 133 yards in his last game. Philadelphia has allowed 127.8 team rushing yards per game. Work projects 83–98 yards on a normal lead-back workload.",
+    "caveat": "Taylor averaged 61.2 rushing yards over his last five. An offensive-line absence or negative game script could limit his carries.",
+    "sample": "2026 regular season through Week 13; samples shown with each statistic.",
+    "source": "https://www.nfl.com/news/nfl-week-14-injury-report-2026-season",
+    "observedAt": "2026-12-13T16:09:46.429Z",
+    "reviewedAt": "2026-12-13T16:09:46.429Z",
+    "reviewer": "ChatGPT",
+    "defense": {
+      "source": "https://www.nfl.com/stats/team-stats/defense/rushing/2026/reg/all",
+      "observedAt": "2026-12-13T16:09:46.429Z",
+      "metrics": [
+        {
+          "label": "Team rushing yards allowed",
+          "value": "127.8 per game",
+          "sample": "1,533 yards across 12 team games"
+        },
+        {
+          "label": "Team rushing efficiency allowed",
+          "value": "4.1 yards per carry",
+          "sample": "372 opposing team carries across 12 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/jonathan-taylor/stats/logs/2026/",
+      "observedAt": "2026-12-13T16:09:46.429Z",
+      "metrics": [
+        {
+          "label": "Rushing workload last game",
+          "value": "21 carries, 133 yards",
+          "sample": "Nov. 29 vs. Giants"
+        },
+        {
+          "label": "Season rushing workload",
+          "value": "209 carries, 893 yards",
+          "sample": "12 games"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "finding",
+    "id": "finding_2026_14_HOU_WAS_00_0034383",
+    "date": "2026-12-13",
+    "eventId": "2026_14_HOU_WAS",
+    "team": "HOU",
+    "playerId": "00-0034383",
+    "player": "Dalton Schultz",
+    "kickoff": "2026-12-13T18:00:00.000Z",
+    "market": "Receiving Yards",
+    "angle": "Receiving yards Over lean: tight-end production against Washington",
+    "grade": "A-",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Washington allows 74.5 receiving yards per game to tight ends, most in the NFL through 12 games. Schultz has averaged 34.8 receiving yards this season; Work projects 25–33 yards.",
+    "caveat": "Schultz had 1 catch for 5 yards last week and 3 for 26 the week before. A greater share of routes for Foster Moreau would weaken the angle.",
+    "sample": "2026 regular season through Week 13; samples shown with each statistic.",
+    "source": "https://www.nfl.com/news/nfl-week-14-injury-report-2026-season",
+    "observedAt": "2026-12-13T16:09:46.429Z",
+    "reviewedAt": "2026-12-13T16:09:46.429Z",
+    "reviewer": "ChatGPT",
+    "defense": {
+      "source": "https://steezanomics.com/lab/nfl/defense-vs-position/tight-ends/",
+      "observedAt": "2026-12-13T16:09:46.429Z",
+      "metrics": [
+        {
+          "label": "Tight end receiving yards allowed",
+          "value": "74.5 per game",
+          "sample": "Washington’s 12 games",
+          "rank": 1,
+          "outOf": 32
+        },
+        {
+          "label": "Tight end targets allowed",
+          "value": "9.0 per game",
+          "sample": "Washington’s 12 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/dalton-schultz/stats/logs/2026/",
+      "observedAt": "2026-12-13T16:09:46.429Z",
+      "metrics": [
+        {
+          "label": "Last game receiving yards",
+          "value": "5 yards on 1 catch",
+          "sample": "Dec. 6 at Pittsburgh"
+        },
+        {
+          "label": "Prior game receiving yards",
+          "value": "26 yards on 3 catches",
+          "sample": "Nov. 29 at Baltimore"
+        }
+      ]
+    }
   }
 ]
