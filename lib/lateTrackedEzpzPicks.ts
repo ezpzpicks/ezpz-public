@@ -5,6 +5,7 @@ type TrackedSport = "NFL" | "NCAAM";
 type Candidate = {
   gameId: string; sport: TrackedSport; away: string; home: string; side: "away" | "home";
   team: string; line: number;
+  clocks?: { gameTime: string; recommendedAt: string; authorizedAt: string };
 };
 
 const date = "2026-12-13";
@@ -13,13 +14,15 @@ const recommendedAt = "2026-12-13T17:48:06.864Z";
 // The user authorized web tracking at this instant, after play started.
 // The recommendation and authorization clocks are distinct from public deploy time.
 const authorizedAt = "2026-12-13T18:39:09.194Z";
-const batch = [
+const batch: readonly Candidate[] = [
   { gameId: "401873111", sport: "NFL", away: "Chicago Bears", home: "Miami Dolphins", side: "home", team: "Miami", line: 16.5 },
   { gameId: "401873113", sport: "NFL", away: "Houston Texans", home: "Washington Commanders", side: "home", team: "Washington", line: 3 },
   { gameId: "401873110", sport: "NFL", away: "Atlanta Falcons", home: "Cleveland Browns", side: "away", team: "Atlanta", line: 3.5 },
   { gameId: "401873114", sport: "NFL", away: "Indianapolis Colts", home: "Philadelphia Eagles", side: "away", team: "Indianapolis", line: 3 },
   { gameId: "401920386", sport: "NCAAM", away: "Radford Highlanders", home: "Virginia Tech Hokies", side: "away", team: "Radford", line: 19.5 },
-] as const satisfies readonly Candidate[];
+  { gameId: "401873121", sport: "NFL", away: "New York Giants", home: "Seattle Seahawks", side: "home", team: "Seattle", line: -9.5,
+    clocks: { gameTime: "2026-12-13T21:25:00.000Z", recommendedAt: "2026-12-13T21:12:35.000Z", authorizedAt: "2026-12-13T21:42:51.496Z" } },
+];
 
 export type LateTrackedEzpzPick = Candidate & {
   id: string; date: string; game: string; gameTime: string;
@@ -33,9 +36,11 @@ export type LateTrackedEzpzPick = Candidate & {
 /** These are website-only tracking additions, never official pregame records. */
 export function buildLateTrackedEzpzPicks(sport: McpSport, requestedDate: string | undefined, now: number): LateTrackedEzpzPick[] {
   if (!Number.isFinite(now) || now < Date.parse(authorizedAt) || requestedDate && requestedDate !== date) return [];
-  return batch.filter(c => c.sport === sport).map(c => ({
-    ...c, id: "late_work_20261213_" + c.gameId, date, game: c.away + " @ " + c.home, gameTime,
-    market: "Spread", selection: c.team + " +" + c.line, recommendedAt, authorizedAt,
+  return batch.filter(c => c.sport === sport && now >= Date.parse(c.clocks?.authorizedAt ?? authorizedAt)).map(({clocks, ...c}) => ({
+    ...c, id: "late_work_20261213_" + c.gameId, date, game: c.away + " @ " + c.home,
+    gameTime: clocks?.gameTime ?? gameTime,
+    market: "Spread", selection: c.team + (c.line >= 0 ? " +" : " −") + Math.abs(c.line),
+    recommendedAt: clocks?.recommendedAt ?? recommendedAt, authorizedAt: clocks?.authorizedAt ?? authorizedAt,
     recordGroup: "late-tracked", eligibleForPosting: false, result: "PENDING",
   }));
 }
@@ -64,7 +69,7 @@ export function settleLateTrackedEzpzPick(pick: LateTrackedEzpzPick, finals: Man
 export const LATE_WORK_NFL_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261213&limit=100" as const;
 const nflTeamsByEvent: Record<string, readonly [string, string]> = {
   "401873111": ["3", "15"], "401873113": ["34", "28"],
-  "401873110": ["1", "5"], "401873114": ["11", "21"],
+  "401873110": ["1", "5"], "401873114": ["11", "21"], "401873121": ["19", "26"],
 };
 
 type Obj = Record<string, unknown>;
@@ -83,7 +88,7 @@ const checkedScore = (value: unknown) => {
   return Number.isSafeInteger(score) && score >= 0 ? score : null;
 };
 
-/** This one dated ESPN feed is a read-only fallback for the four numeric Work event IDs only. */
+/** This one dated ESPN feed is a read-only fallback for the explicitly listed numeric Work event IDs only. */
 export function readLateWorkNflScoreboard(payload: unknown, now: number): ManualFinal[] {
   if (!Number.isFinite(now)) return [];
   const board = obj(payload);
