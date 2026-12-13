@@ -1,9 +1,11 @@
 "use client";
 import { useEffect,useState } from "react";
 import type { NflGradeMarket } from "../lib/nflPublicGrades";
-export type Card={gameId:string;away:string;home:string;date:string;tipoff:string;source:string;publishedAt:string;confirmedAt:string;markets:NflGradeMarket[]};
+import type { NflAstraProjection } from "../lib/nflAstra";
+type ReceiptMarket=Omit<NflGradeMarket,"grade"> & {grade:"A"|"B"|"Primary"};
+export type Card={gameId:string;away:string;home:string;date:string;tipoff:string;source:string;publishedAt:string;confirmedAt:string;markets:ReceiptMarket[];policy?:string;proof?:string;hash?:string;contextHash?:string;projections?:NflAstraProjection[];evidence?:{builder:{build:string;phase:string};market:{source:string;paired:number};cutoff:string;homeLine:number;total:number}};
 export type PendingCard=Omit<Card,"publishedAt"|"source"> & {expiresAt:number};
-type Result={date:string;decisions:Card[];pendingAdjustedGrades?:PendingCard[];enabled:boolean};
+export type Result={policy?:string;preview?:boolean;unavailable?:{gameId:string;reason:string}[];date:string;decisions:Card[];pendingAdjustedGrades?:PendingCard[];enabled:boolean};
 export function useNflGradeDecisions(date?:string) {
   const [result,setResult]=useState<Result|null>(null),[error,setError]=useState(false);
   useEffect(()=>{

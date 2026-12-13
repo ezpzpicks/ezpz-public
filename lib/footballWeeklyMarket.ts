@@ -600,6 +600,10 @@ function coverageGameKey(
 
 // NFL Nov. 17, 2026 Week 12 flex notice: https://www.nfl.com/news/week-12-schedule-change
 // Two sources of game identity are accepted, not a team-only time override.
+// NFL December 1 change. Apply only to schedule binding, never to saved receipts.
+// https://media.nfl.com/news-and-releases/week-14-schedule-change--chiefs-bengals-to-1-p-m--et
+const NFL_WEEK_14_FLEX = [{ native: "2026_14_KC_CIN", espn: "401873119", away: "KC", home: "CIN",
+  previous: "2026-12-13T21:25:00Z", current: "2026-12-13T18:00:00Z" }];
 const NFL_WEEK_12_FLEX_DATE = "2026-11-29";
 const NFL_WEEK_12_FLEX_FIXTURES = [
   { native: "2026_12_TEN_JAX", espn: "401873090", away: "TEN", home: "JAX",
@@ -614,8 +618,8 @@ export function verifiedNflWeek12FlexClock(
   id: string, date: string, away: string, home: string, storedClock: string,
   teamCode: (team: string) => string, wallClockIso: (date: string, clock: string) => string,
 ): string | undefined {
-  if (date !== NFL_WEEK_12_FLEX_DATE) return;
-  const fixture = NFL_WEEK_12_FLEX_FIXTURES.find(f => f.native === id || f.espn === id);
+  const pool = date === "2026-12-13" ? NFL_WEEK_14_FLEX : date === NFL_WEEK_12_FLEX_DATE ? NFL_WEEK_12_FLEX_FIXTURES : [];
+  const fixture = pool.find(f => f.native === id || f.espn === id);
   if (!fixture || teamCode(away) !== fixture.away || teamCode(home) !== fixture.home) return;
   const isIso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})$/i.test(storedClock);
   // Native nflverse schedule rows can instead contain a plain ET wall clock.

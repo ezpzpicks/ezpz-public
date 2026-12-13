@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./mobile-shell.css";
 import "./sitewide.css";
+import "./nfl-astra.css";
 
 const description = "NBA, NCAAM, NFL, NCAAF and MLB slates, model projections, manually selected EZPZ Picks, and transparent performance tracking.";
 export const metadata: Metadata = {

@@ -1,3 +1,5 @@
+import { NFL_ASTRA, NFL_ASTRA_DAY } from "../lib/nflAstraPolicy";
+import NflAstraCard from "./NflAstraCard";
 import { projectionGradeDecision,projectionMarketBadge,type GradeSources,type GradeBadge } from "../lib/projectionGradeBadge";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import { usePendingGradeClock } from "./usePendingGradeClock";
@@ -195,7 +197,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
 export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, groups, tracker = [], today, boardStale }: { boardStale?:boolean;
   sport?: Sport; fullSlate: boolean; rows: Row[]; groups: Group[]; tracker?: Row[]; today?: string;
 }) {
-  const {view}=useNflGradeDecisions(fullSlate && sport==="NFL" ? today : undefined);
+  const {view,error}=useNflGradeDecisions(fullSlate && sport==="NFL" ? today : undefined);
   const pending=view?.enabled && !boardStale ? view.pendingAdjustedGrades : undefined;
   const now=usePendingGradeClock(pending);
   const cards = fullSlate ? rows.map(row => {
@@ -207,8 +209,16 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
   const completed = cards.filter(group => status(group.row || {}) === "Final");
   const activeCards = cards.filter(group => status(group.row || {}) !== "Final")
     .sort((a, b) => Number(status(b.row || {}) === "In progress") - Number(status(a.row || {}) === "In progress"));
-  const card = (group: Group) => <ForecastCard key={group.row?.["Game ID"] || group.game} sport={sport} group={group} qualifiedOnly={!fullSlate} tracker={tracker} today={today} now={now}
-    gradeSources={view && rows.filter(r=>r["Game ID"]===group.row?.["Game ID"]).length===1 ? {finals:view.decisions,pending:pending||[]} : undefined} />;
+  const card = (group: Group) => {
+    if(fullSlate && sport==="NFL" && today===NFL_ASTRA_DAY && group.row &&
+      (!view || view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&c.projections) || (view.policy===NFL_ASTRA && !view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&!c.projections)))) {
+      return <NflAstraCard key={group.row["Game ID"]||group.game} row={group.row} time={time(group.time)}
+        status={status(group.row)} view={view} error={error} now={now} stale={!!boardStale}
+        unique={rows.filter(r=>r["Game ID"]===group.row?.["Game ID"]).length===1}/>;
+    }
+    return <ForecastCard key={group.row?.["Game ID"] || group.game} sport={sport} group={group} qualifiedOnly={!fullSlate} tracker={tracker} today={today} now={now}
+    gradeSources={view && rows.filter(r=>r["Game ID"]===group.row?.["Game ID"]).length===1 ? {finals:view.decisions.filter(c=>!c.projections) as GradeSources["finals"],pending:(pending||[]).filter(c=>!c.projections) as GradeSources["pending"]} : undefined} />;
+  };
   return <section className={`nbaBoard ${sport === "NCAAF" ? "ncaafModelBoard" : "nflModelBoard"}`}>
     <div className="nbaIntro"><h2>{sport} {fullSlate ? "Projections" : "Model Plays"}</h2></div>
     {fullSlate ? <>{activeCards.map(card)}{completed.length ? <details className="completedGames" open={!activeCards.length}>

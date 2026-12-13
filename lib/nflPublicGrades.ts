@@ -20,10 +20,10 @@ const exact = (x: unknown): number => {
 };
 const close = (a: unknown,b: unknown,tolerance = 1e-8) => Math.abs(exact(a)-exact(b)) <= tolerance;
 const clamp = (n: number,a: number,b: number) => Math.max(a,Math.min(n,b));
-function regression(p: typeof totalParameters.regression, features: EvidenceRow) {
+export function regression(p: typeof totalParameters.regression, features: EvidenceRow) {
   return p.intercept + p.names.reduce((sum,k,i) => sum + (exact(features[k])-p.mean[i])/p.scale[i]*p.coefficient[i],0);
 }
-function treeTotal(features: EvidenceRow, line: number) {
+export function treeTotal(features: EvidenceRow, line: number) {
   const p = totalParameters.tree, x=p.names.map(k=>exact(features[k]));
   let prediction = p.baseline;
   for (const tree of p.trees) {

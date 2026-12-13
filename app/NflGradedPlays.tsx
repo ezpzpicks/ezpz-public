@@ -1,4 +1,5 @@
 "use client";
+import { matchesAstra } from "./NflAstraCard";
 import { useNflGradeDecisions,type Card,type PendingCard } from "./useNflGradeDecisions";
 import { usePendingGradeClock } from "./usePendingGradeClock";
 import { nflTrendTeamKey } from "../lib/nflTrendIdentity";
@@ -10,7 +11,7 @@ function displayClock(tip:string,display:string) {
 }
 export default function NflGradedPlays({date,slate,boardStale}:{date:string;slate:Record<string,string>[];boardStale:boolean}) {
   const {view,error}=useNflGradeDecisions(date);
-  const matchesSlate=(c:Card|PendingCard)=>slate.some(g=>g.Date===c.date && g["Game ID"]===c.gameId && displayClock(c.tipoff,g["Game Time"])
+  const matchesSlate=(c:Card|PendingCard)=>slate.some(g=>(!c.projections || (slate.filter(x=>x["Game ID"]===c.gameId).length===1 && matchesAstra(c,g))) && g.Date===c.date && g["Game ID"]===c.gameId && displayClock(c.tipoff,g["Game Time"])
     && nflTrendTeamKey(g["Away Team"])===nflTrendTeamKey(c.away) && nflTrendTeamKey(g["Home Team"])===nflTrendTeamKey(c.home)
     && (!("expiresAt" in c) || (g.Completed==="FALSE" && !/final|progress|live|cancel|postpon|suspend|delay/i.test(g.Status||""))));
   const decisions=view?.decisions||[], cards=decisions.filter(matchesSlate);
@@ -20,7 +21,7 @@ export default function NflGradedPlays({date,slate,boardStale}:{date:string;slat
   return <section className="panel" aria-label="NFL Graded Plays"><h2>NFL Graded Plays</h2><p>Full-game spreads and totals · {date}</p>
     {grades.map(({c,m})=><article className="card" key={c.gameId+m.market}>
       {"expiresAt" in c && <strong className="basketballGradePending">Pending</strong>}{" "}
-      <strong>{"expiresAt" in c ? "Provisional" : "Grade"} {m.grade} · {m.side} {m.market==="Spread" && m.line>0?"+":""}{m.line}</strong>
+      <strong>{m.grade==="Primary"?"Primary":("expiresAt" in c ? "Provisional" : "Grade")+" "+m.grade} · {m.side} {m.market==="Spread" && m.line>0?"+":""}{m.line}</strong>
       <div>{c.away} at {c.home} · {m.market} · {Math.abs(m.edge).toFixed(2)}-point model edge</div>
       <small>{"expiresAt" in c ? "Line checked "+time(c.confirmedAt) : c.source+" · Quote "+time(c.confirmedAt)+" · Graded "+time(c.publishedAt)}</small></article>)}
     {!grades.length && <p role="status">{error?"Grade receipts are temporarily unavailable.":!view?"Loading grade receipts…":!view.enabled?"Model grades are paused.":cards.length?"No spread or total reached a grade in the verified decisions.":"No verified NFL grade decision for this slate yet."}</p>}

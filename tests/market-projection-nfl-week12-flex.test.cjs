@@ -36,3 +36,14 @@ test("collector applies the corrected schedule clock when binding and when writi
   assert.match(source, /const gameTime = nflKickoffIso\(split.date, rowEventTime\(scheduleRow \|\| \{\}\) \|\| split.eventTime\)/);
   assert.match(source, /if \(saved\?\.snapshotStatus === "FINAL_PREGAME"\) continue;/);
 });
+test("Week 14 flex binds fresh KC at CIN observations only at the official 1 pm start",()=>{
+  const date="2026-12-13",early="2026-12-13T18:00:00Z";
+  for(const id of ["2026_14_KC_CIN","401873119"]){
+    for(const stamp of ["16:25","2026-12-13T21:25:00Z",early])
+      assert.equal(resolve(id,date,"KC","CIN",stamp,team,wall),early);
+    assert.equal(resolve(id,date,"CIN","KC","16:25",team,wall),undefined);
+    assert.equal(resolve(id,date,"KC","CIN","13:30",team,wall),undefined);
+    assert.equal(resolve(id,day,"KC","CIN",early,team,wall),undefined);
+  }
+  assert.equal(resolve("401873120",date,"KC","CIN","16:25",team,wall),undefined);
+});

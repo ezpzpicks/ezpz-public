@@ -46,6 +46,7 @@ export function gradeInsert(e:Envelope,rows:Raw[],stage:"Sealed"|"Published",sch
   const receipt=stage==="Sealed" ? data : q(JSON.stringify({...e,schedule}));
   if(stage==="Published" && (!schedule || !matchesSchedule(c,schedule.event))) throw Error("Unverified scheduled event");
   const witnesses=rows.map(r=>`EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NFL' AND dataset=${q(r.dataset)} AND row_index=${Number(r.row_index)} AND payload_json=${q(r.payload_json)})`);
+  if(c.date==="2026-12-13") witnesses.push(`NOT EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NFL' AND dataset='nfl_astra_full_game_v1' AND date_key=${q(c.date)} AND game_key=${q(key(c))} AND market='Published')`);
   const forecast=rows.find(r=>r.dataset===MARKET_PROJECTION_UPDATES)!, quartet=rows.filter(r=>r.dataset==="weekly_market_trends");
   if (rows.length!==6 || !forecast || quartet.length!==4 || new Set(quartet.map(r=>r.game_key)).size!==1) throw Error("Incomplete grade witnesses");
   witnesses.push(`(SELECT count(*) FROM dataset_rows WHERE sport='NFL' AND dataset='daily_slate' AND date_key=${q(c.date)} AND game_key=${q(c.nativeId)})=1`,
