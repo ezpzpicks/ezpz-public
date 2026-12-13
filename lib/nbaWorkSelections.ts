@@ -13,6 +13,7 @@ const selected = new Set([
   "2026-12-13|0022600351|1627783|Assists|reported-astra63-dec13-1627783-2.5",
   "2026-12-13|0022600352|1631095|Points|reported-astra63-dec13-1631095-13.5",
   "2026-12-13|0022600353|1629636|Assists|reported-astra63-dec13-1629636-6.5",
+  "2026-12-13|0022600354|1643411|Assists|reported-astra63-dec13-1643411-7.5",
 ]);
 
 export const isNbaWorkSelection = (row: Pinned) => selected.has(receiptKey(row));
