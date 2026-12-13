@@ -1,3 +1,4 @@
+import {isNbaWorkSelection,supersededNbaFinding} from "../../../lib/nbaWorkSelections";
 import reviews from "../../../data/nba-editorial-line-reviews.json";
 import {heldContracts,contractKey} from "../../../lib/editorialLineReview";
 import {NextRequest,NextResponse} from "next/server";
@@ -20,6 +21,10 @@ export function GET(request:NextRequest){
     const history=readBoard(ledger);
     const held=heldContracts(reviews,history.findings,history.quotes);
     const board=activeNbaScouting(history.findings,history.quotes,withdrawals);
+    const records=editorialRecords("NBA",history.findings.filter(f=>f.date===date && date==="2026-12-13").map(f=>({...f,start:f.tip})),
+      history.quotes,withdrawals,finals as Final[]);
+    const superseded=supersededNbaFinding(records);
+    if(superseded) held.add(contractKey(superseded));
     const dated=board.findings.filter(f=>f.date===date && !held.has(contractKey(f)));
     const tips=new Map(dated.map(f=>[contractKey(f),f.tip]));
     const observations=board.quotes.flatMap(q=>{
@@ -28,9 +33,7 @@ export function GET(request:NextRequest){
     });
     const lined=contractsWithMainLines(observations);
     // Use the original pinned editorial result, not a later or alternate market.
-    const workPicks=new Map(editorialRecords("NBA",dated.filter(f=>f.date==="2026-12-13").map(f=>({...f,start:f.tip})),
-      history.quotes,withdrawals,finals as Final[])
-      .filter(r=>["reported-astra63-dec13-1628369-7.5","reported-astra63-dec13-1630567-24.5","reported-astra63-dec13-1627783-2.5"].includes(r.quote?.receipt??""))
+    const workPicks=new Map(records.filter(isNbaWorkSelection)
       .map(r=>[contractKey(r),{status:r.status,side:r.quote!.thesis,line:r.quote!.threshold,book:r.quote!.book,basis:r.basis,actual:r.final?.actual,source:r.final?.source}]));
     const rows=dated.filter(f=>lined.has(contractKey(f))).sort((a,b)=>Date.parse(a.tip)-Date.parse(b.tip)||a.rank-b.rank).map(f=>{
       const asset=(portraits as {playerId:string;team:string;path:string;rightsReference:string}[]).find(a=>a.playerId===f.playerId&&a.team===f.team&&a.rightsReference.trim()&&a.path==="/players/nba/"+f.playerId+".webp");
