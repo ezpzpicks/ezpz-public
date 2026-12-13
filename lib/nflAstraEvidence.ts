@@ -138,7 +138,19 @@ export function nflTotalFlow(points:Tick[]) {
 
 
 const sideKey=(p:Row)=>p.market==="Total"?p.side:team(p.selectionTeam);
-const material=(x:Tick)=>JSON.stringify(x);
+const sameQuote=(a:Tick,b:Tick)=>a.at===b.at && a.line===b.line && a.bets===b.bets && a.money===b.money;
+
+// readWeeklyFootballMarket formats an explicitly unpriced side as -110 only
+// after building its chart. Both charts retain the provider's actual price.
+// A real -110 and a blank must remain distinguishable even when the UI agrees.
+function verifyDisplay(row:Row,latest:Tick) {
+  check(clock(row.updatedAt)===latest.at && sameQuote(tick(row),latest),"Market display clock, line or split conflict");
+  const points=row.movementHistory;
+  const last=Array.isArray(points) && points.at(-1);
+  check(last && clock(last.snapshotTime)===latest.at && sameQuote(tick(last),latest)
+    && last.odds===latest.odds,"Market display history conflict");
+  check(latest.odds==="" ? row.odds==="-110" : row.odds===latest.odds,"Market display price conflict");
+}
 export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean) {
   const filter=(r:Row)=>r.date===week.date && same(g,r.awayTeam,r.homeTeam)&&["Spread","Total"].includes(r.market);
   const pub=publicRows.filter(filter),display=weekly.filter(filter);
@@ -151,14 +163,16 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
     const latest=tick(p);
     check(r.Source==="ScoresAndOdds" && visible.publicSplitSource==="ScoresAndOdds" && r.Date===week.date
       && same(g,r["Away Team"],r["Home Team"]) && clock(r["Game Time"])===tip && r["Game Key"] && r["Game Key"]===p.gameKey
-      && r.Market===p.market && r.Selection===p.selection && r["Snapshot Status"]===p.snapshotStatus && r["Updated At"]===p.updatedAt
-      && numeric(r.Line)===latest.line && String(r.Odds??"")===latest.odds
-      && numeric(r["Current Bets %"])===latest.bets && numeric(r["Current Handle %"])===latest.money
-      && [p,visible,shown].every(x=>filter(x)&&x.market===p.market&&clock(x.gameTime)===tip
+      && r.Market===p.market && r.Selection===p.selection && r.Side===p.side,"Market provider identity conflict");
+    check(r["Snapshot Status"]===p.snapshotStatus && r["Updated At"]===p.updatedAt
+      && numeric(r.Line)===latest.line && typeof p.odds==="string" && r.Odds===p.odds
+      && numeric(r["Current Bets %"])===latest.bets && numeric(r["Current Handle %"])===latest.money,
+      "Market row and details conflict");
+    check([p,visible,shown].every(x=>filter(x)&&x.gameKey===p.gameKey&&x.market===p.market&&clock(x.gameTime)===tip
         && (p.market==="Total"?x.selection===x.side:team(x.selection)===k)
-        && material(tick(x))===material(latest) && x.snapshotStatus===p.snapshotStatus
+        && x.snapshotStatus===p.snapshotStatus
         && (x.snapshotStatus==="LIVE"?!x.frozenAt:x.snapshotStatus==="FINAL_PREGAME"&&clock(x.frozenAt)===latest.at)),
-      "Market clock, identity or quote conflict");
+      "Market identity, kickoff or lock conflict");
     check(valid(latest)&&clock(p.updatedAt)===latest.at&&latest.at<=Math.min(now,w.decision)&&now<w.decision+1
       && (final?now>=w.earliest&&latest.at>=w.earliest:now<pendingGradeExpiry(tip,latest.at)),
       "Quote outside the pregame window");
@@ -167,15 +181,14 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
     for(const point of p.movementHistory){
       const t=tick(point);
       check(Number.isFinite(t.at)&&t.at<=latest.at&&!ticks.has(t.at),"Conflicting market history");
+      if(t.at===latest.at)check(point.odds===p.odds && clock(point.snapshotTime)===latest.at,"Market provider history conflict");
       ticks.set(t.at,t);
     }
-    // The publisher can display -110 when the underlying tick has no price.
-    // The scorer has no price input. Preserve both fields and never infer a quote.
     const observed=ticks.get(latest.at);
-    check(observed && (observed.odds===latest.odds || (!observed.odds && latest.odds==="-110"))
-      && observed.line===latest.line && observed.bets===latest.bets && observed.money===latest.money,
-      "Latest quote missing from history");
-    return {k,latest:observed,displayOdds:latest.odds,ticks,status:p.snapshotStatus};
+    check(observed && sameQuote(observed,latest),"Latest quote missing from history");
+    verifyDisplay(visible,observed);
+    verifyDisplay(shown,observed);
+    return {k,latest:observed,displayOdds:visible.odds,ticks,status:p.snapshotStatus};
   });
   const [home,away,over,under]=[team(g.home),team(g.away),"Over","Under"].map(key=>one(sides.filter(v=>v.k===key),"Missing side"));
   check(new Set(sides.map(p=>p.status)).size===1 && new Set(sides.map(p=>p.latest.at)).size===1

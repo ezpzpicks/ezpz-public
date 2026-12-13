@@ -69,14 +69,14 @@ function fixture(g=evidence.week.games[0],movement=3,early=false,offense=0){
     const movementHistory=[{snapshotTime:iso(obs-240000),line:spread?line:line-movement,odds:"-111",betsPct:50,moneyPct:50},
       {snapshotTime:iso(obs),line,odds:"",betsPct:50,moneyPct:50}];
     const p={date,market,selection,side:spread?"":selection,selectionTeam:spread?selection:"",gameKey:k,gameTime:stamp,awayTeam:away,homeTeam:home,
-      line,betsPct:50,moneyPct:50,updatedAt:iso(obs),snapshotStatus:"LIVE",odds:"-110",movementHistory};
-    weekly.push(p);
+      line,betsPct:50,moneyPct:50,updatedAt:iso(obs),snapshotStatus:"LIVE",odds:"",movementHistory};
+    weekly.push({...p,odds:"-110"});
     raw.push({Date:date,"Game Key":k,"Game Time":stamp,"Away Team":away,"Home Team":home,Source:"ScoresAndOdds",
-      Market:market,Selection:selection,Line:String(line),Odds:p.odds,"Current Bets %":"50","Current Handle %":"50",
+      Market:market,Selection:selection,Side:p.side,Line:String(line),Odds:p.odds,"Current Bets %":"50","Current Handle %":"50",
       "Snapshot Status":"LIVE","Updated At":p.updatedAt,"Details JSON":JSON.stringify(p)});
   }
   const board={ok:true,today:date,sport:"NFL",draftKings:{displayMode:"LIVE",stale:false},slateToday:[{...native,...event}],
-    trendPlays:weekly.map(p=>({...p,publicSplitSource:"ScoresAndOdds"})),footballWeeklyMarket:{ok:true,sport:"NFL",trendPlays:weekly}};
+    trendPlays:weekly.map(p=>({...structuredClone(p),publicSplitSource:"ScoresAndOdds"})),footballWeeklyMarket:{ok:true,sport:"NFL",trendPlays:weekly}};
   return {g,event,board,native,run,raw,obs,auto};
 }
 const packet=(x,seal=true)=>evidence.assemble(x.g,x.native,x.run,x.raw,x.board,x.event,x.obs+1000,seal);
@@ -133,11 +133,21 @@ test("real producer, read-only preview, activation, atomic seals, immutable publ
     Date.now=()=>now;
     db.runTursoSql=async ss=>ss.map(s=>conn.prepare(sql(s)).all());
     db.runTursoAtomicSql=async ss=>ss.forEach(s=>conn.exec(sql(s)));
-    schedule.loadFootballWeekSchedule=async()=>[x.event];pending.readNflBoardForPending=async()=>x.board;
+    schedule.loadFootballWeekSchedule=async()=>[x.event];
+    const {compactFootballPublicDisplay:pack}=require("../lib/footballPublicDisplay.ts");
+    const saved=pack({...x.board,footballWeeklyMarket:pack(x.board.footballWeeklyMarket,true,true)},true,true);
+    pending.readNflBoardForPending=async()=>saved;
     delete process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;
     process.env.VERCEL_ENV="preview";process.env.EZPZ_NFL_ASTRA_MODE="preview";
     await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Activation"),0);
     const preview=await read();assert.equal(preview.pendingAdjustedGrades.length,1);assert.equal(preview.preview,true);
+    assert.equal(preview.pendingAdjustedGrades[0].evidence.market.current[0].odds,null);
+    const chart=saved.footballWeeklyMarket.chartHistoryGroups[saved.footballWeeklyMarket.trendPlays[0].movementHistory.footballChart];
+    chart.at(-1)[2]="-110";
+    const conflict=await read();
+    assert.equal(conflict.pendingAdjustedGrades.length,0);
+    assert.equal(conflict.unavailable.find(r=>r.gameId===x.g.id).reason,"Market display history conflict");
+    chart.at(-1)[2]="";
     assert.equal(count("Sealed"),0);
     process.env.VERCEL_ENV="production";process.env.EZPZ_NFL_ASTRA_MODE="live";
     now=build-1000;await store.publishAstra();await store.publishAstra();assert.equal(count("Activation"),1);
@@ -183,16 +193,131 @@ if(process.env.NFL_ASTRA_TEST_FIXTURE){
   fs.writeFileSync(process.env.NFL_ASTRA_TEST_FIXTURE,JSON.stringify({date,rows,decisions,policy:model.NFL_ASTRA}));
 }
 
+// Run the real NFL collector and both weekly readers against a memory-only
+// worksheet. Supply observed chart points, never the formatted summary odds.
+async function replayWeekly(t,slate,quotes) {
+  const weekly=require("../lib/footballWeeklyMarket.ts");
+  const sheets=require("../lib/sportSheets.ts");
+  const source=require("../lib/scoresAndOddsBettingSplits.ts");
+  const {projectionTime}=require("../lib/marketProjectionTracking.ts");
+  const tables={daily_slate:slate};
+  const read=async(sport,tab)=>tables[tab]||[];
+  const save=async(sport,tab,headers,rows)=>{tables[tab]=structuredClone(rows)};
+  t.mock.method(sheets,"readSportWorksheet",read);
+  t.mock.method(sheets,"readSportWorksheetByDateKeys",read);
+  t.mock.method(sheets,"ensureSportWorksheet",async()=>{});
+  t.mock.method(sheets,"writeSportWorksheet",save);
+  t.mock.method(sheets,"upsertSportRows",save);
+  t.mock.method(sheets,"appendSportRows",save);
+  let splits;
+  t.mock.method(source,"loadScoresAndOddsConsensus",async()=>({splits}));
+  t.mock.timers.enable({apis:["Date"],now:0});
+  for(const i of [-2,-1]){
+    const stamp=quotes[0].movementHistory.at(i).snapshotTime;
+    t.mock.timers.setTime(projectionTime(stamp));
+    splits=quotes.map(({date,gameTime,awayTeam,homeTeam,market,selectionTeam,side,movementHistory})=>{
+      const point=movementHistory.at(i);
+      assert.equal(point.snapshotTime,stamp);
+      return {date,eventTime:gameTime,awayTeam,homeTeam,market,selectionTeam,side,...point};
+    });
+    const result=await weekly.syncPostedFootballMarkets("NFL");
+    assert.equal(result.trendRowsUpdated,quotes.length);
+    if(i===-2)for(const r of tables.weekly_market_trends){
+      const p=JSON.parse(r["Details JSON"]);
+      const q=quotes.find(x=>x.gameKey===p.gameKey && x.market===p.market && x.selection===p.selection);
+      assert.deepEqual(p.movementHistory.at(-1),q.movementHistory.at(i));
+      // Include the rest of the actual prior history without replaying days of polling.
+      p.movementHistory=q.movementHistory.slice(0,-1);
+      r["Details JSON"]=JSON.stringify(p);
+    }
+  }
+  const raw=tables.weekly_market_trends;
+  const primary=await weekly.readWeeklyFootballMarket("NFL",{hydrateHistory:false});
+  const nested=await weekly.readWeeklyFootballMarket("NFL",{dateKeys:[date],hydrateHistory:"missing"});
+  return {raw,primary,nested};
+}
+
+// Dated 14:02:29Z board and direct Week 14 read. Retain four games,
+// three weekly observations per side and the common summary fields (equal in
+// both carriers and the direct read). Includes a genuine provider -110.
+test("Dec 13 collector writes explicit blanks and both readers format them without changing the price evidence",async t=>{
+  const {quotes,slate,savedAt}=require("./fixtures/nfl-astra-dec13-market.json");
+  const {raw,primary,nested}=await replayWeekly(t,slate,quotes);
+  const match=(p,q)=>p.gameKey===q.gameKey && p.market===q.market && p.selection===q.selection;
+  for(const r of raw){
+    const p=JSON.parse(r["Details JSON"]),q=quotes.find(x=>match(p,x));
+    assert.equal(r.Odds,q.movementHistory.at(-1).odds);
+    assert.equal(p.odds,r.Odds);
+    for(const group of [primary,nested]){
+      const actual=group.trendPlays.find(x=>match(p,x));
+      for(const field of Object.keys(q)){
+        if(field!=="publicSplitSource")assert.deepEqual(actual[field],q[field],field);
+      }
+    }
+  }
+  const current=slate.flatMap(n=>{
+    const g=evidence.week.games.find(x=>evidence.same(x,n["Away Team"],n["Home Team"]));
+    const rows=raw.filter(r=>evidence.same(g,r["Away Team"],r["Home Team"]));
+    const proof=evidence.marketProof(g,rows,quotes,nested.trendPlays,Date.parse(savedAt),false);
+    assert.equal(proof.at,Date.parse("2026-12-13T13:56:50Z"));
+    return proof.evidence.current;
+  });
+  assert.equal(current.length,16);
+  assert.ok(current.some(s=>s.key==="jets" && s.odds==="-110" && s.displayOdds==="-110"));
+  assert.ok(current.some(s=>s.key==="ravens" && s.odds===null && s.displayOdds==="-110"));
+  assert.ok(current.some(s=>s.key==="Over" && s.line===48.5 && s.odds===null && s.displayOdds==="-110"));
+});
+
+test("blank prices require explicit matching raw fields and both public chart endpoints",()=>{
+  for(const mutate of [
+    r=>delete r.Odds,r=>r.Odds=null,r=>r.Odds="-110",r=>r.Side="Over",
+    (r,p)=>delete p.odds,(r,p)=>p.odds=null,(r,p)=>r.Odds=p.odds="-110",
+    (r,p)=>delete p.movementHistory.at(-1).odds,(r,p)=>p.movementHistory.at(-1).odds=null,
+    (r,p)=>p.movementHistory.at(-1).odds="-110",
+    (r,p,v)=>v.odds="",(r,p,v)=>v.odds="-109",(r,p,v)=>delete v.odds,
+    (r,p,v)=>delete v.movementHistory,(r,p,v)=>delete v.movementHistory.at(-1).odds,
+    (r,p,v)=>v.movementHistory.at(-1).odds="-110",(r,p,v)=>v.movementHistory.at(-1).line*=-1,
+    (r,p,v)=>v.movementHistory.at(-1).snapshotTime=iso(at-1000),
+    (r,p,v)=>v.updatedAt=iso(at+1000),(r,p,v)=>v.gameKey+="x",(r,p,v)=>v.moneyPct++,
+    (r,p,v)=>v.snapshotStatus="FINAL_PREGAME"
+  ])for(const carrier of ["primary","nested"]){
+    const x=fixture(),r=x.raw[0],p=JSON.parse(r["Details JSON"]);
+    const view=carrier==="primary"?x.board:x.board.footballWeeklyMarket;
+    mutate(r,p,view.trendPlays[0]);
+    r["Details JSON"]=JSON.stringify(p);
+    assert.throws(()=>packet(x),/Market /);
+  }
+});
+
 // Dec 13 pregame capture from the dated public board, slate-history, Week 14
 // weekly market and ESPN scoreboard. KC/CIN only, retaining the complete 267
 // paired observations. Each tick holds time and [line, odds, bets, handle] in
 // quote order. No private run data was available or inferred from the board.
 test("morning replay uses dated SQL, preserves source bytes and exposes a batch timeout",async t=>{
-  const sample=require("./fixtures/nfl-astra-dec13-early.json");
+  const sample=structuredClone(require("./fixtures/nfl-astra-dec13-early.json"));
   const {native,board,schedule:scoreboard,quotes,ticks}=sample;
   const g=evidence.week.games.find(v=>v.id===board.slateToday[0]["Game ID"]);
   const now=Date.parse(sample.observed);
-  t.mock.method(Date,"now",()=>now);
+  const input=quotes.map((q,i)=>({...q,movementHistory:ticks.map(tick=>{
+    const [line,odds,betsPct,moneyPct]=tick[i+1];
+    return {snapshotTime:tick[0],line,odds,betsPct,moneyPct};
+  })}));
+  // Keep a late game in the sample so the normal coverage check runs on a
+  // mixed slate. Only the KC/CIN rows enter the dated database test.
+  const other=require("./fixtures/nfl-astra-dec13-market.json");
+  const buffalo=other.quotes.filter(q=>q.awayTeam==="BUF").map(q=>({...q,movementHistory:q.movementHistory.slice(0,-1)}));
+  const {raw:rows,primary,nested}=await replayWeekly(t,[native,other.slate.find(r=>r["Away Team"]==="BUF")],[...input,...buffalo]);
+  const raw=rows.filter(r=>r["Game Key"]===quotes[0].gameKey);
+  t.mock.timers.setTime(now);
+  // The older minimized fixture omitted both chart arrays. Reuse the two
+  // real readers' charts on the captured summaries, never as raw row prices.
+  for(const [view,group] of [[board,primary],[board.footballWeeklyMarket,nested]]){
+    for(const p of view.trendPlays){
+      const read=group.trendPlays.find(x=>x.gameKey===p.gameKey && x.selection===p.selection);
+      assert.equal(read.odds,p.odds);
+      p.movementHistory=read.movementHistory;
+    }
+  }
   t.mock.method(global,"fetch",async url=>{
     assert.match(String(url),/espn\.com.*scoreboard\?dates=20261213/);
     return {ok:true,json:async()=>scoreboard};
@@ -204,17 +329,6 @@ test("morning replay uses dated SQL, preserves source bytes and exposes a batch 
   for(const k of ["Build At","Spread Model JSON","Total Model JSON"])
     assert.equal(native[k],board.slateToday[0][k]);
 
-  // Recreate the weekly row envelope from the observed public quote fields.
-  const raw=quotes.map((q,i)=>{
-    const movementHistory=ticks.map(tick=>{
-      const [line,odds,betsPct,moneyPct]=tick[i+1];
-      return {snapshotTime:tick[0],line,odds,betsPct,moneyPct};
-    });
-    return {Date:q.date,"Game Key":q.gameKey,"Game Time":q.gameTime,Source:"ScoresAndOdds",
-      "Away Team":q.awayTeam,"Home Team":q.homeTeam,Market:q.market,Selection:q.selection,
-      Line:String(q.line),Odds:q.odds,"Current Bets %":String(q.betsPct),"Current Handle %":String(q.moneyPct),
-      "Snapshot Status":q.snapshotStatus,"Updated At":q.updatedAt,"Details JSON":JSON.stringify({...q,movementHistory})};
-  });
   const q=evidence.marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,false);
   assert.equal(q.evidence.paired,267);
   assert.equal(q.at,Date.parse("2026-12-13T13:26:50Z"));
