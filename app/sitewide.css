@@ -67,3 +67,32 @@ body:has(.ez-sitewide)::before{display:none}
 .projectionGradeBadge[data-pending=true]{border-style:dashed;color:#ffe0a3;background:#39301f}
 .projectionGradeBadge[data-awaiting-update]{padding-inline:.35em}
 .projectionGradeBadge[data-restored-after-tip]{height:auto;min-height:1.55em;padding:.15em .35em;line-height:1.2;color:#c5defa;background:#25374d}
+
+/* Astra eligibility is a display marker confined to NCAAM Projections. */
+.ncaamSlateTrial .astraHistory { margin: 0 0 12px; line-height: 1.45; }
+.ncaamSlateTrial .astraPrimaryBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-left: 8px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #8ed6ff;
+  color: #062442;
+  font-size: 12px; font-weight: 750; line-height: 1.15;
+  letter-spacing: 0;
+  text-transform: none;
+  vertical-align: middle;
+}
+.ncaamSlateTrial .ncaamCompact:has(.astraPrimaryBadge),
+.ncaamSlateTrial .nbaCard:has(.astraPrimaryBadge):not(.ncaamSheet *) {
+  background: linear-gradient(115deg, #0c1b33 0%, #102e55 58%, #13477f 100%) !important;
+  border-color: #439df6 !important;
+}
+.ncaamSlateTrial .nbaSmall.astraEdge { font-variant-numeric: tabular-nums; color: #cbd7e6; }
+.ncaamSlateTrial .nbaMarketCard:has(> .astraEdge) > .nbaMarketHeading { min-height: 27px; }
+.ncaamSlateTrial .ncaamCompactMarkets:has(.astraPrimaryBadge) .ncaamMarketLabel {
+  min-height: 20px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
