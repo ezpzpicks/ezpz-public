@@ -1,3 +1,4 @@
+import { sealAstra, useAstraWriter } from "../../../../lib/nflAstraStore";
 import { sealNflGrades } from "../../../../lib/nflPublicGradeStore";
 import { NextRequest, NextResponse } from "next/server";
 import { buildFootballPublicData } from "../../../../lib/footballPublicData";
@@ -120,7 +121,7 @@ async function runCron(request: NextRequest) {
     if (!weeklyResponse.ok || !weekly.ok) throw new Error(`Could not prepare ${sport} weekly display.`);
     payload.footballWeeklyMarket = restoreFootballPublicDisplay(weekly);
     if (sport === "NFL") {
-      try { await sealNflGrades(payload, payload.footballWeeklyMarket); }
+      try { if (useAstraWriter()) await sealAstra(payload); else await sealNflGrades(payload, payload.footballWeeklyMarket); }
       catch (error) { console.warn("NFL grade receipt unavailable", error); }
     }
     const publicBoard = await persistPublicBoardSnapshot(sport, payload, startedAt);

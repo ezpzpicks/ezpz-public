@@ -1,0 +1,73 @@
+"use client";
+import { NFL_ASTRA, NFL_ASTRA_HASH, WEEK_HASH, NFL_ASTRA_DAY, qualifies } from "../lib/nflAstraPolicy";
+import { TeamLogoName } from "./TeamLogoName";
+import { displayFinalForRow } from "../lib/slateDisplayFinals";
+import { useSlateDisplayFinals } from "./SlateDisplayFinals";
+import { nflTrendTeamKey as team } from "../lib/nflTrendIdentity";
+import type { Card, PendingCard, Result } from "./useNflGradeDecisions";
+
+type Row=Record<string,string>;
+const signed=(line:number)=>line>0?"+"+line:String(line);
+const eastern=(t:string)=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"});
+const points=(x:number)=>Math.abs(x)>0&&Math.abs(x)<.005?"<0.01":Math.abs(x).toFixed(2);
+
+export function matchesAstra(c:Card|PendingCard,r:Row) {
+  const time=String(r["Game Time"]||"").trim();
+  return c.policy===NFL_ASTRA && c.hash===NFL_ASTRA_HASH && c.contextHash===WEEK_HASH
+    && c.date===NFL_ASTRA_DAY && c.date===r.Date && r["Game ID"]===c.gameId
+    && team(c.home)===team(r["Home Team"]) && team(c.away)===team(r["Away Team"])
+    && (/(?:Z|[+-]\d\d:\d\d)$/.test(time)?Date.parse(time)===Date.parse(c.tipoff):eastern(c.tipoff).toLowerCase()===time.toLowerCase())
+    && /^[a-f0-9]{64}$/.test(c.proof||"") && c.evidence?.market?.source==="ScoresAndOdds"
+    && c.evidence.market.paired>=2 && c.projections?.length===2
+    && ("expiresAt" in c ? c.expiresAt<=Date.parse(c.tipoff)-900000 && c.expiresAt>Date.parse(c.confirmedAt)
+      : Date.parse(c.publishedAt)>=Date.parse(c.tipoff)-900000 && Date.parse(c.publishedAt)<=Date.parse(c.tipoff)-720000)
+    && c.projections[0].market==="Spread" && c.projections[1].market==="Total"
+    && c.markets.length===c.projections.filter(p=>p.qualified).length && c.projections.every(p=>
+      Number.isFinite(p.edge) && Number.isFinite(p.projection) && Number.isFinite(p.line)
+      && p.probability>=.5 && p.probability<=1
+      && p.qualified===(p.side!=="Pass" && qualifies(p.market,p.edge,p.probability))
+      && (p.market==="Spread" ? p.side===(p.edge>0?c.home:p.edge<0?c.away:"Pass")
+        && p.line===Math.sign(p.edge)*c.evidence!.homeLine : p.side===(p.edge>0?"Over":p.edge<0?"Under":"Pass")
+        && p.line===c.evidence!.total)
+      && (!p.qualified || c.markets.some(m=>m.market===p.market&&m.grade==="Primary"&&m.side===p.side&&m.edge===p.edge&&m.line===p.line)));
+}
+
+export default function NflAstraCard({row,time,status,view,error,now,stale,unique}:{
+  row:Row;time:string;status:string;view:Result|null;error:boolean;now:number;stale:boolean;unique:boolean;
+}){
+  const final=displayFinalForRow(useSlateDisplayFinals(),row);
+  const id=row["Game ID"],away=row["Away Team"],home=row["Home Team"];
+  const published=view?.decisions.filter(c=>c.gameId===id)||[];
+  const pending=view?.enabled && !stale && !final && !status && row.Completed==="FALSE"
+    && !/delay|cancel|postpon|live|suspend/i.test(row.Status||"")
+    ?view.pendingAdjustedGrades?.filter(c=>c.gameId===id && c.expiresAt>now && now<Date.parse(c.tipoff)-900000)||[]:[];
+  const choices=published.length?published:pending;
+  const c=unique && choices.length===1 && matchesAstra(choices[0],row) ? choices[0] : undefined;
+  const [s,t]=c?.projections||[];
+  const unavailable=error?"Projections temporarily unavailable":!view?"Checking pregame inputs…"
+    :stale?"Waiting for fresh game data":view.unavailable?.find(r=>r.gameId===id)?.reason||"No verified pregame projection";
+  const finalAway=final?.awayScore??(row["Away Score"]||row["Actual Away"]);
+  const finalHome=final?.homeScore??(row["Home Score"]||row["Actual Home"]);
+  const hasFinal=(final||status==="Final") && finalAway!=null && finalHome!=null;
+  return <article className="nflAstra" data-game-id={id} data-primary={!!c?.markets.length} aria-label={away+" at "+home}>
+    <div className="nflAstraMeta"><span>{time}</span><span>{final?"Final":status||(c?view?.preview?"Preview":published.length?"Pregame lock":"Pending":"Awaiting inputs")}</span></div>
+    <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{hasFinal&&<span>Final</span>}</div>
+    {[away,home].map((club,i)=><div key={club} className="nflAstraScore">
+      <TeamLogoName sport="NFL" team={club} compact/>
+      <strong>{s&&t?((t.projection+(i?1:-1)*s.projection)/2).toFixed(1):"—"}</strong>
+      {hasFinal&&<strong>{i?finalHome:finalAway}</strong>}
+    </div>)}
+    {c && c.evidence ? <>
+      <div className="nflAstraMarkets">{c.projections!.map(p=><section key={p.market} aria-label={p.market+" projection"}>
+        <div className="nflAstraLabel">{p.market}{p.qualified&&<span>Primary</span>}</div>
+        <strong>{p.side==="Pass"?"No side":p.side+" "+(p.market==="Spread"?signed(p.line):p.line)}</strong>
+        <div>{points(p.edge)} pt edge</div>
+      </section>)}</div>
+      <details><summary>Matchup details</summary>
+        <p>NFL Astra · {c.evidence.market.source} · {eastern(c.confirmedAt)} ET · {c.evidence.market.paired} paired observations</p>
+        <p>{c.evidence.builder.phase==="early"?"Early":"Pregame"} build · {eastern(c.evidence.builder.build)} ET · Team cutoff {c.evidence.cutoff}</p>
+        {c.projections!.map(p=><p key={p.market}>{p.market} · {p.side} {(100*p.probability).toFixed(2)}% if decided · Push {(100*p.push).toFixed(2)}%</p>)}
+      </details>
+    </>:<p role="status">{unavailable}</p>}
+  </article>;
+}

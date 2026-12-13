@@ -1,3 +1,4 @@
+import { publishAstra, useAstraWriter } from "../../../../lib/nflAstraStore";
 import { publishDueNflGrades } from "../../../../lib/nflPublicGradeStore";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -31,7 +32,7 @@ async function runCron(request: NextRequest) {
   try {
     const startedAt = Date.now();
     if (raw === "NFL" && !dryRun) {
-      try { await publishDueNflGrades(); }
+      try { if (useAstraWriter()) await publishAstra(); else await publishDueNflGrades(); }
       catch (error) { console.warn("NFL decision window unavailable", error); }
     }
     const refresh = dryRun ? null : await scheduledMarketRefresh(raw, "market", startedAt);
