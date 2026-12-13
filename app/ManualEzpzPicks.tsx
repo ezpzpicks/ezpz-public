@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { LateTrackedEzpzPick } from "../lib/lateTrackedEzpzPicks";
 import { isDelegatedGameMarket } from "../lib/manualEzpzGameDelegation";
 import { CalendarDays, Clock3, Zap } from "lucide-react";
 import { MatchupWithLogos, SelectionWithTeamLogo, type LogoSport } from "./TeamLogoName";
@@ -38,12 +39,14 @@ function readableTime(value: string) {
 
 /**
  * Official Picks is no longer a view of the signal selector. The only entries
- * on this page are manually approved decisions in the official approval ledger.
+ * in the pregame record come from the official approval ledger. Explicitly
+ * authorized late-tracking cards appear separately on the same board.
  */
 export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
   const [today, setToday] = useState(dateET);
   const [selectedDate, setSelectedDate] = useState(dateET);
   const [picks, setPicks] = useState<Pick[]>([]);
+  const [latePicks, setLatePicks] = useState<LateTrackedEzpzPick[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -52,6 +55,7 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
     setToday(dateET());
     setSelectedDate(dateET());
     setPicks([]);
+    setLatePicks([]);
     setError("");
     setLoading(true);
     void (async () => {
@@ -67,6 +71,9 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
             (pick.selectedBy === "Ryan" && pick.approvedBy === "ChatGPT") ||
             (pick.selectedBy === "ChatGPT" && pick.approvedBy === "Ryan" && pick.delegation === "ncaam-private-qualifiers-2026-11-27") ||
             (pick.sport === sport && isDelegatedGameMarket(pick)))));
+        if (!controller.signal.aborted && Array.isArray(data.lateTrackedPicks))
+          setLatePicks(data.lateTrackedPicks.filter((pick: LateTrackedEzpzPick) =>
+            pick.sport === sport && pick.recordGroup === "late-tracked" && !pick.eligibleForPosting));
       } catch {
         if (!controller.signal.aborted) setError("Could not load EZPZ Picks. Please try again.");
       } finally {
@@ -76,14 +83,17 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
     return () => controller.abort();
   }, [sport]);
 
-  const dates = useMemo(() => [...new Set([today, ...picks.map(pick => pick.date)])]
-    .filter(Boolean).sort((a, b) => b.localeCompare(a)), [today, picks]);
+  const dates = useMemo(() => [...new Set([today, ...picks.map(pick => pick.date), ...latePicks.map(pick => pick.date)])]
+    .filter(Boolean).sort((a, b) => b.localeCompare(a)), [today, picks, latePicks]);
   const visible = useMemo(() => picks.filter(pick => pick.date === selectedDate), [picks, selectedDate]);
+
+  const lateVisible = latePicks.filter(pick => pick.date === selectedDate);
+  const count = visible.length + lateVisible.length;
 
   return <section className="fs-board ep-board" aria-label={`${sport} EZPZ Picks`}>
     <div className="fs-heading ep-heading"><h2>EZPZ Picks</h2></div>
     <div className="fs-toolbar">
-      <span>{loading ? "Loading picks…" : error ? "Picks unavailable" : `${visible.length} ${visible.length === 1 ? "pick" : "picks"}`}</span>
+      <span>{loading ? "Loading picks…" : error ? "Picks unavailable" : `${count} ${count === 1 ? "pick" : "picks"}`}</span>
       <label className="fs-date">Slate{" "}
         <select value={selectedDate} onChange={event => setSelectedDate(event.target.value)} aria-label="Picks game date">
           {dates.map(date => <option key={date} value={date}>{readableDate(date)}</option>)}
@@ -109,8 +119,29 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
             {pick.odds ? <span className="ep-pick-odds"><span>Quoted odds</span><strong>{pick.odds}</strong></span> : null}</div>
           </div>
         </article>)}
-      </div> : <div className="fs-empty">No {sport} EZPZ Picks for {readableDate(selectedDate)}.</div>}
+      </div> : !lateVisible.length ? <div className="fs-empty">No {sport} EZPZ Picks for {readableDate(selectedDate)}.</div> : null}
+    {!error && !loading && lateVisible.length > 0 && <section aria-label="Late tracked EZPZ Picks">
+      <p className="ep-late-explanation">Work recommended these before kickoff. Added to the site after kickoff and tracked separately from the pregame record.</p>
+      <div className="ep-picks-grid">
+        {lateVisible.map(pick => <article key={pick.id} className="ep-pick-card">
+          <div className="ep-pick-header">
+            <span className="ep-pick-badge"><Zap size={13} aria-hidden="true" />EZPZ PICK</span>
+            <span className="ep-pick-market">{pick.market}</span>
+          </div>
+          <h3 className="ep-pick-selection"><SelectionWithTeamLogo sport={sport} selection={pick.selection} game={pick.game} /></h3>
+          <p className="ep-pick-matchup"><MatchupWithLogos sport={sport} game={pick.game} compact /></p>
+          <div className="ep-pick-footer">
+            <span className="ep-pick-schedule">Work pick · {readableTime(pick.recommendedAt)}</span>
+            <span className="ep-pick-market">
+              {pick.result === "W" ? "Win" : pick.result === "L" ? "Loss" : pick.result === "P" ? "Push" : "Pending final"}
+              {pick.finalScore && <> · {pick.finalScore.away}–{pick.finalScore.home}</>}
+            </span>
+          </div>
+        </article>)}
+      </div>
+    </section>}
     <style jsx>{`
+      .ep-late-explanation { margin: 16px 0 12px; color: #acbdd1; font-size: 12px; }
       .ep-picks-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
