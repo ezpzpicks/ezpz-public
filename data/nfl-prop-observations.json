@@ -339,5 +339,20 @@
     "receipt": "reported-astra63-dec13-0040666-70.5",
     "threshold": 70.5,
     "thesis": "Over"
+  },
+  {
+    "eventId": "2026_14_NYG_SEA",
+    "kickoff": "2026-12-13T21:25:00.000Z",
+    "playerId": "00-0039337",
+    "market": "Receiving Yards",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/malik-nabers/",
+    "observedAt": "2026-12-13T20:11:28.036Z",
+    "receipt": "reported-astra63-dec13-0039337-59.5-1238et",
+    "threshold": 59.5,
+    "thesis": "Under"
   }
 ]
