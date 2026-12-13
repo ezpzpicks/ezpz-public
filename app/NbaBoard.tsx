@@ -22,7 +22,7 @@ import { ncaamPointProjection, isNcaamPointModel } from "../lib/ncaamPointEdges"
 import { ncaamTrackingGradesPending } from "../lib/ncaamMarketTrackingPolicy";
 import { nbaNormalDisplay } from "../lib/normalMarketDisplay";
 import { ncaamNormalDisplay, ncaamReversedTotalView } from "../lib/ncaamTotalDisplay";
-import { ncaamProjectionAdjustments } from "../lib/ncaamProjectionAdjustments";
+import { ncaamProjectionAdjustments, savedNcaamTeamScore } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import type { SpreadView } from "../lib/ncaamPrimaryStore";
 import { dec12Replay, REPLAY_DATE, REPLAY_LABEL, type ProjectionSpread } from "../lib/ncaamDec12Replay";
@@ -125,8 +125,12 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
   const rolling = sport === "NBA" && forecast.modelVersion === NBA_ROLLING_VERSION;
   const gradingPending = marketProjectionPending(forecast) || (sport === "NCAAM" && ncaamTrackingGradesPending(forecast));
   const totalView = sport === "NCAAM" && !qualifiedOnly ? ncaamReversedTotalView(forecast) : null;
+  const liveAstra = sport === "NCAAM" && !qualifiedOnly && primary && primary.state !== "Replay"
+    && game && gameStatus(game) !== "Final";
+  const teamScore = liveAstra && game ? savedNcaamTeamScore(saved, game) : null;
+  const implied = primary?.evaluation?.score;
   const injury = rolling ? forecast.rollingAdjustment : undefined;
-  const adjustments = injury ? {homeSpread:injury.margin,awaySpread:-injury.margin,total:injury.total,
+  const adjustments = liveAstra ? teamScore?.adjustments : injury ? {homeSpread:injury.margin,awaySpread:-injury.margin,total:injury.total,
     homeScore:(injury.total+injury.margin)/2,awayScore:(injury.total-injury.margin)/2}
     : sport === "NCAAM" ? totalView?.adjustments ?? ncaamProjectionAdjustments(forecast) : projectionAdjustments(forecast);
   const matchupGrade = sport === "NCAAM" && !gradingPending ? ncaamMatchupGrade(forecast) : null;
@@ -194,13 +198,17 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
   if (gradingPending) for (const market of markets) market.grade = "Ungraded";
   const workloadNote = sport === "NBA" && workloadExpiry(saved) !== undefined
     ? saved.scenario || "Conditional early forecast. Returning starter minutes unconfirmed." : undefined;
-  const card = <article className="nbaCard" data-game-id={forecast.gameId}>
+  const card = <article className="nbaCard" data-game-id={forecast.gameId} data-team-projection={teamScore ? "saved" : undefined}>
     <h3><MatchupWithLogos sport={sport} game={`${forecast.away_team} @ ${forecast.home_team}`} /></h3>
     <p className="nbaMeta"><time dateTime={forecast.tipoff}>{time(forecast.tipoff)}</time>
       {gameStatus(game) && <span className="gameStatus" data-status={gameStatus(game)}>{gameStatus(game)}</span>}</p>
     {workloadNote && <p className="nbaNotice">{workloadNote}</p>}
     {historyLabel && <p className="nbaSmall">{historyLabel}</p>}
-    {primary ? <PrimaryScore view={primary}/> : <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />}
+    {teamScore ? <>
+      <Score away={forecast.away_team} home={forecast.home_team} awayScore={teamScore.away.toFixed(1)}
+        homeScore={teamScore.home.toFixed(1)} label="Team model projection" adjustments={teamScore.adjustments} />
+      {implied && <p className="nbaSmall">Astra implied by market total {implied.total} · {forecast.away_team} {implied.awayPoints.toFixed(1)} · {forecast.home_team} {implied.homePoints.toFixed(1)}</p>}
+    </> : primary ? <PrimaryScore view={primary}/> : <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />}
     <div className="nbaMarkets">
       {primary && <PrimarySpread view={primary}/>}
       {markets.filter(market => (!primary || market.name!=="Spread") && (!qualifiedOnly || ["A", "B"].includes(market.grade || ""))).map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
@@ -210,6 +218,8 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
       {market.name === "Total" && totalView && <p className="nbaSmall">Total · {display?.normalTotal ? "Normal" : "Reversed"} 2× market adjustment</p>}
       <dl className="nbaMetrics">
         <div><dt>{market.name === "Spread" ? "Model spread" : "Model total"}</dt><dd title={market.name === "Spread" ? spreadTeam : undefined}>{market.model}
+          {liveAstra && market.name==="Total" && adjustments && Math.abs(adjustments.total)>=0.05 &&
+            <small className="ncaamTotalAdjustment"> Total adjustment</small>}
           <ProjectionAdjustment points={market.name === "Spread" ? awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread : adjustments?.total}
             label={market.name === "Spread" ? `${spreadTeam} strength` : "total"} /></dd></div>
         <div><dt>{market.name === "Spread" ? "Market spread" : "Market total"}</dt><dd>{market.line}</dd></div>
@@ -226,10 +236,12 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
     <NbaGameLineups gameId={forecast.gameId} sport={sport} notice={forecast.availability_mode === "expected_rotation"
       ? "Expected rotation · Injury availability unchecked · Starters unconfirmed"
       : forecast.availability_mode === "rotowire_html" ? `RotoWire availability checked · ${forecast.starters_confirmed ? "Starting fives confirmed" : "Projected starting fives"} · Unresolved statuses remain conditional` : undefined} />
-    {sport === "NCAAM" && <NcaamModelDetails hideTotalGrade={hideTotalGrade} primaryInputs={!!primary} forecast={forecast} normalTotal={display?.normalTotal} displayedTotalAdjustment={totalView?.adjustments.total} />}
+    {sport === "NCAAM" && <NcaamModelDetails hideTotalGrade={hideTotalGrade} primaryInputs={!!primary}
+      forecast={liveAstra && !teamScore?.adjustments ? {...forecast, market_tracking: undefined} : forecast}
+      normalTotal={display?.normalTotal} displayedTotalAdjustment={totalView?.adjustments.total} />}
     <p className="nbaSmall forecastTimestamp">{primary?.state==="Replay" ? "Independent total saved" : gradingPending ? "Updated" : "Locked"} {time(forecast.lockedAt)}{forecast.market ? ` · ${forecast.market.source || "ScoresAndOdds"} ${time(forecast.market.as_of)}${rolling || primary ? "" : " · assumed -110"}` : ""}</p>
   </article>;
-  return <NcaamMobileMatchup primary={primary} historyLabel={workloadNote || historyLabel} badges={hideTotalGrade ? { Spread: badges.Spread } : badges} sport={sport} forecast={forecast} totalView={totalView}
+  return <NcaamMobileMatchup teamScore={teamScore} primary={primary} historyLabel={workloadNote || historyLabel} badges={hideTotalGrade ? { Spread: badges.Spread } : badges} sport={sport} forecast={forecast} totalView={totalView}
     spreadProjection={totalView && Number.isFinite(forecast.market_tracking?.baseline_margin) ? { projection: markets[0].model, adjustment: awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread } : undefined} game={game || {"Game ID": forecast.gameId, "Away Team":forecast.away_team, "Home Team":forecast.home_team, "Game Time":forecast.tipoff}} modelPlays={qualifiedOnly}
     markets={qualifiedOnly ? markets.filter(market => ["A", "B"].includes(market.grade || "")).map(market => ({name:market.name, selection:market.pick || "No market line", detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`, grade:`Grade ${market.grade}`, result:gradingPending ? undefined : market.result})) : sport==="NBA" && (rolling || forecast.modelVersion===trackingModelVersion("NBA",true))
       ? markets.map(market=>({name:market.name,selection:market.pick || "No market line",projection:market.model,
