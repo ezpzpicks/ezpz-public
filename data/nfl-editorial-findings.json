@@ -802,5 +802,49 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_14_LAC_LV",
+    "kickoff": "2026-12-13T21:05:00.000Z",
+    "playerId": "00-0040666",
+    "market": "Rushing Yards",
+    "kind": "finding",
+    "id": "finding_astra63_2026_14_LAC_LV_00_0040666",
+    "date": "2026-12-13",
+    "team": "LAC",
+    "player": "Omarion Hampton",
+    "angle": "Work Pick · Over 70.5 rushing yards",
+    "grade": "B+",
+    "support": "Strong",
+    "rank": 1,
+    "why": "Astra 6.3 projected 76–91 rushing yards. Las Vegas allows 124.1 RB rushing yards per game and 4.98 per carry. Hampton averaged 80.6 over five games; Kimani Vidal and Jaleel McLaughlin are inactive.",
+    "sample": "Work reviewed 5 recent Hampton games and season-to-date Las Vegas RB defense through Week 13.",
+    "caveat": "Keaton Mitchell played 39% of offensive snaps last week. Work's play-to was 71.5 rushing yards; pass if Hampton loses the lead rushing role.",
+    "source": "https://amp.nfl.com/news/nfl-week-14-inactives-players-ruled-out-sunday-2026-season",
+    "observedAt": "2026-12-13T19:57:09.741Z",
+    "reviewedAt": "2026-12-13T19:57:09.741Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/stats/team-stats/defense/rushing/2026/reg/all",
+      "observedAt": "2026-12-13T19:57:09.741Z",
+      "metrics": [
+        {
+          "label": "RB rushing yards allowed per game",
+          "value": "124.1 yards · 4.98 per carry",
+          "sample": "2026 season through Week 13"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/omarion-hampton/stats/logs/2026/",
+      "observedAt": "2026-12-13T19:57:09.741Z",
+      "metrics": [
+        {
+          "label": "Recent workload",
+          "value": "80.6 rushing yards per game",
+          "sample": "Last 5 games"
+        }
+      ]
+    }
   }
 ]
