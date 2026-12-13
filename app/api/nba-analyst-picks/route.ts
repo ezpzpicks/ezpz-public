@@ -8,6 +8,8 @@ import {displayCaveat} from "../../../lib/nbaScoutingCaveat";
 import portraits from "../../../data/nba-approved-portraits.json";
 import {readBoard} from "../../../lib/nbaPropEditorial";
 import {contractsWithMainLines} from "../../../lib/publicPropLines";
+import finals from "../../../data/editorial-prop-finals.json";
+import {editorialRecords,type Final} from "../../../lib/editorialPropRecords";
 import {validNflPropsDate as validDate} from "../../../lib/nflPlayerProps";
 export const dynamic="force-dynamic";
 export function GET(request:NextRequest){
@@ -25,9 +27,14 @@ export function GET(request:NextRequest){
       return kickoff?[{...q,kickoff}]:[];
     });
     const lined=contractsWithMainLines(observations);
+    // Use the original pinned editorial result, not a later or alternate market.
+    const workPicks=new Map(editorialRecords("NBA",dated.filter(f=>f.date==="2026-12-13").map(f=>({...f,start:f.tip})),
+      history.quotes,withdrawals,finals as Final[])
+      .filter(r=>["reported-astra63-dec13-1628369-7.5","reported-astra63-dec13-1630567-24.5","reported-astra63-dec13-1627783-2.5"].includes(r.quote?.receipt??""))
+      .map(r=>[contractKey(r),{status:r.status,side:r.quote!.thesis,line:r.quote!.threshold,book:r.quote!.book,basis:r.basis,actual:r.final?.actual,source:r.final?.source}]));
     const rows=dated.filter(f=>lined.has(contractKey(f))).sort((a,b)=>Date.parse(a.tip)-Date.parse(b.tip)||a.rank-b.rank).map(f=>{
       const asset=(portraits as {playerId:string;team:string;path:string;rightsReference:string}[]).find(a=>a.playerId===f.playerId&&a.team===f.team&&a.rightsReference.trim()&&a.path==="/players/nba/"+f.playerId+".webp");
-      return {...f,caveat:displayCaveat(f),image:asset?.path};
+      return {...f,caveat:displayCaveat(f),image:asset?.path,workPick:workPicks.get(contractKey(f))};
     });
     return NextResponse.json({ok:true,date,rows,observations:observations.filter(q=>lined.has(contractKey(q)))},{headers});
   }catch{return NextResponse.json({ok:false},{status:503,headers});}
