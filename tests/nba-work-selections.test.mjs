@@ -8,11 +8,12 @@ const records=editorialRecords("NBA",ledger.filter(x=>x.kind==="finding" && x.da
   ledger.filter(x=>x.kind==="market"),[],[]);
 test("only selected pinned receipts get Work summaries; historical original survives",()=>{
   const selected=records.filter(isNbaWorkSelection);
-  assert.equal(selected.length,5);
-  for(const [id,market,line] of [["1631095","Points",13.5],["1629636","Assists",6.5]]){
+  assert.equal(selected.length,6);
+  for(const [id,market,line,side] of [["1631095","Points",13.5,"Over"],["1629636","Assists",6.5,"Over"],["1643411","Assists",7.5,"Under"]]){
     const row=selected.find(r=>r.playerId===id);
-    assert.deepEqual([row.market,row.quote.thesis,row.quote.threshold,row.status],[market,"Over",line,"Pending"]);
+    assert.deepEqual([row.market,row.quote.thesis,row.quote.threshold,row.status],[market,side,line,"Pending"]);
     assert.equal(isNbaWorkSelection({...row,eventId:"0022600000"}),false);
+    assert.equal(isNbaWorkSelection({...row,quote:{...row.quote,receipt:"other-receipt"}}),false);
   }
   const old=supersededNbaFinding(records);
   assert.equal(old.quote.receipt,"reported-8d014639a6186ab6c4476797");
