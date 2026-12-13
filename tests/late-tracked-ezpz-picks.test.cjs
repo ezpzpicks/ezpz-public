@@ -2,7 +2,7 @@ const {test}=require('node:test'), assert=require('node:assert/strict'), fs=requ
 const ts=require('typescript');
 const inMemory=globalThis.LATE_TRACKED_TEST_FILES||{};
 const root=path.resolve(__dirname,'..');
-function loader(overrides={}) {
+function loader(overrides={}, runtime={}) {
   const cache=new Map();
   function load(file) {
     const full=path.resolve(root,file), logical=path.relative(root,full);
@@ -10,7 +10,7 @@ function loader(overrides={}) {
     if(full.endsWith('.json'))return JSON.parse(fs.readFileSync(full,'utf8'));
     const exports={};cache.set(full,exports);
     const source=ts.transpileModule(inMemory[logical]??fs.readFileSync(full,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-    vm.runInNewContext(source,{exports,Date,Intl,console,require:name=>overrides[name]||(name.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(full),/\.(?:json|tsx?)$/.test(name)?name:name+'.ts'))):require(name))},{filename:full});
+    vm.runInNewContext(source,{exports,Date,Intl,console,...runtime,require:name=>overrides[name]||(name.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(full),/\.(?:json|tsx?)$/.test(name)?name:name+'.ts'))):require(name))},{filename:full});
     return exports;
   }
   return load;
@@ -73,4 +73,51 @@ test('tracking shares the saved-score reader but does not change official select
   assert.equal(feeds[0][1],'schedule');
   assert.equal((await results.readApprovedManualPickResults('NFL',undefined,at)).length,0);
   assert.equal(feeds.length,1);
+});
+
+const rawFinal = (p, ids, a, h)=>{
+  const type={completed:true,state:'post',name:'STATUS_FINAL'};
+  return {id:p.gameId,date:p.gameTime,status:{type},competitions:[{
+    id:p.gameId,date:p.gameTime,status:{type},competitors:[
+      {homeAway:'home',team:{id:ids[1],displayName:p.home},score:String(h)},
+      {homeAway:'away',team:{id:ids[0],displayName:p.away},score:String(a)}
+    ]}]};
+};
+const espnPayload=(events)=>({leagues:[{id:'28',slug:'nfl'}],events});
+test('ESPN fallback binds only the expected four ordered teams, exact kickoff and confirmed finals',()=>{
+  const {readLateWorkNflScoreboard:read}=loader()('lib/lateTrackedEzpzPicks.ts');
+  const picks=build('NFL',undefined,at);
+  const raw=picks.map((p,i)=>rawFinal(p,[['3','15'],['34','28'],['1','5'],['11','21']][i],23,20));
+  assert.deepEqual(asPlain(read(espnPayload(raw),at).map(x=>x.gameId)),asPlain(picks.map(p=>p.gameId)));
+  const f=raw[0], c=f.competitions[0];
+  for(const changed of [
+    {date:'2026-12-13T18:01:00Z'},{id:'401873119'},{status:{type:{completed:false,state:'in',name:'STATUS_IN_PROGRESS'}}},
+    {competitions:[{...c,date:'2026-12-13T18:01:00Z'}]},
+    {competitions:[{...c,status:{type:{completed:true,state:'post',name:'STATUS_CANCELED'}}}]},
+    {competitions:[{...c,competitors:[{...c.competitors[0],team:{...c.competitors[0].team,id:'3'}},c.competitors[1]]}]},
+    {competitions:[{...c,competitors:[{...c.competitors[0],team:{...c.competitors[0].team,displayName:'Miami (OH)'}},c.competitors[1]]}]},
+    {competitions:[{...c,competitors:[{...c.competitors[0],score:''},c.competitors[1]]}]},
+    {competitions:[{...c,competitors:[{...c.competitors[0],homeAway:'away'},c.competitors[1]]}]}
+  ])assert.equal(read(espnPayload([{...f,...changed}]),at).length,0);
+  assert.equal(read(espnPayload([f,f]),at).length,0);
+  assert.equal(read({leagues:[{id:'46',slug:'nba'}],events:[f]},at).length,0);
+});
+test('native IDs or a saved-reader outage use the fixed ESPN fallback without changing ordinary records', async()=>{
+  const picks=build('NFL',undefined,at), p=picks[0], raw=rawFinal(p,['3','15'],23,20);
+  const calls=[];
+  class Clock extends Date { static now(){ return at; } }
+  const load=loader({'./manualEzpzPicks':{getApprovedManualPicks:()=>[]},'./tursoStore':{
+    readTursoDatasetByDateKeys:async()=>[{Date:p.date,'Game ID':'2026_14_CHI_MIA','Game Time':p.gameTime,'Away Team':'CHI','Home Team':'MIA'}]
+  }},{Date:Clock,AbortSignal,fetch:async(url)=>{calls.push(url);return {ok:true,json:async()=>espnPayload([raw])};}});
+  const r=load('lib/manualEzpzResults.ts');
+  assert.equal((await r.readApprovedManualPickResults('NFL',undefined,at)).length,0);
+  const pending=await r.readLateTrackedEzpzPickResults('NFL',undefined,Date.parse('2026-12-13T19:59:00Z'));
+  assert.equal(pending[0].result,'PENDING');assert.equal(calls.length,0);
+  const done=await r.readLateTrackedEzpzPickResults('NFL',undefined,at);
+  assert.equal(done[0].result,'W');
+  assert.equal(done[1].result,'PENDING');
+  assert.equal(calls.length,1);
+  assert.equal(calls[0], 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261213&limit=100');
+  await r.readLateTrackedEzpzPickResults('NFL',undefined,at);
+  assert.equal(calls.length,1);
 });

@@ -3,7 +3,7 @@ import { getApprovedManualPicks, type ManualApprovedPick } from "./manualEzpzPic
 import { settleApprovedManualPick, type ManualFinal } from "./manualEzpzSettlement";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import type { McpSport } from "./ezpzMcpPicks";
-import { buildLateTrackedEzpzPicks, settleLateTrackedEzpzPick } from "./lateTrackedEzpzPicks";
+import { buildLateTrackedEzpzPicks, LATE_WORK_NFL_SCOREBOARD, readLateWorkNflScoreboard, settleLateTrackedEzpzPick } from "./lateTrackedEzpzPicks";
 
 import verifiedNflFinals from "../data/nfl-approved-game-finals.json";
 
@@ -62,14 +62,36 @@ export async function readApprovedManualPickResults(sport: McpSport, date?: stri
   }
 }
 
-/** Website-only tracking uses the same stored final source without modifying the approval ledger. */
+let lateWorkNflCache: { at: number; value: Promise<ManualFinal[]> } | undefined;
+async function lateWorkNflFinals() {
+  const started = Date.now();
+  if (lateWorkNflCache && started - lateWorkNflCache.at < 30000) return lateWorkNflCache.value;
+  const value = (async () => {
+    try {
+      const response = await fetch(LATE_WORK_NFL_SCOREBOARD, { headers: { Accept: "application/json" },
+        cache: "no-store", redirect: "error", signal: AbortSignal.timeout(9000) });
+      if (!response.ok) return [];
+      const body: unknown = await response.json();
+      return readLateWorkNflScoreboard(body, Date.now());
+    } catch {
+      return [];
+    }
+  })();
+  lateWorkNflCache = { at: started, value };
+  return value;
+}
+
+/** Website-only tracking never writes to the approval or aggregate ledgers. */
 export async function readLateTrackedEzpzPickResults(sport: McpSport, date?: string, now = Date.now()) {
   const picks = buildLateTrackedEzpzPicks(sport, date, now);
   if (!picks.length) return picks;
-  try {
-    const finals = await savedFinals(sport, [picks[0].date], now);
-    return picks.map(pick => settleLateTrackedEzpzPick(pick, finals, now));
-  } catch {
-    return picks;
-  }
+  const saved = await savedFinals(sport, [picks[0].date], now).catch(() => [] as ManualFinal[]);
+  const settled = picks.map(pick => settleLateTrackedEzpzPick(pick, saved, now));
+  // Native NFL schedule IDs need not be ESPN IDs. Only use this fallback for
+  // the fixed late-tracking NFL slate; don't request scores before game finals are plausible.
+  if (sport !== "NFL" || now < Date.parse(picks[0].gameTime) + 2 * 60 * 60 * 1000
+      || settled.every(pick => pick.result !== "PENDING")) return settled;
+  const espn = await lateWorkNflFinals();
+  const observedNow = Math.max(now, Date.now());
+  return picks.map(pick => settleLateTrackedEzpzPick(pick, [...saved, ...espn], observedNow));
 }
