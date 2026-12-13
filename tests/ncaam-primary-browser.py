@@ -24,6 +24,35 @@ def check_totals(container, width, saved=False):
             assert "171.5" in text and "10.00 pt change" in text, text
 
 
+def check_team_scores(card, width, case):
+    if case == "settled":
+        return
+    summary = card.inner_text()
+    if case == "fallback":  # market-only illustration, no saved team forecast
+        assert "Team model projection" not in summary and "implied" in summary.lower()
+        assert card.locator(".projectionAdjustment").count() == 0
+        return
+    # Gonzaga's +10 margin and +10 total imply no away change, +10 at home.
+    # Winthrop's pregame team forecast differs from the 71.5 / 103 Astra illustration.
+    missing = case == "unassigned"
+    expected = [("84.0", ""), ("87.5", "↑ 10.0 pts")] if missing else [("65.5", "↓ 0.7 pts"), ("97.2", "↓ 7.7 pts")]
+    assert "Team model projection" in summary and ("Astra implied" in summary) == (not missing), summary
+    rows = card.locator(".ncaamCompactTeam" if width == 390 else ".nbaScoreBlock .nbaScore > div")
+    assert rows.count() == 2
+    for i, (score, adjustment) in enumerate(expected):
+        row = rows.nth(i)
+        assert row.locator("strong").first.evaluate("e => e.firstChild.textContent") == score
+        changes = row.locator(".projectionAdjustment")
+        assert changes.all_inner_texts() == ([adjustment] if adjustment else []), row.inner_text()
+    if width == 390:
+        assert card.locator(".ncaamCompactMarkets .projectionAdjustment").count() == 0
+    else:
+        assert card.locator('[aria-label="Spread forecast"] .projectionAdjustment').count() == 0
+        total = card.locator('[aria-label="Total forecast"]')
+        assert "Total adjustment" in total.inner_text()
+        assert total.locator(".projectionAdjustment").inner_text() == ("↑ 10.0 pts" if missing else "↓ 8.4 pts")
+
+
 def check_tile(card, width, primary, edge=None):
     image, border, fits = card.evaluate("""e => [
         getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopColor, e.scrollWidth <= e.clientWidth
@@ -130,6 +159,7 @@ try:
                 card = page.locator(f'[data-game-id="{game_id}"]').first
                 card.wait_for()
                 check_totals(card, width, case == "unassigned")
+                check_team_scores(card, width, case)
                 edge = None if case == "unassigned" else "1.67 pt edge" if case == "fallback" else "1.99 pt edge"
                 check_tile(card, width, case in ("locked", "unpriced", "settled"), edge)
                 if case == "unassigned":
@@ -151,6 +181,7 @@ try:
                     dialog = page.get_by_role("dialog")
                     dialog.wait_for()
                     check_totals(dialog, 1280, case == "unassigned")
+                    check_team_scores(dialog, 1280, case)
                     assert "Primary" not in dialog.inner_text()
                     if case in ("locked", "unpriced"):
                         spread = dialog.locator('[aria-label="Spread forecast"]').inner_text()

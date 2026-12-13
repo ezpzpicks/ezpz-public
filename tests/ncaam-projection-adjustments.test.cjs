@@ -228,3 +228,45 @@ test('mobile NCAAM Projections renders stored conference hybrid scores and arrow
  assert.match(markup,/Home score increased by 1\.0/);
  assert.match(markup,/Away score increased by 7\.0/);
 });
+
+const {savedNcaamTeamScore}=require('../lib/ncaamProjectionAdjustments.ts');
+// Dec 13, 09:10 ET public board. A two-point margin change is one point per team here.
+function navy() {
+ const gameId='401921246',tipoff='2026-12-13T18:00:00+00:00',lockedAt='2026-12-13T11:10:06.556Z';
+ const modelVersion='ncaam-v0.20-conference-hybrid-2026-11-30',as_of='2026-12-13T11:07:15.000Z';
+ const input_digest='68100be060f03065a2628d36183cb4e4d912b8b72d398aad09d4fe88fdbcedf3';
+ const f={gameId,modelVersion,recordId:[gameId,modelVersion,input_digest].join('|'),phase:'early',tipoff,lockedAt,
+   away_id:'2426',home_id:'2697',away_team:'Navy Midshipmen',home_team:'West Florida Argonauts',
+   away_score:61.60150916009864,home_score:68.5700469175161,total:130.17155607761472,fair_home_spread:-6.968537757417454,
+   market:{source:'ESPN',as_of},market_tracking:{status:'applied',source:'ESPN',decision_as_of:as_of,published_at:lockedAt,
+     input_digest,final_pregame:false,baseline_captured_at:'2026-12-13T11:07:50.736079+00:00',
+     baseline_forecast_record_id:'401921246|ncaam-v0.21-pace-opponent-response-2026-12-07|early|c5a98feb81dd6a0c',
+     baseline_away:62.60150916009864,baseline_home:67.5700469175161,baseline_total:130.17155607761472,
+     baseline_margin:4.968537757417454,spread_adjustment:2,total_adjustment:0}};
+ const game={Date:'2026-12-13','Game Key':'2026-12-13|ncaam|401921246','Game ID':gameId,'Game Time':'2026-12-13T18:00Z',
+   'Away Team ID':f.away_id,'Home Team ID':f.home_id,'Away Team':f.away_team,'Home Team':f.home_team};
+ return {f,game};
+}
+test('saved NCAAM team projections retain their own applied changes without adding them twice',()=>{
+ const {f,game}=navy(),before=structuredClone(f);
+ const result=savedNcaamTeamScore(f,game);
+ assert.equal(result.away.toFixed(1),'61.6');assert.equal(result.home.toFixed(1),'68.6');
+ assert.deepEqual(result.adjustments,{homeScore:1,awayScore:-1,total:0,homeSpread:2,awaySpread:-2});
+ assert.deepEqual(f,before);
+});
+test('missing, inconsistent and waiting evidence leave valid scores visible without arrows',()=>{
+ const {f,game}=navy();
+ for (const update of [{status:'waiting_for_history'},{total_adjustment:null},{spread_adjustment:'2'},
+   {source:'ScoresAndOdds'},{input_digest:''},{baseline_away:61},{baseline_home:null},{baseline_total:0},
+   {baseline_forecast_record_id:'another|record'},{published_at:f.tipoff},{decision_as_of:f.tipoff},{final_pregame:true}]) {
+   assert.deepEqual(savedNcaamTeamScore({...f,market_tracking:{...f.market_tracking,...update}},game),
+     {away:f.away_score,home:f.home_score,adjustments:null});
+ }
+ assert.equal(savedNcaamTeamScore({...f,market_tracking:undefined},game).adjustments,null);
+ assert.equal(savedNcaamTeamScore({...f,total:'130.17155607761472'},game).adjustments,null);
+ for (const update of [{away_id:f.home_id},{home_team:f.away_team},{lockedAt:f.tipoff},{phase:'final'},
+   {gameId:'another'},{home_score:NaN},{away_score:null},{away_score:0}])
+   assert.equal(savedNcaamTeamScore({...f,...update},game),null);
+ for (const update of [{Date:'2026-12-12'},{'Game Time':f.lockedAt},{Completed:'TRUE'}])
+   assert.equal(savedNcaamTeamScore(f,{...game,...update}),null);
+});
