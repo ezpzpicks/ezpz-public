@@ -18,11 +18,11 @@ function loader(overrides={}, runtime={}) {
 const at=Date.parse('2026-12-14T02:00:00Z');
 const { buildLateTrackedEzpzPicks:build, settleLateTrackedEzpzPick:settle }=loader()('lib/lateTrackedEzpzPicks.ts');
 const asPlain=val=>JSON.parse(JSON.stringify(val));
-test('only the five exact Work contracts appear, in the right sport and ET slate',()=>{
+test('only the six exact Work contracts appear, in the right sport and ET slate',()=>{
   const nfl=build('NFL','2026-12-13',at), ncaam=build('NCAAM',undefined,at);
   assert.deepEqual(asPlain(nfl.map(p=>[p.gameId,p.selection,p.side])),[
     ['401873111','Miami +16.5','home'],['401873113','Washington +3','home'],
-    ['401873110','Atlanta +3.5','away'],['401873114','Indianapolis +3','away']]);
+    ['401873110','Atlanta +3.5','away'],['401873114','Indianapolis +3','away'],['401873121','Seattle −9.5','home']]);
   assert.deepEqual(asPlain(ncaam.map(p=>[p.gameId,p.selection,p.side])),[['401920386','Radford +19.5','away']]);
   for(const p of [...nfl,...ncaam]){
     assert.equal(p.recordGroup,'late-tracked');assert.equal(p.eligibleForPosting,false);
@@ -84,10 +84,10 @@ const rawFinal = (p, ids, a, h)=>{
     ]}]};
 };
 const espnPayload=(events)=>({leagues:[{id:'28',slug:'nfl'}],events});
-test('ESPN fallback binds only the expected four ordered teams, exact kickoff and confirmed finals',()=>{
+test('ESPN fallback binds only the exact ordered teams, exact kickoff and confirmed finals',()=>{
   const {readLateWorkNflScoreboard:read}=loader()('lib/lateTrackedEzpzPicks.ts');
   const picks=build('NFL',undefined,at);
-  const raw=picks.map((p,i)=>rawFinal(p,[['3','15'],['34','28'],['1','5'],['11','21']][i],23,20));
+  const raw=picks.map((p,i)=>rawFinal(p,[['3','15'],['34','28'],['1','5'],['11','21'],['19','26']][i],23,20));
   assert.deepEqual(asPlain(read(espnPayload(raw),at).map(x=>x.gameId)),asPlain(picks.map(p=>p.gameId)));
   const f=raw[0], c=f.competitions[0];
   for(const changed of [
@@ -120,4 +120,14 @@ test('native IDs or a saved-reader outage use the fixed ESPN fallback without ch
   assert.equal(calls[0], 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261213&limit=100');
   await r.readLateTrackedEzpzPickResults('NFL',undefined,at);
   assert.equal(calls.length,1);
+});
+
+test('Seattle appears only after its own authorization and grades the signed home spread',()=>{
+  const t=Date.parse('2026-12-13T21:42:51.496Z');
+  assert.equal(build('NFL','2026-12-13',t-1).some(p=>p.gameId==='401873121'),false);
+  const p=build('NFL','2026-12-13',t).find(p=>p.gameId==='401873121');
+  assert.deepEqual([p.gameTime,p.recommendedAt,p.eligibleForPosting,p.selection],
+    ['2026-12-13T21:25:00.000Z','2026-12-13T21:12:35.000Z',false,'Seattle −9.5']);
+  assert.equal(settle(p,[fixture(p,17,27)],at).result,'W');
+  assert.equal(settle(p,[fixture(p,17,26)],at).result,'L');
 });
