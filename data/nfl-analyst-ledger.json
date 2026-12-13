@@ -74,5 +74,43 @@
       "observedAt": "2026-12-13T20:11:28.036Z",
       "sample": "Seattle’s 12 games through Week 13 and Nabers’s 5 most recent games."
     }
+  },
+  {
+    "eventId": "2026_14_LA_SF",
+    "kickoff": "2026-12-13T21:25:00.000Z",
+    "playerId": "00-0039738",
+    "market": "Rushing Yards",
+    "kind": "selection",
+    "id": "analyst_astra63_2026_14_LA_SF_0039738",
+    "date": "2026-12-13",
+    "away": "LA",
+    "home": "SF",
+    "player": "Blake Corum",
+    "team": "LA",
+    "side": "Under",
+    "line": 78.5,
+    "decision": "reviewed-qualified",
+    "analyst": "ChatGPT",
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T20:38:29.203Z",
+    "why": "Astra 6.3 projects 63–76 rushing yards on 17–19 carries. San Francisco had held opposing backs to 70.9 yards per game and 3.52 per carry through Week 13. Corum ran for 54 yards in the first meeting and 62 yards on his other 18 carries after removing a 45-yard run against Kansas City.",
+    "quote": {
+      "eventId": "2026_14_LA_SF",
+      "kickoff": "2026-12-13T21:25:00.000Z",
+      "playerId": "00-0039738",
+      "market": "Rushing Yards",
+      "team": "LA",
+      "side": "Under",
+      "line": 78.5,
+      "observedAt": "2026-12-13T20:38:29.203Z",
+      "validUntil": "2026-12-13T21:25:00.000Z",
+      "source": "https://linesmart.app/nfl/props/blake-corum/",
+      "book": "DraftKings"
+    },
+    "evidence": {
+      "source": "https://www.turfshowtimes.com/los-angeles-rams-injuries/157300/rams-49ers-inactives-myles-garrett-active",
+      "observedAt": "2026-12-13T20:38:29.203Z",
+      "sample": "Season through Week 13 and Corum’s prior matchup and last game."
+    }
   }
 ]

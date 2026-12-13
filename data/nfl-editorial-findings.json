@@ -890,5 +890,49 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_14_LA_SF",
+    "kickoff": "2026-12-13T21:25:00.000Z",
+    "playerId": "00-0039738",
+    "market": "Rushing Yards",
+    "kind": "finding",
+    "id": "finding_astra63_2026_14_LA_SF_00_0039738",
+    "date": "2026-12-13",
+    "team": "LA",
+    "player": "Blake Corum",
+    "angle": "Work Pick · Under 78.5 rushing yards",
+    "grade": "B",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Astra 6.3 projects 63–76 rushing yards on 17–19 carries. San Francisco had held opposing backs to 70.9 yards per game and 3.52 per carry through Week 13. Corum ran for 54 yards in the first meeting and 62 yards on his other 18 carries after removing a 45-yard run against Kansas City.",
+    "sample": "12 weeks of game results through Week 13; Corum’s most recent game and 1 prior matchup.",
+    "caveat": "A run-heavy game with 22 or more carries is the main risk. Reported DraftKings main threshold; do not use a lower line.",
+    "source": "https://www.turfshowtimes.com/los-angeles-rams-injuries/157300/rams-49ers-inactives-myles-garrett-active",
+    "observedAt": "2026-12-13T20:38:29.203Z",
+    "reviewedAt": "2026-12-13T20:38:29.203Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.fanduel.com/research/nfl/player-news/game-updates/blake-corum-and-rams-play-49ers-in-week-14-12-13-2026",
+      "observedAt": "2026-12-13T20:38:29.203Z",
+      "metrics": [
+        {
+          "label": "San Francisco rush defense",
+          "value": "82 rushing yards per game allowed to all opponents (second in NFL)",
+          "sample": "Pregame season-to-date, Dec. 13"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.therams.com/news/los-angeles-rams-at-san-francisco-49ers-how-to-watch-listen-to-and-live-stream-week-14-2026",
+      "observedAt": "2026-12-13T20:38:29.203Z",
+      "metrics": [
+        {
+          "label": "First meeting",
+          "value": "54 rushing yards, 10 attempts",
+          "sample": "Week 1 vs. San Francisco"
+        }
+      ]
+    }
   }
 ]
