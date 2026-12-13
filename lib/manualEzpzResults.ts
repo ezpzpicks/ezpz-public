@@ -3,6 +3,7 @@ import { getApprovedManualPicks, type ManualApprovedPick } from "./manualEzpzPic
 import { settleApprovedManualPick, type ManualFinal } from "./manualEzpzSettlement";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import type { McpSport } from "./ezpzMcpPicks";
+import { buildLateTrackedEzpzPicks, settleLateTrackedEzpzPick } from "./lateTrackedEzpzPicks";
 
 import verifiedNflFinals from "../data/nfl-approved-game-finals.json";
 
@@ -58,5 +59,17 @@ export async function readApprovedManualPickResults(sport: McpSport, date?: stri
   } catch {
     // A results outage cannot hide an approved selection or fabricate a settlement.
     return picks.map(standardOfficialTracking);
+  }
+}
+
+/** Website-only tracking uses the same stored final source without modifying the approval ledger. */
+export async function readLateTrackedEzpzPickResults(sport: McpSport, date?: string, now = Date.now()) {
+  const picks = buildLateTrackedEzpzPicks(sport, date, now);
+  if (!picks.length) return picks;
+  try {
+    const finals = await savedFinals(sport, [picks[0].date], now);
+    return picks.map(pick => settleLateTrackedEzpzPick(pick, finals, now));
+  } catch {
+    return picks;
   }
 }
