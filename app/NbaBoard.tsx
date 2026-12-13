@@ -26,7 +26,7 @@ import { ncaamProjectionAdjustments, savedNcaamTeamScore } from "../lib/ncaamPro
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import type { SpreadView } from "../lib/ncaamPrimaryStore";
 import { dec12Replay, REPLAY_DATE, REPLAY_LABEL, type ProjectionSpread } from "../lib/ncaamDec12Replay";
-import NcaamMobileMatchup, { primaryCompact, primaryLabel } from "./NcaamMobileMatchup";
+import NcaamMobileMatchup, { primaryCompact } from "./NcaamMobileMatchup";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import { workloadExpiry, workloadStillCurrent } from "../lib/nbaConditionalWorkload";
 import { usePendingGradeClock } from "./usePendingGradeClock";
@@ -92,23 +92,18 @@ function GameScore({ game }: { game?: Row }) {
   return game?.["Away Score"] && game?.["Home Score"] ? <Score away={game["Away Team"]} home={game["Home Team"]}
     awayScore={game["Away Score"]} homeScore={game["Home Score"]} label={gameStatus(game) === "Final" ? "Final score" : "Current score"} /> : null;
 }
-function PrimaryScore({view:v}:{view:ProjectionSpread}) {
-  const s=v.evaluation?.score;
-  return s ? <Score away={v.away} home={v.home} awayScore={s.awayPoints.toFixed(1)} homeScore={s.homePoints.toFixed(1)} label={primaryLabel(v)} /> : v.state==="Replay" ? <p className="nbaSmall">{primaryLabel(v)}</p> : null;
-}
 function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boolean}) {
   const item=primaryCompact(v,graded), e=v.evaluation, s=e?.score;
-  const status=graded && v.grade==="Primary" ? "Graded Play" : item.grade;
+  const status=graded && v.grade==="Primary" ? "Graded Play" : s?.combinedHome === null ? undefined : item.grade;
   const side=(p:number)=> (p>.5?v.home:p<.5?v.away:"Even")+" "+(100*Math.max(p,1-p)).toFixed(2)+"%";
   return <section className="nbaMarketCard" aria-label={graded?"Spread grade":"Spread forecast"}>
     <div className="nbaMarketHeading">
-      <h4>Spread{item.astraPrimary && <span className="astraPrimaryBadge">Graded Play</span>}</h4>
+      <h4>Spread</h4>
       {status && <span className="nbaGrade" data-grade={graded ? v.grade : undefined}>{status}</span>}
     </div>
-    <strong className="nbaSelection">{item.selection}</strong>
+    {graded && <strong className="nbaSelection">{item.selection}</strong>}
     {e && s && <>
-      {graded ? <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>
-        : <p className="nbaSmall astraEdge">{item.detail}</p>}
+      {graded && <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>}
       <p className="nbaSmall">Market model · {side(s.marketHome)}<br/>Combined model · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
       <p className="nbaSmall">Spread dollars · Away {s.awayMoney}% · Home {s.homeMoney}%</p>
       <p className="nbaSmall">Spread line from ScoresAndOdds · {v.state==="Replay"
@@ -128,7 +123,6 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
   const liveAstra = sport === "NCAAM" && !qualifiedOnly && primary && primary.state !== "Replay"
     && game && gameStatus(game) !== "Final";
   const teamScore = liveAstra && game ? savedNcaamTeamScore(saved, game) : null;
-  const implied = primary?.evaluation?.score;
   const injury = rolling ? forecast.rollingAdjustment : undefined;
   const adjustments = liveAstra ? teamScore?.adjustments : injury ? {homeSpread:injury.margin,awaySpread:-injury.margin,total:injury.total,
     homeScore:(injury.total+injury.margin)/2,awayScore:(injury.total-injury.margin)/2}
@@ -198,17 +192,8 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
   if (gradingPending) for (const market of markets) market.grade = "Ungraded";
   const workloadNote = sport === "NBA" && workloadExpiry(saved) !== undefined
     ? saved.scenario || "Conditional early forecast. Returning starter minutes unconfirmed." : undefined;
-  const card = <article className="nbaCard" data-game-id={forecast.gameId} data-team-projection={teamScore ? "saved" : undefined}>
-    <h3><MatchupWithLogos sport={sport} game={`${forecast.away_team} @ ${forecast.home_team}`} /></h3>
-    <p className="nbaMeta"><time dateTime={forecast.tipoff}>{time(forecast.tipoff)}</time>
-      {gameStatus(game) && <span className="gameStatus" data-status={gameStatus(game)}>{gameStatus(game)}</span>}</p>
-    {workloadNote && <p className="nbaNotice">{workloadNote}</p>}
+  const details = <>
     {historyLabel && <p className="nbaSmall">{historyLabel}</p>}
-    {teamScore ? <>
-      <Score away={forecast.away_team} home={forecast.home_team} awayScore={teamScore.away.toFixed(1)}
-        homeScore={teamScore.home.toFixed(1)} label="Team model projection" adjustments={teamScore.adjustments} />
-      {implied && <p className="nbaSmall">Astra implied by market total {implied.total} · {forecast.away_team} {implied.awayPoints.toFixed(1)} · {forecast.home_team} {implied.homePoints.toFixed(1)}</p>}
-    </> : primary ? <PrimaryScore view={primary}/> : <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />}
     <div className="nbaMarkets">
       {primary && <PrimarySpread view={primary}/>}
       {markets.filter(market => (!primary || market.name!=="Spread") && (!qualifiedOnly || ["A", "B"].includes(market.grade || ""))).map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
@@ -232,7 +217,7 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
         && ["A", "B"].includes(market.grade || "") ? <p className="nbaSmall">Projection only · Saved eligibility or price check did not qualify.</p> : null}
       {!gradingPending && market.result && <p className="nbaSmall">Result: <strong>{market.result}</strong></p>}
     </section>)}</div>
-    <GameScore game={game} />
+    {!primary && <GameScore game={game} />}
     <NbaGameLineups gameId={forecast.gameId} sport={sport} notice={forecast.availability_mode === "expected_rotation"
       ? "Expected rotation · Injury availability unchecked · Starters unconfirmed"
       : forecast.availability_mode === "rotowire_html" ? `RotoWire availability checked · ${forecast.starters_confirmed ? "Starting fives confirmed" : "Projected starting fives"} · Unresolved statuses remain conditional` : undefined} />
@@ -240,6 +225,14 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
       forecast={liveAstra && !teamScore?.adjustments ? {...forecast, market_tracking: undefined} : forecast}
       normalTotal={display?.normalTotal} displayedTotalAdjustment={totalView?.adjustments.total} />}
     <p className="nbaSmall forecastTimestamp">{primary?.state==="Replay" ? "Independent total saved" : gradingPending ? "Updated" : "Locked"} {time(forecast.lockedAt)}{forecast.market ? ` · ${forecast.market.source || "ScoresAndOdds"} ${time(forecast.market.as_of)}${rolling || primary ? "" : " · assumed -110"}` : ""}</p>
+  </>;
+  const card = primary ? details : <article className="nbaCard" data-game-id={forecast.gameId}>
+    <h3><MatchupWithLogos sport={sport} game={`${forecast.away_team} @ ${forecast.home_team}`} /></h3>
+    <p className="nbaMeta"><time dateTime={forecast.tipoff}>{time(forecast.tipoff)}</time>
+      {gameStatus(game) && <span className="gameStatus" data-status={gameStatus(game)}>{gameStatus(game)}</span>}</p>
+    {workloadNote && <p className="nbaNotice">{workloadNote}</p>}
+    <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />
+    {details}
   </article>;
   return <NcaamMobileMatchup teamScore={teamScore} primary={primary} historyLabel={workloadNote || historyLabel} badges={hideTotalGrade ? { Spread: badges.Spread } : badges} sport={sport} forecast={forecast} totalView={totalView}
     spreadProjection={totalView && Number.isFinite(forecast.market_tracking?.baseline_margin) ? { projection: markets[0].model, adjustment: awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread } : undefined} game={game || {"Game ID": forecast.gameId, "Away Team":forecast.away_team, "Home Team":forecast.home_team, "Game Time":forecast.tipoff}} modelPlays={qualifiedOnly}
@@ -254,17 +247,21 @@ function MissingForecastCard({ game, splits, primary, sport = "NBA" }: { primary
   const total = splits.find(row => row["Game ID"] === game["Game ID"] && row.Market === "Total");
   const line = (row: Row | undefined, spread = false) => row?.Line?.trim() && Number.isFinite(Number(row.Line))
     ? spread ? signed(Number(row.Line)) : row.Line : "Not captured";
-  return <article className="nbaCard" data-game-id={game["Game ID"]}>
-    <h3><MatchupWithLogos sport={sport} game={`${game["Away Team"]} @ ${game["Home Team"]}`} /></h3>
-    <p className="nbaMeta"><time dateTime={game["Game Time"]}>{time(game["Game Time"])}</time>{gameStatus(game) && <span>{gameStatus(game)}</span>}</p>
-    <GameScore game={game} />
-    {primary && <><PrimaryScore view={primary}/><PrimarySpread view={primary}/></>}
+  const details = <>
+    {primary && <PrimarySpread view={primary}/>}
     <p className="nbaNotice">{primary ? "Independent total unavailable." : "No saved model forecast for this matchup."}</p>
     <dl className="nbaMarketQuotes">
       <div><dt>Market home spread · {game["Home Team"]}</dt><dd>{line(homeSpread, true)}</dd></div>
       <div><dt>Market total</dt><dd>{line(total)}</dd></div>
     </dl>
     <NbaGameLineups gameId={game["Game ID"]} sport={sport} />
+  </>;
+  if (primary) return details;
+  return <article className="nbaCard" data-game-id={game["Game ID"]}>
+    <h3><MatchupWithLogos sport={sport} game={`${game["Away Team"]} @ ${game["Home Team"]}`} /></h3>
+    <p className="nbaMeta"><time dateTime={game["Game Time"]}>{time(game["Game Time"])}</time>{gameStatus(game) && <span>{gameStatus(game)}</span>}</p>
+    <GameScore game={game} />
+    {details}
   </article>;
 }
 

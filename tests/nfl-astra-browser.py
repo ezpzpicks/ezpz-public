@@ -56,15 +56,15 @@ try:
             page.goto(origin+"/?sport=NFL&tab=Full+Slate",wait_until="domcontentloaded")
             cards=page.locator(".nflAstra")
             try:
-                cards.first.get_by_text("Primary",exact=True).first.wait_for()
+                cards.first.get_by_text("Graded Play",exact=True).first.wait_for()
                 assert cards.count()==4
                 for i,n in enumerate((2,0,1,1)):
                     card=cards.nth(i)
                     bg,border,fits=card.evaluate("e=>[getComputedStyle(e).backgroundImage,getComputedStyle(e).borderTopColor,e.scrollWidth<=e.clientWidth]")
                     assert fits and ("linear-gradient" in bg)==bool(n) and (border=="rgb(67, 157, 246)")==bool(n)
-                    assert card.get_by_text("Primary",exact=True).count()==n
+                    assert card.get_by_text("Graded Play",exact=True).count()==n
                     text=card.inner_text()
-                    assert text.count("pt edge")==2 and not any(w in text for w in ("Odds","-110","%","Grade A","Grade B","88.0","99.0"))
+                    assert "Primary" not in text and text.count("pt edge")==2 and not any(w in text for w in ("Odds","-110","%","Grade A","Grade B","88.0","99.0"))
                     for p in data["decisions"][i]["projections"]:
                         line=("+" if p["market"]=="Spread" and p["line"]>0 else "")+str(p["line"])
                         assert p["side"]+" "+line in text and f"{abs(p['edge']):.2f} pt edge" in text
@@ -77,28 +77,29 @@ try:
                 assert "if decided" in cards.first.inner_text()
                 page.get_by_role("button",name="Graded Plays",exact=True).first.click()
                 grades=page.get_by_role("region",name="NFL Graded Plays")
-                grades.get_by_text("Primary · ATL +3.5",exact=True).wait_for()
-                assert grades.get_by_text("Primary ·",exact=False).count()==4
+                grades.get_by_text("Graded Play · ATL +3.5",exact=True).wait_for()
+                assert grades.get_by_text("Graded Play ·",exact=False).count()==4
+                assert "Primary" not in grades.inner_text()
                 # Verify a conflicting ordered identity cannot borrow another badge.
                 response["decisions"]=[{**data["decisions"][0],"home":"NYG"}]
                 page.goto(origin+"/?sport=NFL&tab=Full+Slate",wait_until="domcontentloaded")
                 cards.first.get_by_text("No verified pregame projection").wait_for()
-                assert not cards.get_by_text("Primary",exact=True).count()
+                assert not cards.get_by_text("Graded Play",exact=True).count()
                 # A stale or tampered badge must not survive a reload.
                 response["decisions"]=[{**data["decisions"][0],"hash":"0"*64}]
                 page.reload(wait_until="domcontentloaded")
                 cards.first.get_by_text("No verified pregame projection").wait_for()
-                assert not cards.get_by_text("Primary",exact=True).count()
+                assert not cards.get_by_text("Graded Play",exact=True).count()
                 response["decisions"]=[]
                 page.clock.set_fixed_time("2026-12-13T17:43:00Z")
                 response["pendingAdjustedGrades"]=[{**data["decisions"][0],"expiresAt":1797183900000}]
                 page.reload(wait_until="domcontentloaded")
                 cards.first.get_by_text("Pending",exact=True).wait_for()
-                assert cards.first.get_by_text("Primary",exact=True).count()==2
+                assert cards.first.get_by_text("Graded Play",exact=True).count()==2
                 page.clock.set_fixed_time("2026-12-13T17:45:00Z")
                 page.reload(wait_until="domcontentloaded")
                 cards.first.get_by_text("No verified pregame projection").wait_for()
-                assert not cards.get_by_text("Primary",exact=True).count()
+                assert not cards.get_by_text("Graded Play",exact=True).count()
                 assert not errors,errors
                 print("Passed",width,"px projection, edge, grade, overflow, details and conflict checks")
             except Exception:

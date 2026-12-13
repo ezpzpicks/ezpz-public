@@ -59,7 +59,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
     </div>)}
     {c && c.evidence ? <>
       <div className="nflAstraMarkets">{c.projections!.map(p=><section key={p.market} aria-label={p.market+" projection"}>
-        <div className="nflAstraLabel">{p.market}{p.qualified&&<span>Primary</span>}</div>
+        <div className="nflAstraLabel">{p.market}{p.qualified&&<span>Graded Play</span>}</div>
         <strong>{p.side==="Pass"?"No side":p.side+" "+(p.market==="Spread"?signed(p.line):p.line)}</strong>
         <div>{points(p.edge)} pt edge</div>
       </section>)}</div>
