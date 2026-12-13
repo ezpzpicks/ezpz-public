@@ -2105,6 +2105,42 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261212_ncaam_401920957_total_under155_5",
+      "gameId": "401920957",
+      "sport": "NCAAM",
+      "game": "Southern Illinois Salukis @ Little Rock Trojans",
+      "gameTime": "2026-12-13T01:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 155.5",
+      "line": 155.5,
+      "odds": null,
+      "date": "2026-12-12",
+      "approvedAt": "2026-12-13T00:51:27.214Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
+    },
+    {
+      "id": "manual_20261212_ncaam_401909792_total_under147_5",
+      "gameId": "401909792",
+      "sport": "NCAAM",
+      "game": "Kansas Jayhawks @ UConn Huskies",
+      "gameTime": "2026-12-13T01:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 147.5",
+      "line": 147.5,
+      "odds": null,
+      "date": "2026-12-12",
+      "approvedAt": "2026-12-13T00:51:27.214Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
