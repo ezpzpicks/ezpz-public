@@ -26,7 +26,7 @@ export default function NbaPlayerProps() {
     url.searchParams.set("date",value);
     window.history.replaceState(null,"",url);
   }
-  const [board,setBoard]=useState<{date:string;rows:(Finding & {image?:string})[];observations:Market[]}|null>(null);
+  const [board,setBoard]=useState<{date:string;rows:(Finding & {image?:string;workPick?:{status:string;side:string;line:number;book:string;basis:string;actual?:number|null;source?:string}})[];observations:Market[]}|null>(null);
   const [failed,setFailed]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
@@ -44,13 +44,14 @@ export default function NbaPlayerProps() {
   return <section aria-label="NBA player props">
     <header><h2>NBA Player Props</h2><label>Game date<input type="date" value={date} onChange={e=>changeDate(e.target.value)}/></label></header>
     <section aria-label="Matchup shortlist"><h3>What to focus on</h3>
-      <p className="hint">Grades describe matchup fit. These are reviewed scouting angles.</p>
+      <p className="hint">Grades describe matchup fit. Work Picks are tracked at their original reported line.</p>
       {failed===date?<p role="alert">Scouting is unavailable.</p>:board?.date!==date?<p role="status">Loading scouting…</p>:!rows.length?<p>No player props with a sourced line for this date.</p>:
       [...games.values()].map(group=><section key={group[0].eventId} className="game">
         <h4>{group[0].away} at {group[0].home} <small>{time(group[0].tip)}</small></h4>
         <ol>{group.map(f=><li key={f.playerId+f.market} value={f.rank}><article>
           <header><PlayerPortrait sport="NBA" team={f.team} name={f.player} image={f.image}/><div className="identity"><strong>{f.player}</strong><span>{f.market}</span></div><b aria-label={"Matchup grade "+f.grade}>{f.grade}</b></header>
-          <LineHistory successive observations={board.observations} eventId={f.eventId} playerId={f.playerId} market={f.market} scouting={f.why}/>
+          {f.workPick?<p className="hint">Work Pick · {f.workPick.side} {f.workPick.line} {f.market} · {f.workPick.book} · {f.workPick.basis} · {f.workPick.status}{f.workPick.actual!=null?<>{": "}<a href={f.workPick.source}>{f.workPick.actual}</a></>:null}</p>:
+          <LineHistory successive observations={board.observations} eventId={f.eventId} playerId={f.playerId} market={f.market} scouting={f.why}/>}
           <WhyItFits why={f.why} sample={f.sample} caveat={f.caveat} sections={[
             {title:"What "+(f.team===f.home?f.away:f.home)+" allows",block:f.defense},
             {title:f.player+" usage",block:f.usage}
