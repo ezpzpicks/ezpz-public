@@ -85,11 +85,17 @@ body:has(.ez-sitewide)::before{display:none}
 }
 .ncaamSlateTrial .ncaamCompact:has(.astraPrimaryBadge),
 .ncaamSlateTrial .nbaCard:has(.astraPrimaryBadge):not(.ncaamSheet *) {
-  background: linear-gradient(115deg, #0c1b33 0%, #102e55 58%, #13477f 100%) !important;
+  background: linear-gradient(to top, #000 0%, #13477f 100%) !important;
   border-color: #439df6 !important;
 }
+.ncaamSlateTrial .ncaamCompact:has(.astraPrimaryBadge) > .ncaamScoreLabel,
+.ncaamSlateTrial .nbaCard:has(.astraPrimaryBadge):not(.ncaamSheet *) > .nbaMeta,
+.ncaamSlateTrial .nbaCard:has(.astraPrimaryBadge):not(.ncaamSheet *) > .nbaScoreBlock > .nbaSmall {
+  color: #cbd7e6;
+}
 .ncaamSlateTrial .nbaSmall.astraEdge { font-variant-numeric: tabular-nums; color: #cbd7e6; }
-.ncaamSlateTrial .nbaMarketCard:has(> .astraEdge) > .nbaMarketHeading { min-height: 27px; }
+.ncaamSlateTrial .nbaMarketCard:has(> .astraEdge) > .nbaMarketHeading,
+.ncaamSlateTrial [aria-label="Total forecast"] > .nbaMarketHeading { min-height: 27px; }
 .ncaamSlateTrial .ncaamCompactMarkets:has(.astraPrimaryBadge) .ncaamMarketLabel {
   min-height: 20px;
   display: flex;
