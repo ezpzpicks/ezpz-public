@@ -8,6 +8,8 @@ const etDay = new Intl.DateTimeFormat("en-CA", {timeZone:"America/New_York", yea
 type Row = Record<string, any>;
 
 export type ConferenceEvidence = {
+  // ESPN event flag for the separate probability model. Excluded from the hybrid fingerprint.
+  conferenceCompetition?: boolean;
   providerDate: string; season: number; gameId: string; tipoff: string;
   awayTeamId: string; homeTeamId: string; awayConferenceId: string | null; homeConferenceId: string | null;
 };

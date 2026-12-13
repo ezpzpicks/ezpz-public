@@ -164,6 +164,10 @@ test('the exact-date board API keeps the restoration separate from publication a
   t.mock.method(Date,'now',()=>tip+1);
   t.mock.method(turso,'readTursoDatasetByDateKeys',async (_sport,dataset)=>dataset==='schedule'?[game]:dataset===weekly?quotes:[]);
   t.mock.method(turso,'runTursoAtomicSql',()=>{throw new Error('The board must remain read-only');});
+  t.mock.method(turso,'runTursoSql',async statements=>statements.map(s=>{
+    assert.match(s,/ncaam_primary_spreads_v1/);
+    return [];
+  }));
   t.mock.method(gradeStore,'readPublicHybridGrades',async()=>published);
   t.mock.method(gradeStore,'readFlipRecords',async()=>records);
   t.mock.method(gradeStore,'flipActivation',async()=>undefined);

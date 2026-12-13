@@ -24,7 +24,8 @@ import { nbaNormalDisplay } from "../lib/normalMarketDisplay";
 import { ncaamNormalDisplay, ncaamReversedTotalView } from "../lib/ncaamTotalDisplay";
 import { ncaamProjectionAdjustments } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
-import NcaamMobileMatchup from "./NcaamMobileMatchup";
+import type { SpreadView } from "../lib/ncaamPrimaryStore";
+import NcaamMobileMatchup, { primaryCompact, primaryLabel, primaryStatus } from "./NcaamMobileMatchup";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import { workloadExpiry, workloadStillCurrent } from "../lib/nbaConditionalWorkload";
 import { usePendingGradeClock } from "./usePendingGradeClock";
@@ -62,6 +63,8 @@ export type NbaMarketPayload = {
   pendingAdjustedGrades?: PendingBasketballGrade[];
   lastCheckedPendingGrades?: PendingBasketballGrade[];
   pendingRefreshFailed?: boolean;
+  primarySpreads?: SpreadView[];
+  primarySpreadRecords?: {date:string;gameId:string;policy:string;result:string}[];
   flipRecords?: {date:string;market:string;grade:string;result:string}[];
   publicHybridGrades?: PublishedHybridGrade[];
   restoredHybridGrades?: RestoredHybridGrade[];
@@ -88,7 +91,27 @@ function GameScore({ game }: { game?: Row }) {
   return game?.["Away Score"] && game?.["Home Score"] ? <Score away={game["Away Team"]} home={game["Home Team"]}
     awayScore={game["Away Score"]} homeScore={game["Home Score"]} label={gameStatus(game) === "Final" ? "Final score" : "Current score"} /> : null;
 }
-function ForecastCard({ forecast: saved, game, historyLabel, gradeSources, restored, splits, now, qualifiedOnly = false, sport = "NBA" }: { gradeSources?:GradeSources; restored?:RestoredHybridGrade; splits?:Row[]; now?:number; historyLabel?:string; forecast: Forecast; game?: Row; qualifiedOnly?: boolean; sport?: "NBA" | "NCAAM" }) {
+function PrimaryScore({view:v}:{view:SpreadView}) {
+  const s=v.evaluation?.score;
+  return s ? <Score away={v.away} home={v.home} awayScore={s.awayPoints.toFixed(1)} homeScore={s.homePoints.toFixed(1)} label={primaryLabel(v)} /> : null;
+}
+function PrimarySpread({view:v, graded=false}:{view:SpreadView;graded?:boolean}) {
+  const item=primaryCompact(v), e=v.evaluation, s=e?.score;
+  const side=(p:number)=> (p>.5?v.home:p<.5?v.away:"Even")+" "+(100*Math.max(p,1-p)).toFixed(2)+"%";
+  return <section className="nbaMarketCard" aria-label={graded?"Spread grade":"Spread forecast"}>
+    <div className="nbaMarketHeading"><h4>Spread</h4><span className="nbaGrade" data-grade={v.grade||undefined}>{primaryStatus(v)}</span></div>
+    <strong className="nbaSelection">{item.selection}</strong>
+    {e && s && <>
+      <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>
+      <p className="nbaSmall">Market model · {side(s.marketHome)}<br/>Combined model · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
+      <p className="nbaSmall">Spread dollars · Away {s.awayMoney}% · Home {s.homeMoney}%</p>
+      <p className="nbaSmall">Spread line from ScoresAndOdds · {time(e.quoteAt)}</p>
+    </>}
+    {v.reason && <p className="nbaSmall">{v.reason}</p>}
+  </section>;
+}
+
+function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSources, restored, splits, now, qualifiedOnly = false, sport = "NBA" }: { primary?: SpreadView; gradeSources?:GradeSources; restored?:RestoredHybridGrade; splits?:Row[]; now?:number; historyLabel?:string; forecast: Forecast; game?: Row; qualifiedOnly?: boolean; sport?: "NBA" | "NCAAM" }) {
   const display = sport === "NCAAM" && !qualifiedOnly ? ncaamNormalDisplay(saved, game) : null;
   const forecast = display?.forecast ?? (sport === "NBA" && !qualifiedOnly ? nbaNormalDisplay(saved, game) : saved);
   const rolling = sport === "NBA" && forecast.modelVersion === NBA_ROLLING_VERSION;
@@ -167,9 +190,11 @@ function ForecastCard({ forecast: saved, game, historyLabel, gradeSources, resto
       {gameStatus(game) && <span className="gameStatus" data-status={gameStatus(game)}>{gameStatus(game)}</span>}</p>
     {workloadNote && <p className="nbaNotice">{workloadNote}</p>}
     {historyLabel && <p className="nbaSmall">{historyLabel}</p>}
-    <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />
-    <div className="nbaMarkets">{markets.filter(market => !qualifiedOnly || ["A", "B"].includes(market.grade || "")).map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
-      <div className="nbaMarketHeading"><h4>{market.name}</h4>{!market.badge && (sport !== "NCAAM" || qualifiedOnly || !["A","B"].includes(market.grade || "")) && <span className="nbaGrade" data-grade={market.grade}>{gradingPending ? "Ungraded" : `Grade ${market.grade || "—"}`}</span>}</div>
+    {primary ? <PrimaryScore view={primary}/> : <Score away={forecast.away_team} home={forecast.home_team} awayScore={(totalView?.awayScore ?? forecast.away_score).toFixed(1)} homeScore={(totalView?.homeScore ?? forecast.home_score).toFixed(1)} label="Projected score" adjustments={adjustments} />}
+    <div className="nbaMarkets">
+      {primary && <PrimarySpread view={primary}/>}
+      {markets.filter(market => (!primary || market.name!=="Spread") && (!qualifiedOnly || ["A", "B"].includes(market.grade || ""))).map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
+      <div className="nbaMarketHeading"><h4>{primary && market.name==="Total" ? "Independent total" : market.name}</h4>{!market.badge && (sport !== "NCAAM" || qualifiedOnly || !["A","B"].includes(market.grade || "")) && <span className="nbaGrade" data-grade={market.grade}>{gradingPending ? "Ungraded" : `Grade ${market.grade || "—"}`}</span>}</div>
       {sport === "NCAAM" && market.badge && !market.badge.awaitingUpdate && receipt?.markets.map(m => m.market === market.name && "change" in m && typeof m.change === "number" ? <small key={m.market}>{m.change.toFixed(2)} pt change · Final edge {Math.abs(market.edge ?? 0)} pts</small> : null)}
       <strong className="nbaSelection">{market.pick || "No market line"}<ProjectionGradeBadge badge={market.badge} /></strong>
       {market.name === "Total" && totalView && <p className="nbaSmall">Total · {display?.normalTotal ? "Normal" : "Reversed"} 2× market adjustment</p>}
@@ -191,10 +216,10 @@ function ForecastCard({ forecast: saved, game, historyLabel, gradeSources, resto
     <NbaGameLineups gameId={forecast.gameId} sport={sport} notice={forecast.availability_mode === "expected_rotation"
       ? "Expected rotation · Injury availability unchecked · Starters unconfirmed"
       : forecast.availability_mode === "rotowire_html" ? `RotoWire availability checked · ${forecast.starters_confirmed ? "Starting fives confirmed" : "Projected starting fives"} · Unresolved statuses remain conditional` : undefined} />
-    {sport === "NCAAM" && <NcaamModelDetails forecast={forecast} normalTotal={display?.normalTotal} displayedTotalAdjustment={totalView?.adjustments.total} />}
-    <p className="nbaSmall forecastTimestamp">{gradingPending ? "Updated" : "Locked"} {time(forecast.lockedAt)}{forecast.market ? ` · ${forecast.market.source || "ScoresAndOdds"} ${time(forecast.market.as_of)}${rolling ? "" : " · assumed -110"}` : ""}</p>
+    {sport === "NCAAM" && <NcaamModelDetails primaryInputs={!!primary} forecast={forecast} normalTotal={display?.normalTotal} displayedTotalAdjustment={totalView?.adjustments.total} />}
+    <p className="nbaSmall forecastTimestamp">{gradingPending ? "Updated" : "Locked"} {time(forecast.lockedAt)}{forecast.market ? ` · ${forecast.market.source || "ScoresAndOdds"} ${time(forecast.market.as_of)}${rolling || primary ? "" : " · assumed -110"}` : ""}</p>
   </article>;
-  return <NcaamMobileMatchup historyLabel={workloadNote || historyLabel} badges={badges} sport={sport} forecast={forecast} totalView={totalView}
+  return <NcaamMobileMatchup primary={primary} historyLabel={workloadNote || historyLabel} badges={badges} sport={sport} forecast={forecast} totalView={totalView}
     spreadProjection={totalView && Number.isFinite(forecast.market_tracking?.baseline_margin) ? { projection: markets[0].model, adjustment: awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread } : undefined} game={game || {"Game ID": forecast.gameId, "Away Team":forecast.away_team, "Home Team":forecast.home_team, "Game Time":forecast.tipoff}} modelPlays={qualifiedOnly}
     markets={qualifiedOnly ? markets.filter(market => ["A", "B"].includes(market.grade || "")).map(market => ({name:market.name, selection:market.pick || "No market line", detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`, grade:`Grade ${market.grade}`, result:gradingPending ? undefined : market.result})) : sport==="NBA" && (rolling || forecast.modelVersion===trackingModelVersion("NBA",true))
       ? markets.map(market=>({name:market.name,selection:market.pick || "No market line",projection:market.model,
@@ -202,7 +227,7 @@ function ForecastCard({ forecast: saved, game, historyLabel, gradeSources, resto
         detail:market.edge==null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`})) : undefined}>{card}</NcaamMobileMatchup>;
 }
 
-function MissingForecastCard({ game, splits, sport = "NBA" }: { game: Row; splits: Row[]; sport?: "NBA" | "NCAAM" }) {
+function MissingForecastCard({ game, splits, primary, sport = "NBA" }: { primary?:SpreadView; game: Row; splits: Row[]; sport?: "NBA" | "NCAAM" }) {
   const homeSpread = splits.find(row => row["Game ID"] === game["Game ID"] && row.Market === "Spread" && row.Selection === game["Home Team"]);
   const total = splits.find(row => row["Game ID"] === game["Game ID"] && row.Market === "Total");
   const line = (row: Row | undefined, spread = false) => row?.Line?.trim() && Number.isFinite(Number(row.Line))
@@ -211,7 +236,8 @@ function MissingForecastCard({ game, splits, sport = "NBA" }: { game: Row; split
     <h3><MatchupWithLogos sport={sport} game={`${game["Away Team"]} @ ${game["Home Team"]}`} /></h3>
     <p className="nbaMeta"><time dateTime={game["Game Time"]}>{time(game["Game Time"])}</time>{gameStatus(game) && <span>{gameStatus(game)}</span>}</p>
     <GameScore game={game} />
-    <p className="nbaNotice">No saved model forecast for this matchup.</p>
+    {primary && <><PrimaryScore view={primary}/><PrimarySpread view={primary}/></>}
+    <p className="nbaNotice">{primary ? "Independent total unavailable." : "No saved model forecast for this matchup."}</p>
     <dl className="nbaMarketQuotes">
       <div><dt>Market home spread · {game["Home Team"]}</dt><dd>{line(homeSpread, true)}</dd></div>
       <div><dt>Market total</dt><dd>{line(total)}</dd></div>
@@ -233,10 +259,20 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
   const pending = [...(data.pendingAdjustedGrades || []), ...(sport === "NCAAM" ? data.lastCheckedPendingGrades || [] : [])];
   const now=usePendingGradeClock(pending.flatMap(card => [card, {expiresAt:card.displayUntil}]));
   const visible = pending.filter(c => (sport !== "NCAAM" || c.policy==="ncaam-public-same-line-flips-v2") && now < (c.displayUntil ?? c.expiresAt) && !finals.some(f => f.gameId === c.gameId));
-  const cards = [...finals,...visible,...visibleNcaamRestorations(data, now)].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
+  const enrolled=sport==="NCAAM" ? data.primarySpreads||[] : [];
+  const primary=enrolled.filter(v=>v.policy==="ncaam-primary-spread-v1" && v.date===data.date && v.grade==="Primary"
+    && v.state==="Locked" && v.sealedAt && v.evaluation?.score.classification==="Primary"
+    && data.games.some(g=>g["Game ID"]===v.gameId && g["Away Team ID"]===v.awayId && g["Home Team ID"]===v.homeId
+      && g["Away Team"]===v.away && g["Home Team"]===v.home && Date.parse(g["Game Time"])===Date.parse(v.tipoff)));
+  const cards = [...primary,...finals,...visible,...visibleNcaamRestorations(data, now)].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
   return <section className="nbaBoard" aria-label={sport+" Graded Plays"}>
-    <div className="nbaIntro"><h2>{sport} Graded Plays</h2>{sport === "NCAAM" && <p>Grades measure the size of a projection change across the market line. A starts at 3 points.</p>}{sport === "NBA" && <p>Paper model grades · Full-game spreads and totals</p>}</div>
+    <div className="nbaIntro"><h2>{sport} Graded Plays</h2>{enrolled.length>0 ? <p>Primary spreads require both models at 55% or higher on the same side with less than 50% of spread dollars. Total grades use the existing flip rule.</p> : sport === "NCAAM" && <p>Grades measure the size of a projection change across the market line. A starts at 3 points.</p>}{sport === "NBA" && <p>Paper model grades · Full-game spreads and totals</p>}</div>
     {cards.map(card => {
+      if ("state" in card) return <article className="nbaCard" key={"primary-"+card.gameId} data-game-id={card.gameId}>
+        <h3><MatchupWithLogos sport="NCAAM" game={card.away+" @ "+card.home} /></h3>
+        <p className="nbaMeta">Tip {time(card.tipoff)} · Locked {time(card.sealedAt!)}</p>
+        <PrimarySpread view={card} graded/>
+      </article>;
       const pending = "expiresAt" in card;
       const restored = "restoredAfterTip" in card;
       const awaitingUpdate = pending && sport === "NCAAM" && (data.pendingRefreshFailed || now >= card.expiresAt);
@@ -268,7 +304,7 @@ function ModelSlate({ tab, data }: { tab: string; data: NbaMarketPayload }) {
   const pending = (data.pendingAdjustedGrades || []).filter(c => sport !== "NCAAM" || c.policy === "ncaam-public-same-line-flips-v2");
   const lastChecked = sport === "NCAAM" ? (data.lastCheckedPendingGrades || []).filter(c => c.policy === "ncaam-public-same-line-flips-v2") : [];
   const displayDeadlines = [...pending, ...lastChecked].map(c => ({expiresAt:c.displayUntil}));
-  const now=usePendingGradeClock([...pending, ...displayDeadlines, ...expiryClocks]);
+  const now=usePendingGradeClock([...pending, ...displayDeadlines, ...expiryClocks, ...(data.primarySpreads||[])]);
   const restorations = visibleNcaamRestorations(data, now);
   const gradeSources:GradeSources={
     finals:(sport === "NBA" ? data.publicTrialGrades : data.publicHybridGrades?.filter(c => c.policy === "ncaam-public-same-line-flips-v2")) || [],
@@ -298,12 +334,17 @@ function ModelSlate({ tab, data }: { tab: string; data: NbaMarketPayload }) {
       ? pregameAdjustmentLabel(Boolean(forecast.rollingFinal),forecast.market?.as_of ?? forecast.lockedAt)
       : selection?.label ?? missingPregameAdjustment : undefined;
     const datedGame = fullSlate && data.date === game.Date && games.filter(g => g["Game ID"] === game["Game ID"]).length === 1;
-    const card = forecast ? <ForecastCard key={game["Game ID"]} forecast={forecast} game={game} sport={sport} historyLabel={historyLabel} now={now} splits={data.splits}
+    const v=sport==="NCAAM" && datedGame ? data.primarySpreads?.find(r=>r.policy==="ncaam-primary-spread-v1" && r.gameId===game["Game ID"] && r.date===game.Date
+      && r.homeId===game["Home Team ID"] && r.awayId===game["Away Team ID"] && r.away===game["Away Team"] && r.home===game["Home Team"]
+      && Date.parse(r.tipoff)===Date.parse(game["Game Time"])) : undefined;
+    const primary:SpreadView|undefined=v?.expiresAt && (v.expiresAt<=now || data.pendingRefreshFailed)
+      ? {...v, state:"Unavailable",grade:null,evaluation:undefined,reason:"Awaiting verified spread update"} : v;
+    const card = forecast ? <ForecastCard primary={primary} key={game["Game ID"]} forecast={forecast} game={game} sport={sport} historyLabel={historyLabel} now={now} splits={data.splits}
       gradeSources={datedGame ? gradeSources : undefined}
       restored={datedGame ? restorations.find(c => c.gameId === game["Game ID"] && Date.parse(c.tipoff) === Date.parse(game["Game Time"])
         && c.awayId === game["Away Team ID"] && c.homeId === game["Home Team ID"]) : undefined} />
-      : <MissingForecastCard key={game["Game ID"]} game={game} splits={data.splits} sport={sport} />;
-    return !forecast ? <NcaamMobileMatchup historyLabel={historyLabel} key={game["Game ID"]} sport={sport} game={game}>{historyLabel && <p className="nbaSmall">{historyLabel}</p>}{card}</NcaamMobileMatchup> : card;
+      : <MissingForecastCard primary={primary} key={game["Game ID"]} game={game} splits={data.splits} sport={sport} />;
+    return !forecast ? <NcaamMobileMatchup primary={primary} historyLabel={historyLabel} key={game["Game ID"]} sport={sport} game={game}>{historyLabel && <p className="nbaSmall">{historyLabel}</p>}{card}</NcaamMobileMatchup> : card;
   };
   const timedCards = (items: Row[]) => items.map((game, index) => <Fragment key={game["Game ID"]}>
     {sport === "NCAAM" && (index === 0 || time(items[index - 1]["Game Time"]) !== time(game["Game Time"])) && <h3 className="ncaamStartTime"><time dateTime={game["Game Time"]}>{time(game["Game Time"])}</time></h3>}

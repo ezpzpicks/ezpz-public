@@ -1,0 +1,283 @@
+import {
+  conferenceHybridDecision,
+  isConferenceHybridDisplay,
+  type ConferenceEvidence,
+} from "./ncaamConferenceHybrid";
+import { verifiedNcaamFrozenMarket } from "./ncaamFrozenMarket";
+import { ncaamDate, NCAAM_MARKET_POLICY } from "./ncaamMarketCore";
+import { marketNumber, marketTime } from "./ncaamMarketFlow";
+import { ncaamTrackingDigest, ncaamTrackingInputs, validNcaamTrackingForecast } from "./ncaamMarketTracking";
+import type { NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
+import { PRIMARY_POLICY, scoreSpread, type SpreadInputs } from "./ncaamPrimarySpread";
+import type { TursoRow as Row } from "./tursoStore";
+
+export type Forecast = Record<string, any>;
+export type Identity = ReturnType<typeof identity>;
+export function identity(g: Row) {
+  return {
+    policy: PRIMARY_POLICY,
+    date: g.Date,
+    gameId: g["Game ID"],
+    tipoff: g["Game Time"],
+    away: g["Away Team"],
+    home: g["Home Team"],
+    awayId: g["Away Team ID"],
+    homeId: g["Home Team ID"],
+  };
+}
+export const scheduleSource = "ESPN NCAAM schedule; ScoresAndOdds market lines";
+export function matches(g: Row, id: Identity) {
+  return (
+    id.policy === PRIMARY_POLICY &&
+    g.Source === scheduleSource &&
+    id.date === g.Date &&
+    id.gameId === g["Game ID"] &&
+    g["Game Key"] === [id.date, "ncaam", id.gameId].join("|") &&
+    Date.parse(id.tipoff) === Date.parse(g["Game Time"]) &&
+    id.homeId === g["Home Team ID"] &&
+    id.awayId === g["Away Team ID"] &&
+    id.away === g["Away Team"] &&
+    id.home === g["Home Team"]
+  );
+}
+function check(ok: unknown, message: string): asserts ok {
+  if (!ok) throw Error(message);
+}
+
+export function primaryInputs(
+  g: Row,
+  rows: Row[],
+  evidence: ConferenceEvidence | undefined,
+  now: number,
+  frozen: boolean,
+  archive = true,
+) {
+  const id = identity(g),
+    tip = marketTime(id.tipoff);
+  const espn = conferenceHybridDecision(id, evidence).evidence;
+  check(
+    matches(g, id) &&
+      g.Status === "STATUS_SCHEDULED" &&
+      g.Completed === "FALSE" &&
+      id.date === ncaamDate(tip) &&
+      id.away !== id.home &&
+      espn &&
+      espn.awayTeamId === id.awayId &&
+      espn.homeTeamId === id.homeId &&
+      espn.awayConferenceId &&
+      espn.homeConferenceId &&
+      typeof evidence?.conferenceCompetition === "boolean" &&
+      ["true", "false"].includes(g["Neutral Site"]?.toLowerCase()),
+    "Missing or conflicting ESPN matchup data",
+  );
+  check(rows.length === 4, "Missing or duplicate market sides");
+  const at = rows[0]["Updated At"],
+    quoted = marketTime(at);
+  const url = "https://www.scoresandodds.com/ncaab/consensus-picks?date=" + id.date;
+  check(quoted <= now && now <= tip - 15 * 60_000, "Outside T−15");
+  if (frozen)
+    check(
+      verifiedNcaamFrozenMarket(g, rows) && (!archive || rows.every((r) => r["Snapshot Time ET"] === at)),
+      "Invalid frozen archive",
+    );
+  const ordered = [
+    ["Spread", id.home],
+    ["Spread", id.away],
+    ["Total", "Over"],
+    ["Total", "Under"],
+  ].map(([m, s]) => {
+    const row = rows.find((r) => r.Market === m && r.Selection === s);
+    check(
+      row &&
+        row["Source URL"] === url &&
+        row.Source === "ScoresAndOdds" &&
+        row["Market Policy"] === NCAAM_MARKET_POLICY &&
+        row["Updated At"] === at &&
+        marketTime(row["Game Time"]) === tip &&
+        ["Date", "Game Key", "Game ID", "Away Team", "Home Team", "Away Team ID", "Home Team ID"].every(
+          (k) => row[k] === g[k],
+        ) &&
+        (m === "Spread" || row.Side === s) &&
+        (frozen || (row["Snapshot Status"] === "LIVE" && !row["Frozen At"])),
+      "Unpaired quote identity, source or time",
+    );
+    const { movementHistory: h, policy } = JSON.parse(row["Details JSON"]);
+    check(
+      policy === NCAAM_MARKET_POLICY &&
+        Array.isArray(h) &&
+        h.length &&
+        h[0].snapshotTime === row["First Tracked At"] &&
+        h[0].snapshotTime === rows[0]["First Tracked At"],
+      "Missing common market open",
+    );
+    let previous = -Infinity;
+    for (const p of h) {
+      const time = marketTime(p.snapshotTime);
+      check(
+        time >= previous &&
+          time <= quoted &&
+          Number.isFinite(p.line) &&
+          [p.moneyPct, p.betsPct].every((v) => Number.isFinite(v) && v >= 0 && v <= 100),
+        "Invalid quote history",
+      );
+      previous = time;
+    }
+    const end = h.at(-1);
+    check(
+      end.line === marketNumber(row.Line) &&
+        end.moneyPct === marketNumber(row["Current Handle %"]) &&
+        end.betsPct === marketNumber(row["Current Bets %"]),
+      "Quote differs from saved history",
+    );
+    return row;
+  });
+  const [home, away, over, under] = ordered;
+  check(+home.Line === -Number(away.Line) && +over.Line === +under.Line && +over.Line > 0, "Conflicting lines");
+  const input = ncaamTrackingInputs(g, rows, now);
+  check(input && input.finalPregame === frozen && input.observedAt === at, "Missing paired history");
+  const x: SpreadInputs = {
+    history: input.histories.Spread,
+    quoteAt: at,
+    tipoff: id.tipoff,
+    awayConference: espn.awayConferenceId,
+    homeConference: espn.homeConferenceId,
+    conferenceGame: evidence.conferenceCompetition,
+    neutral: g["Neutral Site"].toLowerCase() === "true",
+    awayMoney: marketNumber(away["Current Handle %"]),
+    total: marketNumber(over.Line),
+  };
+  return { x, input, home, away };
+}
+
+// A preview may use a prior verified team baseline at the new live quote. A
+// locked decision always requires the exact same paired quote and both histories.
+export function evaluatePrimary(
+  g: Row,
+  rows: Row[],
+  evidence: ConferenceEvidence | undefined,
+  forecasts: Forecast[],
+  bases: Map<string, Forecast>,
+  activation: NcaamTrackingActivation | null,
+  now: number,
+  frozen: boolean,
+  archive = true,
+) {
+  const id = identity(g);
+  const { x, input, home, away } = primaryInputs(g, rows, evidence, now, frozen, archive);
+  const receipt = (score: ReturnType<typeof scoreSpread>) => {
+    const side = score.side === "Home" ? home : away;
+    const { history, ...context } = x;
+    // Prices are optional metadata. Never import the tracker's default odds as a quote.
+    const price = String(side.Odds ?? "").trim();
+    const basis = typeof side["Odds Basis"] === "string" ? side["Odds Basis"].trim() : "";
+    const supported =
+      basis &&
+      !/^(unknown|unverified|unavailable|n\/a)$/i.test(basis) &&
+      /^[+-]?[1-9]\d{2,}$/.test(price) &&
+      Number.isSafeInteger(Number(price)) &&
+      (!/assumed/i.test(basis) || (price === "-110" && basis === "Assumed -110 spread/total prices"));
+    return {
+      ...id,
+      score,
+      quoteAt: x.quoteAt,
+      odds: supported ? price : null,
+      oddsBasis: supported ? basis : null,
+      historyDigest: ncaamTrackingDigest(input.histories),
+      context,
+    };
+  };
+  const fallback = receipt(scoreSpread(x));
+  try {
+    const candidates = forecasts.filter(
+      (f) => f.gameId === id.gameId && f.market_tracking?.final_pregame === frozen,
+    );
+    check(candidates.length === 1, "No unique paired team forecast");
+    const f = candidates[0],
+      t = f.market_tracking,
+      base = bases.get(t.baseline_forecast_record_id);
+    const at = marketTime(x.quoteAt),
+      locked = marketTime(f.lockedAt);
+    check(
+      base &&
+        activation &&
+        isConferenceHybridDisplay(f, g) &&
+        f.home_id === id.homeId &&
+        f.away_id === id.awayId &&
+        base.home_id === id.homeId &&
+        base.away_id === id.awayId &&
+        t.input_digest === f.inputDigest &&
+        validNcaamTrackingForecast(f, base, activation, now),
+      "Unverified team baseline or tracked forecast",
+    );
+    const ev = t.conference_hybrid.evidence;
+    check(
+      ev?.homeConferenceId === x.homeConference &&
+        ev.awayConferenceId === x.awayConference &&
+        f.neutral_site === x.neutral &&
+        base.neutral_site === x.neutral,
+      "Conflicting conference or venue",
+    );
+    check(
+      t.source === "ScoresAndOdds" &&
+        t.source_url === input.sourceUrl &&
+        f.market.source === t.source &&
+        f.market.source_url === input.sourceUrl &&
+        t.decision_as_of === f.market.as_of &&
+        t.published_at === f.lockedAt &&
+        ["applied", "waiting_for_history"].includes(t.status) &&
+        marketTime(t.baseline_captured_at) <= marketTime(t.decision_as_of) &&
+        marketTime(t.decision_as_of) <= at &&
+        marketTime(t.decision_as_of) <= locked &&
+        locked <= now &&
+        marketTime(f.ratings_observed_at) <= marketTime(base.lockedAt),
+      "Unverified forecast source or time",
+    );
+    if (frozen)
+      check(
+        f.phase === "pregame" &&
+          t.decision_as_of === x.quoteAt &&
+          f.market.home_spread === +home.Line &&
+          f.market.total === x.total &&
+          ncaamTrackingDigest(t.histories) === fallback.historyDigest,
+        "Frozen line or history mismatch",
+      );
+    const fields = [
+      "home_rating",
+      "away_rating",
+      "home_court_points",
+      "lineup_margin_change",
+      "ratings_observed_at",
+    ];
+    check(
+      fields.every((k) => f[k] != null && ncaamTrackingDigest(f[k]) === ncaamTrackingDigest(base[k])),
+      "Missing or changed team inputs",
+    );
+    const score = scoreSpread(x, {
+      home: f.home_rating,
+      away: f.away_rating,
+      baseMargin: t.baseline_margin,
+      player: f.lineup_margin_change,
+      court: f.home_court_points,
+    });
+    return {
+      ...receipt(score),
+      recordId: f.recordId as string,
+      lockedAt: f.lockedAt as string,
+      baselineId: base.recordId as string,
+      baselineAt: base.lockedAt as string,
+      ratingsAt: f.ratings_observed_at as string,
+      reason: "",
+    };
+  } catch (error) {
+    return {
+      ...fallback,
+      recordId: null,
+      lockedAt: null,
+      baselineId: null,
+      baselineAt: null,
+      ratingsAt: null,
+      reason: error instanceof Error ? error.message : "Team inputs unavailable",
+    };
+  }
+}
+export type Evaluation = ReturnType<typeof evaluatePrimary>;
