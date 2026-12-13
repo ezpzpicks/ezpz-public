@@ -60,3 +60,57 @@ export function settleLateTrackedEzpzPick(pick: LateTrackedEzpzPick, finals: Man
   return { ...pick, result: margin > 0 ? "W" : margin < 0 ? "L" : "P",
     finalScore: { away: game.away.score, home: game.home.score }, resultObservedAt: game.observedAt };
 }
+
+export const LATE_WORK_NFL_SCOREBOARD = "https://site.api.espn.com/apis/site/v2/sports/football/nfl/scoreboard?dates=20261213&limit=100" as const;
+const nflTeamsByEvent: Record<string, readonly [string, string]> = {
+  "401873111": ["3", "15"], "401873113": ["34", "28"],
+  "401873110": ["1", "5"], "401873114": ["11", "21"],
+};
+
+type Obj = Record<string, unknown>;
+const obj = (value: unknown): Obj => value && typeof value === "object" && !Array.isArray(value) ? value as Obj : {};
+const arr = (value: unknown): unknown[] => Array.isArray(value) ? value : [];
+const exactId = (value: unknown, expected: string) => String(value ?? "") === expected;
+const exactTime = (value: unknown, expected: string) => typeof value === "string"
+  && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && Date.parse(value) === Date.parse(expected);
+const confirmedFinal = (value: unknown) => {
+  const status = obj(obj(value).type);
+  return status.completed === true && status.state === "post" && status.name === "STATUS_FINAL";
+};
+const checkedScore = (value: unknown) => {
+  if ((typeof value !== "number" && typeof value !== "string") || !/^\d{1,3}$/.test(String(value))) return null;
+  const score = Number(value);
+  return Number.isSafeInteger(score) && score >= 0 ? score : null;
+};
+
+/** This one dated ESPN feed is a read-only fallback for the four numeric Work event IDs only. */
+export function readLateWorkNflScoreboard(payload: unknown, now: number): ManualFinal[] {
+  if (!Number.isFinite(now)) return [];
+  const board = obj(payload);
+  const leagues = arr(board.leagues);
+  if (leagues.length !== 1 || obj(leagues[0]).slug !== "nfl" || !exactId(obj(leagues[0]).id, "28")) return [];
+  const events = arr(board.events).map(obj);
+  const result: ManualFinal[] = [];
+  for (const pick of buildLateTrackedEzpzPicks("NFL", date, now)) {
+    const ids = nflTeamsByEvent[pick.gameId];
+    const found = events.filter(e => exactId(e.id, pick.gameId));
+    const event = found[0];
+    if (found.length !== 1 || !ids || !event || !exactTime(event.date, pick.gameTime) || !confirmedFinal(event.status)) continue;
+    const comps = arr(event.competitions);
+    const game = obj(comps[0]);
+    if (comps.length !== 1 || !exactId(game.id, pick.gameId)
+        || !exactTime(game.date, pick.gameTime) || !confirmedFinal(game.status)) continue;
+    const teams = arr(game.competitors).map(obj);
+    const awayRows = teams.filter(t => t.homeAway === "away"), homeRows = teams.filter(t => t.homeAway === "home");
+    if (teams.length !== 2 || awayRows.length !== 1 || homeRows.length !== 1) continue;
+    const away = awayRows[0], home = homeRows[0], awayTeam = obj(away.team), homeTeam = obj(home.team);
+    if (!exactId(awayTeam.id, ids[0]) || !exactId(homeTeam.id, ids[1])
+        || awayTeam.displayName !== pick.away || homeTeam.displayName !== pick.home) continue;
+    const a = checkedScore(away.score), h = checkedScore(home.score);
+    if (a === null || h === null) continue;
+    result.push({sport:"NFL",date:pick.date,gameId:pick.gameId,gameTime:pick.gameTime,
+      completed:true,status:"STATUS_FINAL",source:LATE_WORK_NFL_SCOREBOARD,observedAt:new Date(now).toISOString(),
+      away:{name:pick.away,score:a},home:{name:pick.home,score:h}});
+  }
+  return result;
+}
