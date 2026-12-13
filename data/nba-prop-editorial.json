@@ -4216,5 +4216,63 @@
     "observedAt": "2026-12-13T20:39:46.093Z",
     "receipt": "reported-astra63-dec13-1629636-6.5",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600354",
+    "playerId": "1643411",
+    "market": "Assists",
+    "date": "2026-12-13",
+    "espnEventId": "401910103",
+    "espnPlayerId": "5142620",
+    "tip": "2026-12-14T02:00:00Z",
+    "home": "SAC",
+    "away": "NOP",
+    "team": "SAC",
+    "player": "Darius Acuff Jr.",
+    "grade": "B-",
+    "rank": 2,
+    "source": "https://www.nba.com/game/nop-vs-sac-0022600354",
+    "why": "Work’s Astra 6.3 picks Under 7.5 assists. Acuff stayed under in 16 of 23 games and his last five (5, 7, 4, 5, 7) despite averaging 38 minutes in that stretch. Work projects 6.5–7.0 assists in 36–39 minutes.",
+    "sample": "23 season games and 5 recent; 2 head-to-head games",
+    "caveat": "New Orleans allows 27.48 assists per game; Acuff recorded 13 and 7 in the two prior meetings. Pass at 6.5 or if late lineup news materially concentrates Sacramento playmaking in Acuff.",
+    "defense": {
+      "source": "https://www.nba.com/game/nop-vs-sac-0022600354",
+      "observedAt": "2026-12-13T23:51:31.000Z",
+      "metrics": [
+        {
+          "label": "Opponent assist environment",
+          "value": "27.48 assists allowed per game",
+          "sample": "25 New Orleans games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1643411/darius-acuff-jr",
+      "observedAt": "2026-12-13T23:51:31.000Z",
+      "metrics": [
+        {
+          "label": "Acuff assist workload",
+          "value": "6.9 assists per game; 5.6 per game over last five",
+          "sample": "23 season games and 5 most recent"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T23:51:31.000Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600354",
+    "playerId": "1643411",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 7.5,
+    "source": "https://linesmart.app/nba/props/darius-acuff-jr/",
+    "observedAt": "2026-12-13T23:51:31.000Z",
+    "receipt": "reported-astra63-dec13-1643411-7.5",
+    "thesis": "Under"
   }
 ]
