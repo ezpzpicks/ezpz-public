@@ -117,7 +117,7 @@ test("no proxy, stale depth, team, conflicting history, unmatched public quote, 
 });
 test("real producer, read-only preview, activation, atomic seals, immutable publication, schedule recheck, no replay",async()=>{
   const x=fixture(),conn=new DatabaseSync(":memory:");
-  conn.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE TABLE nfl_auto_runs(game_id TEXT,policy TEXT,date_key TEXT,observed_at TEXT,input_hash TEXT,phase TEXT,payload_json TEXT)");
+  conn.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key);CREATE TABLE nfl_auto_runs(game_id TEXT,policy TEXT,date_key TEXT,observed_at TEXT,input_hash TEXT,phase TEXT,payload_json TEXT)");
   const add=(tab,i,k,m,r)=>conn.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,payload_json) VALUES('NFL',?,?,?,?,?,?)").run(tab,i,date,k,m,JSON.stringify(r));
   conn.prepare("INSERT INTO nfl_auto_runs VALUES(?,?,?,?,?,?,?)").run(...Object.values(x.run));
   add("daily_slate",1,x.native["Game ID"],"",x.native);x.raw.forEach((r,i)=>add("weekly_market_trends",i,r["Game Key"],r.Market,r));
@@ -182,3 +182,94 @@ if(process.env.NFL_ASTRA_TEST_FIXTURE){
   }
   fs.writeFileSync(process.env.NFL_ASTRA_TEST_FIXTURE,JSON.stringify({date,rows,decisions,policy:model.NFL_ASTRA}));
 }
+
+// Dec 13 pregame capture from the dated public board, slate-history, Week 14
+// weekly market and ESPN scoreboard. KC/CIN only, retaining the complete 267
+// paired observations. Each tick holds time and [line, odds, bets, handle] in
+// quote order. No private run data was available or inferred from the board.
+test("morning replay uses dated SQL, preserves source bytes and exposes a batch timeout",async t=>{
+  const sample=require("./fixtures/nfl-astra-dec13-early.json");
+  const {native,board,schedule:scoreboard,quotes,ticks}=sample;
+  const g=evidence.week.games.find(v=>v.id===board.slateToday[0]["Game ID"]);
+  const now=Date.parse(sample.observed);
+  t.mock.method(Date,"now",()=>now);
+  t.mock.method(global,"fetch",async url=>{
+    assert.match(String(url),/espn\.com.*scoreboard\?dates=20261213/);
+    return {ok:true,json:async()=>scoreboard};
+  });
+  const events=await schedule.loadFootballWeekSchedule("NFL",date,date,true);
+  assert.ok(evidence.eventMatches(g,events[0]));
+  assert.equal(native["Game ID"],"2026_14_KC_CIN");
+  assert.equal(Date.parse(native["Game Time"]),Date.parse(g.tip));
+  for(const k of ["Build At","Spread Model JSON","Total Model JSON"])
+    assert.equal(native[k],board.slateToday[0][k]);
+
+  // Recreate the weekly row envelope from the observed public quote fields.
+  const raw=quotes.map((q,i)=>{
+    const movementHistory=ticks.map(tick=>{
+      const [line,odds,betsPct,moneyPct]=tick[i+1];
+      return {snapshotTime:tick[0],line,odds,betsPct,moneyPct};
+    });
+    return {Date:q.date,"Game Key":q.gameKey,"Game Time":q.gameTime,Source:"ScoresAndOdds",
+      "Away Team":q.awayTeam,"Home Team":q.homeTeam,Market:q.market,Selection:q.selection,
+      Line:String(q.line),Odds:q.odds,"Current Bets %":String(q.betsPct),"Current Handle %":String(q.moneyPct),
+      "Snapshot Status":q.snapshotStatus,"Updated At":q.updatedAt,"Details JSON":JSON.stringify({...q,movementHistory})};
+  });
+  const q=evidence.marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,false);
+  assert.equal(q.evidence.paired,267);
+  assert.equal(q.at,Date.parse("2026-12-13T13:26:50Z"));
+  assert.equal(q.mm,-2.5);
+  assert.equal(q.t,48.5);
+  assert.equal(q.evidence.current.find(s=>s.key==="Over").odds,null);
+  assert.ok(evidence.reprice(g,native,q.mm,q.t));
+
+  const conn=new DatabaseSync(":memory:");
+  t.after(()=>conn.close());
+  conn.exec(`CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,
+    game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,
+    snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));
+    CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key);
+    CREATE INDEX idx_dataset_rows_lookup ON dataset_rows(sport,dataset,row_index);
+    CREATE TABLE nfl_auto_runs(game_id TEXT NOT NULL,phase TEXT NOT NULL,policy TEXT NOT NULL,
+      date_key TEXT NOT NULL,observed_at TEXT NOT NULL,input_hash TEXT NOT NULL,payload_json TEXT NOT NULL,
+      PRIMARY KEY(game_id,phase,policy));
+    CREATE INDEX nfl_auto_runs_date ON nfl_auto_runs(date_key,policy);
+    CREATE TABLE public_board_snapshots(sport,version,source_date,saved_at,source_stale,
+      interval_minutes,body_gzip,body_bytes,compressed_bytes);`);
+  const b=board.publicBoard,body=JSON.stringify(board),packed=require("node:zlib").gzipSync(body);
+  conn.prepare("INSERT INTO public_board_snapshots VALUES (?,?,?,?,?,?,?,?,?)").run(
+    board.sport,b.version,b.sourceDate,Date.parse(b.savedAt),Number(b.sourceStale),b.refreshIntervalMinutes,
+    packed.toString("base64"),Buffer.byteLength(body),packed.length);
+  const add=conn.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,payload_json) VALUES('NFL',?,?,?,?,?,?)");
+  add.run("daily_slate",1,date,native["Game ID"],"",JSON.stringify(native));
+  raw.forEach((r,i)=>add.run("weekly_market_trends",i+1,date,r["Game Key"],r.Market,JSON.stringify(r)));
+  add.run("weekly_market_trends",5,"2026-12-06","old","Total",JSON.stringify(raw[0]));
+  add.run("weekly_market_trends",6,date,"other","Spread",JSON.stringify({...raw[0],Source:"other"}));
+  add.run("bet_tracker",1,date,"other","Spread",JSON.stringify(raw[0]));
+  const read=s=>conn.prepare(s).all();
+  let sourceSql="",receiptSql="",timeout=false;
+  t.mock.method(db,"runTursoSql",async batch=>batch.map(s=>{
+    if(s.includes("FROM nfl_auto_runs"))receiptSql=s;
+    if(s.includes("weekly_market_trends")){
+      sourceSql=s;
+      if(timeout)throw new DOMException("private transport details","TimeoutError");
+    }
+    return read(s);
+  }));
+  const writes=t.mock.method(db,"runTursoAtomicSql",async()=>{throw Error("unexpected write")});
+  const env={...process.env,VERCEL_ENV:"preview",EZPZ_NFL_ASTRA_MODE:"preview",EZPZ_NFL_GRADED_PLAYS_DISABLED:"0"};
+  t.mock.property(process,"env",env);
+  const result=await store.readAstra(date,now,[]);
+  const plan=s=>read("EXPLAIN QUERY PLAN "+s).map(r=>r.detail);
+  assert.equal(plan(sourceSql).filter(v=>v.includes("idx_dataset_rows_date (sport=? AND dataset=? AND date_key=?)")).length,2);
+  assert.ok(plan(receiptSql).some(v=>v.includes("nfl_auto_runs_date")));
+  assert.deepEqual(read(sourceSql).map(r=>r.payload_json),[native,...raw].map(v=>JSON.stringify(v)));
+  assert.equal(result.unavailable.find(r=>r.gameId===g.id).reason,"Builder receipt unavailable");
+  assert.deepEqual(result.pendingAdjustedGrades,[]);
+  timeout=true;
+  const failed=await store.readAstra(date,now,[]);
+  assert.equal(failed.unavailable.length,13);
+  assert.ok(failed.unavailable.every(v=>v.reason==="NFL pregame evidence read timed out"));
+  assert.deepEqual(failed.pendingAdjustedGrades,[]);
+  assert.equal(writes.mock.callCount(),0);
+});

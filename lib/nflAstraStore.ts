@@ -39,9 +39,14 @@ function evidence(g:Fixture,source:Raw[],runs:TursoRow[]):Witness {
 async function loadSources(gs:Fixture[]) {
   const date=sql(week.date);
   const ids=gs.map(g=>sql([week.season,week.week,g.away,g.home].join("_")));
+  // A single OR across datasets plus ORDER BY picked the row-position index
+  // with only sport constrained. Bound both arms before reading large charts.
+  // Keep the original row order and bytes for the seal and publication hashes.
+  const dated="SELECT row_index,dataset,game_key,payload_json FROM dataset_rows INDEXED BY idx_dataset_rows_date"+
+    " WHERE sport='NFL' AND date_key="+date+" AND dataset=";
   const [rows,runs]=await runTursoSql([
-    "SELECT row_index,dataset,game_key,payload_json FROM dataset_rows WHERE sport='NFL' AND date_key="+date+
-      " AND (dataset='daily_slate' OR (dataset='weekly_market_trends' AND market IN ('Spread','Total') AND json_extract(payload_json,'$.Source')='ScoresAndOdds')) ORDER BY dataset,row_index",
+    dated+"'daily_slate' UNION ALL "+dated+"'weekly_market_trends'"+
+      " AND market IN ('Spread','Total') AND json_extract(payload_json,'$.Source')='ScoresAndOdds' ORDER BY dataset,row_index",
     "SELECT game_id,policy,date_key,phase,observed_at,input_hash,payload_json FROM nfl_auto_runs WHERE date_key="+date+
       " AND EXISTS(SELECT 1 FROM dataset_rows d WHERE d.sport='NFL' AND d.dataset='daily_slate'"+
       " AND d.date_key="+date+" AND d.game_key=nfl_auto_runs.game_id AND json_extract(d.payload_json,'$.\"Build At\"')=nfl_auto_runs.observed_at)"+
@@ -195,7 +200,21 @@ export async function readAstra(date:string,now:number,legacy:{gameId:string}[])
   const open=gs.filter(g=>now<gradeWindow(g.tip).decision);
   const live=enabled()&&active()&&!!activatedAt;
   const current=!archiveOnly && etDate(now)===date && (preview()||live) && open.length>0;
-  const prepared=current?await readNflBoardForPending(date,now).then(board=>evaluate(open,now,board,false)).catch(()=>[]):[];
+  let prepared:Evaluated[]=[];
+  if(current){
+    let stage="board";
+    try {
+      const board=await readNflBoardForPending(date,now);
+      stage="pregame evidence";
+      prepared=await evaluate(open,now,board,false);
+    } catch(error) {
+      // Keep failures visible without exposing SQL, receipts or provider errors.
+      const timeout=error instanceof Error && error.name==="TimeoutError";
+      const reason="NFL "+stage+" read "+(timeout?"timed out":"unavailable");
+      console.warn("NFL Astra",date,reason);
+      prepared=open.map(g=>({id:g.id,reason}));
+    }
+  }
   const pending=prepared.flatMap(c=>{
     if(!c.proof)return [];
     const card=c.proof.card,expiresAt=Math.min(gradeWindow(card.tipoff).decision,
