@@ -4100,5 +4100,121 @@
     "observedAt": "2026-12-13T18:35:25.611Z",
     "receipt": "reported-astra63-dec13-1627783-2.5",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600352",
+    "playerId": "1631095",
+    "market": "Points",
+    "date": "2026-12-13",
+    "espnEventId": "401910101",
+    "espnPlayerId": "4432639",
+    "tip": "2026-12-13T23:00:00Z",
+    "home": "CHI",
+    "away": "HOU",
+    "team": "HOU",
+    "player": "Jabari Smith Jr.",
+    "grade": "B+",
+    "rank": 2,
+    "source": "https://www.nba.com/game/hou-vs-chi-0022600352",
+    "why": "Work’s Astra 6.3 picks Over 13.5 points, projecting 15–18. Smith averages 15.8 points in 32.5 minutes and has scored 17.2 per game over his last five. Chicago’s pace and weak defense add opportunities.",
+    "sample": "24 season games",
+    "caveat": "Needs a regular workload; fewer than about 27 minutes weakens the edge. Do not chase 14.5.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/advanced",
+      "observedAt": "2026-12-13T20:39:46.092Z",
+      "metrics": [
+        {
+          "label": "Chicago through 23 games",
+          "value": "27th defensive rating (117.8); third pace (101.2)",
+          "sample": "23 season games per Work"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1631095",
+      "observedAt": "2026-12-13T20:39:46.092Z",
+      "metrics": [
+        {
+          "label": "Scoring baseline",
+          "value": "15.8 points in 32.5 minutes",
+          "sample": "24 season games"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T20:39:46.092Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600352",
+    "playerId": "1631095",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 13.5,
+    "source": "https://linesmart.app/nba/props/jabari-smith-jr/",
+    "observedAt": "2026-12-13T20:39:46.093Z",
+    "receipt": "reported-astra63-dec13-1631095-13.5",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600353",
+    "playerId": "1629636",
+    "market": "Assists",
+    "date": "2026-12-13",
+    "espnEventId": "401910102",
+    "espnPlayerId": "4396907",
+    "tip": "2026-12-14T00:00:00Z",
+    "home": "SAS",
+    "away": "LAC",
+    "team": "LAC",
+    "player": "Darius Garland",
+    "grade": "B",
+    "rank": 1,
+    "source": "https://www.nba.com/game/lac-vs-sas-0022600353",
+    "why": "Work’s Astra 6.3 picks Over 6.5 assists. Garland averages 6.7 assists this season and 7.4 over his last five games. With Bradley Beal out, Garland remains the lead creator. Work’s range is 6.5–7.5 with Wembanyama active and 7–8 if he sits.",
+    "sample": "23 season games and 5 most recent",
+    "caveat": "Pass at 7.5 or if Garland’s minutes are restricted. San Antonio defense and potential lopsided score are material risks.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_03_30PM.pdf",
+      "observedAt": "2026-12-13T20:39:46.092Z",
+      "metrics": [
+        {
+          "label": "Rotation availability",
+          "value": "Bradley Beal Out; Work models 2 Wembanyama availability scenarios",
+          "sample": "3:30 p.m. ET official NBA report"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1629636/darius-garland",
+      "observedAt": "2026-12-13T20:39:46.092Z",
+      "metrics": [
+        {
+          "label": "Assist baseline",
+          "value": "6.7 season assists; 7.4 in last five",
+          "sample": "23 season games and 5 most recent"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T20:39:46.092Z"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600353",
+    "playerId": "1629636",
+    "market": "Assists",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "source": "https://betsharp.com/nba/player/darius-garland",
+    "observedAt": "2026-12-13T20:39:46.093Z",
+    "receipt": "reported-astra63-dec13-1629636-6.5",
+    "thesis": "Over"
   }
 ]
