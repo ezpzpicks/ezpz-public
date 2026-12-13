@@ -4042,5 +4042,63 @@
     "observedAt": "2026-12-13T18:05:54.282Z",
     "receipt": "reported-astra63-dec13-1630567-24.5",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600351",
+    "playerId": "1627783",
+    "market": "Assists",
+    "espnEventId": "401910100",
+    "espnPlayerId": "3149673",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T22:00:00Z",
+    "home": "IND",
+    "away": "DET",
+    "team": "IND",
+    "player": "Pascal Siakam",
+    "grade": "B-",
+    "rank": 2,
+    "why": "Work’s Astra 6.3 picks Over 2.5 assists. Siakam averages 3.6 assists in 31.5 minutes. Work projects approximately 3 with Haliburton available and 3–5 if he is unavailable, when Siakam can handle more of the creation.",
+    "sample": "23 season games, cross-checked against recent minutes.",
+    "caveat": "Detroit’s defense makes assist conversion less reliable. This applies only at 2.5, not 3.5, and assumes normal minutes. Haliburton’s status affects the cushion.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_01_00PM.pdf",
+      "observedAt": "2026-12-13T18:35:25.610Z",
+      "metrics": [
+        {
+          "label": "Detroit availability",
+          "value": "4 rotation players listed out: Cunningham, Duren, Reed and Green",
+          "sample": "1:00 p.m. ET official injury report"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/player/1627783/pascal-siakam",
+      "observedAt": "2026-12-13T18:35:25.610Z",
+      "metrics": [
+        {
+          "label": "Work’s minutes and assist baseline",
+          "value": "31.5 minutes, 3.6 assists",
+          "sample": "23 season games"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T18:35:25.610Z",
+    "source": "https://www.nba.com/game/det-vs-ind-0022600351"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600351",
+    "playerId": "1627783",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/pascal-siakam/",
+    "observedAt": "2026-12-13T18:35:25.611Z",
+    "receipt": "reported-astra63-dec13-1627783-2.5",
+    "thesis": "Over"
   }
 ]
