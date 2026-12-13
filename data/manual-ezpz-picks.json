@@ -2141,6 +2141,25 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261213_ncaam_401909779_total_under136_5",
+      "gameId": "401909779",
+      "sport": "NCAAM",
+      "game": "North Carolina Central Eagles @ Iowa State Cyclones",
+      "gameTime": "2026-12-13T23:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 136.5",
+      "line": 136.5,
+      "odds": null,
+      "date": "2026-12-13",
+      "approvedAt": "2026-12-13T22:45:56.326Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Official GPT-6.3 Astra Work Pick for Dot; exact ScoresAndOdds pair froze 2026-12-13T22:40:20.737Z. Play to 136.5."
     }
   ]
 }
