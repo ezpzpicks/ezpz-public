@@ -21,7 +21,7 @@ export default function NflGradedPlays({date,slate,boardStale}:{date:string;slat
   return <section className="panel" aria-label="NFL Graded Plays"><h2>NFL Graded Plays</h2><p>Full-game spreads and totals · {date}</p>
     {grades.map(({c,m})=><article className="card" key={c.gameId+m.market}>
       {"expiresAt" in c && <strong className="basketballGradePending">Pending</strong>}{" "}
-      <strong>{m.grade==="Primary"?"Primary":("expiresAt" in c ? "Provisional" : "Grade")+" "+m.grade} · {m.side} {m.market==="Spread" && m.line>0?"+":""}{m.line}</strong>
+      <strong>{m.grade==="Primary"?"Graded Play":("expiresAt" in c ? "Provisional" : "Grade")+" "+m.grade} · {m.side} {m.market==="Spread" && m.line>0?"+":""}{m.line}</strong>
       <div>{c.away} at {c.home} · {m.market} · {Math.abs(m.edge).toFixed(2)}-point model edge</div>
       <small>{"expiresAt" in c ? "Line checked "+time(c.confirmedAt) : c.source+" · Quote "+time(c.confirmedAt)+" · Graded "+time(c.publishedAt)}</small></article>)}
     {!grades.length && <p role="status">{error?"Grade receipts are temporarily unavailable.":!view?"Loading grade receipts…":!view.enabled?"Model grades are paused.":cards.length?"No spread or total reached a grade in the verified decisions.":"No verified NFL grade decision for this slate yet."}</p>}

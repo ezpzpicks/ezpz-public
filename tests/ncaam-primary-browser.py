@@ -11,46 +11,46 @@ from urllib.request import urlopen
 from playwright.sync_api import sync_playwright
 
 
-def check_totals(container, width, saved=False):
-    selector = ".ncaamCompactMarket:has(.ncaamMarketLabel:text-is('Total'))" if width == 390 else '[aria-label="Total forecast"]'
-    totals = container.locator(selector)
-    assert totals.locator(".nbaGrade, .projectionGradeBadge, .compactGrade, [data-grade]").count() == 0
+def check_totals(container, saved=False):
+    totals = container.locator('[aria-label="Total projection"], [aria-label="Total forecast"]')
+    assert totals.count() > 0
+    assert totals.locator(".nbaGrade, .astraPrimaryBadge, .projectionGradeBadge, .compactGrade, [data-grade]").count() == 0
     for text in totals.all_text_contents():
         assert not any(word in text.lower() for word in ("grade", "pending", "awaiting update")), text
     if saved:
-        text = totals.inner_text()
-        assert "Over 163" in text and "8.5 pt" in text, text
-        if width != 390:
-            assert "171.5" in text and "10.00 pt change" in text, text
+        tile = container.locator('[aria-label="Total projection"]').inner_text()
+        assert "Over 163" in tile and "8.5 pt edge" in tile and "171.5" in tile, tile
+        evidence = container.locator('[aria-label="Total forecast"]').text_content()
+        assert "171.5" in evidence and "10.00 pt change" in evidence, evidence
 
 
-def check_team_scores(card, width, case):
-    if case == "settled":
-        return
+def check_team_scores(card, case):
     summary = card.inner_text()
+    assert card.locator(".nflAstraMarkets .projectionAdjustment").count() == 0
+    assert card.locator('[aria-label="Spread forecast"] .projectionAdjustment').count() == 0
+    if case == "settled":
+        assert card.locator(".nflAstraMeta").inner_text().endswith("Final")
+        assert card.locator(".nflAstraScore strong:nth-child(3)").all_inner_texts() == ["71", "103"]
+        return
     if case == "fallback":  # market-only illustration, no saved team forecast
-        assert "Team model projection" not in summary and "implied" in summary.lower()
+        assert "Projected" not in summary and "Astra implied" in summary
         assert card.locator(".projectionAdjustment").count() == 0
         return
     # Gonzaga's +10 margin and +10 total imply no away change, +10 at home.
     # Winthrop's pregame team forecast differs from the 71.5 / 103 Astra illustration.
     missing = case == "unassigned"
     expected = [("84.0", ""), ("87.5", "↑ 10.0 pts")] if missing else [("65.5", "↓ 0.7 pts"), ("97.2", "↓ 7.7 pts")]
-    assert "Team model projection" in summary and ("Astra implied" in summary) == (not missing), summary
-    rows = card.locator(".ncaamCompactTeam" if width == 390 else ".nbaScoreBlock .nbaScore > div")
+    assert "Projected" in summary and ("Astra implied" in summary) == (not missing), summary
+    rows = card.locator(".ncaamAstraPoints")
     assert rows.count() == 2
     for i, (score, adjustment) in enumerate(expected):
         row = rows.nth(i)
-        assert row.locator("strong").first.evaluate("e => e.firstChild.textContent") == score
+        assert row.evaluate("e => e.lastChild.textContent") == score
         changes = row.locator(".projectionAdjustment")
         assert changes.all_inner_texts() == ([adjustment] if adjustment else []), row.inner_text()
-    if width == 390:
-        assert card.locator(".ncaamCompactMarkets .projectionAdjustment").count() == 0
-    else:
-        assert card.locator('[aria-label="Spread forecast"] .projectionAdjustment').count() == 0
-        total = card.locator('[aria-label="Total forecast"]')
-        assert "Total adjustment" in total.inner_text()
-        assert total.locator(".projectionAdjustment").inner_text() == ("↑ 10.0 pts" if missing else "↓ 8.4 pts")
+    total = card.locator('[aria-label="Total forecast"]')
+    assert "Total adjustment" in total.text_content()
+    assert total.locator(".projectionAdjustment").text_content() == ("↑ 10.0 pts" if missing else "↓ 8.4 pts")
 
 
 def check_tile(card, width, primary, edge=None):
@@ -60,15 +60,17 @@ def check_tile(card, width, primary, edge=None):
     assert fits
     assert ("linear-gradient" in image) == primary, (width, image, card.inner_text())
     if primary:
-        # Chromium may normalize "to top" to 0deg and omit the final stop position.
-        assert image.startswith(("linear-gradient(0deg, rgb(0, 0, 0)", "linear-gradient(to top, rgb(0, 0, 0)")), image
-        assert "rgb(19, 71, 127)" in image, image
+        assert image.startswith("linear-gradient(115deg, rgb(12, 27, 51)"), image
+        assert "rgb(16, 46, 85) 58%" in image and "rgb(19, 71, 127)" in image, image
+        assert card.locator(".astraPrimaryBadge").evaluate("e=>e.offsetHeight < 30 && e.parentElement.offsetHeight < 32")
+    else:
+        assert card.evaluate("e=>getComputedStyle(e).backgroundColor") == "rgb(16, 29, 48)"
     assert (border == "rgb(67, 157, 246)") == primary
     assert card.locator(".astraPrimaryBadge").count() == int(primary)
     assert card.get_by_text("Graded Play", exact=True).count() == int(primary)
     assert "Primary" not in card.inner_text()
     assert "replay" not in card.inner_text().lower()
-    spread = card.locator(".ncaamCompactMarket").first if width == 390 else card.locator('[aria-label="Spread forecast"]')
+    spread = card.locator('[aria-label="Spread projection"]')
     text = spread.inner_text()
     assert all(value not in text for value in ["Odds -", "Odds +", "home cover", "Projected", "-110"]), text
     assert text.count("pt edge") == int(edge is not None), text
@@ -80,6 +82,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("boards", type=Path)
 parser.add_argument("--chromium")
 parser.add_argument("--dec12", type=Path, help="Original Dec 12 frozen board.json for the optional archive checks")
+parser.add_argument("--dec13", type=Path, help="Dec 13 09:10 or 09:40 ET public board for the optional live-slate checks")
 parser.add_argument("--port", type=int, default=3295)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
@@ -158,17 +161,17 @@ try:
                 game_id = data["ncaamMarket"]["games"][0]["Game ID"]
                 card = page.locator(f'[data-game-id="{game_id}"]').first
                 card.wait_for()
-                check_totals(card, width, case == "unassigned")
-                check_team_scores(card, width, case)
+                check_totals(card, case == "unassigned")
+                check_team_scores(card, case)
                 edge = None if case == "unassigned" else "1.67 pt edge" if case == "fallback" else "1.99 pt edge"
                 check_tile(card, width, case in ("locked", "unpriced", "settled"), edge)
                 if case == "unassigned":
                     assert "Unavailable" in card.inner_text()
                     assert card.locator('[aria-label="Spread forecast"] [data-grade]').count() == 0
                 elif case in ("watch", "ungraded"):
-                    assert ("Watch · Ungraded" if case == "watch" else "No grade") in card.inner_text()
+                    assert "Pregame lock" in card.inner_text()
                 elif case == "preview":
-                    card.get_by_text("Pending preview", exact=True).first.wait_for()
+                    card.get_by_text("Pending", exact=True).first.wait_for()
                 elif case == "fallback":
                     card.get_by_text("Market only · Ineligible", exact=True).first.wait_for()
                 else:
@@ -176,26 +179,57 @@ try:
                     for value in ["71.5", "103.0", "Winthrop Eagles +33.5", "1.99 pt edge", "Under 174.5", "162.7"]:
                         assert value in card.inner_text(), (case, width, value, card.inner_text())
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-                if width == 390:
-                    card.get_by_role("button", name="Matchup details", exact=False).click()
-                    dialog = page.get_by_role("dialog")
-                    dialog.wait_for()
-                    check_totals(dialog, 1280, case == "unassigned")
-                    check_team_scores(dialog, 1280, case)
-                    assert "Primary" not in dialog.inner_text()
-                    if case in ("locked", "unpriced"):
-                        spread = dialog.locator('[aria-label="Spread forecast"]').inner_text()
-                        assert spread.count("1.99 pt edge") == 1 and "Odds -" not in spread and "home cover" not in spread, spread
-                        assert "55.59%" in dialog.inner_text() and "57.70%" in dialog.inner_text()
-                        assert "independent total" in dialog.inner_text().lower(), dialog.inner_text()
-                    dialog.get_by_role("button", name="Back to slate").click()
-                    dialog.wait_for(state="hidden")
+                toggle = card.locator(":scope > details > summary")
+                assert toggle.inner_text() == "Matchup details"
+                toggle.focus()
+                page.keyboard.press("Enter")
+                card.locator(":scope > details[open]").wait_for()
+                assert "Primary" not in card.inner_text()
+                if case in ("locked", "unpriced"):
+                    text = card.inner_text()
+                    assert text.count("1.99 pt edge") == 1 and "Odds -" not in text and "home cover" not in text, text
+                    assert "55.59%" in text and "57.70%" in text and "independent total" in text.lower(), text
+                    assert card.get_by_text("Graded Play", exact=True).count() == 1
+                elif case in ("watch", "ungraded", "preview"):
+                    assert {"watch": "Watch · Ungraded", "ungraded": "No grade", "preview": "Pending preview"}[case] in card.inner_text()
+                toggle.click()
                 if case == "settled":
                     page.get_by_role("button", name="More", exact=True).first.click()
                     page.get_by_text("Records", exact=True).last.click()
                     page.get_by_text("Model and signal history", exact=True).click()
                     page.get_by_text("Graded Play · Spreads · v1", exact=True).wait_for()
                     page.get_by_text("1 W · 0 L · 0 pushes · 0 pending", exact=True).first.wait_for()
+                # Exercise observed missing-market and preview states with their own saved numbers.
+                if args.dec13 and case == "preview":
+                    data = json.loads(args.dec13.read_bytes())
+                    page.clock.set_fixed_time("2026-12-13T14:53:20Z")
+                    page.goto(origin + "/?sport=NCAAM&tab=Full+Slate")
+                    cards = page.locator(".ncaamAstra")
+                    cards.first.wait_for()
+                    assert cards.count() == 28 and cards.locator(".astraPrimaryBadge").count() == 0
+                    assert cards.locator(".nflAstraMarkets .projectionAdjustment").count() == 0
+                    check_totals(page.locator(".ncaamSlateTrial"))
+                    navy = page.locator('[data-game-id="401921246"]').first
+                    check_tile(navy, width, False)
+                    assert all(v in navy.inner_text() for v in ["Unavailable", "61.6", "68.6", "Under 133.5"])
+                    assert navy.locator(".ncaamAstraPoints .projectionAdjustment").all_inner_texts() == ["↓ 1.0 pts", "↑ 1.0 pts"]
+                    assert "Astra implied" not in navy.inner_text()
+                    lsu = page.locator('[data-game-id="401921705"]').first
+                    market = data["ncaamMarket"]
+                    forecast = next(f for f in market["forecasts"] if f["gameId"] == "401921705")
+                    score = next(p for p in market["primarySpreads"] if p["gameId"] == "401921705")["evaluation"]["score"]
+                    check_tile(lsu, width, False, f"{abs(score['edge']):.2f} pt edge")
+                    assert "Pending" in lsu.inner_text() and "LSU Tigers +10.5" in lsu.inner_text()
+                    assert forecast["total_pick"] in lsu.inner_text()
+                    for i, side in enumerate(["away", "home"]):
+                        points = lsu.locator(".ncaamAstraPoints").nth(i)
+                        model = forecast[side + "_score"]
+                        change = model - forecast["market_tracking"]["baseline_" + side]
+                        assert points.evaluate("e => e.lastChild.textContent") == f"{model:.1f}"
+                        arrow = "↑" if change > 0 else "↓"
+                        assert points.locator(".projectionAdjustment").inner_text() == f"{arrow} {abs(change):.1f} pts"
+                        assert f"{score[side + 'Points']:.1f}" in lsu.locator(".ncaamImplied").inner_text()
+                    print(width, "Dec 13 saved Navy and LSU score rows passed")
                 # Optional full private HTTP capture. No real requests, writes or replay API.
                 if args.dec12 and case == "locked":
                     archive = args.dec12.read_bytes()
@@ -220,7 +254,7 @@ try:
                         completed.locator(":scope > summary").click()
                     cards = slate.locator("article[data-game-id]")
                     assert cards.count() == 91
-                    check_totals(slate, width)
+                    check_totals(slate)
                     assert "Primary" not in slate.inner_text()
                     assert cards.locator(".astraPrimaryBadge").count() == 3
                     highlighted = cards.evaluate_all("""cards => cards
@@ -251,16 +285,12 @@ try:
                         else:
                             assert "score unavailable" in summary.lower()
                             assert "Florida Atlantic Owls +10.5" not in summary
-                        if width == 390:
-                            row.get_by_role("button", name="Matchup details").click()
-                            details = page.get_by_role("dialog")
-                            details.wait_for()
-                        else:
-                            details = row
-                        check_totals(details, 1280)
-                        text = details.inner_text()
+                        toggle = row.locator(":scope > details > summary")
+                        toggle.click()
+                        check_totals(row)
+                        text = row.inner_text()
                         assert "replay" not in text.lower()
-                        assert details.get_by_text("Graded Play", exact=True).count() == int(primary)
+                        assert row.get_by_text("Graded Play", exact=True).count() == int(primary)
                         if line:
                             for value in [market, combined, line, edge, away, home]:
                                 assert value in text, (event, value, text)
@@ -269,11 +299,8 @@ try:
                         if event == "401925714":
                             assert "Under 174.5" in text and "162.7" in text
                         if event == "401924915":
-                            actual = details.locator(".actualFinalScore").inner_text()
-                            assert "72" in actual and "66" in actual
-                        if width == 390:
-                            details.get_by_role("button", name="Back to slate").click()
-                            details.wait_for(state="hidden")
+                            assert row.locator(".nflAstraScore strong:nth-child(3)").all_inner_texts() == ["72", "66"]
+                        toggle.click()
                     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                     dates.select_option("2026-12-13")
                     slate.get_by_text("Graded Play", exact=True).first.wait_for()
