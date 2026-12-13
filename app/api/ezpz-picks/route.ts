@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MCP_SPORTS, normalizeMcpPick, type McpSport } from "../../../lib/ezpzMcpPicks";
 import { manualPickForMcp, MANUAL_EZPZ_EFFECTIVE_DATE } from "../../../lib/manualEzpzPicks";
-import { readApprovedManualPickResults } from "../../../lib/manualEzpzResults";
+import { readApprovedManualPickResults, readLateTrackedEzpzPickResults } from "../../../lib/manualEzpzResults";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -23,7 +23,11 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid game date." }, { status: 400, headers });
   }
   const now = Date.now();
-  const picks = (await readApprovedManualPickResults(sport, date || undefined, now)).map(row => ({
+  const [approved, lateTrackedPicks] = await Promise.all([
+    readApprovedManualPickResults(sport, date || undefined, now),
+    readLateTrackedEzpzPickResults(sport, date || undefined, now),
+  ]);
+  const picks = approved.map(row => ({
     ...row, ...normalizeMcpPick(sport, manualPickForMcp(row), now),
   }));
   return NextResponse.json({
@@ -34,5 +38,6 @@ export async function GET(request: NextRequest) {
     supportedSports: MCP_SPORTS,
     pickCount: picks.length,
     picks,
+    lateTrackedPicks,
   }, { headers });
 }
