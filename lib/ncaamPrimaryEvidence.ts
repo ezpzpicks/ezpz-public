@@ -167,12 +167,21 @@ export function evaluatePrimary(
   const receipt = (score: ReturnType<typeof scoreSpread>) => {
     const side = score.side === "Home" ? home : away;
     const { history, ...context } = x;
+    // Prices are optional metadata. Never import the tracker's default odds as a quote.
+    const price = String(side.Odds ?? "").trim();
+    const basis = typeof side["Odds Basis"] === "string" ? side["Odds Basis"].trim() : "";
+    const supported =
+      basis &&
+      !/^(unknown|unverified|unavailable|n\/a)$/i.test(basis) &&
+      /^[+-]?[1-9]\d{2,}$/.test(price) &&
+      Number.isSafeInteger(Number(price)) &&
+      (!/assumed/i.test(basis) || (price === "-110" && basis === "Assumed -110 spread/total prices"));
     return {
       ...id,
       score,
       quoteAt: x.quoteAt,
-      odds: side.Odds || null,
-      oddsBasis: side["Odds Basis"] || null,
+      odds: supported ? price : null,
+      oddsBasis: supported ? basis : null,
       historyDigest: ncaamTrackingDigest(input.histories),
       context,
     };

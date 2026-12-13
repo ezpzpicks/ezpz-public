@@ -33,7 +33,7 @@ try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium, args=["--no-sandbox", "--disable-dev-shm-usage"])
         for width in [390, 1280]:
-            for case in ["preview", "locked", "settled", "fallback"]:
+            for case in ["preview", "locked", "unpriced", "unassigned", "settled", "fallback"]:
                 data = json.loads((args.boards/(case+".json")).read_bytes())
                 page = browser.new_page(viewport={"width": width, "height": 870})
                 page.set_default_timeout(8000)
@@ -51,23 +51,38 @@ try:
                     return route.continue_()
 
                 page.route("**/*", offline)
+                instant = "2026-12-14T02:45:01Z"
                 if case in ["preview", "fallback"]:
-                    page.clock.set_fixed_time("2026-12-13T02:44:05Z")
+                    instant = "2026-12-14T02:44:05Z"
+                elif case == "settled":
+                    instant = "2026-12-14T05:45:01Z"
+                page.clock.set_fixed_time(instant)
                 page.goto(origin+"/?sport=NCAAM&tab=Graded+Plays")
                 grades = page.get_by_role("region", name="NCAAM Graded Plays")
                 grades.wait_for()
                 selected = grades.get_by_text("Winthrop Eagles +33.5", exact=True)
-                if case in ("preview", "fallback"):
+                if case == "unassigned":
+                    assert grades.locator('[aria-label="Spread grade"]').count() == 0
+                    assert "Model grade A" in grades.locator('[aria-label="Total grade"]').inner_text()
+                elif case in ("preview", "fallback"):
                     assert selected.count() == 0
                 else:
                     selected.wait_for()
                     assert selected.count() == 1
                     assert "55.59%" in grades.inner_text() and "57.70%" in grades.inner_text()
-                    assert "11%" in grades.inner_text() and "Assumed -110" in grades.inner_text()
+                    assert "11%" in grades.inner_text()
+                    if case == "unpriced":
+                        assert "Price unavailable" in grades.inner_text() and "-110" not in grades.inner_text()
+                    else:
+                        assert "Assumed -110" in grades.inner_text()
                 page.get_by_role("button", name="Projections", exact=True).first.click()
-                card = page.locator('[data-game-id="401925714"]').first
+                game_id = data["ncaamMarket"]["games"][0]["Game ID"]
+                card = page.locator(f'[data-game-id="{game_id}"]').first
                 card.wait_for()
-                if case == "preview":
+                if case == "unassigned":
+                    assert "Unavailable" in card.inner_text()
+                    assert card.locator('[aria-label="Spread forecast"] [data-grade]').count() == 0
+                elif case == "preview":
                     card.get_by_text("Pending preview", exact=True).first.wait_for()
                 elif case == "fallback":
                     card.get_by_text("Market only · Ineligible", exact=True).first.wait_for()

@@ -1,5 +1,5 @@
 import { runTursoAtomicSql, runTursoSql, type TursoRow as Row } from "./tursoStore";
-import { gradeWindow } from "./ncaamPublicGrades";
+import { gradeWindow, type PublishedHybridGrade } from "./ncaamPublicGrades";
 import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
 import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import {
@@ -18,6 +18,22 @@ const q = (s: string) => "'" + s.replaceAll("'", "''") + "'";
 const iso = (t: number) => new Date(t).toISOString();
 const clock = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const scope = "sport='NCAAM' AND dataset='" + primaryDataset + "'";
+// A single insert-only marker shares the production collector's database clock.
+// Preview requests and data replays cannot move the cutover or backdate it.
+const firstSlate = "2026-12-13";
+const earliestCutover = firstSlate + "T05:00:00.000Z"; // midnight ET
+export const primaryCutoverSql = `(SELECT snapshot_time FROM dataset_rows WHERE ${scope} AND row_index=0 AND market='Activation')`;
+const enabled = () => process.env.VERCEL_ENV === "production" && process.env.NCAAM_PRIMARY_SPREAD_ENABLED === "1";
+
+function cutoverTime(rows: Row[]) {
+  const marker = rows.find((r) => r.market === "Activation");
+  if (!marker) return undefined;
+  const stamp = Date.parse(marker.snapshot_time);
+  if (!(stamp >= Date.parse(earliestCutover)) || iso(stamp) !== marker.snapshot_time)
+    throw Error("Invalid Primary activation");
+  return stamp;
+}
+
 type Enrollment = Identity & { evidence?: ConferenceEvidence };
 export type SpreadView = Identity & {
   state: "Preview" | "Locked" | "Market only" | "Unavailable";
@@ -30,8 +46,8 @@ export type SpreadView = Identity & {
 
 async function readDay(date: string) {
   const [rows] = await runTursoSql([
-    `SELECT market,game_key,imported_at,payload_json FROM dataset_rows
-    WHERE ${scope} AND date_key=${q(date)} ORDER BY row_index`,
+    `SELECT market,game_key,imported_at,payload_json,snapshot_time FROM dataset_rows
+    WHERE ${scope} AND (date_key=${q(date)} OR row_index=0) ORDER BY row_index`,
   ]);
   return rows;
 }
@@ -78,10 +94,20 @@ export async function advancePrimary(
   now: number,
 ) {
   if (process.env.VERCEL_ENV !== "production") throw Error("Production collector required");
-  const rows = await readDay(date);
+  let rows = await readDay(date);
+  if (enabled() && date >= firstSlate && now >= Date.parse(earliestCutover) && cutoverTime(rows) === undefined) {
+    await runTursoAtomicSql([
+      `INSERT OR IGNORE INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
+      SELECT 'NCAAM','${primaryDataset}',0,'','','','Activation','','','{}','',${clock},${clock}
+      WHERE ${clock}>=${q(earliestCutover)}`,
+    ]);
+    rows = await readDay(date);
+    if (cutoverTime(rows) === undefined) throw Error("Primary activation not confirmed");
+  }
+  const cutover = cutoverTime(rows);
   const owned = new Set(rows.filter((r) => r.market === "Enrolled").map((r) => r.game_key));
   const errors: { gameId: string; reason: string }[] = [];
-  const enroll = process.env.NCAAM_PRIMARY_SPREAD_ENABLED === "1";
+  const enroll = enabled() && cutover !== undefined && date >= firstSlate;
   const statements: string[] = [];
   const due = games.filter(
     (g) =>
@@ -112,12 +138,12 @@ export async function advancePrimary(
       w = gradeWindow(id.tipoff),
       ev = evidence.get(id.gameId);
     try {
-      if (enroll && !owned.has(key) && now < w.earliestFinal && matches(g, id)) {
+      if (enroll && cutover < w.earliestFinal && !owned.has(key) && now < w.earliestFinal && matches(g, id)) {
         statements.push(
           insert(
             g,
             { ...id, evidence: ev },
-            `${clock}<${q(iso(w.earliestFinal))}
+            `${clock}>=${primaryCutoverSql} AND ${clock}<${q(iso(w.earliestFinal))}
           AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}
             AND dataset IN ('ncaam_public_flip_grades_v2','public_split_snapshots'))`,
           ),
@@ -134,15 +160,7 @@ export async function advancePrimary(
         return side;
       });
       const v = evaluatePrimary(g, quotes, ev, forecasts, bases, activation, now, true);
-      if (
-        !v.recordId ||
-        !v.lockedAt ||
-        !v.odds ||
-        !v.oddsBasis?.trim() ||
-        !Number.isFinite(Number(v.odds)) ||
-        Math.abs(+v.odds) < 100
-      )
-        throw Error(v.reason || "Missing spread price or provenance");
+      if (!v.recordId || !v.lockedAt) throw Error(v.reason || "Missing paired spread forecast");
       const event = `sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}`;
       const frozen = `${event} AND dataset='public_split_snapshots'`;
       const stored = `${event} AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND selection=${q(v.recordId)} AND snapshot_time=${q(v.lockedAt)}`;
@@ -171,7 +189,7 @@ export async function advancePrimary(
       if (!saved.some((r) => r.game_key === key && r.market === "Locked"))
         errors.push({ gameId, reason: "Spread lock rejected by database clock or evidence guard" });
   }
-  return { owned, errors };
+  return { owned, errors, cutover };
 }
 
 function validLock(v: Evaluation, sealed: string, now: number) {
@@ -185,8 +203,6 @@ function validLock(v: Evaluation, sealed: string, now: number) {
     v.recordId &&
     v.baselineId &&
     v.historyDigest &&
-    v.odds &&
-    v.oddsBasis &&
     earliestFinal <= at &&
     at <= lock &&
     lock <= stamp &&
@@ -214,15 +230,36 @@ export async function primaryBoard(
   bases: Forecast[],
   activation: NcaamTrackingActivation | null,
   now: number,
+  publications: Promise<PublishedHybridGrade[]> = Promise.resolve([]),
 ): Promise<SpreadView[]> {
-  const rows = await readDay(date);
+  const [rows, published] = await Promise.all([readDay(date), publications]);
+  // While waiting for the first collector tick, suppress provisional flip
+  // badges only for upcoming decisions. A read can never activate a policy.
+  const cutover = cutoverTime(rows) ?? (enabled() ? Math.max(now, Date.parse(earliestCutover)) : Infinity);
   const byId = new Map(bases.map((f) => [f.recordId, f]));
   const out: SpreadView[] = [];
   for (const game of games) {
     const event = rows.filter((r) => r.game_key === game["Game Key"]);
-    if (!event.length) continue;
     const id = identity(game),
-      { decision, earliestFinal } = gradeWindow(id.tipoff);
+      { decision, earliestFinal, deadline } = gradeWindow(id.tipoff);
+    if (!event.length) {
+      // The old provisional display runs through T−7. Cover the entire
+      // remaining window except for an already published, exact game.
+      const historical = published.some(
+        (card) =>
+          card.date === id.date &&
+          card.gameId === id.gameId &&
+          card.away === id.away &&
+          card.home === id.home &&
+          card.awayId === id.awayId &&
+          card.homeId === id.homeId &&
+          Date.parse(card.tipoff) === Date.parse(id.tipoff) &&
+          Date.parse(card.publishedAt) < cutover,
+      );
+      if (date >= firstSlate && deadline >= cutover && !historical)
+        out.push({ ...id, state: "Unavailable", grade: null, reason: "No pregame enrollment · Ungraded" });
+      continue;
+    }
     try {
       const entries = event.filter((r) => r.market === "Enrolled"),
         locks = event.filter((r) => r.market === "Locked");

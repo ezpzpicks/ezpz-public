@@ -86,9 +86,10 @@ export async function readNcaamPublicData(date = ncaamDate()) {
   ]);
   const games = ncaamDivisionOneSchedule(savedGames);
   const now = Date.now();
+  const publications = readPublicHybridGrades(date,games);
   const [publicHybridGrades, primarySpreads, primarySpreadRecords] = await Promise.all([
-    readPublicHybridGrades(date,games),
-    primaryBoard(date,games,savedSplits,forecastBundle.forecasts,forecastBundle.baseline,forecastBundle.activation,now),
+    publications,
+    primaryBoard(date,games,savedSplits,forecastBundle.forecasts,forecastBundle.baseline,forecastBundle.activation,now,publications),
     primaryRecords(date),
   ]);
   const owned = new Set(primarySpreads.map(r=>r.gameId));

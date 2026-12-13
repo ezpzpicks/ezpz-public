@@ -24,6 +24,7 @@ const { conferenceHybridDecision } = require('../lib/ncaamConferenceHybrid.ts');
 const { primaryInputs, evaluatePrimary } = require('../lib/ncaamPrimaryEvidence.ts');
 const { classification, quantile } = require('../lib/ncaamPrimarySpread.ts');
 const store = require('../lib/ncaamPrimaryStore.ts');
+const legacyStore = require('../lib/ncaamPublicGradeStore.ts');
 const turso = require('../lib/tursoStore.ts');
 const { gradeWindow } = require('../lib/ncaamPublicGrades.ts');
 const { refreshNcaamMarketTracking } = require('../lib/ncaamMarketTrackingStore.ts');
@@ -135,9 +136,18 @@ test('strict clocks, all four sides, source, ordered IDs and history contents', 
   }
 });
 
-function database(t, i = 0) {
-  const data = example(i),
-    { g, ev, at, w, base, quotes, splits } = data;
+function database(t, i = 0, upcoming = true) {
+  // Keep the exact paired replays above intact. Advance the schedule, sources,
+  // quote histories and team clocks together for a synthetic Dec 13 ET slate.
+  const original = example(i);
+  const data = upcoming
+    ? JSON.parse(
+        JSON.stringify(original).replaceAll('2026-12-13', '2026-12-14').replaceAll('2026-12-12', '2026-12-13'),
+      )
+    : original;
+  const { g, ev, base, quotes, splits } = data;
+  const w = gradeWindow(g['Game Time']);
+  const at = Date.parse(splits[0]['Updated At']);
   const db = new DatabaseSync(':memory:');
   db.exec(`CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,payload_json TEXT,source_hash TEXT,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));
  CREATE TABLE dataset_manifest(sport TEXT,dataset TEXT,source_workbook TEXT,source_worksheet TEXT,headers_json TEXT,row_count INTEGER,imported_at TEXT,source_kind TEXT,PRIMARY KEY(sport,dataset));`);
@@ -203,7 +213,16 @@ function database(t, i = 0) {
   };
   const read = async () => {
     const b = await require('../lib/ncaamForecasts.ts').readNcaamForecastBundle(g.Date);
-    return store.primaryBoard(g.Date, [g], splits, b.forecasts, b.baseline, b.activation, now);
+    return store.primaryBoard(
+      g.Date,
+      [g],
+      splits,
+      b.forecasts,
+      b.baseline,
+      b.activation,
+      now,
+      legacyStore.readPublicHybridGrades(g.Date, [g]),
+    );
   };
   const settle = (away, home, extras = {}) => {
     now = Date.parse(g['Game Time']) + 9900000;
@@ -218,7 +237,23 @@ function database(t, i = 0) {
     };
     db.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='schedule'").run(JSON.stringify(result));
   };
-  return { ...data, db, payloads, refresh, read, freeze, settle, set: (n) => (now = n), skew: (n) => (dbOffset = n) };
+  return {
+    g,
+    ev,
+    base,
+    quotes,
+    splits,
+    w,
+    at,
+    db,
+    payloads,
+    refresh,
+    read,
+    freeze,
+    settle,
+    set: (n) => (now = n),
+    skew: (n) => (dbOffset = n),
+  };
 }
 function stubOtherSurfaces(t) {
   t.mock.method(require('../lib/ncaamAnalysis.ts'), 'readNcaamAnalysis', async () => ({
@@ -317,20 +352,12 @@ test('Gonzaga gets a saved projection only', async (t) => {
   assert.equal(view.grade, null);
   assert.deepEqual(await store.primaryRecords(g.Date), []);
 });
-for (const mode of [
-  'preview deployment',
-  'disabled',
-  'late enrollment',
-  'database after cutoff',
-  'missing odds',
-  'bad history',
-]) {
+for (const mode of ['preview deployment', 'disabled', 'late enrollment', 'database after cutoff', 'bad history']) {
   test(mode + ' never gives a grade', async (t) => {
     const { refresh, freeze, set, w, at, skew, read, quotes, payloads } = database(t);
     if (mode === 'preview deployment') process.env.VERCEL_ENV = 'preview';
     if (mode === 'disabled') delete process.env.NCAAM_PRIMARY_SPREAD_ENABLED;
     if (mode === 'late enrollment') set(w.earliestFinal);
-    if (mode === 'missing odds') quotes[0].Odds = '';
     if (mode === 'bad history') quotes[0]['Source URL'] = 'wrong';
     await refresh();
     if (mode === 'database after cutoff') skew(w.decision - at + 1);
@@ -368,9 +395,7 @@ test('weekly-only preview with no team forecast cannot turn into a grade on a pa
   assert.deepEqual(await store.primaryRecords(g.Date), []);
 });
 
-test('enrolled spread cannot leak into flip grades, simultaneous A/B total remains intact', async (t) => {
-  const { g, refresh, freeze, w, set, splits, quotes, base, payloads } = database(t, 1);
-  await refresh();
+function simultaneousFlips({ g, splits, quotes, base }) {
   // Synthetic lines to exercise simultaneous legacy flips on the paired source.
   for (const r of [...splits, ...quotes]) {
     const raw = JSON.parse(r['Details JSON']);
@@ -389,6 +414,13 @@ test('enrolled spread cannot leak into flip grades, simultaneous A/B total remai
     r.Line = String(line * orientation);
     r['Current Handle %'] = r['Current Bets %'] = '50';
   }
+}
+
+test('enrolled spread cannot leak into flip grades, simultaneous A/B total remains intact', async (t) => {
+  const ctx = database(t, 1);
+  const { g, refresh, freeze, w, set, payloads } = ctx;
+  await refresh();
+  simultaneousFlips(ctx);
   await freeze();
   set(w.decision);
   await refresh();
@@ -399,4 +431,207 @@ test('enrolled spread cannot leak into flip grades, simultaneous A/B total remai
   );
   const published = await require('../lib/ncaamPublicGradeStore.ts').readPublicHybridGrades(g.Date, [g]);
   assert.deepEqual(published[0].markets, legacy.markets);
+});
+
+for (const [label, price, basis] of [
+  ['unpriced', undefined, undefined],
+  ['no basis', '-110', '  '],
+  ['no price', '', 'Assumed -110 spread/total prices'],
+  ['invalid price', 'NaN', 'Reported'],
+  ['assumption conflict', '-115', 'Assumed -110 spread/total prices'],
+  ['sourced', '-112', 'Reported'],
+])
+  test(label + ' does not affect qualification, evidence or settlement', async (t) => {
+    const { g, w, quotes, splits, refresh, freeze, set, read, settle, payloads } = database(t);
+    await refresh();
+    for (const side of [...quotes, ...splits])
+      if (side.Market === 'Spread') {
+        side.Odds = price;
+        side['Odds Basis'] = basis;
+      }
+    assert.deepEqual((await freeze()).spreadDiagnostics, []);
+    assert.equal((await read())[0].grade, null);
+    set(w.decision);
+    const [v] = await read();
+    assert.equal(v.grade, 'Primary');
+    assert.equal(v.state, 'Locked');
+    assert.equal(v.evaluation.odds, label === 'sourced' ? price : null);
+    assert.equal(v.evaluation.oddsBasis, label === 'sourced' ? basis : null);
+    assert.deepEqual(payloads(store.primaryDataset)[1], v.evaluation);
+    if (label === 'unpriced') {
+      stubOtherSurfaces(t);
+      const data = await request('sport-public-data', g.Date);
+      assert.deepEqual(data.ncaamMarket.primarySpreads, JSON.parse(JSON.stringify([v])));
+      if (process.env.EZPZ_SMOKE_DIR)
+        fs.writeFileSync(process.env.EZPZ_SMOKE_DIR + '/unpriced.json', JSON.stringify(data));
+    }
+    for (const [away, result] of [
+      [71, 'W'],
+      [68, 'L'],
+    ]) {
+      settle(away, 103);
+      const [r] = await store.primaryRecords(g.Date);
+      assert.equal(r.result, result);
+      assert.equal(r.odds, v.evaluation.odds);
+      assert.equal(r.oddsBasis, v.evaluation.oddsBasis);
+    }
+  });
+
+test('unpriced whole spread settles as a push at the locked line', async (t) => {
+  const { g, quotes, splits, refresh, freeze, settle } = database(t);
+  await refresh();
+  for (const r of [...splits, ...quotes])
+    if (r.Market === 'Spread') {
+      delete r.Odds;
+      delete r['Odds Basis'];
+      const raw = JSON.parse(r['Details JSON']);
+      r.Line = String(Math.sign(+r.Line) * 34);
+      raw.movementHistory.at(-1).line = +r.Line;
+      r['Details JSON'] = JSON.stringify(raw);
+    }
+  await freeze();
+  settle(69, 103);
+  const [r] = await store.primaryRecords(g.Date);
+  assert.equal(r?.line, 34);
+  assert.equal(r.result, 'P');
+  assert.equal(r.odds, null);
+});
+
+const marker = (db) =>
+  db.prepare('SELECT snapshot_time FROM dataset_rows WHERE dataset=? AND row_index=0').get(store.primaryDataset)
+    ?.snapshot_time;
+for (const scenario of [
+  'late discovery',
+  'flag off after cutover',
+  'crossing a full seal',
+  'pre-cutover slate',
+  'already published today',
+]) {
+  test('spread policy and simultaneous totals · ' + scenario, async (t) => {
+    const earlier = scenario === 'pre-cutover slate',
+      published = scenario === 'already published today',
+      across = scenario === 'crossing a full seal';
+    const ctx = database(t, 1, !earlier);
+    const { g, w, set, db, refresh, freeze, read, settle, payloads } = ctx;
+    simultaneousFlips(ctx);
+    if (across || published) delete process.env.NCAAM_PRIMARY_SPREAD_ENABLED;
+    if (scenario === 'flag off after cutover') {
+      await store.advancePrimary(g.Date, [], [], new Map(), activation, new Map(), Date.now());
+      delete process.env.NCAAM_PRIMARY_SPREAD_ENABLED;
+    }
+    if (scenario === 'late discovery') set(w.earliestFinal);
+    const start = iso(Date.now());
+    await refresh();
+    if (!earlier && !across && !published) assert.equal(marker(db), start);
+    else assert.equal(marker(db), undefined);
+    assert.equal(payloads(store.primaryDataset).length, 0);
+    await freeze();
+    if (across) process.env.NCAAM_PRIMARY_SPREAD_ENABLED = '1';
+    set(w.decision);
+    await refresh();
+    if (published) {
+      const saved = await legacyStore.readPublicHybridGrades(g.Date, [g]);
+      process.env.NCAAM_PRIMARY_SPREAD_ENABLED = '1';
+      set(w.decision + 1);
+      await refresh();
+      assert.equal(marker(db), iso(w.decision + 1));
+      assert.deepEqual(await legacyStore.readPublicHybridGrades(g.Date, [g]), saved);
+    }
+    if (across) assert.equal(marker(db), iso(w.decision));
+    if (earlier) assert.equal(marker(db), undefined);
+    const historical = earlier || published;
+    const markets = historical ? ['Spread', 'Total'] : ['Total'];
+    const rows = payloads('ncaam_public_flip_grades_v2');
+    assert.deepEqual(
+      rows.at(-1).markets.map((m) => m.market),
+      markets,
+    );
+    assert.equal(rows.at(-1).markets.at(-1).grade, 'A');
+    if (!historical && !across) assert.ok(rows.every((card) => card.markets.every((m) => m.market === 'Total')));
+    if (across)
+      assert.deepEqual(
+        rows[0].markets.map((m) => m.market),
+        ['Spread', 'Total'],
+      );
+    if (historical) assert.deepEqual(await read(), []);
+    else {
+      const [view] = await read();
+      assert.equal(view.state, 'Unavailable');
+      assert.equal(view.grade, null);
+    }
+    stubOtherSurfaces(t);
+    const response = await request('sport-public-data', g.Date);
+    const a = response.ncaamMarket;
+    if (process.env.EZPZ_SMOKE_DIR && scenario === 'late discovery')
+      fs.writeFileSync(process.env.EZPZ_SMOKE_DIR + '/unassigned.json', JSON.stringify(response));
+    assert.deepEqual(
+      a.publicHybridGrades.flatMap((c) => c.markets.map((m) => m.market)),
+      markets,
+    );
+    assert.deepEqual(a.primarySpreadRecords, []);
+    assert.ok(
+      [...a.pendingAdjustedGrades, ...a.lastCheckedPendingGrades].every((c) =>
+        c.markets.every((m) => m.market === 'Total'),
+      ),
+    );
+    settle(78, 81);
+    const records = await legacyStore.readFlipRecords(g.Date);
+    assert.deepEqual(
+      records.map((m) => m.market),
+      markets,
+    );
+    assert.ok(records.every((r) => r.result !== 'Pending'));
+  });
+}
+
+test('cutover after T−15 suppresses remaining provisional spreads even without an archive', async (t) => {
+  const ctx = database(t, 1);
+  const { g, w, db, refresh, freeze, set } = ctx;
+  delete process.env.NCAAM_PRIMARY_SPREAD_ENABLED;
+  simultaneousFlips(ctx);
+  await refresh();
+  await freeze();
+  // The weekly observation remains valid but no paired archive can publish.
+  db.exec("DELETE FROM dataset_rows WHERE dataset='public_split_snapshots'");
+  set(w.decision + 1000);
+  stubOtherSurfaces(t);
+  const board = async () => (await request('sport-public-data', g.Date)).ncaamMarket;
+  const pending = (b) =>
+    [...b.pendingAdjustedGrades, ...b.lastCheckedPendingGrades].flatMap((c) => c.markets.map((m) => m.market));
+  assert.deepEqual(pending(await board()), ['Spread', 'Total']);
+  process.env.NCAAM_PRIMARY_SPREAD_ENABLED = '1';
+  await refresh();
+  const b = await board();
+  assert.equal(marker(db), iso(w.decision + 1000));
+  assert.deepEqual(pending(b), ['Total']);
+  assert.deepEqual(b.publicHybridGrades, []);
+  assert.equal(b.primarySpreads[0].state, 'Unavailable');
+  assert.equal(b.primarySpreads[0].grade, null);
+});
+
+test('a v2 worker crossing activation cannot publish a new spread or leak it through records', async (t) => {
+  const ctx = database(t, 1);
+  const { db, g, w, refresh, freeze, payloads, set } = ctx;
+  delete process.env.NCAAM_PRIMARY_SPREAD_ENABLED;
+  simultaneousFlips(ctx);
+  await refresh();
+  await freeze();
+  const full = payloads('ncaam_public_flip_grades_v2')[0];
+  const pendingSQL = legacyStore.gradeInsert(full, 'Published');
+  set(w.decision);
+  process.env.NCAAM_PRIMARY_SPREAD_ENABLED = '1';
+  await store.advancePrimary(g.Date, [], [], new Map(), activation, new Map(), Date.now());
+  db.exec(pendingSQL);
+  assert.deepEqual(await legacyStore.readPublicHybridGrades(g.Date, [g]), []);
+  // Simulate an old release which did not have the SQL guard at all.
+  db.prepare(
+    "UPDATE dataset_rows SET market='Published',imported_at=? WHERE market='Sealed' AND dataset='ncaam_public_flip_grades_v2'",
+  ).run(iso(w.decision));
+  const [card] = await legacyStore.readPublicHybridGrades(g.Date, [g]);
+  assert.deepEqual(card.markets, [full.markets.find((m) => m.market === 'Total')]);
+  assert.deepEqual(
+    (await legacyStore.readFlipRecords(g.Date)).map((r) => r.market),
+    ['Total'],
+  );
+  assert.deepEqual(payloads('ncaam_public_flip_grades_v2')[0], full);
 });
