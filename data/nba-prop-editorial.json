@@ -3636,5 +3636,295 @@
     "source": "https://betsharp.com/nba/player/dyson-daniels",
     "observedAt": "2026-12-12T21:11:34Z",
     "receipt": "dyson-daniels-dk-20261212T211134Z"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600350",
+    "playerId": "1628983",
+    "market": "Assists",
+    "espnEventId": "401910099",
+    "espnPlayerId": "4278073",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T20:30:00Z",
+    "home": "OKC",
+    "away": "TOR",
+    "team": "OKC",
+    "player": "Shai Gilgeous-Alexander",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over lean. Gilgeous-Alexander has averaged 6.2 assists over his last 10 appearances and 7.4 in his last five. The 9:30 a.m. ET league report lists Jalen Williams and Chet Holmgren out; that supports a concentrated initiating role. Work projects 6–8 assists.",
+    "sample": "10 recent appearances; 23 season games",
+    "caveat": "Season average is 5.3 and he had two in his last game. Fewer than 34 projected minutes materially weakens the case; current independent projection is 35.2 minutes.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_09_30AM.pdf",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "OKC availability context",
+          "value": "2 rotation players out: Williams and Holmgren",
+          "sample": "9:30 a.m. ET official filing"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Assists per game",
+          "value": "6.2",
+          "sample": "Last 10 appearances"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T14:42:55.249Z",
+    "source": "https://www.nba.com/game/tor-vs-okc-0022600350"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600350",
+    "playerId": "1628983",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 5.5,
+    "source": "https://linesmart.app/nba/props/shai-gilgeous-alexander/",
+    "observedAt": "2026-12-13T14:42:57.249Z",
+    "receipt": "reported-cc2c8f1e5b75b07d79c105c4",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600351",
+    "playerId": "1642450",
+    "market": "Assists",
+    "espnEventId": "401910100",
+    "espnPlayerId": "5107199",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T22:00:00Z",
+    "home": "IND",
+    "away": "DET",
+    "team": "DET",
+    "player": "Daniss Jenkins",
+    "grade": "B",
+    "rank": 1,
+    "why": "Over lean. The league lists Cade Cunningham out, which opens lead-guard possessions. An independent estimate gives Jenkins 32.2 minutes and 5.0 assists; Work expects 5–7 with increased creation.",
+    "sample": "23 season games; last 10 for baseline",
+    "caveat": "Role-dependent: 4.4 assists per game this season and 3 of the last 10 above 4.5. Hold if his projected run falls under 32 minutes. Indiana guard availability can change the defensive context.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_09_30AM.pdf",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Indiana availability context",
+          "value": "1 starting guard questionable: Tyrese Haliburton",
+          "sample": "9:30 a.m. ET official filing"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Assists per game",
+          "value": "4.4",
+          "sample": "23 season games"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T14:42:55.249Z",
+    "source": "https://www.nba.com/game/det-vs-ind-0022600351"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600351",
+    "playerId": "1642450",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 4.5,
+    "source": "https://www.sportsbookguys.com/props?date=2026-12-13&market=assists&sport=nba",
+    "observedAt": "2026-12-13T14:42:57.249Z",
+    "receipt": "reported-cca40d360b6942c853508860",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600354",
+    "playerId": "1629627",
+    "market": "Points",
+    "espnEventId": "401910103",
+    "espnPlayerId": "4395628",
+    "date": "2026-12-13",
+    "tip": "2026-12-14T02:00:00Z",
+    "home": "SAC",
+    "away": "NOP",
+    "team": "NOP",
+    "player": "Zion Williamson",
+    "grade": "B",
+    "rank": 1,
+    "why": "Over lean. Work projects 25–28 points, with volume against Sacramento as the main angle. Williamson has cleared 23.5 in seven of his last 10 according to the matchup report. An independent minutes estimate is 34.1.",
+    "sample": "10 recent appearances",
+    "caveat": "Sacramento’s rim defense is the key counterargument. The independent 23.9-point projection is close to the threshold and a role below 32 expected minutes weakens the play.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_09_30AM.pdf",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Kings rotation context",
+          "value": "1 rotation forward questionable: Keegan Murray",
+          "sample": "9:30 a.m. ET official filing"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Points per game",
+          "value": "24.8",
+          "sample": "Last 10 appearances"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T14:42:55.249Z",
+    "source": "https://www.nba.com/game/nop-vs-sac-0022600354"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600354",
+    "playerId": "1629627",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 23.5,
+    "source": "https://linesmart.app/nba/props/zion-williamson/",
+    "observedAt": "2026-12-13T14:42:57.249Z",
+    "receipt": "reported-1e284ab68a5323cddf128916",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600349",
+    "playerId": "203944",
+    "market": "Points + rebounds + assists",
+    "espnEventId": "401910098",
+    "espnPlayerId": "3064514",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T20:00:00Z",
+    "home": "BKN",
+    "away": "BOS",
+    "team": "BKN",
+    "player": "Julius Randle",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Over lean. Randle has cleared 30.5 in 13 of 20 and averaged 34.5 PRA over the last 10. An independent model projects 35.3 minutes and 33.3 PRA; Work projects 32–35. His rebounding and passing provide paths if shot efficiency dips.",
+    "sample": "20 prior games at the comparison threshold; 10-game usage sample",
+    "caveat": "Boston’s strong defense and possible blowout limit the cushion. Brooklyn lists both Trey Murphy III and Jordan Poole Available, trade pending; recheck rotation and hold below 34 projected minutes.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_09_30AM.pdf",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Boston availability context",
+          "value": "2 Celtics questionable for rest: George and Queta",
+          "sample": "9:30 a.m. ET official filing"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Projected minutes",
+          "value": "35.3",
+          "sample": "6-game Dec. 13 projection slate"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T14:42:55.249Z",
+    "source": "https://www.nba.com/game/bos-vs-bkn-0022600349"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600349",
+    "playerId": "203944",
+    "market": "Points + rebounds + assists",
+    "book": "BetRivers",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 30.5,
+    "source": "https://statrankings.com/nba/props/julius-randle?market=points-rebounds-assists",
+    "observedAt": "2026-12-13T14:42:57.249Z",
+    "receipt": "reported-26bf85db10c3827674470fc3",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600352",
+    "playerId": "1630578",
+    "market": "Points",
+    "espnEventId": "401910101",
+    "espnPlayerId": "4871144",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T23:00:00Z",
+    "home": "CHI",
+    "away": "HOU",
+    "team": "HOU",
+    "player": "Alperen Sengun",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Over lean. Chicago’s high points allowance and Houston’s interior offense make this a matchup play. Sengun averages 22.6 over 22 games and Work projects 24–27; an independent minutes forecast has him at 34.3.",
+    "sample": "22 season appearances and a 10-game check",
+    "caveat": "His last-ten mean is 22.4 and other Houston scorers compete for shots. Independent point forecasts are split. Reassess if below 32 projected minutes or if Chicago changes its frontcourt rotation.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_09_30AM.pdf",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Chicago frontcourt availability",
+          "value": "1 forward questionable: Leonard Miller",
+          "sample": "9:30 a.m. ET official filing"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T14:42:55.249Z",
+      "metrics": [
+        {
+          "label": "Projected minutes",
+          "value": "34.3",
+          "sample": "6-game Dec. 13 projection slate"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T14:42:55.249Z",
+    "source": "https://www.nba.com/game/hou-vs-chi-0022600352"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600352",
+    "playerId": "1630578",
+    "market": "Points",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 22.5,
+    "source": "https://statrankings.com/nba/props/alperen-sengun?market=points",
+    "observedAt": "2026-12-13T14:42:57.249Z",
+    "receipt": "reported-8d014639a6186ab6c4476797",
+    "thesis": "Over"
   }
 ]
