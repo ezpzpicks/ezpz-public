@@ -27,7 +27,7 @@ The cutover retires spread flips for all new decisions, independent of enrollmen
 
 The existing `dataset_rows` table holds insert-only v1 receipts. An Enrolled row reserves a scheduled D1 game before T−20 with no previous flip receipt or final archive. A Locked row requires the exact committed tracked forecast and all four archived ScoresAndOdds sides, matched baseline, ordered schedule, ESPN evidence and valid history. Both the collector and database clocks must allow the lock between T−20 and T−15. Reads expose only a preview before T−15. A saved Primary appears at T−15. Market-only projections never qualify.
 
-Price is optional and never enters the qualification or settlement rule. Only a usable selected-side price with provenance is shown. The existing explicitly assumed −110 spread/total convention retains its assumption label. Missing, unsupported or unattributed prices store nulls and display “Price unavailable”. Never copy the tracked forecast's default price. No price or unit return is imputed for Primary records.
+Price is optional and never enters the qualification or settlement rule. Primary spread cards display the saved price with provenance when available and plain `-110` otherwise. The source and timestamp identify the spread line only. The display default never populates a missing price or provenance in storage, API responses or records.
 
 Records settle the saved side at its saved line against a unique identity-matched ESPN final. A missing or inconsistent result stays pending. A zero differential is a push. Check the current UI at `/?sport=NCAAM&tab=Graded+Plays`, choose Projections, open Matchup details on mobile, then More → Records → Model and signal history.
 

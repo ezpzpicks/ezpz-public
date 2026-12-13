@@ -462,6 +462,14 @@ for (const [label, price, basis] of [
       stubOtherSurfaces(t);
       const data = await request('sport-public-data', g.Date);
       assert.deepEqual(data.ncaamMarket.primarySpreads, JSON.parse(JSON.stringify([v])));
+      const Board = require('../app/NbaBoard.tsx').default;
+      const grades = require('react').createElement(Board, { tab: 'Today’s Model Plays', data: data.ncaamMarket });
+      const html = require('react-dom/server').renderToStaticMarkup(grades);
+      assert.match(html, /Winthrop Eagles \+33\.5/);
+      assert.match(html, /Odds -110/);
+      assert.doesNotMatch(html, /assumed|price unavailable|ScoresAndOdds[^<]*-110/i);
+      assert.equal(data.ncaamMarket.primarySpreads[0].evaluation.odds, null);
+      assert.equal(data.ncaamMarket.primarySpreads[0].evaluation.oddsBasis, null);
       if (process.env.EZPZ_SMOKE_DIR)
         fs.writeFileSync(process.env.EZPZ_SMOKE_DIR + '/unpriced.json', JSON.stringify(data));
     }

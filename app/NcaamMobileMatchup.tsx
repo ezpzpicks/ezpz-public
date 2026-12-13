@@ -39,7 +39,8 @@ export function primaryCompact(v:SpreadView):CompactMarket {
   if (!s) return {name:"Spread",selection:"Unavailable",detail:v.reason};
   const away=s.side==="Away", projected=away ? -s.homeSpread : s.homeSpread;
   const selection=s.side==="Even" ? "Even" : (away?v.away:v.home)+" "+(s.line>0?"+":"")+s.line;
+  const odds=v.evaluation?.odds && v.evaluation.oddsBasis ? v.evaluation.odds : "-110";
   return {name:"Spread",selection,projection:(projected>0?"+":"")+projected.toFixed(2),
-    detail:(s.combinedHome===null?"Market only":"Blended")+" home cover "+(100*s.homeCover).toFixed(2)+"%",
+    detail:(s.combinedHome===null?"Market only":"Blended")+" home cover "+(100*s.homeCover).toFixed(2)+"% · Odds "+odds,
     grade:primaryStatus(v)};
 }

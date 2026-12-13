@@ -71,10 +71,13 @@ try:
                     assert selected.count() == 1
                     assert "55.59%" in grades.inner_text() and "57.70%" in grades.inner_text()
                     assert "11%" in grades.inner_text()
+                    spread = grades.locator('[aria-label="Spread grade"]')
+                    assert "Odds -110" in spread.inner_text()
+                    assert "assumed" not in spread.inner_text().lower() and "Price unavailable" not in spread.inner_text()
+                    assert "-110" not in spread.get_by_text("Spread line from ScoresAndOdds").inner_text()
                     if case == "unpriced":
-                        assert "Price unavailable" in grades.inner_text() and "-110" not in grades.inner_text()
-                    else:
-                        assert "Assumed -110" in grades.inner_text()
+                        receipt = data["ncaamMarket"]["primarySpreads"][0]["evaluation"]
+                        assert receipt["odds"] is None and receipt["oddsBasis"] is None
                 page.get_by_role("button", name="Projections", exact=True).first.click()
                 game_id = data["ncaamMarket"]["games"][0]["Game ID"]
                 card = page.locator(f'[data-game-id="{game_id}"]').first
@@ -88,14 +91,15 @@ try:
                     card.get_by_text("Market only · Ineligible", exact=True).first.wait_for()
                 else:
                     card.get_by_text("Primary", exact=True).first.wait_for()
-                    for value in ["71.5", "103.0", "+31.51", "43.35%", "Under 174.5", "162.7"]:
+                    for value in ["71.5", "103.0", "+31.51", "43.35%", "Odds -110", "Under 174.5", "162.7"]:
                         assert value in card.inner_text(), (case, width, value, card.inner_text())
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 if width == 390:
                     card.get_by_role("button", name="Matchup details", exact=False).click()
                     dialog = page.get_by_role("dialog")
                     dialog.wait_for()
-                    if case == "locked":
+                    if case in ("locked", "unpriced"):
+                        assert "Odds -110" in dialog.locator('[aria-label="Spread forecast"]').inner_text()
                         assert "55.59%" in dialog.inner_text() and "57.70%" in dialog.inner_text()
                         assert "independent total" in dialog.inner_text().lower(), dialog.inner_text()
                     dialog.get_by_role("button", name="Back to slate").click()

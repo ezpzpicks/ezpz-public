@@ -105,7 +105,7 @@ function PrimarySpread({view:v, graded=false}:{view:SpreadView;graded?:boolean})
       <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>
       <p className="nbaSmall">Market model · {side(s.marketHome)}<br/>Combined model · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
       <p className="nbaSmall">Spread dollars · Away {s.awayMoney}% · Home {s.homeMoney}%</p>
-      <p className="nbaSmall">ScoresAndOdds · {time(e.quoteAt)} · {e.odds && e.oddsBasis ? e.oddsBasis.includes(e.odds) ? e.oddsBasis : e.odds+" ("+e.oddsBasis+")" : "Price unavailable"}</p>
+      <p className="nbaSmall">Spread line from ScoresAndOdds · {time(e.quoteAt)}</p>
     </>}
     {v.reason && <p className="nbaSmall">{v.reason}</p>}
   </section>;
