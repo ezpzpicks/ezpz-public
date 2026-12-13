@@ -13,6 +13,7 @@ from playwright.sync_api import sync_playwright
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("boards", type=Path)
 parser.add_argument("--chromium")
+parser.add_argument("--dec12", type=Path, help="Original Dec 12 frozen board.json for the optional archive checks")
 parser.add_argument("--port", type=int, default=3295)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
@@ -110,6 +111,80 @@ try:
                     page.get_by_text("Model and signal history", exact=True).click()
                     page.get_by_text("Primary spreads · v1", exact=True).wait_for()
                     page.get_by_text("1 W · 0 L · 0 pushes · 0 pending", exact=True).first.wait_for()
+                # Optional full private HTTP capture. No real requests, writes or replay API.
+                if args.dec12 and case == "locked":
+                    archive = args.dec12.read_bytes()
+                    data["ncaamMarket"]["availableDates"] = ["2026-12-12", "2026-12-13"]
+
+                    def dated(route):
+                        if "date=2026-12-12" in route.request.url:
+                            return route.fulfill(body=archive, content_type="application/json")
+                        return offline(route)
+
+                    page.route(origin + "/api/sport-public-data**", dated)
+                    page.reload()
+                    page.get_by_role("button", name="Projections", exact=True).first.click()
+                    dates = page.get_by_label("View NCAAM projections", exact=True)
+                    dates.select_option("2026-12-12")
+                    slate = page.locator(".ncaamSlateTrial")
+                    slate.get_by_text("Astra replay · Dec 12", exact=True).first.wait_for()
+                    completed = slate.locator(".completedGames")
+                    if completed.count() and not completed.evaluate("el => el.open"):
+                        completed.locator(":scope > summary").click()
+                    cards = slate.locator("article[data-game-id]")
+                    assert cards.count() == 91
+                    assert slate.get_by_text("Replay Primary", exact=True).count() == 3
+                    assert slate.get_by_text("Market only · Ineligible", exact=True).count() == 2
+                    assert cards.filter(has_text="Spread and score unavailable").count() == 20
+                    assert slate.locator('[data-grade="Primary"]').count() == 0
+                    cases = [
+                        ("401924915", "+5.5", "+3.69", "75.9", "79.6", "56.02%", "56.08%"),
+                        ("401924747", "+8.5", "+6.84", "65.3", "72.2", "55.10%", "56.01%"),
+                        ("401925714", "+33.5", "+31.51", "71.5", "103.0", "55.59%", "57.70%"),
+                        ("401909549", "+24.5", "+22.78", "72.4", "95.1", "55.74%", "Unavailable"),
+                        ("401920205", None, None, None, None, None, None),
+                    ]
+                    for event, line, fair, away, home, market, combined in cases:
+                        row = slate.locator(f'article[data-game-id="{event}"]').first
+                        summary = row.inner_text()
+                        assert "Astra replay · Dec 12" in summary
+                        if line:
+                            for value in [line, fair, away, home]:
+                                assert value in summary, (width, event, value, summary)
+                            tag = "Market only" if combined == "Unavailable" else "Replay Primary"
+                            assert tag in summary
+                        else:
+                            assert "Spread and score unavailable" in summary
+                            assert "Florida Atlantic Owls +10.5" not in summary
+                        if width == 390:
+                            row.get_by_role("button", name="Matchup details").click()
+                            details = page.get_by_role("dialog")
+                            details.wait_for()
+                        else:
+                            details = row
+                        text = details.inner_text()
+                        assert "Astra replay · Dec 12" in text
+                        if line:
+                            for value in [tag, market, combined, line, fair, away, home]:
+                                assert value in text, (event, value, text)
+                        else:
+                            assert "Spread and score unavailable" in text and "Florida Atlantic Owls +10.5" not in text
+                        if event == "401925714":
+                            assert "Under 174.5" in text and "162.7" in text
+                        if event == "401924915":
+                            actual = details.locator(".actualFinalScore").inner_text()
+                            assert "72" in actual and "66" in actual
+                        if width == 390:
+                            details.get_by_role("button", name="Back to slate").click()
+                            details.wait_for(state="hidden")
+                    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+                    dates.select_option("2026-12-13")
+                    slate.get_by_text("Primary", exact=True).first.wait_for()
+                    assert "Astra replay" not in slate.inner_text()
+                    page.get_by_role("button", name="Graded Plays", exact=True).first.click()
+                    grades.get_by_text("Primary", exact=True).wait_for()
+                    assert "Replay Primary" not in grades.inner_text()
+                    print(width, "Dec 12 date navigation and full capture passed")
                 assert not errors, errors
                 page.close()
                 print(width, case, "passed")

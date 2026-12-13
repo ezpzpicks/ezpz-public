@@ -643,3 +643,132 @@ test('a v2 worker crossing activation cannot publish a new spread or leak it thr
   );
   assert.deepEqual(payloads('ncaam_public_flip_grades_v2')[0], full);
 });
+
+test('Dec 12 frozen market replay has exactly three retrospective qualifiers and no live grades', () => {
+  const { dec12Replay } = require('../lib/ncaamDec12Replay.ts');
+  const rows = require('../app/data/astra-2026-12-12.json');
+  const { sigma } = require('../lib/config/ncaam-primary-spread-v1.json');
+  const expected = {
+    // Market %, combined %, money %, signed line, fair spread, implied away and home.
+    401924915: [56.02, 56.08, 24, 5.5, 3.69, 75.9, 79.6],
+    401924747: [55.1, 56.01, 47, 8.5, 6.84, 65.3, 72.2],
+    401925714: [55.59, 57.7, 11, 33.5, 31.51, 71.5, 103.0],
+  };
+  const found = {},
+    marketOnly = [];
+  let paired = 0,
+    unavailable = 0;
+  for (const [id, r] of Object.entries(rows)) {
+    const game = {
+      Date: '2026-12-12',
+      'Game ID': id,
+      'Game Key': '2026-12-12|ncaam|' + id,
+      'Game Time': r.tip,
+      'Home Team ID': r.homeId,
+      'Away Team ID': r.awayId,
+      'Home Team': r.home,
+      'Away Team': r.away,
+      'Neutral Site': r.neutral,
+      Source: 'ESPN NCAAM schedule; ScoresAndOdds market lines',
+    };
+    const view = dec12Replay(game, true);
+    assert.equal(view.state, 'Replay');
+    assert.ok(!('grade' in view) && !('policy' in view) && !('sealedAt' in view));
+    assert.deepEqual(
+      dec12Replay({ ...game, Completed: 'TRUE', 'Away Score': '123', 'Home Score': '34' }, true),
+      view,
+    );
+    if (!view.evaluation) {
+      assert.equal(r.quoteAt, undefined);
+      unavailable++;
+      continue;
+    }
+    const s = view.evaluation.score;
+    assert.ok(Date.parse(r.quoteAt) <= Date.parse(r.tip) - 900000);
+    if (s.combinedHome === null) {
+      assert.equal(r.forecastAt, null);
+      marketOnly.push(id);
+    } else {
+      paired++;
+      assert.equal(r.forecastAt, r.quoteAt);
+    }
+    assert.equal(
+      view.replayPrimary,
+      classification(s.marketHome, s.combinedHome, s.homeMoney, s.awayMoney) === 'Primary',
+    );
+    assert.ok(Math.abs(s.homePoints + s.awayPoints - s.total) < 1e-10);
+    assert.ok(Math.abs(s.homeSpread - (s.homeLine - quantile(s.homeCover) * sigma)) < 1e-10);
+    if (view.replayPrimary) {
+      assert.equal(s.side, 'Away');
+      found[id] = [
+        +(100 * (1 - s.marketHome)).toFixed(2),
+        +(100 * (1 - s.combinedHome)).toFixed(2),
+        s.awayMoney,
+        s.line,
+        +(-s.homeSpread).toFixed(2),
+        +s.awayPoints.toFixed(1),
+        +s.homePoints.toFixed(1),
+      ];
+    }
+  }
+  assert.deepEqual(found, expected);
+  assert.deepEqual(marketOnly, ['401909549', '401911245']);
+  assert.deepEqual([paired, unavailable], [69, 20]);
+});
+
+test('Dec 12 replay rejects mismatched evidence and stays out of the board API, grades and records', async (t) => {
+  const { dec12Replay } = require('../lib/ncaamDec12Replay.ts');
+  const { g, w, set, refresh, freeze, settle } = database(t, 0, false);
+  assert.ok(dec12Replay(g, true).replayPrimary);
+  assert.ok(!dec12Replay(g, false).evaluation);
+  for (const changed of [
+    { Date: '2026-12-13' },
+    { 'Game Key': 'wrong' },
+    { 'Game ID': '401924747' },
+    { 'Home Team': 'Other' },
+    { 'Away Team ID': g['Home Team ID'], 'Home Team ID': g['Away Team ID'] },
+    { 'Neutral Site': 'true' },
+    { Source: 'Other' },
+    { 'Game Time': iso(Date.parse(g['Game Time']) + 1) },
+  ])
+    assert.equal(dec12Replay({ ...g, ...changed }, true).evaluation, undefined);
+
+  await refresh();
+  await freeze();
+  set(w.decision);
+  await refresh();
+  settle(68, 103);
+  stubOtherSurfaces(t);
+  const data = (await request('sport-public-data', g.Date)).ncaamMarket;
+  const before = JSON.stringify(data);
+  assert.deepEqual(data.primarySpreads, []);
+  assert.deepEqual(data.primarySpreadRecords, []);
+  const Board = require('../app/NbaBoard.tsx').default;
+  const render = (tab, board = data) =>
+    require('react-dom/server').renderToStaticMarkup(require('react').createElement(Board, { tab, data: board }));
+  const slate = render('Full Slate');
+  for (const text of [
+    'Astra replay · Dec 12',
+    'Replay Primary',
+    'Winthrop Eagles +33.5',
+    '71.5',
+    '103.0',
+    'Final score',
+    '>68<',
+    'Under 174.5',
+    '162.7',
+  ])
+    assert.ok(slate.includes(text), text);
+  assert.doesNotMatch(slate, /data-grade="Primary"/);
+  assert.doesNotMatch(render('Today’s Model Plays'), /Astra replay|Replay Primary/);
+  for (const day of ['2026-12-11', '2026-12-13'])
+    assert.doesNotMatch(render('Full Slate', { ...data, date: day }), /Astra replay|Replay Primary/);
+  const mismatch = render('Full Slate', {
+    ...data,
+    games: [{ ...data.games[0], 'Game Time': iso(Date.parse(g['Game Time']) + 1) }],
+  });
+  assert.match(mismatch, /Spread and score unavailable/);
+  assert.doesNotMatch(mismatch, /Replay Primary|Winthrop Eagles \+33.5|Projected score/);
+  assert.equal(JSON.stringify(data), before);
+  assert.equal(JSON.stringify((await request('ncaam-public-data', g.Date)).ncaamMarket), before);
+});
