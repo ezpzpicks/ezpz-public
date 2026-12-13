@@ -51,21 +51,19 @@ test('compact arrows render direction, points and an accessible baseline explana
  assert.match(down,/data-direction="down"/);assert.match(down,/↓ 1\.3 pts/);
  for(const points of [undefined,null,NaN,Infinity,0,-0,0.049,-0.049])assert.equal(render(React.createElement(Arrow,{points})), '');
 });
-test('full slate shows the edge side spread, total decrease and true team score changes',()=>{
+test('NCAAM slate retains projection, selected side, line and edge without betting changes',()=>{
  const markup=slate(forecast());
- assert.match(markup,/Model spread/);assert.match(markup,/Home strength increased by 2\.0/);
+ assert.match(markup,/Model spread/);
  assert.doesNotMatch(markup,/Model home spread|Model away spread|Market home spread|Away strength/);
- assert.match(markup,/total decreased by 4\.0/);
- assert.match(markup,/Home score decreased by 1\.0/);assert.match(markup,/Away score decreased by 3\.0/);
- assert.equal((markup.match(/class="projectionAdjustment"/g)||[]).length,4);
+ assert.doesNotMatch(markup,/projectionAdjustment|strength increased|score decreased|market adjustment/i);
  const away=slate({...forecast(-2,-2),fair_home_spread:9,home_spread_edge:-1.5,spread_pick:'Away -7.5',market:{...forecast().market,home_spread:7.5}});
  const spread=require('linkedom').parseHTML(away).document.querySelector('[aria-label="Spread forecast"]');
  assert.equal(spread.querySelectorAll('dd')[0].childNodes[0].textContent,'-9');assert.equal(spread.querySelectorAll('dd')[1].textContent,'-7.5');
- assert.equal(spread.querySelectorAll('dd')[2].textContent,'1.5 pts');assert.match(spread.innerHTML,/Away strength increased by 2\.0/);assert.doesNotMatch(spread.innerHTML,/Home strength/);
+ assert.equal(spread.querySelectorAll('dd')[2].textContent,'1.5 pts');assert.doesNotMatch(spread.innerHTML,/projectionAdjustment/);
  const homeDog=slate({...forecast(),fair_home_spread:1.5,spread_pick:'Home +3',market:{...forecast().market,home_spread:3}});
  const dogSpread=require('linkedom').parseHTML(homeDog).document.querySelector('[aria-label="Spread forecast"]');
  assert.equal(dogSpread.querySelectorAll('dd')[0].childNodes[0].textContent,'+1.5');assert.equal(dogSpread.querySelectorAll('dd')[1].textContent,'+3');
- assert.match(dogSpread.innerHTML,/Home strength increased by 2\.0/);
+ assert.doesNotMatch(dogSpread.innerHTML,/projectionAdjustment/);
  assert.doesNotMatch(slate({...forecast(),modelVersion:'legacy'}),/class="projectionAdjustment"/);
  assert.doesNotMatch(slate(forecast(),'NBA'),/class="projectionAdjustment"/);
  assert.doesNotMatch(slate(forecast(0,0)),/class="projectionAdjustment"/);
@@ -99,14 +97,14 @@ test('excludes prior Eastern date, missing or inconsistent data and invalid scor
   nov25({total:147}),nov25({market:null}),nov25({tipoff:'bad'}),nov25({fair_home_spread:-160}),
   nov25({market_tracking:{...f.market_tracking,status:'waiting_for_history'}})]) assert.equal(ncaamReversedTotalView(row),null);
 });
-test('Projections shows reversed total and arrows while keeping the saved spread; NBA is unchanged',()=>{
+test('Projections shows the reversed total and saved spread without arrows; NBA is unchanged',()=>{
  const f=nov25(), {parseHTML}=require('linkedom');
  const html=slate(f), {document}=parseHTML(html);
  const total=document.querySelector('[aria-label="Total forecast"]');
  assert.equal(total.querySelector('.nbaSelection').textContent,'Over 150');
- assert.doesNotMatch(total.textContent,/experimental/i);assert.match(total.textContent,/Reversed 2× market adjustment/);
+ assert.doesNotMatch(total.textContent,/experimental|market adjustment/i);
  assert.match(total.querySelector('dd').textContent,/158\.0/);
- assert.match(total.innerHTML,/total increased by 8\.0/);
+ assert.doesNotMatch(html,/projectionAdjustment/);
  const spread=document.querySelector('[aria-label="Spread forecast"]');
  assert.equal(spread.outerHTML,parseHTML(slate(forecast())).document.querySelector('[aria-label="Spread forecast"]').outerHTML);
  assert.doesNotMatch(slate(f,'NBA'),/Experimental total/);
@@ -133,7 +131,7 @@ test('November spread bridge turns a home lean into the away lean, keeps the tot
    away_score:display.awayScore,home_score:display.homeScore,market_tracking:{...v.market_tracking,total_adjustment:8}};
  assert.strictEqual(ncaamSpreadDisplay(canonical),canonical);
  assert.equal(slate(old),slate(canonical));
- assert.match(slate(old),/Away strength increased by 4\.0/);
+ assert.doesNotMatch(slate(old),/projectionAdjustment/);
 });
 
 test('v0.19 displays flipped 1x from the matching shadow and leaves the saved 2x row and total intact',()=>{
@@ -147,7 +145,7 @@ test('v0.19 displays flipped 1x from the matching shadow and leaves the saved 2x
  assert.equal(v.spread_pick,'Home -10');assert.equal(v.fair_home_spread,-11);assert.equal(v.home_spread_edge,1);
  assert.equal(v.home_score-v.away_score,11);assert.equal(v.home_score+v.away_score,f.total);
  assert.equal(v.market_tracking.spread_adjustment,-3);assert.equal(v.total_pick,f.total_pick);
- assert.match(slate(f),/Home strength decreased by 3.0/);assert.equal(JSON.stringify(f),before);
+ assert.doesNotMatch(slate(f),/projectionAdjustment/);assert.equal(JSON.stringify(f),before);
  for(const mismatch of [{'Game ID':'other'},{'Home Team':'Away'},{'Game Time':'bad'}])
    assert.strictEqual(ncaamSpreadDisplay(f,{...game,...mismatch}),f);
  for(const mismatch of [{home_line:10},{adjustment:1},{baseline:13},{projection:null}]) {
@@ -168,7 +166,7 @@ test('normal 2x display reconciles each original shadow at the saved decision li
  const game={'Game ID':'one','Game Time':tipoff,'Away Team':'Away','Home Team':'Home'},before=JSON.stringify(f);
  const v=ncaamNormalDisplay(f,game).forecast;
  assert.deepEqual([v.fair_home_spread,v.spread_pick,v.home_spread_edge,v.total,v.total_pick,v.total_edge,v.away_score,v.home_score],[-20,'Home -10',10,154,'Over 150',4,67,87]);
- assert.equal(JSON.stringify(f),before);assert.match(slate(f),/Normal 2× market adjustment/);
+ assert.equal(JSON.stringify(f),before);assert.doesNotMatch(slate(f),/market adjustment/i);
  f.market_tracking.original_total_shadow.line=149;assert.equal(ncaamNormalDisplay(f,game).forecast.total,146);
  f.market_tracking.published_at=tipoff;assert.equal(ncaamNormalDisplay(f,game).normalTotal,false);
 });
@@ -210,7 +208,7 @@ test('completed slate prefers an exact frozen capture and otherwise labels the l
  assert.equal(select([bad],game,'NCAAM'),undefined);
 });
 
-test('mobile NCAAM Projections renders stored conference hybrid scores and arrows with no read-side sign change',()=>{
+test('mobile NCAAM Projections keeps stored conference hybrid scores without arrows',()=>{
  const {NCAAM_CONFERENCE_HYBRID_MODEL}=require('../lib/ncaamConferenceHybrid.ts');
  const canonical={...forecast(-6,8),modelVersion:NCAAM_CONFERENCE_HYBRID_MODEL,tipoff:'2026-11-30T23:00:00Z',
   lockedAt:'2026-11-30T22:45:00Z',total:158,away_score:76,home_score:82,fair_home_spread:-6,
@@ -223,10 +221,8 @@ test('mobile NCAAM Projections renders stored conference hybrid scores and arrow
  assert.match(markup,/Away \+10/);
  assert.match(markup,/Over 150/);
  assert.match(markup,/158\.0/);
- assert.match(markup,/Away strength increased by 6\.0/);
- assert.match(markup,/total increased by 8\.0/);
- assert.match(markup,/Home score increased by 1\.0/);
- assert.match(markup,/Away score increased by 7\.0/);
+ assert.match(markup,/76\.0/);assert.match(markup,/82\.0/);
+ assert.doesNotMatch(markup,/projectionAdjustment|strength increased|score increased/);
 });
 
 const {savedNcaamTeamScore}=require('../lib/ncaamProjectionAdjustments.ts');

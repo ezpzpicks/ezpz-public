@@ -286,18 +286,18 @@ test('compact summaries omit pending results but retain every settled result and
   }
 });
 
-test('the NCAAM Graded Plays tab renders only published hybrid decisions, including on a phone',()=>{
+test('the NCAAM Graded Plays tab lists only spreads from mixed published decisions',()=>{
   const card={policy:'ncaam-public-same-line-flips-v2',gameId:'test-only',date:'2026-12-01',tipoff:'2026-12-01T16:00:00Z',
     publishedAt:'2026-12-01T15:45:21Z',away:'Visitors',home:'Hosts',
     markets:[{market:'Spread',grade:'B',pick:'Visitors +3.5',line:3.5,edge:-1.001,change:2.001},
       {market:'Total',grade:'A',pick:'Over 145.5',line:145.5,edge:11.01,change:13.01}]};
   const data={...forecastData,sport:'NCAAM',date:card.date,publicHybridGrades:[card]};
   const html=renderNba('Today’s Model Plays',data);
-  for(const text of ['NCAAM Graded Plays','Visitors +3.5','Over 145.5','Model grade B','Model grade A','2.00 pt change','Final edge','1.001'])assert(html.includes(text));
-  for(const text of ['assumed -110','Retrospective replay',pregame.total_pick])assert(!html.includes(text));
+  for(const text of ['NCAAM Graded Plays','spreads only','Visitors +3.5','Model grade B','2.00 pt change','Final edge','1.001'])assert(html.includes(text));
+  for(const text of ['assumed -110','Retrospective replay','Over 145.5','Model grade A','Total grades',pregame.total_pick])assert(!html.includes(text));
   for(const date of [undefined,'2026-12-01']){
     const empty=renderNba('Today’s Model Plays',{...data,date,publicHybridGrades:[]});
-    assert(empty.includes('No NCAAM model grades have been published'));
+    assert(empty.includes('No NCAAM spread grades have been published'));
     assert(!empty.includes(pregame.total_pick));
   }
   assert(!renderNba('EZPZ Picks',data).includes('Visitors +3.5'));
@@ -312,8 +312,32 @@ test('phone Graded Plays replaces provisional rows, expires stale rows and keeps
   let html=renderNba('Today’s Model Plays',data);assert(html.includes('>Pending<'));assert(html.includes('Provisional B'));assert(html.includes('Visitors +2.5'));
   const second={...first,publishedAt:first.quoteAt,markets:[{market:'Total',grade:'A',edge:12,pick:'Over 140',line:140}]};delete second.expiresAt;
   html=renderNba('Today’s Model Plays',{...data,[sport==='NBA'?'publicTrialGrades':'publicHybridGrades']:[second]});
-  assert(html.includes('Model grade A'));assert(!html.includes('Visitors +2.5'));assert(!html.includes('>Pending<'));
+  assert.equal(html.includes('Model grade A'),sport==='NBA');
+  assert.equal(html.includes('Over 140'),sport==='NBA');
+  if(sport==='NCAAM')assert(!html.includes('<article'));
+  assert(!html.includes('Visitors +2.5'));assert(!html.includes('>Pending<'));
   assert(!renderNba('Today’s Model Plays',{...data,pendingAdjustedGrades:[{...first,expiresAt:now-1}]}).includes('Visitors +2.5'));
   for(const other of ['Records','EZPZ Picks'])assert(!renderNba(other,data).includes('Visitors +2.5'));
  }
+});
+
+test('NCAAM Graded Plays drops total-only cards after precedence and keeps mixed spread evidence intact',()=>{
+  const now=Date.now(), date='2026-12-13', stamp=ms=>new Date(now+ms).toISOString();
+  const total={market:'Total',grade:'A',pick:'Under 150',line:150,edge:-11,change:-12};
+  const spread={market:'Spread',grade:'B',pick:'Visitors +3.5',line:3.5,edge:-1,change:2};
+  for(const source of ['publicHybridGrades','pendingAdjustedGrades','lastCheckedPendingGrades','restoredHybridGrades']){
+    const pending=source.includes('ending'), restored=source==='restoredHybridGrades';
+    const card={policy:'ncaam-public-same-line-flips-v2',date,away:'Visitors',home:'Hosts',
+      tipoff:stamp(restored?-1000:3600000),quoteAt:stamp(-5000),publishedAt:stamp(-2000),
+      ...(pending?{expiresAt:now+60000,displayUntil:now+120000}:{}),...(restored?{restoredAfterTip:true}:{})};
+    const rows=[{...card,gameId:'total-only',markets:[total]},{...card,gameId:'mixed',markets:[total,spread]}];
+    const snapshot=JSON.stringify(rows);
+    const html=renderNba('Today’s Model Plays',{...forecastData,sport:'NCAAM',date,[source]:rows});
+    const doc=require('linkedom').parseHTML(html).document;
+    assert.equal(doc.querySelectorAll('article').length,1,source);
+    assert.equal(doc.querySelector('article').getAttribute('data-game-id'),'mixed');
+    assert.equal(doc.querySelector('[aria-label="Spread grade"] .nbaSelection').textContent,'Visitors +3.5');
+    assert.doesNotMatch(html,/Total grade|Under 150|total-only|flip rule/);
+    assert.equal(JSON.stringify(rows),snapshot);
+  }
 });

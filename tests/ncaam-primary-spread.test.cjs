@@ -613,9 +613,11 @@ for (const scenario of [
       const total = view('Full Slate').querySelector('[aria-label="Total forecast"]');
       assert.equal(total.querySelector('.nbaSelection').textContent, 'Over 163');
       assert.equal(total.querySelector('.nbaGrade, .projectionGradeBadge, [data-grade]'), null);
-      assert.match(total.textContent, /10\.00 pt change/);
+      assert.doesNotMatch(total.textContent, /pt change|market adjustment/i);
       assert.match(total.textContent, /8\.5 pts/);
-      assert.match(view('Today’s Model Plays').querySelector('[aria-label="Total grade"]').textContent, /Model grade A/);
+      const listing = view('Today’s Model Plays');
+      assert.equal(listing.querySelector('article, [aria-label="Total grade"]'), null);
+      assert.match(listing.querySelector('.nbaIntro').textContent, /spreads only/);
       assert.equal(a.publicHybridGrades[0].markets[0].grade, 'A');
     }
     if (process.env.EZPZ_SMOKE_DIR && scenario === 'late discovery')
@@ -830,4 +832,25 @@ test('Dec 12 replay rejects mismatched evidence and stays out of the board API, 
   assert.doesNotMatch(mismatch, /astraPrimaryBadge|Winthrop Eagles \+33.5|Projected score/);
   assert.equal(JSON.stringify(data), before);
   assert.equal(JSON.stringify((await request('ncaam-public-data', g.Date)).ncaamMarket), before);
+});
+
+
+test('college display labels come only from unambiguous provider codes and leave NFL logos unchanged', async t => {
+  const team = (id, displayName, abbreviation) => ({ team: { id, displayName, abbreviation, logo: 'img/' + id } });
+  const teams = [
+    team('2717', 'Western Carolina Catamounts', 'WCU'), team('2016', 'Alcorn State Braves', 'ALCN'),
+    team('1', 'Missing'), team('2', 'Not a code', 'Foo Bar'),
+    team('3', 'Ambiguous', 'DUP'), team('4', 'Other', 'DUP'),
+    team('5', 'First', 'ONE'), team('5', 'Second', 'TWO'),
+  ];
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ sports: [{ leagues: [{ teams }] }] }));
+  const { GET } = require('../app/api/team-logos/route.ts');
+  const read = async (sport, query = '&labels=1') => (await GET(new NextRequest('https://local/api/team-logos?sport=' + sport + query))).json();
+  const college = await read('NCAAM');
+  assert.deepEqual(college.abbreviations, {
+    2717: { name: 'Western Carolina Catamounts', code: 'WCU' }, 2016: { name: 'Alcorn State Braves', code: 'ALCN' },
+  });
+  assert.equal(college.logos.wcu, 'img/2717');
+  assert.deepEqual(await read('NCAAM', ''), { ok: true, sport: 'NCAAM', logos: college.logos });
+  assert.deepEqual(await read('NFL'), { ok: true, sport: 'NFL', logos: college.logos });
 });

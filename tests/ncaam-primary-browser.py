@@ -19,15 +19,16 @@ def check_totals(container, saved=False):
         assert not any(word in text.lower() for word in ("grade", "pending", "awaiting update")), text
     if saved:
         tile = container.locator('[aria-label="Total projection"]').inner_text()
-        assert "Over 163" in tile and "8.5 pt edge" in tile and "171.5" in tile, tile
+        assert "Over 163" in tile and "8.5 pt edge" in tile and "171.5" not in tile, tile
         evidence = container.locator('[aria-label="Total forecast"]').text_content()
-        assert "171.5" in evidence and "10.00 pt change" in evidence, evidence
+        assert "171.5" in evidence and "pt change" not in evidence, evidence
 
 
 def check_team_scores(card, case):
     summary = card.inner_text()
-    assert card.locator(".nflAstraMarkets .projectionAdjustment").count() == 0
-    assert card.locator('[aria-label="Spread forecast"] .projectionAdjustment').count() == 0
+    assert card.locator(".projectionAdjustment").count() == 0
+    assert all(t not in card.text_content() for t in ["↑", "↓", "Total adjustment", "market adjustment", "Hybrid input"])
+    assert "Model " not in summary and "Astra implied (" not in summary
     if case == "settled":
         assert card.locator(".nflAstraMeta").inner_text().endswith("Final")
         assert card.locator(".nflAstraScore strong:nth-child(3)").all_inner_texts() == ["71", "103"]
@@ -36,21 +37,11 @@ def check_team_scores(card, case):
         assert "Projected" not in summary and "Astra implied" in summary
         assert card.locator(".projectionAdjustment").count() == 0
         return
-    # Gonzaga's +10 margin and +10 total imply no away change, +10 at home.
-    # Winthrop's pregame team forecast differs from the 71.5 / 103 Astra illustration.
+    # A valid team forecast remains visible with or without a spread.
     missing = case == "unassigned"
-    expected = [("84.0", ""), ("87.5", "↑ 10.0 pts")] if missing else [("65.5", "↓ 0.7 pts"), ("97.2", "↓ 7.7 pts")]
-    assert "Projected" in summary and ("Astra implied" in summary) == (not missing), summary
-    rows = card.locator(".ncaamAstraPoints")
-    assert rows.count() == 2
-    for i, (score, adjustment) in enumerate(expected):
-        row = rows.nth(i)
-        assert row.evaluate("e => e.lastChild.textContent") == score
-        changes = row.locator(".projectionAdjustment")
-        assert changes.all_inner_texts() == ([adjustment] if adjustment else []), row.inner_text()
-    total = card.locator('[aria-label="Total forecast"]')
-    assert "Total adjustment" in total.text_content()
-    assert total.locator(".projectionAdjustment").text_content() == ("↑ 10.0 pts" if missing else "↓ 8.4 pts")
+    assert "Projected" in summary and "Astra implied" not in summary
+    assert card.locator(".ncaamAstraPoints").all_inner_texts() == (["84.0", "87.5"] if missing else ["65.5", "97.2"])
+    assert ("Astra implied (away / home) · 71.5 / 103.0" in card.locator(":scope > details").text_content()) == (not missing)
 
 
 def check_tile(card, width, primary, edge=None):
@@ -62,7 +53,7 @@ def check_tile(card, width, primary, edge=None):
     if primary:
         assert image.startswith("linear-gradient(115deg, rgb(12, 27, 51)"), image
         assert "rgb(16, 46, 85) 58%" in image and "rgb(19, 71, 127)" in image, image
-        assert card.locator(".astraPrimaryBadge").evaluate("e=>e.offsetHeight < 30 && e.parentElement.offsetHeight < 32")
+        assert card.locator(".astraPrimaryBadge").evaluate("e=>e.offsetHeight < 30 && (innerWidth < 360 || e.parentElement.offsetHeight < 32)")
     else:
         assert card.evaluate("e=>getComputedStyle(e).backgroundColor") == "rgb(16, 29, 48)"
     assert (border == "rgb(67, 157, 246)") == primary
@@ -82,7 +73,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("boards", type=Path)
 parser.add_argument("--chromium")
 parser.add_argument("--dec12", type=Path, help="Original Dec 12 frozen board.json for the optional archive checks")
-parser.add_argument("--dec13", type=Path, help="Dec 13 09:10 or 09:40 ET public board for the optional live-slate checks")
+parser.add_argument("--dec13", type=Path, help="Dec 13 10:10 ET public board for the optional live-slate checks")
 parser.add_argument("--port", type=int, default=3295)
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
@@ -102,7 +93,7 @@ try:
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=args.chromium, args=["--no-sandbox", "--disable-dev-shm-usage"])
-        for width in [390, 1280]:
+        for width in [390, 412, 1280, 320]:
             for case in ["preview", "locked", "unpriced", "unassigned", "settled", "fallback", "watch", "ungraded"]:
                 fixture = "locked" if case in ("watch", "ungraded") else case
                 data = json.loads((args.boards/(fixture+".json")).read_bytes())
@@ -123,6 +114,14 @@ try:
                         return route.abort()
                     if url.path in ["/api/sport-public-data", "/api/ncaam-public-data"]:
                         return route.fulfill(json=data)
+                    if url.path == "/api/team-logos" and "labels=1" in url.query:
+                        return route.fulfill(json={"logos": {}, "abbreviations": {
+                            "2717": {"name": "Western Carolina Catamounts", "code": "WCU"},
+                            "2016": {"name": "Alcorn State Braves", "code": "ALCN"},
+                            "2737": {"name": "Winthrop Eagles", "code": "WIN"},
+                            "155": {"name": "North Dakota Fighting Hawks", "code": "UND"},
+                            "99": {"name": "Mismatched team", "code": "WRONG"},
+                        }})
                     if url.path.startswith("/api/"):
                         return route.fulfill(status=503, json={"ok": False})
                     return route.continue_()
@@ -137,10 +136,13 @@ try:
                 page.goto(origin+"/?sport=NCAAM&tab=Graded+Plays")
                 grades = page.get_by_role("region", name="NCAAM Graded Plays")
                 grades.wait_for()
+                assert "spreads only" in grades.locator(".nbaIntro").inner_text()
+                assert grades.locator('[aria-label="Total grade"]').count() == 0
                 selected = grades.get_by_text("Winthrop Eagles +33.5", exact=True)
                 if case == "unassigned":
                     assert grades.locator('[aria-label="Spread grade"]').count() == 0
-                    assert "Model grade A" in grades.locator('[aria-label="Total grade"]').inner_text()
+                    assert grades.locator("article").count() == 0
+                    assert "No NCAAM spread grades" in grades.inner_text()
                 elif case in ("preview", "fallback", "watch", "ungraded"):
                     assert selected.count() == 0
                 else:
@@ -176,7 +178,8 @@ try:
                     card.get_by_text("Market only · Ineligible", exact=True).first.wait_for()
                 else:
                     card.get_by_text("Graded Play", exact=True).first.wait_for()
-                    for value in ["71.5", "103.0", "Winthrop Eagles +33.5", "1.99 pt edge", "Under 174.5", "162.7"]:
+                    card.get_by_text("WIN +33.5", exact=True).wait_for()
+                    for value in ["1.99 pt edge", "Under 174.5"]:
                         assert value in card.inner_text(), (case, width, value, card.inner_text())
                 assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
                 toggle = card.locator(":scope > details > summary")
@@ -187,6 +190,7 @@ try:
                 assert "Primary" not in card.inner_text()
                 if case in ("locked", "unpriced"):
                     text = card.inner_text()
+                    assert all(s in text for s in ["71.5", "103.0", "162.7", "WIN +33.5"]), text
                     assert text.count("1.99 pt edge") == 1 and "Odds -" not in text and "home cover" not in text, text
                     assert "55.59%" in text and "57.70%" in text and "independent total" in text.lower(), text
                     assert card.get_by_text("Graded Play", exact=True).count() == 1
@@ -202,17 +206,34 @@ try:
                 # Exercise observed missing-market and preview states with their own saved numbers.
                 if args.dec13 and case == "preview":
                     data = json.loads(args.dec13.read_bytes())
-                    page.clock.set_fixed_time("2026-12-13T14:53:20Z")
+                    page.clock.set_fixed_time("2026-12-13T15:24:15Z")
                     page.goto(origin + "/?sport=NCAAM&tab=Full+Slate")
                     cards = page.locator(".ncaamAstra")
                     cards.first.wait_for()
                     assert cards.count() == 28 and cards.locator(".astraPrimaryBadge").count() == 0
-                    assert cards.locator(".nflAstraMarkets .projectionAdjustment").count() == 0
+                    assert cards.locator(".projectionAdjustment").count() == 0
+                    heading = page.locator(".nbaIntro h2")
+                    assert heading.inner_text() == "NCAAM Projections"
+                    assert heading.evaluate("""e => getComputedStyle(e).fontWeight === '700' &&
+                        getComputedStyle(e.parentElement).borderBottomWidth === '0px' &&
+                        e.getBoundingClientRect().top - document.querySelector('.fullSlateDateControl').getBoundingClientRect().bottom === 34""")
+                    cards.get_by_text("WCU +27.5", exact=True).wait_for()
+                    cards.get_by_text("ALCN +19.5", exact=True).wait_for()
+                    saved = data["ncaamMarket"]["forecasts"]
+                    rows = cards.evaluate_all("""els => Object.fromEntries(els.map(e => [e.dataset.gameId, {
+                        scores: [...e.querySelectorAll('.ncaamAstraPoints')].map(t=>t.innerText),
+                        body: e.innerText, fits: e.scrollWidth <= e.clientWidth
+                    }]))""")
+                    assert len(rows) == len(saved) == 28
+                    for f in saved:
+                        row = rows[f["gameId"]]
+                        expected = [f"{f[side + '_score']:.1f}" for side in ("away", "home")]
+                        assert row["fits"] and row["scores"] == expected, (width, f["gameId"], row, expected)
+                        assert "Astra implied" not in row["body"] and "Model " not in row["body"]
                     check_totals(page.locator(".ncaamSlateTrial"))
                     navy = page.locator('[data-game-id="401921246"]').first
                     check_tile(navy, width, False)
                     assert all(v in navy.inner_text() for v in ["Unavailable", "61.6", "68.6", "Under 133.5"])
-                    assert navy.locator(".ncaamAstraPoints .projectionAdjustment").all_inner_texts() == ["↓ 1.0 pts", "↑ 1.0 pts"]
                     assert "Astra implied" not in navy.inner_text()
                     lsu = page.locator('[data-game-id="401921705"]').first
                     market = data["ncaamMarket"]
@@ -224,11 +245,10 @@ try:
                     for i, side in enumerate(["away", "home"]):
                         points = lsu.locator(".ncaamAstraPoints").nth(i)
                         model = forecast[side + "_score"]
-                        change = model - forecast["market_tracking"]["baseline_" + side]
-                        assert points.evaluate("e => e.lastChild.textContent") == f"{model:.1f}"
-                        arrow = "↑" if change > 0 else "↓"
-                        assert points.locator(".projectionAdjustment").inner_text() == f"{arrow} {abs(change):.1f} pts"
-                        assert f"{score[side + 'Points']:.1f}" in lsu.locator(".ncaamImplied").inner_text()
+                        assert points.inner_text() == f"{model:.1f}"
+                    lsu.locator(":scope > details > summary").click()
+                    assert "Astra implied (away / home)" in lsu.inner_text()
+                    assert all(f"{score[side + 'Points']:.1f}" in lsu.inner_text() for side in ["away", "home"])
                     print(width, "Dec 13 saved Navy and LSU score rows passed")
                 # Optional full private HTTP capture. No real requests, writes or replay API.
                 if args.dec12 and case == "locked":
@@ -253,7 +273,7 @@ try:
                     if completed.count() and not completed.evaluate("el => el.open"):
                         completed.locator(":scope > summary").click()
                     cards = slate.locator("article[data-game-id]")
-                    assert cards.count() == 91
+                    assert cards.count() == 91 and cards.locator(".projectionAdjustment").count() == 0
                     check_totals(slate)
                     assert "Primary" not in slate.inner_text()
                     assert cards.locator(".astraPrimaryBadge").count() == 3
@@ -278,7 +298,9 @@ try:
                         check_tile(row, width, primary, edge)
                         summary = row.inner_text()
                         if line:
-                            for value in [line, away, home]:
+                            compact = {"401925714": "WIN +33.5", "401920301": "UND +10.5"}.get(event, line)
+                            assert row.locator('[aria-label="Spread projection"] strong').get_attribute("title") == line
+                            for value in [compact, away, home]:
                                 assert value in summary, (width, event, value, summary)
                             if combined == "Unavailable":
                                 assert "Market only" in summary
@@ -292,7 +314,7 @@ try:
                         assert "replay" not in text.lower()
                         assert row.get_by_text("Graded Play", exact=True).count() == int(primary)
                         if line:
-                            for value in [market, combined, line, edge, away, home]:
+                            for value in [market, combined, compact, edge, away, home]:
                                 assert value in text, (event, value, text)
                         else:
                             assert "Spread and score unavailable" in text and "Florida Atlantic Owls +10.5" not in text

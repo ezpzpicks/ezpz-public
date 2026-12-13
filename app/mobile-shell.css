@@ -33,11 +33,6 @@
 @media(prefers-reduced-motion:reduce){.ez-refreshing{animation:none}}
 /* NCAAM phone trial: other sports and desktop retain their current presentation. */
 @media(max-width:760px){
-  body:has(.ncaamSlateTrial){background:#101112}
-  body:has(.ncaamSlateTrial)::before{display:none}
-  .ncaamSlateTrial{gap:0}
-  .ncaamSlateTrial .nbaIntro{padding:10px 0 18px}
-  .ncaamSlateTrial .nbaIntro h2{font-size:22px;letter-spacing:-.04em}
   .ncaamCompact{padding:18px 0 10px;border-top:1px solid #343638;min-width:0;color:#e7e9ec;font-variant-numeric:tabular-nums}
   .ncaamCompactMeta{display:flex;justify-content:space-between;gap:10px;color:#aeb1b6;font-size:11px;margin-bottom:12px}
   .ncaamScoreLabel{text-align:right;color:#aeb1b6;font-size:10px;margin-bottom:8px}
@@ -63,31 +58,12 @@
   .ncaamSheetHeader button{min-height:44px;border:1px solid #50545a;border-radius:8px;padding:8px 12px;background:#202326;color:#e8edf4;font:inherit}
   .ncaamSlateTrial .ncaamSheet .nbaCard{padding:16px 0;border:0;background:none;border-radius:0}
   .ncaamSlateTrial .ncaamSheet .nbaMarketCard,.ncaamSlateTrial .ncaamSheet .nbaScore>div{background:#1b1e21;border-color:#34383e}
-  body:has(.ncaamSlateTrial) .ez-context{max-width:180px;margin-left:0}
-  body:has(.ncaamSlateTrial) .ez-context select{background:#202225;border-color:#404348}
-  body:has(.ncaamSlateTrial) .ez-nav{background:#191b1e;border-color:#3a3d42;border-radius:0;box-shadow:none}
-  body:has(.ncaamSlateTrial) .ez-nav .ez-nav-active{background:#243348;color:#a8ceff;border-color:transparent}
-  body:has(.ncaamSlateTrial) .ez-refresh{background:#202225;border-color:#404348}
-  body:has(.ncaamSlateTrial) .nbaControls{background:none;border:0;padding:12px 0}
-  body:has(.ncaamSlateTrial) .nbaControls select{background:#202225;border-color:#404348}
 }
 /* Reference composition, limited to the existing NCAAM mobile trial. */
 .ez-trial-brand,.ncaamStartTime{display:none}
 @media(max-width:760px){
- body:has(.ncaamArchive){background:#0c1015}
- body:has(.ncaamArchive)::before{display:none}
- body:has(.ncaamArchive) .ez-header{border:0;padding:6px 0;min-height:56px}
- body:has(.ncaamArchive) .ez-brand{display:none}
- body:has(.ncaamArchive) .ez-trial-brand{display:flex;align-items:center;min-width:0;gap:12px;color:#168fff}
  .ez-trial-brand svg{width:43px;height:30px;flex:none}
  .ez-trial-brand>span{border-left:1px solid #59616c;padding-left:12px;color:#f7f8fa;font-size:20px;font-weight:850;letter-spacing:-.04em;white-space:nowrap}
- body:has(.ncaamArchive) .ez-refresh{width:36px;height:36px;border:0;background:none;color:#aab1bd}
- body:has(.ncaamArchive) .ez-context{max-width:122px;margin:10px 0 18px}
- body:has(.ncaamArchive) .ez-context select{border:1px solid #5c6876;border-radius:24px;background:#171e26;font-size:15px;font-weight:700;padding-left:16px;min-height:40px}
- .ncaamArchive{position:relative;min-width:0}
- .ncaamSlateTrial .nbaIntro{padding:3px 0 16px;border-bottom:1px solid #48515b;margin-bottom:0;min-height:53px}
- .ncaamSlateTrial .nbaIntro h2{font-size:28px;line-height:1.15;margin:0;font-weight:800;letter-spacing:-.035em;white-space:nowrap}
- .ncaamSlateTrial .ncaamTitleSport{display:none}
  .ncaamStartTime{display:block;margin:18px 0 12px;font-size:17px;font-weight:750;letter-spacing:.01em;color:#dde1e7}
  .ncaamCompact{background:#101112;border:1px solid #2d3946;border-radius:9px;padding:10px 12px 0;margin-bottom:12px}
  .ncaamScoreLabel{font-size:9px;text-align:right;color:#9ba6b4;margin:0 60px 5px 0}
@@ -106,8 +82,6 @@
  .ncaamCompactMarket>.ncaamEdge{font-size:12px;color:#cbd1da;text-align:left}
  .ncaamOpen{border-top:1px solid #46515e;color:#57afff;font-size:14px;font-weight:700;min-height:44px;padding:8px 0}
  .ncaamOpen>span[aria-hidden]{font-size:26px;font-weight:400;line-height:1}
- body:has(.ncaamArchive) .ez-nav{background:#111820;border-color:#303c49;border-radius:0;box-shadow:none}
- body:has(.ncaamArchive) .ez-nav .ez-nav-active{background:transparent;border:0;border-radius:0;color:#3ea6ff;box-shadow:inset 0 -3px #3ea6ff}
  .ncaamSheet{background:#0c1015}
  .ncaamSheetHeader{background:#0c1015}
  .ncaamSheet .nbaMarkets{grid-template-columns:1fr}
