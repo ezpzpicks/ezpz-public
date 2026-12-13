@@ -324,5 +324,35 @@
     "observedAt": "2026-12-10T23:37:00.553Z",
     "receipt": "betmgm-editorial-2026-12-09-min-ne-jefferson-receptions-7-5",
     "threshold": 7.5
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_14_IND_PHI",
+    "kickoff": "2026-12-13T18:00:00.000Z",
+    "playerId": "00-0036223",
+    "market": "Rushing Yards",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://betsharp.com/nfl/player/jonathan-taylor",
+    "observedAt": "2026-12-13T16:09:46.429Z",
+    "receipt": "dec13-2026-ind_phi-reported-77.5",
+    "threshold": 77.5,
+    "thesis": "Over"
+  },
+  {
+    "kind": "market",
+    "eventId": "2026_14_HOU_WAS",
+    "kickoff": "2026-12-13T18:00:00.000Z",
+    "playerId": "00-0034383",
+    "market": "Receiving Yards",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/dalton-schultz/",
+    "observedAt": "2026-12-13T16:09:46.429Z",
+    "receipt": "dec13-2026-hou_was-reported-20.5",
+    "threshold": 20.5,
+    "thesis": "Over"
   }
 ]
