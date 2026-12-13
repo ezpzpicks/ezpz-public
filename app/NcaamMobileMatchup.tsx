@@ -2,8 +2,7 @@
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
 import type { ReactNode } from "react";
-import ProjectionAdjustment from "./ProjectionAdjustment";
-import { TeamLogoName } from "./TeamLogoName";
+import { NcaamSpreadLabel, TeamLogoName } from "./TeamLogoName";
 import CompactMatchup, { savedNumber, type CompactMarket } from "./CompactMatchup";
 import { ncaamProjectionAdjustments, type savedNcaamTeamScore } from "../lib/ncaamProjectionAdjustments";
 import type { ncaamReversedTotalView } from "../lib/ncaamTotalDisplay";
@@ -16,11 +15,12 @@ export default function NcaamMobileMatchup({ game, forecast, primary, teamScore,
  const final = game.Completed === "TRUE" || game.Status === "STATUS_FINAL";
  if (primary && sport === "NCAAM" && !modelPlays) {
    return <NcaamAstraCard game={game} view={primary} teamScore={teamScore} final={final}
-     totalPick={totalView?.pick ?? forecast?.total_pick} totalEdge={totalView?.edge ?? forecast?.total_edge}
-     total={totalView?.total ?? forecast?.total}>{children}</NcaamAstraCard>;
+     totalPick={totalView?.pick ?? forecast?.total_pick} totalEdge={totalView?.edge ?? forecast?.total_edge}>{children}</NcaamAstraCard>;
  }
- const adjustments = sport === "NCAAM" ? totalView?.adjustments ?? ncaamProjectionAdjustments(forecast) : projectionAdjustments(forecast);
- const rows = markets || (forecast ? [{ name: "Spread", ...spreadProjection, selection: forecast.spread_pick || "No market line", detail: forecast.home_spread_edge == null ? "Edge unavailable" : `${Math.abs(forecast.home_spread_edge).toFixed(1)} pt edge` }, { name: "Total", selection: totalView?.pick ?? (forecast.total_pick || "No market line"), detail: totalView ? `${Math.abs(totalView.edge).toFixed(1)} pt edge` : forecast.total_edge == null ? "Edge unavailable" : `${Math.abs(forecast.total_edge).toFixed(1)} pt edge`, ...(totalView ? { projection: totalView.total.toFixed(1), adjustment: totalView.adjustments.total } : {}) }] : []);
+ const adjustments = sport === "NCAAM"
+   ? modelPlays ? ncaamProjectionAdjustments(forecast) : null
+   : projectionAdjustments(forecast);
+ const rows = markets || (forecast ? [{ name: "Spread", ...spreadProjection, selection: forecast.spread_pick || "No market line", detail: forecast.home_spread_edge == null ? "Edge unavailable" : `${Math.abs(forecast.home_spread_edge).toFixed(1)} pt edge` }, { name: "Total", selection: totalView?.pick ?? (forecast.total_pick || "No market line"), detail: totalView ? `${Math.abs(totalView.edge).toFixed(1)} pt edge` : forecast.total_edge == null ? "Edge unavailable" : `${Math.abs(forecast.total_edge).toFixed(1)} pt edge`, ...(totalView ? { projection: totalView.total.toFixed(1), adjustment: adjustments?.total } : {}) }] : []);
  const stamp = Date.parse(game["Game Time"]);
  const inProgress = game.Status==="STATUS_IN_PROGRESS";
  const status = final ? "Final" : !forecast ? "Pending" : "Preview";
@@ -34,9 +34,9 @@ export default function NcaamMobileMatchup({ game, forecast, primary, teamScore,
 }
 
 /** Both widths use the NFL Astra layout. Scores and eligibility stay sport-specific. */
-function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, total, children }: {
+function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, children }: {
   game: Record<string,string>; view: ProjectionSpread; teamScore?: ReturnType<typeof savedNcaamTeamScore>;
-  final: boolean; totalPick?: string; totalEdge?: number | null; total?: number; children: ReactNode;
+  final: boolean; totalPick?: string; totalEdge?: number | null; children: ReactNode;
 }) {
   const spread = primaryCompact(view);
   const implied = view.evaluation?.score;
@@ -50,7 +50,7 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, to
     timeZone: "America/New_York", hour: "numeric", minute: "2-digit",
   }) + " ET" : "Time unavailable";
   const scores = teamScore ? [teamScore.away, teamScore.home] : [implied?.awayPoints, implied?.homePoints];
-  const deltas = [teamScore?.adjustments?.awayScore, teamScore?.adjustments?.homeScore];
+  const side = implied?.side;
   return <article className="ncaamAstra" data-game-id={game["Game ID"]} data-primary={!!spread.astraPrimary}
     aria-label={view.away+" at "+view.home}>
     <div className="nflAstraMeta"><span>{clock}</span><span>{status}</span></div>
@@ -63,31 +63,31 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, to
     </div>
     {[view.away, view.home].map((team, i) => <div key={team} className="nflAstraScore">
       <TeamLogoName sport="NCAAM" team={team} compact />
-      <strong className="ncaamAstraPoints">
-        <ProjectionAdjustment points={deltas[i]} label={team+" score"}/>
-        {scores[i]?.toFixed(1) ?? "—"}
-      </strong>
+      <strong className="ncaamAstraPoints">{scores[i]?.toFixed(1) ?? "—"}</strong>
       {showActual && <strong>{actual[i]}</strong>}
     </div>)}
-    {teamScore && implied && <div className="ncaamImplied">
-      Astra implied (away / home) · {implied.awayPoints.toFixed(1)} / {implied.homePoints.toFixed(1)}
-    </div>}
     <div className="nflAstraMarkets">
       <section aria-label="Spread projection">
         <div className="nflAstraLabel">Spread{spread.astraPrimary && <span className="astraPrimaryBadge">Graded Play</span>}</div>
-        <strong>{spread.selection}</strong>
+        <strong title={spread.selection} aria-label={spread.selection}>
+          {side === "Away" || side === "Home"
+            ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
+            : spread.selection}
+        </strong>
         {implied && <div>{spread.detail}</div>}
         {implied?.combinedHome === null && <div>{spread.grade}</div>}
       </section>
       <section aria-label="Total projection">
-        <div className="nflAstraLabel">Total{total != null && <small>Model {total.toFixed(1)}</small>}</div>
+        <div className="nflAstraLabel">Total</div>
         <strong>{totalPick || "Unavailable"}</strong>
         {totalEdge != null && <div>{Math.abs(totalEdge).toFixed(1)} pt edge</div>}
       </section>
     </div>
     <details>
       <summary>Matchup details</summary>
-      {(implied || !teamScore) && <p>{primaryLabel(view)}</p>}
+      {teamScore && implied
+        ? <p>Astra implied (away / home) · {implied.awayPoints.toFixed(1)} / {implied.homePoints.toFixed(1)} · Market total {implied.total}</p>
+        : !teamScore && <p>{primaryLabel(view)}</p>}
       {children}
     </details>
   </article>;

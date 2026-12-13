@@ -42,6 +42,24 @@ function normalizeTeam(value: unknown) {
     .trim();
 }
 
+// Keep the provider's actual short code distinct from fuzzy logo aliases.
+function ncaamAbbreviations(rows: DirectoryEntry[]) {
+  const seen = new Set<string>();
+  const ambiguous = new Set<string>();
+  const labels: Record<string, { name: string; code: string }> = {};
+  for (const row of rows) {
+    const { id, displayName: name, abbreviation: code } = row?.team ?? {};
+    if (!id || !/^\d+$/.test(id)) continue;
+    if (seen.has(id)) ambiguous.add(id);
+    seen.add(id);
+    if (!name || !code || !/^[A-Z][A-Z0-9&-]{1,5}$/.test(code)) continue;
+    if (seen.has(code)) ambiguous.add(code);
+    seen.add(code);
+    labels[id] = { name, code };
+  }
+  return Object.fromEntries(Object.entries(labels).filter(([id, { code }]) => !ambiguous.has(id) && !ambiguous.has(code)));
+}
+
 export async function GET(request: NextRequest) {
   const sport = String(request.nextUrl.searchParams.get("sport") || "").toUpperCase() as SupportedSport;
   const path = SPORT_PATHS[sport];
@@ -91,8 +109,10 @@ export async function GET(request: NextRequest) {
       if (candidates.size === 1) logos[alias] = [...candidates][0];
     }
 
+    const labels = sport === "NCAAM" && request.nextUrl.searchParams.get("labels") === "1"
+      ? { abbreviations: ncaamAbbreviations(rows) } : {};
     return NextResponse.json(
-      { ok: true, sport, logos },
+      { ok: true, sport, logos, ...labels },
       { headers: { "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800" } },
     );
   } catch (error) {

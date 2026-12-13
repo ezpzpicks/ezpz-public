@@ -24,19 +24,15 @@
 .nflAstraLabel span {color:#062442; background:#8ed6ff; border-radius:6px; padding:3px 8px; font-size:12px; font-weight:800; }
 .nflAstraMarkets strong { display:block; margin:5px 0; font-size:clamp(16px,2vw,20px); }
 .nflAstraMarkets section>div:last-child,.nflAstra details,.nflAstra p,
-.ncaamAstra > details,.ncaamImplied {font-size:13px; color:var(--muted-nfl); line-height:1.5;}
+.ncaamAstra > details {font-size:13px; color:var(--muted-nfl); line-height:1.5;}
 .nflAstra summary,.ncaamAstra > details > summary {cursor:pointer; padding:9px 0 4px; color:#def0ff; font-weight:650;}
 .nflAstra summary:focus-visible,.ncaamAstra > details > summary:focus-visible {outline:2px solid #fff; outline-offset:3px;}
 @media(max-width:360px){.nflAstraMarkets section{padding:8px}.nflAstraLabel span{font-size:11px;padding:3px 6px}}
 
-/* The NCAA score can carry a saved points change and a separate market illustration. */
-.ncaamAstraPoints { white-space:nowrap; }
-.ncaamAstraPoints .projectionAdjustment { margin:0 6px 0 0; vertical-align:middle; }
-.ncaamImplied { margin-top:8px; }
-.ncaamAstra .nflAstraLabel small { font-size:12px; font-weight:500; }
 .ncaamAstra .nflAstraMarkets section > div:not(.nflAstraLabel) { font-size:13px; line-height:1.5; color:var(--muted-nfl); }
 .ncaamSlateTrial:has(.ncaamAstra) .ncaamStartTime { display:none; }
-.ncaamSlateTrial:has(.ncaamAstra) { gap:16px; }
+/* Match the NFL slate history layout around the date control and heading. */
+.ncaamArchive { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; min-width:0; }
 @media(max-width:410px) {
   .completedGames .nflAstraLabel span { font-size:11px; padding:3px 6px; }
 }

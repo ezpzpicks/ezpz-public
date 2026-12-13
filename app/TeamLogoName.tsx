@@ -8,6 +8,7 @@ type LogoDirectory = Record<string, string>;
 
 const directoryValues = new Map<LogoSport, LogoDirectory>();
 const directoryPromises = new Map<LogoSport, Promise<LogoDirectory>>();
+let ncaamLabels: Record<string, { name: string; code: string }> = {};
 
 function normalizeTeam(value: unknown) {
   return normalizeTexasAmAlias(value)
@@ -28,10 +29,12 @@ function loadDirectory(sport: LogoSport) {
   const pending = directoryPromises.get(sport);
   if (pending) return pending;
 
-  const request = fetch(`/api/team-logos?sport=${sport}`, { cache: "force-cache" })
+  const url = `/api/team-logos?sport=${sport}` + (sport === "NCAAM" ? "&labels=1" : "");
+  const request = fetch(url, { cache: "force-cache" })
     .then(async (response) => {
       if (!response.ok) return {} as LogoDirectory;
       const payload = await response.json();
+      if (sport === "NCAAM") ncaamLabels = payload?.abbreviations ?? {};
       return (payload?.logos || {}) as LogoDirectory;
     })
     .catch(() => ({} as LogoDirectory))
@@ -88,6 +91,18 @@ function selectionTeam(selection: string, matchup: string) {
     return Boolean(teamKey && (selectionKey === teamKey || selectionKey.startsWith(`${teamKey} `) || teamKey.startsWith(`${selectionKey} `)));
   });
   return candidates.length === 1 ? candidates[0] : "";
+}
+
+export function NcaamSpreadLabel({ teamId, team, selection }: { teamId: string; team: string; selection: string }) {
+  const [labels, setLabels] = useState(ncaamLabels);
+  useEffect(() => {
+    let active = true;
+    loadDirectory("NCAAM").then(() => { if (active) setLabels(ncaamLabels); });
+    return () => { active = false; };
+  }, []);
+  const label = labels[teamId];
+  return label && label.name === team && selection.startsWith(team + " ")
+    ? label.code + selection.slice(team.length) : selection;
 }
 
 export function TeamLogoName({
