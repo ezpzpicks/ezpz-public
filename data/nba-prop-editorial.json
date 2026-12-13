@@ -3926,5 +3926,121 @@
     "observedAt": "2026-12-13T14:42:57.249Z",
     "receipt": "reported-8d014639a6186ab6c4476797",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600349",
+    "playerId": "1628369",
+    "market": "Rebounds",
+    "espnEventId": "401910098",
+    "espnPlayerId": "4065648",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T20:00:00Z",
+    "home": "BKN",
+    "away": "BOS",
+    "team": "BOS",
+    "player": "Jayson Tatum",
+    "grade": "B",
+    "rank": 2,
+    "why": "Work’s Astra 6.3 picks Over 7.5 rebounds, projecting 8–10. The independent minutes model expects 35.1 minutes and 8.1 boards; his last five games include 10, 11 and 18 rebounds.",
+    "sample": "5 recent rebound logs and a 6-game independent projections board.",
+    "caveat": "Requires a normal workload. A shortened rotation or blowout can cut into the rebound volume.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_12_30PM.pdf",
+      "observedAt": "2026-12-13T18:05:54.281Z",
+      "metrics": [
+        {
+          "label": "Official availability",
+          "value": "Boston lists 2 rotation players questionable for rest; Tatum is not listed.",
+          "sample": "12:30 p.m. ET NBA injury report"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T18:05:54.281Z",
+      "metrics": [
+        {
+          "label": "Expected starter workload",
+          "value": "35.1 projected minutes and 8.1 rebounds",
+          "sample": "Six-game December 13 projections board"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T18:05:54.281Z",
+    "source": "https://www.nba.com/game/bos-vs-bkn-0022600349"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600349",
+    "playerId": "1628369",
+    "market": "Rebounds",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 7.5,
+    "source": "https://betsharp.com/nba/player/jayson-tatum",
+    "observedAt": "2026-12-13T18:05:54.282Z",
+    "receipt": "reported-astra63-dec13-1628369-7.5",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600350",
+    "playerId": "1630567",
+    "market": "Points",
+    "espnEventId": "401910099",
+    "espnPlayerId": "4433134",
+    "date": "2026-12-13",
+    "tip": "2026-12-13T20:30:00Z",
+    "home": "OKC",
+    "away": "TOR",
+    "team": "TOR",
+    "player": "Scottie Barnes",
+    "grade": "B+",
+    "rank": 2,
+    "why": "Work’s Astra 6.3 picks Over 24.5 points, projecting 26–31. With Kawhi Leonard out, Barnes is projected for 36.3 minutes and 26.5 points by a separate model. Oklahoma City is missing Holmgren, Jalen Williams and Wallace.",
+    "sample": "17 season appearances; separate 6-game projections board.",
+    "caveat": "Requires normal starter minutes. Oklahoma City can still suppress efficiency; projections disagree.",
+    "defense": {
+      "source": "https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-13_12_30PM.pdf",
+      "observedAt": "2026-12-13T18:05:54.281Z",
+      "metrics": [
+        {
+          "label": "Official availability",
+          "value": "3 Thunder defenders out: Holmgren, Jalen Williams and Wallace. Leonard is out for Toronto.",
+          "sample": "12:30 p.m. ET NBA injury report"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://thecapper.io/nba/projections/",
+      "observedAt": "2026-12-13T18:05:54.281Z",
+      "metrics": [
+        {
+          "label": "Expected starter workload",
+          "value": "36.3 projected minutes and 26.5 points",
+          "sample": "Six-game December 13 projections board"
+        }
+      ]
+    },
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T18:05:54.281Z",
+    "source": "https://www.nba.com/game/tor-vs-okc-0022600350"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600350",
+    "playerId": "1630567",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 24.5,
+    "source": "https://betsharp.com/nba/player/scottie-barnes",
+    "observedAt": "2026-12-13T18:05:54.282Z",
+    "receipt": "reported-astra63-dec13-1630567-24.5",
+    "thesis": "Over"
   }
 ]
