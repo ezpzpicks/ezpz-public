@@ -36,5 +36,43 @@
       "observedAt": "2026-12-13T19:57:09.741Z",
       "sample": "Work reviewed 5 recent Hampton games and season-to-date Las Vegas RB defense through Week 13."
     }
+  },
+  {
+    "eventId": "2026_14_NYG_SEA",
+    "playerId": "00-0039337",
+    "team": "NYG",
+    "market": "Receiving Yards",
+    "side": "Under",
+    "line": 59.5,
+    "kind": "selection",
+    "id": "analyst_astra63_2026_14_NYG_SEA_0039337",
+    "date": "2026-12-13",
+    "away": "NYG",
+    "home": "SEA",
+    "kickoff": "2026-12-13T21:25:00.000Z",
+    "player": "Malik Nabers",
+    "decision": "reviewed-qualified",
+    "analyst": "ChatGPT",
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-13T20:11:28.036Z",
+    "why": "Astra 6.3 projected 43–55 receiving yards. Seattle had allowed 102.5 yards per game and 6.21 yards per target to wide receivers. Nabers had 43, 44, 55, 77 and 27 receiving yards in his last five.",
+    "quote": {
+      "eventId": "2026_14_NYG_SEA",
+      "playerId": "00-0039337",
+      "team": "NYG",
+      "market": "Receiving Yards",
+      "side": "Under",
+      "line": 59.5,
+      "kickoff": "2026-12-13T21:25:00.000Z",
+      "observedAt": "2026-12-13T17:38:00.000Z",
+      "validUntil": "2026-12-13T21:25:00.000Z",
+      "source": "https://linesmart.app/nfl/props/malik-nabers/",
+      "book": "FanDuel"
+    },
+    "evidence": {
+      "source": "https://www.bigblueview.com/new-york-giants-roster/183601/giants-seahawks-inactives-theo-johnson-doesnt-get-a-jersey-for-third-straight-week",
+      "observedAt": "2026-12-13T20:11:28.036Z",
+      "sample": "Seattle’s 12 games through Week 13 and Nabers’s 5 most recent games."
+    }
   }
 ]
