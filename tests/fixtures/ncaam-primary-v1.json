@@ -1,0 +1,1655 @@
+[
+  {
+    "game": {
+      "Away Score": "",
+      "Away Team": "Winthrop Eagles",
+      "Away Team ID": "2737",
+      "Completed": "FALSE",
+      "Date": "2026-12-12",
+      "Game": "Winthrop Eagles @ Utah State Aggies",
+      "Game ID": "401925714",
+      "Game Key": "2026-12-12|ncaam|401925714",
+      "Game Time": "2026-12-13T03:00Z",
+      "Home Score": "",
+      "Home Team": "Utah State Aggies",
+      "Home Team ID": "328",
+      "Neutral Site": "false",
+      "Result Updated": "",
+      "Season": "2027",
+      "Source": "ESPN NCAAM schedule; ScoresAndOdds market lines",
+      "Status": "STATUS_SCHEDULED"
+    },
+    "evidence": {
+      "providerDate": "2026-12-12",
+      "season": 2027,
+      "gameId": "401925714",
+      "tipoff": "2026-12-13T03:00Z",
+      "awayTeamId": "2737",
+      "homeTeamId": "328",
+      "awayConferenceId": "6",
+      "homeConferenceId": "21",
+      "conferenceCompetition": false
+    },
+    "base": {
+      "gameId": "401925714",
+      "tipoff": "2026-12-13T03:00:00+00:00",
+      "away_team": "Winthrop Eagles",
+      "home_team": "Utah State Aggies",
+      "home_id": "328",
+      "away_id": "2737",
+      "home_rating": {
+        "team": "Utah St.",
+        "offense": 122.65405541981539,
+        "defense": 98.5316852096216,
+        "tempo": 70.53041667159675,
+        "games_played": 10,
+        "d1_games_played": 10
+      },
+      "away_rating": {
+        "team": "Winthrop",
+        "offense": 106.56224036664972,
+        "defense": 117.58934708523049,
+        "tempo": 72.57171303291587,
+        "games_played": 9,
+        "d1_games_played": 9
+      },
+      "home_court_points": 3.4795,
+      "neutral_site": false,
+      "lineup_margin_change": 0,
+      "lineup_adjustment": {
+        "policy": "ncaam-torvik-roster-verified-minute-deltas-v2",
+        "as_of": "2026-12-13T02:37:37.623204+00:00",
+        "ratingsSource": "Bart Torvik player profiles with completed-season fallback",
+        "ratingsSourceUrl": "https://barttorvik.com/getadvstats.php?year=2026&csv=1",
+        "reference": "Availability deltas from the verified current roster; 200 regulation minutes",
+        "scenarios": [],
+        "away": {
+          "applied": false,
+          "offense_change_per_100": 0,
+          "defense_improvement_per_100": 0,
+          "players": [],
+          "flags": [
+            "RotoWire unavailable; availability unchecked. Team baseline retained."
+          ]
+        },
+        "home": {
+          "applied": false,
+          "offense_change_per_100": 0,
+          "defense_improvement_per_100": 0,
+          "players": [],
+          "flags": [
+            "RotoWire unavailable; availability unchecked. Team baseline retained."
+          ]
+        }
+      },
+      "ratings_observed_at": "2026-12-12T23:02:49+00:00",
+      "ratings_source_url": "https://barttorvik.com/2027_team_results.csv",
+      "possessions": 73.84929378238215,
+      "matchup_projection": {
+        "model_version": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+        "status": "provisional",
+        "as_of": "2026-12-13T02:37:37.623204+00:00",
+        "tipoff": "2026-12-13T03:00:00+00:00",
+        "season": 2027,
+        "ratings_source_url": "https://barttorvik.com/2027_team_results.csv",
+        "ratings_observed_at": "2026-12-12T23:02:49+00:00",
+        "benchmark_sha256": "59d7464ec702f577ef19cd6263e498f894bffff0293cd92bcc356c9682c9dd7c",
+        "national_benchmark": {
+          "observed_at": "2026-12-12T23:02:49+00:00",
+          "season": 2027,
+          "team_count": 365,
+          "metrics": {
+            "offense": {
+              "mean": 106.90474407268499,
+              "sd": 7.7463994104476495
+            },
+            "defense": {
+              "mean": 106.92572392943735,
+              "sd": 6.079609993678529
+            },
+            "tempo": {
+              "mean": 68.33745128631587,
+              "sd": 2.8152573810997246
+            }
+          }
+        },
+        "team_inputs": {
+          "away": {
+            "team": "Winthrop",
+            "offense": 106.56224036664972,
+            "defense": 117.58934708523049,
+            "tempo": 72.57171303291587
+          },
+          "home": {
+            "team": "Utah St.",
+            "offense": 122.65405541981539,
+            "defense": 98.5316852096216,
+            "tempo": 70.53041667159675
+          }
+        },
+        "possessions": 73.84929378238215,
+        "pairings": {
+          "away": {
+            "baseline_efficiency": 106.91523400106118,
+            "offense_deviation": -0.3425037060352736,
+            "opponent_defense_deviation": -8.394038719815754,
+            "expected_efficiency": 98.17869157521015,
+            "neutral_points": 73.53638675143995
+          },
+          "home": {
+            "baseline_efficiency": 106.91523400106118,
+            "offense_deviation": 15.749311347130401,
+            "opponent_defense_deviation": 10.663623155793132,
+            "expected_efficiency": 133.32816850398473,
+            "neutral_points": 99.86354072013096
+          }
+        },
+        "adjustments": {
+          "away": {
+            "player_offense_per_100": 0,
+            "opponent_defense_per_100": 0,
+            "player_points": 0,
+            "home_court_points": -1.73975,
+            "offense_bonus": {
+              "qualified": false,
+              "offense_z": -0.04421456832878192,
+              "opponent_defense_z": -1.3806870388962,
+              "opponent_defense_band": "strong",
+              "points": 0
+            },
+            "opponent_defense_deduction": {
+              "qualified": false,
+              "defense_z": -1.3806870388962,
+              "opponent_offense_z": -0.04421456832878192,
+              "opponent_offense_band": "below_average",
+              "points": 0
+            }
+          },
+          "home": {
+            "player_offense_per_100": 0,
+            "opponent_defense_per_100": 0,
+            "player_points": 0,
+            "home_court_points": 1.73975,
+            "offense_bonus": {
+              "qualified": true,
+              "offense_z": 2.033113774883482,
+              "opponent_defense_z": 1.7539978990232892,
+              "opponent_defense_band": "very_weak",
+              "points": 15
+            },
+            "opponent_defense_deduction": {
+              "qualified": false,
+              "defense_z": 1.7539978990232892,
+              "opponent_offense_z": 2.033113774883482,
+              "opponent_offense_band": "very_strong",
+              "points": 0
+            }
+          }
+        },
+        "away_points": 66.19093748129676,
+        "home_points": 104.83631650812178,
+        "margin": 38.645379026825026,
+        "total": 171.02725398941854,
+        "calibrated_probabilities": false,
+        "tempo_model": {
+          "method": "ncaam-paired-tempo-fit-2026-12-07-v1",
+          "national_tempo": 68.33745128631587,
+          "away_ratio": 1.0619610721046584,
+          "home_ratio": 1.0320902425244531
+        },
+        "offense_bonus_policy": {
+          "version": "ncaam-very-strong-offense-progressive-2026-11-16-v2",
+          "status": "experimental",
+          "qualifying_offense_z": 1.5,
+          "points_by_opponent_defense": {
+            "very_strong": 1,
+            "strong": 3,
+            "above_average": 5,
+            "below_average": 5,
+            "weak": 8,
+            "very_weak": 15
+          }
+        },
+        "defense_deduction_policy": {
+          "version": "ncaam-very-strong-defense-mirrored-2026-11-18-v1",
+          "status": "experimental",
+          "qualifying_defense_z": -1.5,
+          "points_by_opponent_offense": {
+            "very_strong": 1,
+            "strong": 3,
+            "above_average": 5,
+            "below_average": 5,
+            "weak": 8,
+            "very_weak": 15
+          }
+        },
+        "sha256": "0f0c1aed8f5df345ec42135f89f70fbbb1adc1d7a87349c80cacbbb4ef11e3c6",
+        "market_models": {
+          "policy": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+          "spread": {
+            "model_version": "ncaam-spread-opponent-pace-response-2026-12-07-v1",
+            "margin": 38.645379026825026,
+            "away_points": 74.87727422237293,
+            "home_points": 113.52265324919796
+          },
+          "total": {
+            "model_version": "ncaam-total-fitted-pace-overtime-2026-12-07-v1",
+            "regulation_total": 170.966181226253,
+            "base_home_margin": 29.437140480101384,
+            "offense_extras_applied": false,
+            "defense_extras_applied": false,
+            "overtime": {
+              "policy": "ncaam-prior-november-overtime-2026-11-21-v1",
+              "parameters": {
+                "intercept": -2.49259655302214,
+                "squared_margin_coefficient": -0.41691748228307984,
+                "neutral_coefficient": 0.04107807768514364,
+                "margin_scale": 10,
+                "conditional_mean_periods": 1.1993355481727574,
+                "training_home_court": 3.2,
+                "regulation_minutes": 40,
+                "overtime_minutes": 5,
+                "training_games": 5714,
+                "training_through": "2025-11-30"
+              },
+              "estimated_overtime_probability": 0.0023827947746974643,
+              "expected_extra_total_points": 0.06107276316553083,
+              "regulation_total": 170.966181226253,
+              "total_including_expected_overtime": 171.02725398941854
+            },
+            "total": 171.02725398941854
+          }
+        },
+        "base_revision": {
+          "reference": {
+            "model_version": "ncaam-v0.16-calibrated-b-spreads-2026-11-22",
+            "status": "provisional",
+            "as_of": "2026-12-13T02:37:37.623204+00:00",
+            "tipoff": "2026-12-13T03:00:00+00:00",
+            "season": 2027,
+            "ratings_source_url": "https://barttorvik.com/2027_team_results.csv",
+            "ratings_observed_at": "2026-12-12T23:02:49+00:00",
+            "benchmark_sha256": "59d7464ec702f577ef19cd6263e498f894bffff0293cd92bcc356c9682c9dd7c",
+            "national_benchmark": {
+              "observed_at": "2026-12-12T23:02:49+00:00",
+              "season": 2027,
+              "team_count": 365,
+              "metrics": {
+                "offense": {
+                  "mean": 106.90474407268499,
+                  "sd": 7.7463994104476495
+                },
+                "defense": {
+                  "mean": 106.92572392943735,
+                  "sd": 6.079609993678529
+                },
+                "tempo": {
+                  "mean": 68.33745128631587,
+                  "sd": 2.8152573810997246
+                }
+              }
+            },
+            "team_inputs": {
+              "away": {
+                "team": "Winthrop",
+                "offense": 106.56224036664972,
+                "defense": 117.58934708523049,
+                "tempo": 72.57171303291587
+              },
+              "home": {
+                "team": "Utah St.",
+                "offense": 122.65405541981539,
+                "defense": 98.5316852096216,
+                "tempo": 70.53041667159675
+              }
+            },
+            "possessions": 74.90055690455716,
+            "pairings": {
+              "away": {
+                "baseline_efficiency": 106.91523400106118,
+                "offense_deviation": -0.3425037060352736,
+                "opponent_defense_deviation": -8.394038719815754,
+                "expected_efficiency": 98.17869157521015,
+                "neutral_points": 73.53638675143995
+              },
+              "home": {
+                "baseline_efficiency": 106.91523400106118,
+                "offense_deviation": 15.749311347130401,
+                "opponent_defense_deviation": 10.663623155793132,
+                "expected_efficiency": 133.32816850398473,
+                "neutral_points": 99.86354072013096
+              }
+            },
+            "adjustments": {
+              "away": {
+                "player_offense_per_100": 0,
+                "opponent_defense_per_100": 0,
+                "player_points": 0,
+                "home_court_points": -1.73975,
+                "offense_bonus": {
+                  "qualified": false,
+                  "offense_z": -0.04421456832878192,
+                  "opponent_defense_z": -1.3806870388962,
+                  "opponent_defense_band": "strong",
+                  "points": 0
+                },
+                "opponent_defense_deduction": {
+                  "qualified": false,
+                  "defense_z": -1.3806870388962,
+                  "opponent_offense_z": -0.04421456832878192,
+                  "opponent_offense_band": "below_average",
+                  "points": 0
+                }
+              },
+              "home": {
+                "player_offense_per_100": 0,
+                "opponent_defense_per_100": 0,
+                "player_points": 0,
+                "home_court_points": 1.73975,
+                "offense_bonus": {
+                  "qualified": true,
+                  "offense_z": 2.033113774883482,
+                  "opponent_defense_z": 1.7539978990232892,
+                  "opponent_defense_band": "very_weak",
+                  "points": 15
+                },
+                "opponent_defense_deduction": {
+                  "qualified": false,
+                  "defense_z": 1.7539978990232892,
+                  "opponent_offense_z": 2.033113774883482,
+                  "opponent_offense_band": "very_strong",
+                  "points": 0
+                }
+              }
+            },
+            "away_points": 67.82091891833156,
+            "home_points": 105.63560799072161,
+            "margin": 37.81468907239007,
+            "total": 173.45652690905317,
+            "calibrated_probabilities": false,
+            "tempo_model": {
+              "method": "adjusted-tempo-ratios-v1",
+              "national_tempo": 68.33745128631587,
+              "away_ratio": 1.0619610721046584,
+              "home_ratio": 1.0320902425244531
+            },
+            "offense_bonus_policy": {
+              "version": "ncaam-very-strong-offense-progressive-2026-11-16-v2",
+              "status": "experimental",
+              "qualifying_offense_z": 1.5,
+              "points_by_opponent_defense": {
+                "very_strong": 1,
+                "strong": 3,
+                "above_average": 5,
+                "below_average": 5,
+                "weak": 8,
+                "very_weak": 15
+              }
+            },
+            "defense_deduction_policy": {
+              "version": "ncaam-very-strong-defense-mirrored-2026-11-18-v1",
+              "status": "experimental",
+              "qualifying_defense_z": -1.5,
+              "points_by_opponent_offense": {
+                "very_strong": 1,
+                "strong": 3,
+                "above_average": 5,
+                "below_average": 5,
+                "weak": 8,
+                "very_weak": 15
+              }
+            },
+            "sha256": "703b8c5eb9a31698ca425c0c5a8f26239fea3b8bb23761b6d301dff92f61cebc",
+            "market_models": {
+              "policy": "ncaam-independent-total-spread-2026-11-21-v1",
+              "spread": {
+                "model_version": "ncaam-spread-prior-calibration-b-2026-11-22-v1",
+                "margin": 37.81468907239007,
+                "away_points": 75.2926191995904,
+                "home_points": 113.10730827198049,
+                "calibration": {
+                  "parameters": {
+                    "version": "ncaam-spread-prior-calibration-b-2026-11-22-v1",
+                    "scale": 0.8308142655650089,
+                    "training_games": 5714,
+                    "training_through": "2025-11-30",
+                    "frozen_at": "2026-11-22T04:19:41.409352+00:00"
+                  },
+                  "source_model_version": "ncaam-v0.14-mirrored-defense-2026-11-18",
+                  "source_margin": 44.80665396869101,
+                  "home_court_points": 3.4795,
+                  "player_margin": 0,
+                  "neutral_margin": 41.32715396869101
+                }
+              },
+              "total": {
+                "model_version": "ncaam-total-core-overtime-2026-11-21-v1",
+                "regulation_total": 173.3999274715709,
+                "base_home_margin": 29.80665396869101,
+                "offense_extras_applied": false,
+                "defense_extras_applied": false,
+                "overtime": {
+                  "policy": "ncaam-prior-november-overtime-2026-11-21-v1",
+                  "parameters": {
+                    "intercept": -2.49259655302214,
+                    "squared_margin_coefficient": -0.41691748228307984,
+                    "neutral_coefficient": 0.04107807768514364,
+                    "margin_scale": 10,
+                    "conditional_mean_periods": 1.1993355481727574,
+                    "training_home_court": 3.2,
+                    "regulation_minutes": 40,
+                    "overtime_minutes": 5,
+                    "training_games": 5714,
+                    "training_through": "2025-11-30"
+                  },
+                  "estimated_overtime_probability": 0.002177270980332535,
+                  "expected_extra_total_points": 0.05659943748226659,
+                  "regulation_total": 173.3999274715709,
+                  "total_including_expected_overtime": 173.45652690905317
+                },
+                "total": 173.45652690905317
+              }
+            }
+          },
+          "team_history": {
+            "away": [
+              7,
+              4.116535447547904,
+              -1.2891750664416861,
+              2.2418554892662272,
+              -9.742943918826983,
+              8.54421954878489,
+              0.6837225680260071,
+              1.944161105200869,
+              -4.692427652886141,
+              -4.920538138650406
+            ],
+            "home": [
+              7,
+              4.456228407274908,
+              2.7828711850997454,
+              1.4258951772266215,
+              24.903413330557733,
+              10.265074787037046,
+              2.0538214244527047,
+              1.318437561782157,
+              7.6402364425172244,
+              0.2962993278856816
+            ]
+          }
+        }
+      },
+      "recordId": "401925714|ncaam-v0.21-pace-opponent-response-2026-12-07|pregame|bea2b6929cfa744a",
+      "modelVersion": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+      "lockedAt": "2026-12-13T02:37:37.623204+00:00",
+      "projection_engine": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+      "total": 171.02725398941854,
+      "fair_home_spread": -38.645379026825026,
+      "home_score": 104.83631650812178,
+      "away_score": 66.19093748129676,
+      "phase": "pregame"
+    },
+    "splits": [
+      {
+        "Away Team": "Winthrop Eagles",
+        "Away Team ID": "2737",
+        "Home Team": "Utah State Aggies",
+        "Home Team ID": "328",
+        "Game ID": "401925714",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401925714",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T16:45:07.042Z",
+        "Market": "Spread",
+        "Selection": "Winthrop Eagles",
+        "Line": "33.5",
+        "Current Bets %": "38",
+        "Current Handle %": "11",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":31.5,\"odds\":\"-110\",\"betsPct\":48,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T17:40:06.770Z\",\"line\":31.5,\"odds\":\"-110\",\"betsPct\":48,\"moneyPct\":15},{\"snapshotTime\":\"2026-12-12T18:45:07.582Z\",\"line\":31.5,\"odds\":\"-110\",\"betsPct\":49,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T19:45:06.956Z\",\"line\":31.5,\"odds\":\"-110\",\"betsPct\":47,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T20:15:07.648Z\",\"line\":32.5,\"odds\":\"-110\",\"betsPct\":47,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T20:45:22.530Z\",\"line\":32.5,\"odds\":\"-110\",\"betsPct\":49,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T21:20:13.215Z\",\"line\":31.5,\"odds\":\"-110\",\"betsPct\":49,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T21:40:38.728Z\",\"line\":31.5,\"odds\":\"-110\",\"betsPct\":45,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T22:25:07.802Z\",\"line\":32.5,\"odds\":\"-110\",\"betsPct\":45,\"moneyPct\":13},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":32.5,\"odds\":\"-110\",\"betsPct\":42,\"moneyPct\":12},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":32.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":28},{\"snapshotTime\":\"2026-12-13T00:55:11.329Z\",\"line\":33.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":28},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":33.5,\"odds\":\"-110\",\"betsPct\":37,\"moneyPct\":27},{\"snapshotTime\":\"2026-12-13T01:40:21.773Z\",\"line\":33.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":24},{\"snapshotTime\":\"2026-12-13T02:25:12.826Z\",\"line\":32.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":24},{\"snapshotTime\":\"2026-12-13T02:30:15.148Z\",\"line\":33.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":11},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":33.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":11}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": ""
+      },
+      {
+        "Away Team": "Winthrop Eagles",
+        "Away Team ID": "2737",
+        "Home Team": "Utah State Aggies",
+        "Home Team ID": "328",
+        "Game ID": "401925714",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401925714",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T16:45:07.042Z",
+        "Market": "Spread",
+        "Selection": "Utah State Aggies",
+        "Line": "-33.5",
+        "Current Bets %": "62",
+        "Current Handle %": "89",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":-31.5,\"odds\":\"-110\",\"betsPct\":52,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T17:40:06.770Z\",\"line\":-31.5,\"odds\":\"-110\",\"betsPct\":52,\"moneyPct\":85},{\"snapshotTime\":\"2026-12-12T18:45:07.582Z\",\"line\":-31.5,\"odds\":\"-110\",\"betsPct\":51,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T19:45:06.956Z\",\"line\":-31.5,\"odds\":\"-110\",\"betsPct\":53,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T20:15:07.648Z\",\"line\":-32.5,\"odds\":\"-110\",\"betsPct\":53,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T20:45:22.530Z\",\"line\":-32.5,\"odds\":\"-110\",\"betsPct\":51,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T21:20:13.215Z\",\"line\":-31.5,\"odds\":\"-110\",\"betsPct\":51,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T21:40:38.728Z\",\"line\":-31.5,\"odds\":\"-110\",\"betsPct\":55,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T22:25:07.802Z\",\"line\":-32.5,\"odds\":\"-110\",\"betsPct\":55,\"moneyPct\":87},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":-32.5,\"odds\":\"-110\",\"betsPct\":58,\"moneyPct\":88},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":-32.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":72},{\"snapshotTime\":\"2026-12-13T00:55:11.329Z\",\"line\":-33.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":72},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":-33.5,\"odds\":\"-110\",\"betsPct\":63,\"moneyPct\":73},{\"snapshotTime\":\"2026-12-13T01:40:21.773Z\",\"line\":-33.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":76},{\"snapshotTime\":\"2026-12-13T02:25:12.826Z\",\"line\":-32.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":76},{\"snapshotTime\":\"2026-12-13T02:30:15.148Z\",\"line\":-33.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":89},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":-33.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":89}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": ""
+      },
+      {
+        "Away Team": "Winthrop Eagles",
+        "Away Team ID": "2737",
+        "Home Team": "Utah State Aggies",
+        "Home Team ID": "328",
+        "Game ID": "401925714",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401925714",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T16:45:07.042Z",
+        "Market": "Total",
+        "Selection": "Over",
+        "Line": "174.5",
+        "Current Bets %": "20",
+        "Current Handle %": "76",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":35,\"moneyPct\":58},{\"snapshotTime\":\"2026-12-12T17:40:06.770Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":34,\"moneyPct\":58},{\"snapshotTime\":\"2026-12-12T18:45:07.582Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":35,\"moneyPct\":62},{\"snapshotTime\":\"2026-12-12T19:15:07.790Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":35,\"moneyPct\":62},{\"snapshotTime\":\"2026-12-12T19:45:06.956Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":35,\"moneyPct\":63},{\"snapshotTime\":\"2026-12-12T20:45:22.530Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":11,\"moneyPct\":20},{\"snapshotTime\":\"2026-12-12T21:10:18.763Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":11,\"moneyPct\":20},{\"snapshotTime\":\"2026-12-12T21:20:13.215Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":11,\"moneyPct\":20},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":12,\"moneyPct\":20},{\"snapshotTime\":\"2026-12-12T22:55:10.126Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":12,\"moneyPct\":20},{\"snapshotTime\":\"2026-12-12T23:05:14.202Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":12,\"moneyPct\":20},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":13,\"moneyPct\":28},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":16,\"moneyPct\":74},{\"snapshotTime\":\"2026-12-13T01:40:21.773Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":19,\"moneyPct\":77},{\"snapshotTime\":\"2026-12-13T02:30:15.148Z\",\"line\":174.5,\"odds\":\"-110\",\"betsPct\":20,\"moneyPct\":76},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":174.5,\"odds\":\"-110\",\"betsPct\":20,\"moneyPct\":76}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": "Over"
+      },
+      {
+        "Away Team": "Winthrop Eagles",
+        "Away Team ID": "2737",
+        "Home Team": "Utah State Aggies",
+        "Home Team ID": "328",
+        "Game ID": "401925714",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401925714",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T16:45:07.042Z",
+        "Market": "Total",
+        "Selection": "Under",
+        "Line": "174.5",
+        "Current Bets %": "80",
+        "Current Handle %": "24",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":65,\"moneyPct\":42},{\"snapshotTime\":\"2026-12-12T17:40:06.770Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":66,\"moneyPct\":42},{\"snapshotTime\":\"2026-12-12T18:45:07.582Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":65,\"moneyPct\":38},{\"snapshotTime\":\"2026-12-12T19:15:07.790Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":65,\"moneyPct\":38},{\"snapshotTime\":\"2026-12-12T19:45:06.956Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":65,\"moneyPct\":37},{\"snapshotTime\":\"2026-12-12T20:45:22.530Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":89,\"moneyPct\":80},{\"snapshotTime\":\"2026-12-12T21:10:18.763Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":89,\"moneyPct\":80},{\"snapshotTime\":\"2026-12-12T21:20:13.215Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":89,\"moneyPct\":80},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":171.5,\"odds\":\"-110\",\"betsPct\":88,\"moneyPct\":80},{\"snapshotTime\":\"2026-12-12T22:55:10.126Z\",\"line\":172.5,\"odds\":\"-110\",\"betsPct\":88,\"moneyPct\":80},{\"snapshotTime\":\"2026-12-12T23:05:14.202Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":88,\"moneyPct\":80},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":87,\"moneyPct\":72},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":84,\"moneyPct\":26},{\"snapshotTime\":\"2026-12-13T01:40:21.773Z\",\"line\":173.5,\"odds\":\"-110\",\"betsPct\":81,\"moneyPct\":23},{\"snapshotTime\":\"2026-12-13T02:30:15.148Z\",\"line\":174.5,\"odds\":\"-110\",\"betsPct\":80,\"moneyPct\":24},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":174.5,\"odds\":\"-110\",\"betsPct\":80,\"moneyPct\":24}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": "Under"
+      }
+    ],
+    "expected": {
+      "market_pct": 55.59139243891044,
+      "combined_pct": 57.702526982077664,
+      "projected_home_margin": 31.511543561198643,
+      "projected_home_points": 103.00577178059932,
+      "projected_away_points": 71.49422821940068,
+      "market_side_handle_pct": 11.0,
+      "classification": "Primary"
+    },
+    "expectedRecordId": "401925714|ncaam-v0.20-conference-hybrid-2026-11-30|91e31cda0047e4cc764858019227a87d283b1c7178c7cd29dbeca4b46b306efa"
+  },
+  {
+    "game": {
+      "Away Score": "",
+      "Away Team": "Gonzaga Bulldogs",
+      "Away Team ID": "2250",
+      "Completed": "FALSE",
+      "Date": "2026-12-12",
+      "Game": "Gonzaga Bulldogs @ Creighton Bluejays",
+      "Game ID": "401909498",
+      "Game Key": "2026-12-12|ncaam|401909498",
+      "Game Time": "2026-12-13T03:00Z",
+      "Home Score": "",
+      "Home Team": "Creighton Bluejays",
+      "Home Team ID": "156",
+      "Neutral Site": "false",
+      "Result Updated": "",
+      "Season": "2027",
+      "Source": "ESPN NCAAM schedule; ScoresAndOdds market lines",
+      "Status": "STATUS_SCHEDULED"
+    },
+    "evidence": {
+      "providerDate": "2026-12-12",
+      "season": 2027,
+      "gameId": "401909498",
+      "tipoff": "2026-12-13T03:00Z",
+      "awayTeamId": "2250",
+      "homeTeamId": "156",
+      "awayConferenceId": "21",
+      "homeConferenceId": "4",
+      "conferenceCompetition": false
+    },
+    "base": {
+      "gameId": "401909498",
+      "tipoff": "2026-12-13T03:00:00+00:00",
+      "away_team": "Gonzaga Bulldogs",
+      "home_team": "Creighton Bluejays",
+      "home_id": "156",
+      "away_id": "2250",
+      "home_rating": {
+        "team": "Creighton",
+        "offense": 118.03342571890212,
+        "defense": 100.28435609076868,
+        "tempo": 71.12093790532028,
+        "games_played": 10,
+        "d1_games_played": 10
+      },
+      "away_rating": {
+        "team": "Gonzaga",
+        "offense": 121.48933019733646,
+        "defense": 96.29378039843078,
+        "tempo": 69.84153812086547,
+        "games_played": 9,
+        "d1_games_played": 9
+      },
+      "home_court_points": 3.0709,
+      "neutral_site": false,
+      "lineup_margin_change": 0,
+      "lineup_adjustment": {
+        "policy": "ncaam-torvik-roster-verified-minute-deltas-v2",
+        "as_of": "2026-12-13T01:37:40.295925+00:00",
+        "ratingsSource": "Bart Torvik player profiles with completed-season fallback",
+        "ratingsSourceUrl": "https://barttorvik.com/getadvstats.php?year=2026&csv=1",
+        "reference": "Availability deltas from the verified current roster; 200 regulation minutes",
+        "scenarios": [],
+        "away": {
+          "applied": true,
+          "offense_change_per_100": 0,
+          "defense_improvement_per_100": 0,
+          "players": [
+            {
+              "id": "espn:5167829",
+              "ratingId": "espn:5167829",
+              "name": "Izan Almansa",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:21732",
+              "ratingId": "torvik:76011",
+              "name": "Javon Bennett",
+              "referenceMinutes": 40,
+              "minutes": 40,
+              "status": "QUESTIONABLE",
+              "assumption": "IN",
+              "offensiveImpact": 2.16607,
+              "defensiveImpact": 0.782139,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5458832",
+              "ratingId": "espn:5458832",
+              "name": "Nathan De Sousa",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:26098",
+              "ratingId": "torvik:134565",
+              "name": "Massamba Diop",
+              "referenceMinutes": 38.468526930564565,
+              "minutes": 38.468526930564565,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 2.58848,
+              "defensiveImpact": 2.29177,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5458831",
+              "ratingId": "espn:5458831",
+              "name": "Juwan Ekanga",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:25829",
+              "ratingId": "torvik:134111",
+              "name": "Davis Fogle",
+              "referenceMinutes": 18.53341985723556,
+              "minutes": 18.53341985723556,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 5.27841,
+              "defensiveImpact": 3.33288,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5210404",
+              "ratingId": "espn:5210404",
+              "name": "Luca Foster",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5142721",
+              "ratingId": "espn:5142721",
+              "name": "Sam Funches",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:135010",
+              "ratingId": "torvik:135010",
+              "name": "Isiah Harwell",
+              "referenceMinutes": 15.522388059701493,
+              "minutes": 15.522388059701493,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": -1.34353,
+              "defensiveImpact": 3.39881,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:20591",
+              "ratingId": "torvik:76893",
+              "name": "Braden Huff",
+              "referenceMinutes": 16.872160934458144,
+              "minutes": 16.872160934458144,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 7.92227,
+              "defensiveImpact": 2.18133,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5313013",
+              "ratingId": "espn:5313013",
+              "name": "Parker Jefferson",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:22083",
+              "ratingId": "torvik:76519",
+              "name": "Xaivian Lee",
+              "referenceMinutes": 35.561323815704085,
+              "minutes": 35.561323815704085,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 3.08201,
+              "defensiveImpact": 3.82812,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5313011",
+              "ratingId": "espn:5313011",
+              "name": "Alonzo Metz",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5458834",
+              "ratingId": "espn:5458834",
+              "name": "Carter Nilson",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:20475",
+              "ratingId": "torvik:77164",
+              "name": "Chauncey Wiggins",
+              "referenceMinutes": 35.04218040233614,
+              "minutes": 35.04218040233614,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 4.4137,
+              "defensiveImpact": -0.399618,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            }
+          ],
+          "flags": [
+            "Prior-season minute shares projected onto verified current roster.",
+            "Izan Almansa: impact rating unavailable.",
+            "Nathan De Sousa: impact rating unavailable.",
+            "Juwan Ekanga: impact rating unavailable.",
+            "Luca Foster: impact rating unavailable.",
+            "Sam Funches: impact rating unavailable.",
+            "Parker Jefferson: impact rating unavailable.",
+            "Alonzo Metz: impact rating unavailable.",
+            "Carter Nilson: impact rating unavailable."
+          ],
+          "complete": false,
+          "rosterSourceUrl": "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/2250/roster?season=2027",
+          "minuteBasis": "prior_weight"
+        },
+        "home": {
+          "applied": true,
+          "offense_change_per_100": 0,
+          "defense_improvement_per_100": 0,
+          "players": [
+            {
+              "id": "espn:5309402",
+              "ratingId": "espn:5309402",
+              "name": "Trevon Carter-Givens",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:22568",
+              "ratingId": "torvik:78115",
+              "name": "BJ Davis",
+              "referenceMinutes": 20,
+              "minutes": 20,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 3.25849,
+              "defensiveImpact": 3.39494,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:134699",
+              "ratingId": "torvik:134699",
+              "name": "Kayden Edwards",
+              "referenceMinutes": 2.290909090909091,
+              "minutes": 2.290909090909091,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 2.09407,
+              "defensiveImpact": -1.43466,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:25809",
+              "ratingId": "torvik:134966",
+              "name": "Wes Enis",
+              "referenceMinutes": 29.454545454545453,
+              "minutes": 29.454545454545453,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 2.3106,
+              "defensiveImpact": 0.21041,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:23509",
+              "ratingId": "torvik:126870",
+              "name": "Oswin Erhunmwunse",
+              "referenceMinutes": 22.145454545454545,
+              "minutes": 22.145454545454545,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 1.12188,
+              "defensiveImpact": 1.87013,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:76013",
+              "ratingId": "torvik:76013",
+              "name": "Jasen Green",
+              "referenceMinutes": 24.945454545454545,
+              "minutes": 24.945454545454545,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 3.0716,
+              "defensiveImpact": 2.14471,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:134404",
+              "ratingId": "torvik:134404",
+              "name": "Hudson Greer",
+              "referenceMinutes": 8.036363636363637,
+              "minutes": 8.036363636363637,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": -0.0833165,
+              "defensiveImpact": 1.44199,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5142717",
+              "ratingId": "espn:5142717",
+              "name": "Katrelle Harmon",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:76736",
+              "ratingId": "torvik:76736",
+              "name": "Fredrick King",
+              "referenceMinutes": 21.85454545454546,
+              "minutes": 21.85454545454546,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 3.95871,
+              "defensiveImpact": 0.692281,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:23618",
+              "ratingId": "torvik:126755",
+              "name": "Jackson McAndrew",
+              "referenceMinutes": 2.181818181818182,
+              "minutes": 2.181818181818182,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": -1.4266,
+              "defensiveImpact": -0.516481,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:77465",
+              "ratingId": "torvik:77465",
+              "name": "Brody Robinson",
+              "referenceMinutes": 33.018181818181816,
+              "minutes": 33.018181818181816,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 4.0475,
+              "defensiveImpact": -2.00518,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "espn:5459442",
+              "ratingId": "espn:5459442",
+              "name": "Wesly Rosa",
+              "referenceMinutes": 0,
+              "minutes": 0,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": null,
+              "defensiveImpact": null,
+              "profileSeason": null,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "rotowire:23553",
+              "ratingId": "torvik:127632",
+              "name": "Austin Swartz",
+              "referenceMinutes": 17.236363636363638,
+              "minutes": 17.236363636363638,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 3.49612,
+              "defensiveImpact": 0.202676,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:79222",
+              "ratingId": "torvik:79222",
+              "name": "Shane Thomas",
+              "referenceMinutes": 1.7454545454545454,
+              "minutes": 1.7454545454545454,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": -2.74399,
+              "defensiveImpact": 0.890965,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            },
+            {
+              "id": "torvik:77299",
+              "ratingId": "torvik:77299",
+              "name": "Isaac Traudt",
+              "referenceMinutes": 17.09090909090909,
+              "minutes": 17.09090909090909,
+              "status": "UNKNOWN",
+              "assumption": "IN",
+              "offensiveImpact": 1.21257,
+              "defensiveImpact": -0.762522,
+              "profileSeason": 2026,
+              "offenseChangePer100": 0,
+              "defenseImprovementPer100": 0
+            }
+          ],
+          "flags": [
+            "Prior-season minute shares projected onto verified current roster.",
+            "Trevon Carter-Givens: impact rating unavailable.",
+            "Katrelle Harmon: impact rating unavailable.",
+            "Wesly Rosa: impact rating unavailable."
+          ],
+          "complete": false,
+          "rosterSourceUrl": "https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/teams/156/roster?season=2027",
+          "minuteBasis": "prior_weight"
+        }
+      },
+      "ratings_observed_at": "2026-12-12T23:02:49+00:00",
+      "ratings_source_url": "https://barttorvik.com/2027_team_results.csv",
+      "possessions": 71.84017432035753,
+      "matchup_projection": {
+        "model_version": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+        "status": "provisional",
+        "as_of": "2026-12-13T01:37:40.295925+00:00",
+        "tipoff": "2026-12-13T03:00:00+00:00",
+        "season": 2027,
+        "ratings_source_url": "https://barttorvik.com/2027_team_results.csv",
+        "ratings_observed_at": "2026-12-12T23:02:49+00:00",
+        "benchmark_sha256": "59d7464ec702f577ef19cd6263e498f894bffff0293cd92bcc356c9682c9dd7c",
+        "national_benchmark": {
+          "observed_at": "2026-12-12T23:02:49+00:00",
+          "season": 2027,
+          "team_count": 365,
+          "metrics": {
+            "offense": {
+              "mean": 106.90474407268499,
+              "sd": 7.7463994104476495
+            },
+            "defense": {
+              "mean": 106.92572392943735,
+              "sd": 6.079609993678529
+            },
+            "tempo": {
+              "mean": 68.33745128631587,
+              "sd": 2.8152573810997246
+            }
+          }
+        },
+        "team_inputs": {
+          "away": {
+            "team": "Gonzaga",
+            "offense": 121.48933019733646,
+            "defense": 96.29378039843078,
+            "tempo": 69.84153812086547
+          },
+          "home": {
+            "team": "Creighton",
+            "offense": 118.03342571890212,
+            "defense": 100.28435609076868,
+            "tempo": 71.12093790532028
+          }
+        },
+        "possessions": 71.84017432035753,
+        "pairings": {
+          "away": {
+            "baseline_efficiency": 106.91523400106118,
+            "offense_deviation": 14.584586124651466,
+            "opponent_defense_deviation": -6.641367838668671,
+            "expected_efficiency": 114.85845228704397,
+            "neutral_points": 83.48634593472005
+          },
+          "home": {
+            "baseline_efficiency": 106.91523400106118,
+            "offense_deviation": 11.128681646217132,
+            "opponent_defense_deviation": -10.63194353100657,
+            "expected_efficiency": 107.41197211627174,
+            "neutral_points": 78.07377587866986
+          }
+        },
+        "adjustments": {
+          "away": {
+            "player_offense_per_100": 0,
+            "opponent_defense_per_100": 0,
+            "player_points": 0,
+            "home_court_points": -1.53545,
+            "offense_bonus": {
+              "qualified": true,
+              "offense_z": 1.8827567947220851,
+              "opponent_defense_z": -1.0924003094893007,
+              "opponent_defense_band": "strong",
+              "points": 3
+            },
+            "opponent_defense_deduction": {
+              "qualified": false,
+              "defense_z": -1.0924003094893007,
+              "opponent_offense_z": 1.8827567947220851,
+              "opponent_offense_band": "very_strong",
+              "points": 0
+            }
+          },
+          "home": {
+            "player_offense_per_100": 0,
+            "opponent_defense_per_100": 0,
+            "player_points": 0,
+            "home_court_points": 1.53545,
+            "offense_bonus": {
+              "qualified": false,
+              "offense_z": 1.4366263674976225,
+              "opponent_defense_z": -1.7487871001694972,
+              "opponent_defense_band": "very_strong",
+              "points": 0
+            },
+            "opponent_defense_deduction": {
+              "qualified": true,
+              "defense_z": -1.7487871001694972,
+              "opponent_offense_z": 1.4366263674976225,
+              "opponent_offense_band": "strong",
+              "points": 3
+            }
+          }
+        },
+        "away_points": 84.01902427108058,
+        "home_points": 77.4565742856723,
+        "margin": -6.562449985408283,
+        "total": 161.47559855675289,
+        "calibrated_probabilities": false,
+        "tempo_model": {
+          "method": "ncaam-paired-tempo-fit-2026-12-07-v1",
+          "national_tempo": 68.33745128631587,
+          "away_ratio": 1.022009700482505,
+          "home_ratio": 1.0407314959310134
+        },
+        "offense_bonus_policy": {
+          "version": "ncaam-very-strong-offense-progressive-2026-11-16-v2",
+          "status": "experimental",
+          "qualifying_offense_z": 1.5,
+          "points_by_opponent_defense": {
+            "very_strong": 1,
+            "strong": 3,
+            "above_average": 5,
+            "below_average": 5,
+            "weak": 8,
+            "very_weak": 15
+          }
+        },
+        "defense_deduction_policy": {
+          "version": "ncaam-very-strong-defense-mirrored-2026-11-18-v1",
+          "status": "experimental",
+          "qualifying_defense_z": -1.5,
+          "points_by_opponent_offense": {
+            "very_strong": 1,
+            "strong": 3,
+            "above_average": 5,
+            "below_average": 5,
+            "weak": 8,
+            "very_weak": 15
+          }
+        },
+        "sha256": "a095c93b1781e5f9c1ef66a1581c2739cd3588d0d119222f4ffb67eaaebc8bfc",
+        "market_models": {
+          "policy": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+          "spread": {
+            "model_version": "ncaam-spread-opponent-pace-response-2026-12-07-v1",
+            "margin": -6.562449985408283,
+            "away_points": 84.0612858993991,
+            "home_points": 77.49883591399082
+          },
+          "total": {
+            "model_version": "ncaam-total-fitted-pace-overtime-2026-12-07-v1",
+            "regulation_total": 159.67946035394053,
+            "base_home_margin": -2.2786643354136293,
+            "offense_extras_applied": false,
+            "defense_extras_applied": false,
+            "overtime": {
+              "policy": "ncaam-prior-november-overtime-2026-11-21-v1",
+              "parameters": {
+                "intercept": -2.49259655302214,
+                "squared_margin_coefficient": -0.41691748228307984,
+                "neutral_coefficient": 0.04107807768514364,
+                "margin_scale": 10,
+                "conditional_mean_periods": 1.1993355481727574,
+                "training_home_court": 3.2,
+                "regulation_minutes": 40,
+                "overtime_minutes": 5,
+                "training_games": 5714,
+                "training_through": "2025-11-30"
+              },
+              "estimated_overtime_probability": 0.07503086868513398,
+              "expected_extra_total_points": 1.7961382028123647,
+              "regulation_total": 159.67946035394053,
+              "total_including_expected_overtime": 161.47559855675289
+            },
+            "total": 161.47559855675289
+          }
+        },
+        "base_revision": {
+          "reference": {
+            "model_version": "ncaam-v0.16-calibrated-b-spreads-2026-11-22",
+            "status": "provisional",
+            "as_of": "2026-12-13T01:37:40.295925+00:00",
+            "tipoff": "2026-12-13T03:00:00+00:00",
+            "season": 2027,
+            "ratings_source_url": "https://barttorvik.com/2027_team_results.csv",
+            "ratings_observed_at": "2026-12-12T23:02:49+00:00",
+            "benchmark_sha256": "59d7464ec702f577ef19cd6263e498f894bffff0293cd92bcc356c9682c9dd7c",
+            "national_benchmark": {
+              "observed_at": "2026-12-12T23:02:49+00:00",
+              "season": 2027,
+              "team_count": 365,
+              "metrics": {
+                "offense": {
+                  "mean": 106.90474407268499,
+                  "sd": 7.7463994104476495
+                },
+                "defense": {
+                  "mean": 106.92572392943735,
+                  "sd": 6.079609993678529
+                },
+                "tempo": {
+                  "mean": 68.33745128631587,
+                  "sd": 2.8152573810997246
+                }
+              }
+            },
+            "team_inputs": {
+              "away": {
+                "team": "Gonzaga",
+                "offense": 121.48933019733646,
+                "defense": 96.29378039843078,
+                "tempo": 69.84153812086547
+              },
+              "home": {
+                "team": "Creighton",
+                "offense": 118.03342571890212,
+                "defense": 100.28435609076868,
+                "tempo": 71.12093790532028
+              }
+            },
+            "possessions": 72.68628844665122,
+            "pairings": {
+              "away": {
+                "baseline_efficiency": 106.91523400106118,
+                "offense_deviation": 14.584586124651466,
+                "opponent_defense_deviation": -6.641367838668671,
+                "expected_efficiency": 114.85845228704397,
+                "neutral_points": 83.48634593472005
+              },
+              "home": {
+                "baseline_efficiency": 106.91523400106118,
+                "offense_deviation": 11.128681646217132,
+                "opponent_defense_deviation": -10.63194353100657,
+                "expected_efficiency": 107.41197211627174,
+                "neutral_points": 78.07377587866986
+              }
+            },
+            "adjustments": {
+              "away": {
+                "player_offense_per_100": 0,
+                "opponent_defense_per_100": 0,
+                "player_points": 0,
+                "home_court_points": -1.53545,
+                "offense_bonus": {
+                  "qualified": true,
+                  "offense_z": 1.8827567947220851,
+                  "opponent_defense_z": -1.0924003094893007,
+                  "opponent_defense_band": "strong",
+                  "points": 3
+                },
+                "opponent_defense_deduction": {
+                  "qualified": false,
+                  "defense_z": -1.0924003094893007,
+                  "opponent_offense_z": 1.8827567947220851,
+                  "opponent_offense_band": "very_strong",
+                  "points": 0
+                }
+              },
+              "home": {
+                "player_offense_per_100": 0,
+                "opponent_defense_per_100": 0,
+                "player_points": 0,
+                "home_court_points": 1.53545,
+                "offense_bonus": {
+                  "qualified": false,
+                  "offense_z": 1.4366263674976225,
+                  "opponent_defense_z": -1.7487871001694972,
+                  "opponent_defense_band": "very_strong",
+                  "points": 0
+                },
+                "opponent_defense_deduction": {
+                  "qualified": true,
+                  "defense_z": -1.7487871001694972,
+                  "opponent_offense_z": 1.4366263674976225,
+                  "opponent_offense_band": "strong",
+                  "points": 3
+                }
+              }
+            },
+            "away_points": 84.89315764104256,
+            "home_points": 78.48233163171602,
+            "margin": -6.410826009326552,
+            "total": 163.37548927275859,
+            "calibrated_probabilities": false,
+            "tempo_model": {
+              "method": "adjusted-tempo-ratios-v1",
+              "national_tempo": 68.33745128631587,
+              "away_ratio": 1.022009700482505,
+              "home_ratio": 1.0407314959310134
+            },
+            "offense_bonus_policy": {
+              "version": "ncaam-very-strong-offense-progressive-2026-11-16-v2",
+              "status": "experimental",
+              "qualifying_offense_z": 1.5,
+              "points_by_opponent_defense": {
+                "very_strong": 1,
+                "strong": 3,
+                "above_average": 5,
+                "below_average": 5,
+                "weak": 8,
+                "very_weak": 15
+              }
+            },
+            "defense_deduction_policy": {
+              "version": "ncaam-very-strong-defense-mirrored-2026-11-18-v1",
+              "status": "experimental",
+              "qualifying_defense_z": -1.5,
+              "points_by_opponent_offense": {
+                "very_strong": 1,
+                "strong": 3,
+                "above_average": 5,
+                "below_average": 5,
+                "weak": 8,
+                "very_weak": 15
+              }
+            },
+            "sha256": "813ff57f669a4eb5a839c237e059bc4badb79741a68d5548956af9024984b15e",
+            "market_models": {
+              "policy": "ncaam-independent-total-spread-2026-11-21-v1",
+              "spread": {
+                "model_version": "ncaam-spread-prior-calibration-b-2026-11-22-v1",
+                "margin": -6.410826009326552,
+                "away_points": 83.98547391135823,
+                "home_points": 77.57464790203169,
+                "calibration": {
+                  "parameters": {
+                    "version": "ncaam-spread-prior-calibration-b-2026-11-22-v1",
+                    "scale": 0.8308142655650089,
+                    "training_games": 5714,
+                    "training_through": "2025-11-30",
+                    "frozen_at": "2026-11-22T04:19:41.409352+00:00"
+                  },
+                  "source_model_version": "ncaam-v0.14-mirrored-defense-2026-11-18",
+                  "source_margin": -8.34167005605019,
+                  "home_court_points": 3.0709,
+                  "player_margin": 0,
+                  "neutral_margin": -11.41257005605019
+                }
+              },
+              "total": {
+                "model_version": "ncaam-total-core-overtime-2026-11-21-v1",
+                "regulation_total": 161.5601218133899,
+                "base_home_margin": -2.341670056050191,
+                "offense_extras_applied": false,
+                "defense_extras_applied": false,
+                "overtime": {
+                  "policy": "ncaam-prior-november-overtime-2026-11-21-v1",
+                  "parameters": {
+                    "intercept": -2.49259655302214,
+                    "squared_margin_coefficient": -0.41691748228307984,
+                    "neutral_coefficient": 0.04107807768514364,
+                    "margin_scale": 10,
+                    "conditional_mean_periods": 1.1993355481727574,
+                    "training_home_court": 3.2,
+                    "regulation_minutes": 40,
+                    "overtime_minutes": 5,
+                    "training_games": 5714,
+                    "training_through": "2025-11-30"
+                  },
+                  "estimated_overtime_probability": 0.07495138374189801,
+                  "expected_extra_total_points": 1.8153674593686735,
+                  "regulation_total": 161.5601218133899,
+                  "total_including_expected_overtime": 163.37548927275859
+                },
+                "total": 163.37548927275859
+              }
+            }
+          },
+          "team_history": {
+            "away": [
+              4,
+              2.7038724932048854,
+              1.6538222047533027,
+              -0.0005213005700609452,
+              -12.957608406451302,
+              8.352283616738637,
+              -0.397347245764927,
+              0.1520203555227984,
+              -14.623496787819493,
+              0.662921164293061
+            ],
+            "home": [
+              6,
+              3.542487375097479,
+              5.7326451406103835,
+              -0.1400253466419249,
+              -5.195353980849214,
+              12.17322443220605,
+              -0.8095998237161733,
+              0.7099450209653109,
+              -19.140049080156345,
+              -0.8376504873898524
+            ]
+          }
+        }
+      },
+      "recordId": "401909498|ncaam-v0.21-pace-opponent-response-2026-12-07|pregame|034cd2143a8de429",
+      "modelVersion": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+      "lockedAt": "2026-12-13T01:37:40.295925+00:00",
+      "projection_engine": "ncaam-v0.21-pace-opponent-response-2026-12-07",
+      "total": 161.47559855675289,
+      "fair_home_spread": 6.562449985408283,
+      "home_score": 77.4565742856723,
+      "away_score": 84.01902427108058,
+      "phase": "pregame"
+    },
+    "splits": [
+      {
+        "Away Team": "Gonzaga Bulldogs",
+        "Away Team ID": "2250",
+        "Home Team": "Creighton Bluejays",
+        "Home Team ID": "156",
+        "Game ID": "401909498",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401909498",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T14:05:07.837Z",
+        "Market": "Spread",
+        "Selection": "Gonzaga Bulldogs",
+        "Line": "1.5",
+        "Current Bets %": "62",
+        "Current Handle %": "45",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T14:05:07.837Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":54,\"moneyPct\":69},{\"snapshotTime\":\"2026-12-12T15:05:08.545Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":53,\"moneyPct\":29},{\"snapshotTime\":\"2026-12-12T15:45:06.994Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":56,\"moneyPct\":32},{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":56,\"moneyPct\":34},{\"snapshotTime\":\"2026-12-12T17:45:07.314Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":56,\"moneyPct\":39},{\"snapshotTime\":\"2026-12-12T19:40:07.592Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":57,\"moneyPct\":43},{\"snapshotTime\":\"2026-12-12T20:40:10.009Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":60,\"moneyPct\":51},{\"snapshotTime\":\"2026-12-12T21:40:38.728Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":56},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":65,\"moneyPct\":59},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":61,\"moneyPct\":57},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":63,\"moneyPct\":55},{\"snapshotTime\":\"2026-12-13T01:35:20.962Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":54},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":1.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":45}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": ""
+      },
+      {
+        "Away Team": "Gonzaga Bulldogs",
+        "Away Team ID": "2250",
+        "Home Team": "Creighton Bluejays",
+        "Home Team ID": "156",
+        "Game ID": "401909498",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401909498",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T14:05:07.837Z",
+        "Market": "Spread",
+        "Selection": "Creighton Bluejays",
+        "Line": "-1.5",
+        "Current Bets %": "38",
+        "Current Handle %": "55",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T14:05:07.837Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":46,\"moneyPct\":31},{\"snapshotTime\":\"2026-12-12T15:05:08.545Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":47,\"moneyPct\":71},{\"snapshotTime\":\"2026-12-12T15:45:06.994Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":44,\"moneyPct\":68},{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":44,\"moneyPct\":66},{\"snapshotTime\":\"2026-12-12T17:45:07.314Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":44,\"moneyPct\":61},{\"snapshotTime\":\"2026-12-12T19:40:07.592Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":43,\"moneyPct\":57},{\"snapshotTime\":\"2026-12-12T20:40:10.009Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":40,\"moneyPct\":49},{\"snapshotTime\":\"2026-12-12T21:40:38.728Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":44},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":35,\"moneyPct\":41},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":39,\"moneyPct\":43},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":37,\"moneyPct\":45},{\"snapshotTime\":\"2026-12-13T01:35:20.962Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":46},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":-1.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":55}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": ""
+      },
+      {
+        "Away Team": "Gonzaga Bulldogs",
+        "Away Team ID": "2250",
+        "Home Team": "Creighton Bluejays",
+        "Home Team ID": "156",
+        "Game ID": "401909498",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401909498",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T14:05:07.837Z",
+        "Market": "Total",
+        "Selection": "Over",
+        "Line": "160.5",
+        "Current Bets %": "47",
+        "Current Handle %": "66",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T14:05:07.837Z\",\"line\":159.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":61},{\"snapshotTime\":\"2026-12-12T14:35:07.174Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":61},{\"snapshotTime\":\"2026-12-12T15:05:08.545Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":37,\"moneyPct\":61},{\"snapshotTime\":\"2026-12-12T15:45:06.994Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":69},{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":38,\"moneyPct\":70},{\"snapshotTime\":\"2026-12-12T17:45:07.314Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":39,\"moneyPct\":65},{\"snapshotTime\":\"2026-12-12T19:40:07.592Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":39,\"moneyPct\":78},{\"snapshotTime\":\"2026-12-12T20:40:10.009Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":40,\"moneyPct\":78},{\"snapshotTime\":\"2026-12-12T21:00:09.807Z\",\"line\":161.5,\"odds\":\"-110\",\"betsPct\":40,\"moneyPct\":78},{\"snapshotTime\":\"2026-12-12T21:40:38.728Z\",\"line\":161.5,\"odds\":\"-110\",\"betsPct\":39,\"moneyPct\":79},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":161.5,\"odds\":\"-110\",\"betsPct\":41,\"moneyPct\":79},{\"snapshotTime\":\"2026-12-12T23:15:20.749Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":41,\"moneyPct\":79},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":42,\"moneyPct\":76},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":44,\"moneyPct\":71},{\"snapshotTime\":\"2026-12-13T01:35:20.962Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":46,\"moneyPct\":66},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":47,\"moneyPct\":66}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": "Over"
+      },
+      {
+        "Away Team": "Gonzaga Bulldogs",
+        "Away Team ID": "2250",
+        "Home Team": "Creighton Bluejays",
+        "Home Team ID": "156",
+        "Game ID": "401909498",
+        "Date": "2026-12-12",
+        "Game Key": "2026-12-12|ncaam|401909498",
+        "Game Time": "2026-12-13T03:00Z",
+        "Snapshot Status": "FINAL_PREGAME",
+        "Source": "ScoresAndOdds",
+        "Updated At": "2026-12-13T02:41:03.055Z",
+        "Frozen At": "2026-12-13T02:41:03.055Z",
+        "First Tracked At": "2026-12-12T14:05:07.837Z",
+        "Market": "Total",
+        "Selection": "Under",
+        "Line": "160.5",
+        "Current Bets %": "53",
+        "Current Handle %": "34",
+        "Odds": "-110",
+        "Odds Basis": "Assumed -110 spread/total prices",
+        "Details JSON": "{\"movementHistory\":[{\"snapshotTime\":\"2026-12-12T14:05:07.837Z\",\"line\":159.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":39},{\"snapshotTime\":\"2026-12-12T14:35:07.174Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":39},{\"snapshotTime\":\"2026-12-12T15:05:08.545Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":63,\"moneyPct\":39},{\"snapshotTime\":\"2026-12-12T15:45:06.994Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":31},{\"snapshotTime\":\"2026-12-12T16:45:07.042Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":62,\"moneyPct\":30},{\"snapshotTime\":\"2026-12-12T17:45:07.314Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":61,\"moneyPct\":35},{\"snapshotTime\":\"2026-12-12T19:40:07.592Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":61,\"moneyPct\":22},{\"snapshotTime\":\"2026-12-12T20:40:10.009Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":60,\"moneyPct\":22},{\"snapshotTime\":\"2026-12-12T21:00:09.807Z\",\"line\":161.5,\"odds\":\"-110\",\"betsPct\":60,\"moneyPct\":22},{\"snapshotTime\":\"2026-12-12T21:40:38.728Z\",\"line\":161.5,\"odds\":\"-110\",\"betsPct\":61,\"moneyPct\":21},{\"snapshotTime\":\"2026-12-12T22:40:15.227Z\",\"line\":161.5,\"odds\":\"-110\",\"betsPct\":59,\"moneyPct\":21},{\"snapshotTime\":\"2026-12-12T23:15:20.749Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":59,\"moneyPct\":21},{\"snapshotTime\":\"2026-12-12T23:40:17.569Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":58,\"moneyPct\":24},{\"snapshotTime\":\"2026-12-13T01:00:52.392Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":56,\"moneyPct\":29},{\"snapshotTime\":\"2026-12-13T01:35:20.962Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":54,\"moneyPct\":34},{\"snapshotTime\":\"2026-12-13T02:41:03.055Z\",\"line\":160.5,\"odds\":\"-110\",\"betsPct\":53,\"moneyPct\":34}],\"policy\":\"ncaam-scoresandodds-2026-11-01-v1\"}",
+        "Market Policy": "ncaam-scoresandodds-2026-11-01-v1",
+        "Source URL": "https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-12",
+        "Side": "Under"
+      }
+    ],
+    "expected": {
+      "market_pct": 55.407529293102456,
+      "combined_pct": 53.449746421845056,
+      "projected_home_margin": 0.17860176134706474,
+      "projected_home_points": 80.33930088067353,
+      "projected_away_points": 80.16069911932647,
+      "market_side_handle_pct": 45.0,
+      "classification": "Below threshold"
+    },
+    "expectedRecordId": "401909498|ncaam-v0.20-conference-hybrid-2026-11-30|e17acbb77e95f9586c9232cc4fa60e94f7d5481532653c81a993cc2cc8276d13"
+  }
+]

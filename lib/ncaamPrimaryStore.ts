@@ -1,0 +1,344 @@
+import { runTursoAtomicSql, runTursoSql, type TursoRow as Row } from "./tursoStore";
+import { gradeWindow } from "./ncaamPublicGrades";
+import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
+import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
+import {
+  evaluatePrimary,
+  identity,
+  matches,
+  scheduleSource,
+  type Evaluation,
+  type Forecast,
+  type Identity,
+} from "./ncaamPrimaryEvidence";
+import { classification, PRIMARY_POLICY } from "./ncaamPrimarySpread";
+
+export const primaryDataset = "ncaam_primary_spreads_v1";
+const q = (s: string) => "'" + s.replaceAll("'", "''") + "'";
+const iso = (t: number) => new Date(t).toISOString();
+const clock = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+const scope = "sport='NCAAM' AND dataset='" + primaryDataset + "'";
+type Enrollment = Identity & { evidence?: ConferenceEvidence };
+export type SpreadView = Identity & {
+  state: "Preview" | "Locked" | "Market only" | "Unavailable";
+  evaluation?: Evaluation;
+  grade: "Primary" | null;
+  reason: string;
+  expiresAt?: number;
+  sealedAt?: string;
+};
+
+async function readDay(date: string) {
+  const [rows] = await runTursoSql([
+    `SELECT market,game_key,imported_at,payload_json FROM dataset_rows
+    WHERE ${scope} AND date_key=${q(date)} ORDER BY row_index`,
+  ]);
+  return rows;
+}
+
+// Pin ownership before the first possible freeze. Turning off enrollment only
+// affects unassigned games. All writes recheck identity and time under the DB lock.
+function insert(g: Row, value: Enrollment | Evaluation, guard: string) {
+  const stage = "score" in value ? "Locked" : "Enrolled";
+  const key = q(g["Game Key"]),
+    date = q(g.Date);
+  const schedule = `sport='NCAAM' AND dataset='schedule' AND date_key=${date} AND game_key=${key}`;
+  const exact = [
+    "Game ID",
+    "Away Team",
+    "Home Team",
+    "Away Team ID",
+    "Home Team ID",
+    "Source",
+    "Date",
+    "Game Key",
+    "Neutral Site",
+  ]
+    .map((k) => `json_extract(payload_json,'$."${k}"')=${q(g[k])}`)
+    .join(" AND ");
+  return `INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
+    SELECT 'NCAAM','${primaryDataset}',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE ${scope}),
+    ${date},${key},${q(value.away + " @ " + value.home)},'${stage}',${q("score" in value ? value.recordId! : PRIMARY_POLICY)},'',
+    ${q(JSON.stringify(value))},'',${clock},${clock}
+    WHERE (${guard}) AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${scope} AND date_key=${date} AND game_key=${key} AND market='${stage}')
+    AND (SELECT COUNT(*) FROM dataset_rows WHERE ${schedule})=1
+    AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${schedule} AND ${exact}
+      AND json_extract(payload_json,'$.Completed')='FALSE' AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED'
+      AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${q(value.tipoff)}))`;
+}
+const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+export async function advancePrimary(
+  date: string,
+  games: Row[],
+  forecasts: Forecast[],
+  bases: Map<string, Forecast>,
+  activation: NcaamTrackingActivation,
+  evidence: Map<string, ConferenceEvidence | undefined>,
+  now: number,
+) {
+  if (process.env.VERCEL_ENV !== "production") throw Error("Production collector required");
+  const rows = await readDay(date);
+  const owned = new Set(rows.filter((r) => r.market === "Enrolled").map((r) => r.game_key));
+  const errors: { gameId: string; reason: string }[] = [];
+  const enroll = process.env.NCAAM_PRIMARY_SPREAD_ENABLED === "1";
+  const statements: string[] = [];
+  const due = games.filter(
+    (g) =>
+      g.Status === "STATUS_SCHEDULED" &&
+      g.Completed === "FALSE" &&
+      g.Date === date &&
+      g.Source === scheduleSource &&
+      games.filter((v) => v["Game ID"] === g["Game ID"]).length === 1,
+  );
+  const ready = due.filter(
+    (g) =>
+      owned.has(g["Game Key"]) &&
+      !rows.some((r) => r.game_key === g["Game Key"] && r.market === "Locked") &&
+      now >= gradeWindow(g["Game Time"]).earliestFinal &&
+      now <= gradeWindow(g["Game Time"]).decision,
+  );
+  const [archive] = ready.length
+    ? await runTursoSql([
+        `SELECT game_key,market,selection,payload_json FROM dataset_rows
+    WHERE sport='NCAAM' AND dataset='public_split_snapshots' AND date_key=${q(date)}
+    AND game_key IN (${ready.map((g) => q(g["Game Key"])).join(",")})`,
+      ])
+    : [[]];
+  const attempts = new Map<string, string>();
+  for (const g of due) {
+    const key = g["Game Key"],
+      id = identity(g),
+      w = gradeWindow(id.tipoff),
+      ev = evidence.get(id.gameId);
+    try {
+      if (enroll && !owned.has(key) && now < w.earliestFinal && matches(g, id)) {
+        statements.push(
+          insert(
+            g,
+            { ...id, evidence: ev },
+            `${clock}<${q(iso(w.earliestFinal))}
+          AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}
+            AND dataset IN ('ncaam_public_flip_grades_v2','public_split_snapshots'))`,
+          ),
+        );
+      }
+      if (!ready.includes(g)) continue;
+      const binding = rows.find((r) => r.game_key === key && r.market === "Enrolled")!;
+      if (!matches(g, JSON.parse(binding.payload_json)) || !(Date.parse(binding.imported_at) < w.earliestFinal))
+        throw Error("Enrollment conflict");
+      const source = archive.filter((r) => r.game_key === key);
+      const quotes = source.map((r) => {
+        const side = JSON.parse(r.payload_json);
+        if (side.Market !== r.market || side.Selection !== r.selection) throw Error("Archive identity conflict");
+        return side;
+      });
+      const v = evaluatePrimary(g, quotes, ev, forecasts, bases, activation, now, true);
+      if (
+        !v.recordId ||
+        !v.lockedAt ||
+        !v.odds ||
+        !v.oddsBasis?.trim() ||
+        !Number.isFinite(Number(v.odds)) ||
+        Math.abs(+v.odds) < 100
+      )
+        throw Error(v.reason || "Missing spread price or provenance");
+      const event = `sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}`;
+      const frozen = `${event} AND dataset='public_split_snapshots'`;
+      const stored = `${event} AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND selection=${q(v.recordId)} AND snapshot_time=${q(v.lockedAt)}`;
+      attempts.set(key, id.gameId);
+      statements.push(
+        insert(
+          g,
+          v,
+          `${clock} BETWEEN ${q(v.lockedAt)} AND ${q(iso(w.decision))}
+        AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND dataset='${primaryDataset}' AND market='Enrolled' AND payload_json=${q(binding.payload_json)})
+        AND (SELECT COUNT(*) FROM dataset_rows WHERE ${stored})=1
+        AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${stored} AND json_extract(payload_json,'$."Details JSON"')=${q(JSON.stringify(forecasts.find((f) => f.recordId === v.recordId)))})
+        AND (SELECT COUNT(*) FROM dataset_rows WHERE ${frozen})=4
+        AND (SELECT COUNT(DISTINCT payload_json) FROM dataset_rows WHERE ${frozen}
+          AND payload_json IN (${source.map((r) => q(r.payload_json)).join(",")}))=4`,
+        ),
+      );
+    } catch (e) {
+      errors.push({ gameId: id.gameId, reason: errorMessage(e) });
+    }
+  }
+  for (let i = 0; i < statements.length; i += 8) await runTursoAtomicSql(statements.slice(i, i + 8));
+  if (attempts.size) {
+    const saved = await readDay(date);
+    for (const [key, gameId] of attempts)
+      if (!saved.some((r) => r.game_key === key && r.market === "Locked"))
+        errors.push({ gameId, reason: "Spread lock rejected by database clock or evidence guard" });
+  }
+  return { owned, errors };
+}
+
+function validLock(v: Evaluation, sealed: string, now: number) {
+  const { earliestFinal, decision } = gradeWindow(v.tipoff),
+    at = Date.parse(v.quoteAt),
+    lock = Date.parse(v.lockedAt || "");
+  const s = v.score,
+    stamp = Date.parse(sealed);
+  return (
+    v.policy === PRIMARY_POLICY &&
+    v.recordId &&
+    v.baselineId &&
+    v.historyDigest &&
+    v.odds &&
+    v.oddsBasis &&
+    earliestFinal <= at &&
+    at <= lock &&
+    lock <= stamp &&
+    stamp <= decision &&
+    stamp <= now &&
+    Date.parse(v.baselineAt || "") <= at &&
+    Date.parse(v.ratingsAt || "") <= at &&
+    s.combinedHome !== null &&
+    [s.marketHome, s.combinedHome, s.homeCover].every((p) => p > 0 && p < 1) &&
+    s.homeCover === (s.marketHome + s.combinedHome) / 2 &&
+    s.side === (s.homeCover > 0.5 ? "Home" : s.homeCover < 0.5 ? "Away" : "Even") &&
+    Number.isFinite(s.homeLine) &&
+    s.homeLine !== 0 &&
+    s.line === (s.side === "Home" ? s.homeLine : -s.homeLine) &&
+    s.classification === classification(s.marketHome, s.combinedHome, s.homeMoney, s.awayMoney)
+  );
+}
+
+// Reads never enroll a game, recreate a missed decision, or promote a live preview.
+export async function primaryBoard(
+  date: string,
+  games: Row[],
+  splits: Row[],
+  forecasts: Forecast[],
+  bases: Forecast[],
+  activation: NcaamTrackingActivation | null,
+  now: number,
+): Promise<SpreadView[]> {
+  const rows = await readDay(date);
+  const byId = new Map(bases.map((f) => [f.recordId, f]));
+  const out: SpreadView[] = [];
+  for (const game of games) {
+    const event = rows.filter((r) => r.game_key === game["Game Key"]);
+    if (!event.length) continue;
+    const id = identity(game),
+      { decision, earliestFinal } = gradeWindow(id.tipoff);
+    try {
+      const entries = event.filter((r) => r.market === "Enrolled"),
+        locks = event.filter((r) => r.market === "Locked");
+      if (entries.length !== 1 || locks.length > 1 || games.filter((g) => g["Game ID"] === id.gameId).length !== 1)
+        throw Error("Ambiguous enrollment");
+      const entry: Enrollment = JSON.parse(entries[0].payload_json);
+      if (!matches(game, entry) || !(Date.parse(entries[0].imported_at) < earliestFinal))
+        throw Error("Enrollment mismatch");
+      if (locks.length) {
+        const r = locks[0],
+          v: Evaluation = JSON.parse(r.payload_json);
+        if (!matches(game, v) || !validLock(v, r.imported_at, now)) throw Error("Invalid saved spread");
+        out.push({
+          ...id,
+          evaluation: v,
+          state: now < decision ? "Preview" : "Locked",
+          sealedAt: r.imported_at,
+          expiresAt: now < decision ? decision : undefined,
+          grade: now >= decision && v.score.classification === "Primary" ? "Primary" : null,
+          reason: "",
+        });
+        continue;
+      }
+      if (now >= decision) throw Error("No paired decision saved by T−15");
+      const quotes = splits.filter((r) => r["Game ID"] === id.gameId);
+      const frozen = quotes.some((r) => r["Snapshot Status"] === "FINAL_PREGAME");
+      const evaluation = evaluatePrimary(
+        game,
+        quotes,
+        entry.evidence,
+        forecasts,
+        byId,
+        activation,
+        now,
+        frozen,
+        false,
+      );
+      out.push({
+        ...id,
+        evaluation,
+        state: evaluation.recordId ? "Preview" : "Market only",
+        grade: null,
+        expiresAt: decision,
+        reason: evaluation.reason,
+      });
+    } catch (e) {
+      out.push({ ...id, state: "Unavailable", grade: null, reason: errorMessage(e) });
+    }
+  }
+  return out;
+}
+
+export async function primaryRecords(date: string) {
+  const now = Date.now();
+  const [rows] = await runTursoSql([
+    `SELECT p.payload_json,p.imported_at,s.payload_json AS schedule,
+      e.payload_json AS enrollment,e.imported_at AS enrolled FROM dataset_rows p
+    JOIN dataset_rows e ON e.sport=p.sport AND e.dataset=p.dataset AND e.date_key=p.date_key AND e.game_key=p.game_key AND e.market='Enrolled'
+    LEFT JOIN dataset_rows s ON s.sport=p.sport AND s.dataset='schedule' AND s.game_key=p.game_key AND s.date_key=p.date_key
+    WHERE p.sport='NCAAM' AND p.dataset='${primaryDataset}' AND p.market='Locked' AND p.date_key<=${q(date)}
+      AND json_extract(p.payload_json,'$.score.classification')='Primary' ORDER BY p.date_key,p.game_key`,
+  ]);
+  type RecordRow = Pick<
+    Evaluation,
+    "date" | "gameId" | "policy" | "recordId" | "quoteAt" | "odds" | "oddsBasis"
+  > & { grade: "Primary"; selection: string; line: number; result: string };
+  const results = new Map<string, RecordRow>();
+  for (const r of rows) {
+    const v: Evaluation = JSON.parse(r.payload_json);
+    const enrollment: Enrollment = JSON.parse(r.enrollment);
+    if (
+      enrollment.policy !== v.policy ||
+      enrollment.gameId !== v.gameId ||
+      enrollment.date !== v.date ||
+      enrollment.homeId !== v.homeId ||
+      enrollment.awayId !== v.awayId ||
+      enrollment.away !== v.away ||
+      enrollment.home !== v.home ||
+      Date.parse(enrollment.tipoff) !== Date.parse(v.tipoff) ||
+      !(Date.parse(r.enrolled) < gradeWindow(v.tipoff).earliestFinal)
+    )
+      continue;
+    if (
+      !validLock(v, r.imported_at, now) ||
+      now < gradeWindow(v.tipoff).decision ||
+      v.score.classification !== "Primary"
+    )
+      continue;
+    const g: Row = r.schedule && JSON.parse(r.schedule),
+      key = v.date + "|" + v.gameId;
+    const final =
+      !results.has(key) &&
+      g &&
+      matches(g, v) &&
+      g.Status === "STATUS_FINAL" &&
+      g.Completed === "TRUE" &&
+      Date.parse(g["Result Updated"]) > Date.parse(v.tipoff) &&
+      Date.parse(g["Result Updated"]) <= now &&
+      [g["Home Score"], g["Away Score"]].every((x) => /^\d+$/.test(x)) &&
+      +g["Home Score"] !== +g["Away Score"];
+    const net = final
+      ? (+g["Home Score"] - +g["Away Score"]) * (v.score.side === "Home" ? 1 : -1) + v.score.line
+      : 0;
+    results.set(key, {
+      date: v.date,
+      gameId: v.gameId,
+      policy: v.policy,
+      grade: "Primary",
+      recordId: v.recordId,
+      quoteAt: v.quoteAt,
+      line: v.score.line,
+      selection: v.score.side === "Home" ? v.home : v.away,
+      odds: v.odds,
+      oddsBasis: v.oddsBasis,
+      result: !final ? "Pending" : net > 0 ? "W" : net < 0 ? "L" : "P",
+    });
+  }
+  return [...results.values()];
+}

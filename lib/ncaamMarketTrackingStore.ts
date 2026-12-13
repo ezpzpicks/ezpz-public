@@ -105,14 +105,17 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     }
   }
   await appendNcaamTrackingRows(NCAAM_TRACKING_FORECAST_TAB,newRows);
+  const spreadDiagnostics: {gameId:string;reason:string}[] = [];
   if (process.env.VERCEL_ENV === "production" && process.env.NCAAM_PUBLIC_HYBRID_GRADES_DISABLED !== "1") {
     try {
-      await advancePublicGrades(date,schedule,[...valid,...parse(newRows)],byId,activation);
+      await advancePublicGrades(date,schedule,[...valid,...parse(newRows)],byId,activation,conferenceEvidence,spreadDiagnostics);
     } catch (error) {
       console.error("[ncaam-public-hybrid-grades] Publication deferred", error);
     }
   }
+  // A missing probability input is visible without changing refresh cadence.
+  if (spreadDiagnostics.length) console.warn("[ncaam-primary-spread-v1]",JSON.stringify(spreadDiagnostics));
   const modelVersion = process.env.NCAAM_CONFERENCE_HYBRID_DISABLED !== "1" && date >= NCAAM_CONFERENCE_HYBRID_FROM_ET && now >= Date.parse(NCAAM_CONFERENCE_HYBRID_FROM) ? NCAAM_CONFERENCE_HYBRID_MODEL : reversedSpreadForNewCapture(now) ? NCAAM_REVERSED_SPREAD_MODEL : reversedTotalForNewCapture(now) ? NCAAM_REVERSED_TOTAL_MODEL : P.model_version;
   console.info("[ncaam-market-projection]",JSON.stringify({date,model:modelVersion,captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors}));
-  return { modelVersion,activatedAt:activation.activatedAt,spreadPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_SPREAD_FROM,totalPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_TOTAL_FROM,gradingStatus:"ungraded",captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors };
+  return { modelVersion,activatedAt:activation.activatedAt,spreadPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_SPREAD_FROM,totalPolicyEffectiveAt:modelVersion===NCAAM_CONFERENCE_HYBRID_MODEL ? NCAAM_CONFERENCE_HYBRID_FROM : NCAAM_REVERSED_TOTAL_FROM,gradingStatus:"ungraded",captured:newRows.length,waitingForBaseline,waitingForFreshMarket,errors,spreadDiagnostics };
 }

@@ -24,10 +24,13 @@ export function bucketNcaamEspnSchedule(payload: any, providerDate: string): Map
   return new Map([...events].map(([date, grouped]) => {
     const byId = new Map(grouped.map(event => [String(event.id), event]));
     return [date, normalizeNcaamSlate({ events: grouped }, date).map(game => {
-      const competitors = byId.get(game.gameId)?.competitions?.[0]?.competitors || [];
+      const competition = byId.get(game.gameId)?.competitions?.[0];
+      const competitors = competition?.competitors || [];
       const conference = (side: "away" | "home", id: string) => espnConferenceId(competitors.find((p: any) =>
         p.homeAway === side && String(p.team?.id) === id)?.team?.conferenceId);
-      return {...game, conferenceEvidence: {providerDate, season:game.season, gameId:game.gameId, tipoff:game.tipoff,
+      return {...game, conferenceEvidence: {
+        ...(typeof competition?.conferenceCompetition === "boolean" ? {conferenceCompetition:competition.conferenceCompetition} : {}),
+        providerDate, season:game.season, gameId:game.gameId, tipoff:game.tipoff,
         awayTeamId:game.awayId, homeTeamId:game.homeId,
         awayConferenceId:conference("away",game.awayId), homeConferenceId:conference("home",game.homeId)}};
     })];
@@ -48,7 +51,10 @@ export function mergeNcaamEspnGames(previous: NcaamGame[], current: NcaamGame[])
       const a = old?.conferenceEvidence, b = game.conferenceEvidence;
       const conflict = a && b && (["awayConferenceId", "homeConferenceId"] as const)
         .some(k => a[k] && b[k] && a[k] !== b[k]);
-      merged.set(game.gameId, conflict ? {...game, conferenceEvidence:{...b, awayConferenceId:null, homeConferenceId:null}} : game);
+      const flagConflict = a?.conferenceCompetition != null && b?.conferenceCompetition != null
+        && a.conferenceCompetition !== b.conferenceCompetition;
+      merged.set(game.gameId, flagConflict && !conflict ? {...game, conferenceEvidence:{...b, conferenceCompetition:undefined}}
+        : conflict ? {...game, conferenceEvidence:{...b, awayConferenceId:null, homeConferenceId:null}} : game);
     }
   }
   return [...merged.values()].sort((a, b) => Date.parse(a.tipoff) - Date.parse(b.tipoff));

@@ -1,3 +1,5 @@
+import { advancePrimary, primaryDataset } from "./ncaamPrimaryStore";
+import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import { gradeWindow, hybridGradeCard,  PUBLIC_GRADE_POLICY, type HybridGradeCard, type PublishedHybridGrade } from "./ncaamPublicGrades";
 import { ncaamDivisionOneSchedule } from "./ncaamDivisionOne";
 import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
@@ -31,16 +33,30 @@ export function gradeInsert(card: HybridGradeCard, stage: "Sealed" | "Published"
     ? `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND date_key=${date} AND game_key=${key} AND selection=${id} AND snapshot_time=${q(card.lockedAt)})`
     : `EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND market='Sealed' AND selection=${id} AND payload_json=${payload}
       AND imported_at BETWEEN ${q(card.lockedAt)} AND ${dbClock})`;
+  const allowed = card.markets.some(m=>m.market==="Spread")
+    ? `NOT EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='${primaryDataset}' AND date_key=${date} AND game_key=${key} AND market='Enrolled')`
+    : "1";
   const start = stage === "Sealed" ? q(card.lockedAt) : iso(decision);
   return `INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
     SELECT 'NCAAM','${dataset}',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE ${rows}),${date},${key},${q(card.away+" @ "+card.home)},${q(stage)},${id},'',${payload},'',${dbClock},${dbClock}
-    WHERE ${dbClock} BETWEEN ${start} AND ${iso(deadline)} AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${rows} AND market='Activation' AND row_index=0 AND imported_at<=${q(card.lockedAt)}) AND ${active} AND ${evidence}
+    WHERE ${allowed} AND ${dbClock} BETWEEN ${start} AND ${iso(deadline)} AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${rows} AND market='Activation' AND row_index=0 AND imported_at<=${q(card.lockedAt)}) AND ${active} AND ${evidence}
     AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND market=${q(stage)})`;
 }
 
 export async function advancePublicGrades(date: string, schedule: TursoRow[], forecasts: Forecast[], bases: Map<string, Forecast>,
-  activation: NcaamTrackingActivation) {
+  activation: NcaamTrackingActivation, evidence = new Map<string,ConferenceEvidence|undefined>(),
+  errors: {gameId:string;reason:string}[] = []) {
   const now = Date.now();
+  const games = ncaamDivisionOneSchedule(schedule);
+  let primary: Set<string> | undefined;
+  try {
+    const v1 = await advancePrimary(date,games,forecasts,bases,activation,evidence,now);
+    primary = v1.owned;
+    errors.push(...v1.errors);
+  } catch (error) {
+    // An uncertain assignment must not silently reinstate legacy spreads.
+    errors.push({gameId:"primary",reason:error instanceof Error ? error.message : String(error)});
+  }
   let effectiveAt = await flipActivation();
   if (!effectiveAt) {
     await runTursoAtomicSql([`INSERT OR IGNORE INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
@@ -48,7 +64,7 @@ export async function advancePublicGrades(date: string, schedule: TursoRow[], fo
     effectiveAt = await flipActivation();
     if (!effectiveAt) return;
   }
-  const due = ncaamDivisionOneSchedule(schedule).filter(game => {
+  const due = games.filter(game => {
     const w = gradeWindow(game["Game Time"]);
     return game.Date === date && game.Status === "STATUS_SCHEDULED" && now >= w.earliestFinal && now <= w.deadline;
   });
@@ -61,7 +77,9 @@ export async function advancePublicGrades(date: string, schedule: TursoRow[], fo
     const f = matches[0];
     const card = hybridGradeCard(game,f,bases.get(f.market_tracking.baseline_forecast_record_id),finals.filter(r => r["Game ID"] === gid),activation,now,effectiveAt);
     // The database clock controls publication, including when this tick crosses the target.
-    if (card) statements.push(gradeInsert(card,"Sealed"),gradeInsert(card,"Published"));
+    if (card && (!primary || primary.has(game["Game Key"])))
+      card.markets = card.markets.filter(m=>m.market==="Total");
+    if (card?.markets.length) statements.push(gradeInsert(card,"Sealed"),gradeInsert(card,"Published"));
   }
   if (statements.length) await runTursoAtomicSql(statements);
 }
