@@ -449,5 +449,115 @@
     "source": "https://www.nba.com/game/sas-vs-bos-0062600001/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401909456",
     "checkedAt": "2026-12-12T14:00:43.795Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600341",
+    "playerId": "1629639",
+    "market": "Assists",
+    "receipt": "fd-tyler-herro-2762-20261212T210819Z",
+    "actual": 4,
+    "source": "https://www.nba.com/game/mil-vs-mem-0022600341/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910090",
+    "checkedAt": "2026-12-13T12:46:52.924Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600341",
+    "playerId": "1642907",
+    "market": "Points + rebounds + assists",
+    "receipt": "fd-cedric-coward-3435-20261212T210819Z",
+    "actual": 43,
+    "source": "https://www.nba.com/game/mil-vs-mem-0022600341/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910090",
+    "checkedAt": "2026-12-13T12:47:06.602Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600342",
+    "playerId": "1631217",
+    "market": "Points",
+    "receipt": "fd-moussa-diabate-pts-9.5-20261212T134631Z",
+    "actual": 11,
+    "source": "https://www.nba.com/game/cha-vs-was-0022600342/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910091",
+    "checkedAt": "2026-12-13T12:47:19.737Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600343",
+    "playerId": "1630532",
+    "market": "Assists",
+    "receipt": "franz-wagner-2970-fd-20261212T211134Z",
+    "actual": 6,
+    "source": "https://www.nba.com/game/orl-vs-phi-0022600343/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910092",
+    "checkedAt": "2026-12-13T12:47:32.750Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600343",
+    "playerId": "203954",
+    "market": "Points",
+    "receipt": "joel-embiid-dk-20261212T211134Z",
+    "actual": 14,
+    "source": "https://www.nba.com/game/orl-vs-phi-0022600343/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910092",
+    "checkedAt": "2026-12-13T12:47:46.164Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600344",
+    "playerId": "1630596",
+    "market": "Rebounds",
+    "receipt": "evan-mobley-2965-fd-20261212T211134Z",
+    "actual": 10,
+    "source": "https://www.nba.com/game/gsw-vs-cle-0022600344/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910093",
+    "checkedAt": "2026-12-13T12:47:59.012Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600345",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "receipt": "karl-anthony-towns-dk-20261212T211134Z",
+    "actual": 15,
+    "source": "https://www.nba.com/game/nyk-vs-mia-0022600345/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910094",
+    "checkedAt": "2026-12-13T12:48:11.945Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600346",
+    "playerId": "1626164",
+    "market": "Points",
+    "receipt": "fd-devin-booker-pts-20261212T133857Z",
+    "actual": 22,
+    "source": "https://www.nba.com/game/min-vs-phx-0022600346/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910095",
+    "checkedAt": "2026-12-13T12:48:24.994Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600347",
+    "playerId": "1641718",
+    "market": "Points",
+    "receipt": "keyonte-george-fd2-20261212T211134Z",
+    "actual": 12,
+    "source": "https://www.nba.com/game/den-vs-uta-0022600347/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910096",
+    "checkedAt": "2026-12-13T12:48:37.809Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600348",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "receipt": "dyson-daniels-dk-20261212T211134Z",
+    "actual": 4,
+    "source": "https://www.nba.com/game/atl-vs-por-0022600348/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910097",
+    "checkedAt": "2026-12-13T12:48:50.835Z"
   }
 ]
