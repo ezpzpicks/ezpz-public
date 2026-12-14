@@ -5,3 +5,9 @@ export const TOTAL_MIN = 11/21;
 export const NFL_ASTRA_DAY = "2026-12-13";
 export const qualifies = (market:"Spread"|"Total",edge:number,probability:number) =>
   market==="Spread" ? Math.abs(edge)>=1.5 : probability>=TOTAL_MIN;
+
+// Approved contexts are immutable. Unknown dates cannot authenticate a projection.
+export function nflAstraContextHash(date?: string) {
+  if (date === NFL_ASTRA_DAY) return WEEK_HASH;
+  if (date === "2026-12-14") return "36f5d27958d9681c9da5e2fc3f6900969b8aec86497ffe8dd280ccaea906054e";
+}

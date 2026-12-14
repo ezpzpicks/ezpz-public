@@ -1,6 +1,6 @@
 "use client";
 import CoverProbability from "./CoverProbability";
-import { NFL_ASTRA, NFL_ASTRA_HASH, WEEK_HASH, NFL_ASTRA_DAY, qualifies } from "../lib/nflAstraPolicy";
+import { NFL_ASTRA, NFL_ASTRA_HASH, nflAstraContextHash, qualifies } from "../lib/nflAstraPolicy";
 import { TeamLogoName } from "./TeamLogoName";
 import { displayFinalForRow } from "../lib/slateDisplayFinals";
 import { useSlateDisplayFinals } from "./SlateDisplayFinals";
@@ -14,8 +14,8 @@ const points=(x:number)=>Math.abs(x)>0&&Math.abs(x)<.005?"<0.01":Math.abs(x).toF
 
 export function matchesAstra(c:Card|PendingCard,r:Row) {
   const time=String(r["Game Time"]||"").trim();
-  return c.policy===NFL_ASTRA && c.hash===NFL_ASTRA_HASH && c.contextHash===WEEK_HASH
-    && c.date===NFL_ASTRA_DAY && c.date===r.Date && r["Game ID"]===c.gameId
+  return c.policy===NFL_ASTRA && c.hash===NFL_ASTRA_HASH && !!c.contextHash && c.contextHash===nflAstraContextHash(c.date)
+    && c.date===r.Date && r["Game ID"]===c.gameId
     && team(c.home)===team(r["Home Team"]) && team(c.away)===team(r["Away Team"])
     && (/(?:Z|[+-]\d\d:\d\d)$/.test(time)?Date.parse(time)===Date.parse(c.tipoff):eastern(c.tipoff).toLowerCase()===time.toLowerCase())
     && /^[a-f0-9]{64}$/.test(c.proof||"") && c.evidence?.market?.source==="ScoresAndOdds"

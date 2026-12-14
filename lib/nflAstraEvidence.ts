@@ -1,5 +1,7 @@
 import { inflateSync } from "node:zlib";
-import week from "../data/nfl-astra-week14.json";
+import pilot from "../data/nfl-astra-week14.json";
+import monday from "../data/nfl-astra-2026-12-14.json";
+import { nflAstraContextHash } from "./nflAstraPolicy";
 import spread from "../data/nfl_independent_spread_v1.json";
 import total from "../data/nfl_independent_total_v1.json";
 import { nflTrendTeamKey as team } from "./nflTrendIdentity";
@@ -8,9 +10,14 @@ import { nflKickoffIso } from "./footballWeeklyMarket";
 import { projectionTime as clock } from "./marketProjectionTracking";
 import { projectionDigest as digest } from "./marketProjectionStore";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
-import { NFL_ASTRA, NFL_ASTRA_HASH, WEEK_HASH, scoreNflAstra, type Inputs } from "./nflAstra";
+import { NFL_ASTRA, NFL_ASTRA_HASH, scoreNflAstra, type Inputs } from "./nflAstra";
 
-export {week};
+export const week = pilot;
+export function contextForDate(date: string) {
+  if (date === pilot.date) return pilot;
+  if (date === monday.date) return monday;
+}
+
 export type Fixture=typeof week.games[number];
 export const BUILDER="nfl-auto-rotowire-v1";
 const S_HASH="55318ee1f7f7129f0dfa1f20554f7d92992517710a722276cb1dd971e698aac7";
@@ -23,7 +30,7 @@ const numeric=(x:unknown)=> (typeof x==="number"||typeof x==="string"&&x.trim())
 export function check(valid:unknown,reason:string):asserts valid {if(!valid)throw Error(reason);}
 export const same=(g:Fixture,a:string,h:string)=>team(g.home)===team(h)&&team(g.away)===team(a);
 export const one=<T>(rows:T[],error:string)=>{check(rows.length===1,error);return rows[0];};
-export function eventMatches(g:Fixture,event:Row) {
+export function eventMatches(g:Fixture,event:Row,week=pilot) {
   return event["Game ID"]===g.id && event.Date===week.date && same(g,event["Away Team"],event["Home Team"])
     && event["Time Valid"]==="TRUE" && clock(event["Source Game Time"])===clock(g.tip)
     && event["Neutral Site"]===(g.neutral?"TRUE":"FALSE") && event.Status==="STATUS_SCHEDULED"
@@ -34,7 +41,7 @@ export function readRun(raw:Row) {
   return packed.codec==="zlib-base64" ? JSON.parse(inflateSync(Buffer.from(packed.data,"base64"),{maxOutputLength:16*1024*1024}).toString()) : packed;
 }
 
-function buildProof(g:Fixture,n:Row,run:Row,quote:number,final:boolean) {
+function buildProof(g:Fixture,n:Row,run:Row,quote:number,final:boolean,week=pilot) {
   const b=clock(n["Build At"]),phase=n["Build Phase"],tip=clock(g.tip);
   check(n.Date===week.date && +n.Season===week.season && +n.Week===week.week && clock(n["Game Time"])===tip
     && same(g,n["Away Team"],n["Home Team"]) && isPregame(n) && n["Build Policy"]===BUILDER
@@ -66,7 +73,7 @@ function buildProof(g:Fixture,n:Row,run:Row,quote:number,final:boolean) {
 
 // Verify the stored component pair on its own lines before evaluating on the
 // synchronized current lines. The upstream scores and odds are never substituted.
-export function reprice(g:Fixture,n:Row,mm:number,t:number) {
+export function reprice(g:Fixture,n:Row,mm:number,t:number,week=pilot) {
   const s=JSON.parse(n["Spread Model JSON"]),v=JSON.parse(n["Total Model JSON"]);
   const native=-numeric(n["Market Home Spread"]),line=numeric(n["Market Total"]);
   check(s.version===spread.version && v.version===total.version && s.parameter_hash===S_HASH && v.parameter_hash===T_HASH
@@ -151,7 +158,7 @@ function verifyDisplay(row:Row,latest:Tick) {
     && last.odds===latest.odds,"Market display history conflict");
   check(latest.odds==="" ? row.odds==="-110" : row.odds===latest.odds,"Market display price conflict");
 }
-export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean) {
+export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot) {
   const filter=(r:Row)=>r.date===week.date && same(g,r.awayTeam,r.homeTeam)&&["Spread","Total"].includes(r.market);
   const pub=publicRows.filter(filter),display=weekly.filter(filter);
   const tip=clock(g.tip),w=gradeWindow(g.tip);
@@ -217,8 +224,8 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
 export function primaryMarkets(projections:ReturnType<typeof scoreNflAstra>){
   return projections.filter(v=>v.qualified).map(({market,side,line,edge})=>({market,side,line,edge,grade:"Primary" as const}));
 }
-export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean){
-  check(eventMatches(g,event),"ESPN kickoff or game status unverified");
+export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot){
+  check(eventMatches(g,event,week),"ESPN kickoff or game status unverified");
   check(board?.ok && board.today===week.date && board.sport==="NFL" && !board.stale && !board.publicBoard?.sourceStale
     && board.draftKings?.displayMode==="LIVE" && !board.draftKings.stale && board.footballWeeklyMarket?.ok
     && board.footballWeeklyMarket.sport==="NFL","Board unavailable or stale");
@@ -226,13 +233,13 @@ export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,n
   check(b["Game ID"]===g.id && b.Date===week.date && b.Completed==="FALSE" && isPregame(b)
     && same(g,b["Away Team"],b["Home Team"]) && clock(nflKickoffIso(week.date,b["Game Time"]))===clock(g.tip)
     && ["Build At","Spread Model JSON","Total Model JSON"].every(k=>b[k]===n[k]),"Board and native build disagree");
-  const q=marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,final);
-  const builder=buildProof(g,n,run,q.at,final);
-  const x={...reprice(g,n,q.mm,q.t),...q.flow};
+  const q=marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,final,week);
+  const builder=buildProof(g,n,run,q.at,final,week);
+  const x={...reprice(g,n,q.mm,q.t,week),...q.flow};
   const projections=scoreNflAstra(x,n["Away Team"],n["Home Team"]);
   const markets=primaryMarkets(projections);
   return {gameId:g.id,nativeId:n["Game ID"],date:week.date,away:n["Away Team"],home:n["Home Team"],tipoff:iso(clock(g.tip)),
-    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:WEEK_HASH,confirmedAt:iso(q.at),projections,markets,
+    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:nflAstraContextHash(week.date)!,confirmedAt:iso(q.at),projections,markets,
     evidence:{builder,market:q.evidence,features:x,cutoff:week.cutoff,priorThrough:week.priorThrough,
       homeLine:-q.mm,total:q.t,componentHashes:[S_HASH,T_HASH],event}};
 }
