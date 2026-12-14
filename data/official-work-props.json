@@ -43,5 +43,10 @@
     "source": "https://linesmart.app/nba/props/wendell-carter-jr/",
     "decidedAt": "2026-12-14T13:27:19.059078Z",
     "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e322308a-3ae3-58ba-b9c2-df9704205b0e"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600357/1628976/Rebounds",
+    "observedAt": "2026-12-14T13:46:40.198Z"
   }
 ]
