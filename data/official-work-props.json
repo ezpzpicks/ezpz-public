@@ -23,5 +23,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600354/1643411/Assists",
     "observedAt": "2026-12-14T01:58:59.099Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-14",
+    "eventId": "0022600357",
+    "away": "PHI",
+    "home": "ORL",
+    "start": "2026-12-15T00:00:00Z",
+    "playerId": "1628976",
+    "player": "Wendell Carter Jr.",
+    "market": "Rebounds",
+    "side": "Over",
+    "line": 7.5,
+    "book": "DraftKings",
+    "basis": "Reported",
+    "receipt": "reported-carter-dk-7.5-20261214T132651225Z",
+    "source": "https://linesmart.app/nba/props/wendell-carter-jr/",
+    "decidedAt": "2026-12-14T13:27:19.059078Z",
+    "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e322308a-3ae3-58ba-b9c2-df9704205b0e"
   }
 ]
