@@ -27,7 +27,7 @@ function harness(clock = '2026-10-27T12:00:00Z') {
           return (datasets.get(`${sport}:${dataset}`) || []).filter(row => dates.includes(row.Date));
         },
       } : name === 'next/server' ? { NextResponse: { json: (body, options) => ({ body, ...options }) } }
-        : name.startsWith('.') ? load(path.relative(root, path.resolve(path.dirname(filename), name.endsWith('.json') ? name : `${name}.ts`))) : require(name),
+        : name.startsWith('.') ? load(path.relative(root, path.resolve(path.dirname(filename), (name.endsWith('.json') || name.endsWith('.ts')) ? name : `${name}.ts`))) : require(name),
     }, { filename });
     return exports;
   }

@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 type Pick = {
   id: string; game: string; gameTime?: string; selection: string; date: string;
   result?: "W" | "L" | "P" | "VOID" | "PENDING"; netUnits?: number;
-  trackingBasis?: string;
+  trackingBasis?: string; pickType?: string;
   finalScore?: { away: number; home: number };
 };
 function dayLabel(date: string) {
@@ -48,7 +48,7 @@ export function OfficialRecordView({ sport, picks }: { sport: string; picks: Pic
     <p className="officialRecordNote">Official selections · 1 unit risk per pick. Spread/total units and ROI use simulated -110, not bookmaker prices. Other markets retain recorded pricing.{totals.voids ? ` · ${totals.voids} void` : ""}</p>
     {pending.length ? <details className="officialRecordPending"><summary>Awaiting results ({pending.length})</summary>
       {pending.map(pick => <RecordCard key={pick.id} pick={pick} />)}</details> : null}
-    {days.length > 0 && <details className="officialHistory"><summary>Settled game picks ({settled.length})</summary>{days.map((date, index) => {
+    {days.length > 0 && <details className="officialHistory"><summary>{settled.some(p => p.pickType === "official-work-player-prop") ? "Settled picks" : "Settled game picks"} ({settled.length})</summary>{days.map((date, index) => {
       const results = settled.filter(pick => pick.date === date).reverse();
       const wins = results.filter(pick => pick.result === "W").length, losses = results.filter(pick => pick.result === "L").length;
       const pushes = results.filter(pick => pick.result === "P").length;

@@ -15,6 +15,7 @@ type Pick = {
   selectedBy: "Ryan" | "ChatGPT";
   approvedBy: "ChatGPT" | "Ryan";
   delegation?: string;
+  pickType?: string; result?: string; book?: string; basis?: string;
   notes?: string;
 };
 
@@ -70,7 +71,7 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
           (pick: Pick) => pick.pickCategory === "manual" && pick.pickLabel === "EZPZ PICK" && (
             (pick.selectedBy === "Ryan" && pick.approvedBy === "ChatGPT") ||
             (pick.selectedBy === "ChatGPT" && pick.approvedBy === "Ryan" && pick.delegation === "ncaam-private-qualifiers-2026-11-27") ||
-            (pick.sport === sport && isDelegatedGameMarket(pick)))));
+            (pick.sport === sport && (pick.pickType === "official-work-player-prop" || isDelegatedGameMarket(pick))))));
         if (!controller.signal.aborted && Array.isArray(data.lateTrackedPicks))
           setLatePicks(data.lateTrackedPicks.filter((pick: LateTrackedEzpzPick) =>
             pick.sport === sport && pick.recordGroup === "late-tracked" && !pick.eligibleForPosting));
@@ -108,7 +109,8 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
             <span className="ep-pick-badge"><Zap size={13} aria-hidden="true" />EZPZ PICK</span>
             <span className="ep-pick-market">{pick.market}</span>
           </div>
-          <h3 className="ep-pick-selection"><SelectionWithTeamLogo sport={sport} selection={pick.selection} game={pick.game} /></h3>
+          <h3 className="ep-pick-selection">{pick.pickType === "official-work-player-prop" ? pick.selection : <SelectionWithTeamLogo sport={sport} selection={pick.selection} game={pick.game} />}</h3>
+          {pick.pickType === "official-work-player-prop" && <p>{pick.book} · {pick.basis} · {({W:"Win",L:"Loss",P:"Push",VOID:"Void"} as Record<string,string>)[pick.result || ""] || "Pending"}</p>}
           <p className="ep-pick-matchup"><MatchupWithLogos sport={sport} game={pick.game} compact /></p>
           <div className="ep-pick-footer">
             <time className="ep-pick-schedule" dateTime={pick.gameTime}>
