@@ -14,6 +14,7 @@ function harness(clock = '2026-10-27T12:00:00Z') {
   function load(file) {
     const filename = path.resolve(root, file);
     if (cache.has(filename)) return cache.get(filename);
+    if (filename === path.join(root, 'data/official-work-props.json')) return [];
     if (filename.endsWith('.json')) return JSON.parse(fs.readFileSync(filename, 'utf8'));
     const exports = {}; cache.set(filename, exports);
     const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {

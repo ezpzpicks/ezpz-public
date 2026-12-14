@@ -1,1 +1,22 @@
-[]
+[
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-13",
+    "eventId": "0022600354",
+    "away": "NOP",
+    "home": "SAC",
+    "start": "2026-12-14T02:00:00Z",
+    "playerId": "1643411",
+    "player": "Darius Acuff Jr.",
+    "market": "Assists",
+    "side": "Under",
+    "line": 7.5,
+    "receipt": "reported-astra63-dec13-1643411-7.5",
+    "book": "DraftKings",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/darius-acuff-jr/",
+    "decidedAt": "2026-12-14T01:45:46.063Z",
+    "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=19a51f3e-f108-5358-b26b-dc32431b8f9e"
+  }
+]
