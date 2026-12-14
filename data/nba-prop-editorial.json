@@ -4274,5 +4274,63 @@
     "observedAt": "2026-12-13T23:52:19.000Z",
     "receipt": "reported-astra63-dec13-1643411-7.5",
     "thesis": "Under"
+  },
+  {
+    "eventId": "0022600357",
+    "tip": "2026-12-15T00:00:00Z",
+    "away": "PHI",
+    "home": "ORL",
+    "team": "ORL",
+    "playerId": "1628976",
+    "player": "Wendell Carter Jr.",
+    "date": "2026-12-14",
+    "espnEventId": "401910106",
+    "espnPlayerId": "4277847",
+    "kind": "finding",
+    "market": "Rebounds",
+    "grade": "B+",
+    "rank": 1,
+    "source": "https://www.nba.com/game/phi-vs-orl-0022600357",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "why": "Philadelphia collected only 27.9% of offensive rebounds. Carter secured eight defensive boards against the Sixers on Saturday. Work projects 8.5–9.5 total rebounds in 30–33 minutes.",
+    "sample": "26 Philadelphia games and the December 12 meeting",
+    "caveat": "Bitadze shares rebounding opportunities. Pass if Carter loses his expected starting role, projects below 29 minutes, or the main moves to 8.5.",
+    "defense": {
+      "source": "https://www.nba.com/game/phi-vs-orl-0022600357",
+      "observedAt": "2026-12-14T13:07:25.591835Z",
+      "metrics": [
+        {
+          "label": "Philadelphia offensive rebounding",
+          "value": "27.9%, ranked 29th",
+          "sample": "26 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/game/phi-vs-orl-0022600357",
+      "observedAt": "2026-12-14T13:07:25.591835Z",
+      "metrics": [
+        {
+          "label": "Rebounds against Philadelphia",
+          "value": "10 in 31 minutes, including eight defensive",
+          "sample": "December 12 meeting"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600357",
+    "playerId": "1628976",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "receipt": "reported-carter-dk-7.5-20261214T132651225Z",
+    "source": "https://linesmart.app/nba/props/wendell-carter-jr/",
+    "kind": "market",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 7.5,
+    "thesis": "Over",
+    "observedAt": "2026-12-14T13:26:51.225Z"
   }
 ]
