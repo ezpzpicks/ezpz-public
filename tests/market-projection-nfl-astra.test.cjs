@@ -38,7 +38,7 @@ const db=require("../lib/tursoStore.ts"),schedule=require("../lib/footballSchedu
 const pending=require("../lib/publicBoardSnapshot.ts");
 const date=evidence.week.date,iso=ms=>new Date(ms).toISOString();
 const tip=Date.parse(date+"T18:00Z"),cut=tip-900000,at=cut-180000,build=tip-3600000;
-function fixture(g=evidence.week.games[0],movement=3,early=false,offense=0){
+function fixture(g=evidence.week.games[0],movement=3,early=false,offense=0,date=evidence.week.date){
   const offset=Date.parse(g.tip)-tip,obs=at+offset,b=build+offset-(early?7200000:0);
   const {away,home,id}=g,gid="2026_14_"+away+"_"+home,stamp=iso(tip+offset);
   const k=date+"|"+away.toLowerCase()+"|"+home.toLowerCase();
@@ -115,8 +115,10 @@ test("no proxy, stale depth, team, conflicting history, unmatched public quote, 
   assert.throws(()=>evidence.reprice({...v.g,home_rest:11},v.native,3,45));
   assert.throws(()=>evidence.reprice(v.g,{...v.native,"Total Model JSON":"{}"},3,45));
 });
-test("real producer, read-only preview, activation, atomic seals, immutable publication, schedule recheck, no replay",async()=>{
-  const x=fixture(),conn=new DatabaseSync(":memory:");
+for (const date of [evidence.week.date,"2026-12-14"]) test("real producer, preview, activation, atomic seals, immutable publication and no replay "+date,async()=>{
+  const day=evidence.contextForDate(date), g=day.games[0];
+  const tip=Date.parse(g.tip),cut=tip-900000,at=cut-180000,build=tip-3600000;
+  const x=fixture(g,3,false,0,date),conn=new DatabaseSync(":memory:");
   conn.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key);CREATE TABLE nfl_auto_runs(game_id TEXT,policy TEXT,date_key TEXT,observed_at TEXT,input_hash TEXT,phase TEXT,payload_json TEXT)");
   const add=(tab,i,k,m,r)=>conn.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,payload_json) VALUES('NFL',?,?,?,?,?,?)").run(tab,i,date,k,m,JSON.stringify(r));
   conn.prepare("INSERT INTO nfl_auto_runs VALUES(?,?,?,?,?,?,?)").run(...Object.values(x.run));
@@ -142,6 +144,8 @@ test("real producer, read-only preview, activation, atomic seals, immutable publ
     await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Activation"),0);
     const preview=await read();assert.equal(preview.pendingAdjustedGrades.length,1);assert.equal(preview.preview,true);
     assert.equal(preview.pendingAdjustedGrades[0].evidence.market.current[0].odds,null);
+    if (date==="2026-12-14" && process.env.NFL_ASTRA_MONDAY_FIXTURE)
+      fs.writeFileSync(process.env.NFL_ASTRA_MONDAY_FIXTURE,JSON.stringify({row:x.board.slateToday[0],view:preview,now}));
     const chart=saved.footballWeeklyMarket.chartHistoryGroups[saved.footballWeeklyMarket.trendPlays[0].movementHistory.footballChart];
     chart.at(-1)[2]="-110";
     const conflict=await read();
@@ -158,7 +162,8 @@ test("real producer, read-only preview, activation, atomic seals, immutable publ
     const update=conn.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='weekly_market_trends' AND row_index=0");
     update.run(JSON.stringify({...x.raw[0],Odds:"-105"}));await store.publishAstra();assert.equal(count("Published"),0);
     update.run(JSON.stringify(x.raw[0]));await store.publishAstra();await store.publishAstra();assert.equal(count("Published"),1);
-    const r=await read();assert.equal(r.decisions.length,1);assert.deepEqual(r.decisions[0].projections,packet(x).projections);
+    const r=await read();assert.equal(r.decisions.length,1);assert.deepEqual(r.decisions[0].projections,evidence.assemble(g,x.native,x.run,x.raw,x.board,x.event,x.obs+1000,true,day).projections);
+    assert.equal(r.decisions[0].contextHash, require("../lib/nflAstraPolicy.ts").nflAstraContextHash(date));
     assert.equal(r.pendingAdjustedGrades.length,0);assert.equal(r.decisions[0].publishedAt,iso(now));
     process.env.EZPZ_NFL_ASTRA_MODE="off";assert.equal((await read()).decisions[0].proof,r.decisions[0].proof);
     assert.equal((await read()).policy,grades.NFL_GRADE_POLICY);
@@ -386,4 +391,14 @@ test("morning replay uses dated SQL, preserves source bytes and exposes a batch 
   assert.ok(failed.unavailable.every(v=>v.reason==="NFL pregame evidence read timed out"));
   assert.deepEqual(failed.pendingAdjustedGrades,[]);
   assert.equal(writes.mock.callCount(),0);
+});
+
+test("Monday context pins the reviewed input hashes independently of the Sunday archive",()=>{
+  assert.equal(hash("../data/nfl-astra-2026-12-14.json"),require("../lib/nflAstraPolicy.ts").nflAstraContextHash("2026-12-14"));
+  const monday=evidence.contextForDate("2026-12-14");
+  assert.equal(monday.games.length,1);
+  assert.equal(monday.games[0].id,"401873123");
+  assert.equal(evidence.contextForDate("2026-12-15"),undefined);
+  assert.equal(evidence.contextForDate("2026-12-17"),undefined);
+  assert.equal(evidence.eventMatches(monday.games[0],fixture(monday.games[0]).event,monday),false);
 });
