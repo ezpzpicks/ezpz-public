@@ -1,5 +1,4 @@
 "use client";
-
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
 import type { ReactNode } from "react";
@@ -60,12 +59,9 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
   const side = implied?.side;
   const exact = implied && view.state !== "Unavailable" && (side === "Away" || side === "Home")
     && Number.isFinite(implied.homeLine) && implied.line === (side === "Home" ? implied.homeLine : -implied.homeLine);
-  // PrimarySpread already reports the favored side of each individual model.
-  // Only the Home probability is directly saved when that model favors the opposite side.
   const modelPercent = (p: number | null | undefined) => {
     if (!exact || typeof p !== "number" || !(p > 0 && p < 1)) return null;
-    if (side === "Away" && p >= .5) return null;
-    return ((side === "Home" ? p : Math.max(p, 1-p))*100).toFixed(1)+"%";
+    return ((side === "Away" ? 1 - p : p) * 100).toFixed(1)+"%";
   };
   const market = modelPercent(implied?.marketHome), combined = modelPercent(implied?.combinedHome);
   const money = exact ? (side === "Home" ? implied.homeMoney : implied.awayMoney) : null;
