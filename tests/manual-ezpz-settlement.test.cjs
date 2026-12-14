@@ -9,7 +9,7 @@ function loader(overrides={}, clock=Date) {
     if(full.endsWith('.json'))return JSON.parse(fs.readFileSync(full,'utf8'));
     const exports={};cache.set(full,exports);
     const source=ts.transpileModule(fs.readFileSync(full,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;
-    vm.runInNewContext(source,{exports,Date:clock,Intl,console,require:name=>overrides[name]||(name.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(full),/\.(?:json|tsx?)$/.test(name)?name:name+'.ts'))):require(name))},{filename:full});
+    vm.runInNewContext(source,{exports,Date:clock,Intl,URL,console,require:name=>overrides[name]||(name.startsWith('.')?load(path.relative(root,path.resolve(path.dirname(full),/\.(?:json|tsx?)$/.test(name)?name:name+'.ts'))):require(name))},{filename:full});
     return exports;
   }
   return load;
