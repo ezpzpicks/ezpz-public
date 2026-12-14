@@ -31,7 +31,7 @@ const nbaBoardImports = { 'next/dynamic': { default: loader => String(loader).in
   './NcaamModelDetails': component('app/NcaamModelDetails.tsx'),
   './NcaamMatchupGrade': component('app/NcaamMatchupGrade.tsx', { './NcaamPointGrade': ncaamPointGrade }),
   './NcaamSpreadGrade': component('app/NcaamSpreadGrade.tsx', { './NcaamPointGrade': ncaamPointGrade }),
-  './TeamLogoName': { MatchupWithLogos: props => props.game } };
+  './TeamLogoName': { TeamLogoName: props => props.team, MatchupWithLogos: props => props.game } };
 const nbaBoard = component('app/NbaBoard.tsx', nbaBoardImports);
 const date = '2026-10-22', time = date + 'T23:00:00Z';
 const keys = ['money', 'move', 'system', 'team', 'model'];
@@ -361,6 +361,7 @@ test('NBA line grades show Graded Play on both views and keep the independent to
     assert.doesNotMatch(html,/Model grade Primary|Grade A|Grade B/);
   }
   const desktop=renderNba('Full Slate',data);
+  assert.match(desktop,/ncaamAstraPoints/);
   assert.match(desktop,/Independent team forecast/);
   assert.match(desktop,/57.5/);
   assert.doesNotMatch(renderNba('Full Slate',{...data,publicTrialGrades:[{...card,recordId:'different'}]}),/astraPrimaryBadge/);
