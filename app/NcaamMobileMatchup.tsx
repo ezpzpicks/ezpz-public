@@ -1,5 +1,5 @@
 "use client";
-import CoverProbability from "./CoverProbability";
+
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
 import type { ReactNode } from "react";
@@ -58,6 +58,17 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
   const scoreLabel = astraScore ? (astraScore.combinedHome == null ? "Market implied" : "Astra implied")
     : teamScore ? "Team projection" : "Score unavailable";
   const side = implied?.side;
+  const exact = implied && view.state !== "Unavailable" && (side === "Away" || side === "Home")
+    && Number.isFinite(implied.homeLine) && implied.line === (side === "Home" ? implied.homeLine : -implied.homeLine);
+  // PrimarySpread already reports the favored side of each individual model.
+  // Only the Home probability is directly saved when that model favors the opposite side.
+  const modelPercent = (p: number | null | undefined) => {
+    if (!exact || typeof p !== "number" || !(p > 0 && p < 1)) return null;
+    if (side === "Away" && p >= .5) return null;
+    return ((side === "Home" ? p : Math.max(p, 1-p))*100).toFixed(1)+"%";
+  };
+  const market = modelPercent(implied?.marketHome), combined = modelPercent(implied?.combinedHome);
+  const money = exact ? (side === "Home" ? implied.homeMoney : implied.awayMoney) : null;
   const pendingPrimary = !final && game.Status === "STATUS_SCHEDULED" && view.state === "Preview"
     && view.evaluation?.score.classification === "Primary" && implied?.combinedHome != null;
   return <article className="ncaamAstra" data-game-id={game["Game ID"]} data-primary={!!spread.astraPrimary || pendingPrimary}
@@ -81,8 +92,9 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
             ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
             : spread.selection}
         </strong>
-        {implied && <div>{spread.detail}{view.state !== "Unavailable" && (side === "Away" || side === "Home") &&
-          <CoverProbability value={side === "Home" ? implied.homeCover : 1 - implied.homeCover}/>}</div>}
+        {implied && <div>{spread.detail}{market && <span style={{display:"block"}}>Market model cover: {market}</span>}
+          {combined && <span style={{display:"block"}}>Combined model cover: {combined}</span>}
+          {typeof money==="number" && money>=0 && money<=100 && <span style={{display:"block"}}>Spread money: {money}% (needs &lt;50%)</span>}</div>}
         {implied?.combinedHome === null && <div>{spread.grade}</div>}
       </section>
       <section aria-label="Total projection">

@@ -68,7 +68,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
       <div className="nflAstraMarkets">{c.projections!.map(p=><section key={p.market} aria-label={p.market+" projection"}>
         <div className="nflAstraLabel">{p.market}{p.qualified&&<span>{published.length ? "Graded Play" : "Pending"}</span>}</div>
         <strong>{p.side==="Pass"?"No side":p.side+" "+(p.market==="Spread"?signed(p.line):p.line)}</strong>
-        <div>{points(p.edge)} pt edge{p.side !== "Pass" && <CoverProbability value={p.probability}/>}</div>
+        <div>{points(p.edge)} pt edge{p.market === "Total" && p.side !== "Pass" && <CoverProbability value={p.probability}/>}</div>
       </section>)}</div>
       <details><summary>Matchup details</summary>
         <p>NFL Astra · {c.evidence.market.source} · {eastern(c.confirmedAt)} ET · {c.evidence.market.paired} paired observations</p>

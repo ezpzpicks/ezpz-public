@@ -58,13 +58,14 @@ test("market-only scores are distinguishable and never become a graded play", ()
   assert.doesNotMatch(head, /Graded Play/);
 });
 
-test("the preview uses its selected-side blend and leaves totals unpriced by Astra", () => {
-  const score = {...view.evaluation.score, marketHome: .40, combinedHome: .456, homeCover: .428, classification: "Primary"};
+test("the preview shows its individual selected-side inputs and leaves totals unpriced by Astra", () => {
+  const score = {...view.evaluation.score, homeLine:-19.5, awayMoney:50, marketHome: .40, combinedHome: .456, homeCover: .428, classification: "Primary"};
   const html = render({...view, evaluation:{score}}).split("<details>")[0];
   assert.match(html, /data-primary="true"/);
   assert.match(html, />Pending</);
-  assert.match(html, /Cover Probability: 57.2%/);
-  assert.equal(html.match(/Cover Probability/g).length, 1);
+  assert.match(html,/Market model cover: 60.0%/); assert.match(html,/Combined model cover: 54.4%/); assert.match(html,/Spread money: 50% \(needs &lt;50%\)/);
+  assert.doesNotMatch(html,/Cover Probability:/);
+  for(const state of ["Locked","Preview"]){const conflicting=render({...view,state,evaluation:{score:{...score,marketHome:.52}}}).split("<details>")[0];assert.doesNotMatch(conflicting,/Market model cover:/);assert.match(conflicting,/Combined model cover:/); const wrong=render({...view,state,evaluation:{score:{...score,homeLine:-20}}}).split("<details>")[0];assert.doesNotMatch(wrong,/model cover:|Spread money:/);}
   const dropped = render({...view, evaluation:{score:{...score, classification:"Watch"}}});
   assert.match(dropped, /data-primary="false"/);
 });
