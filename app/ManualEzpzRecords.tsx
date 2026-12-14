@@ -1,7 +1,5 @@
 "use client";
 
-import LateWorkProps, {type LateWorkProp} from "./LateWorkProps.tsx";
-
 import { useEffect, useMemo, useState } from "react";
 
 type Pick = {
@@ -64,14 +62,13 @@ export function OfficialRecordView({ sport, picks }: { sport: string; picks: Pic
 }
 
 export default function ManualEzpzRecords({ sport }: { sport: string }) {
-  const [lateProps, setLateProps] = useState<LateWorkProp[]>([]);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [loading, setLoading] = useState(true), [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     let reading = false;
-    setPicks([]); setLateProps([]); setError(false); setLoading(true);
+    setPicks([]); setError(false); setLoading(true);
     const refresh = async () => {
       if (reading || document.visibilityState === "hidden") return;
       reading = true;
@@ -79,7 +76,7 @@ export default function ManualEzpzRecords({ sport }: { sport: string }) {
         const response = await fetch(`/api/ezpz-picks?sport=${encodeURIComponent(sport)}`, { cache: "no-store", signal: controller.signal });
         const data = await response.json();
         if (!response.ok || data.ok !== true || data.selectionPolicy !== "manually-approved-only" || !Array.isArray(data.picks)) throw new Error("Unverified record feed");
-        if (!controller.signal.aborted) { setLateProps(data.lateWorkProps || []); setPicks(data.picks.filter((row: Record<string, unknown>) => row.pickCategory === "manual")); setError(false); }
+        if (!controller.signal.aborted) { setPicks(data.picks.filter((row: Record<string, unknown>) => row.pickCategory === "manual")); setError(false); }
       } catch { if (!controller.signal.aborted) setError(true); }
       finally { reading = false; if (!controller.signal.aborted) setLoading(false); }
     };
@@ -92,6 +89,6 @@ export default function ManualEzpzRecords({ sport }: { sport: string }) {
     <div className="fs-heading"><h2>{sport} EZPZ Picks Record</h2></div>
     {loading ? <div className="fs-empty">Loading results…</div> : error && !picks.length
       ? <div className="fs-empty" role="alert">Results are unavailable. <button type="button" className="fullSlateShortcut" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
-      : <>{error ? <p className="officialRecordNote" role="status">Results could not refresh. Showing the last verified update.</p> : null}<OfficialRecordView sport={sport} picks={picks} /><LateWorkProps rows={lateProps} /></>}
+      : <>{error ? <p className="officialRecordNote" role="status">Results could not refresh. Showing the last verified update.</p> : null}<OfficialRecordView sport={sport} picks={picks} /></>}
   </section>;
 }
