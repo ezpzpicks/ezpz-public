@@ -132,7 +132,7 @@ export function isTursoConfigured() {
   return Boolean(firstEnv(URL_ENV_NAMES) && firstEnv(TOKEN_ENV_NAMES));
 }
 
-async function pipeline(sqlStatements: string[], atomic = false) {
+async function pipeline(sqlStatements: string[], atomic = false, signal?: AbortSignal) {
   const rawUrl = firstEnv(URL_ENV_NAMES);
   const token = firstEnv(TOKEN_ENV_NAMES);
   if (!rawUrl || !token) throw new Error("Turso is not configured.");
@@ -158,7 +158,7 @@ async function pipeline(sqlStatements: string[], atomic = false) {
     },
     body: JSON.stringify({ requests }),
     cache: "no-store",
-    signal: AbortSignal.timeout(30_000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30_000)]) : AbortSignal.timeout(30_000),
   });
   const text = await response.text();
   if (!response.ok) {
@@ -191,13 +191,13 @@ function queryRows(result: PipelineResult | undefined) {
 }
 
 /** Server-only statements for small durable integration tables, separate from sports datasets. */
-export async function runTursoSql(statements: string[]): Promise<TursoRow[][]> {
-  return (await pipeline(statements)).map(queryRows);
+export async function runTursoSql(statements: string[], signal?: AbortSignal): Promise<TursoRow[][]> {
+  return (await pipeline(statements, false, signal)).map(queryRows);
 }
 
 /** Atomic server-side writes; a failed statement rolls the whole stream back. */
-export async function runTursoAtomicSql(statements: string[]): Promise<void> {
-  if (statements.length) await pipeline(statements, true);
+export async function runTursoAtomicSql(statements: string[], signal?: AbortSignal): Promise<void> {
+  if (statements.length) await pipeline(statements, true, signal);
 }
 
 function comparableRow(value: unknown): TursoRow {

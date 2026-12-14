@@ -11,7 +11,7 @@ function displayClock(tip:string,display:string) {
 }
 export default function NflGradedPlays({date,slate,boardStale}:{date:string;slate:Record<string,string>[];boardStale:boolean}) {
   const {view,error}=useNflGradeDecisions(date);
-  const matchesSlate=(c:Card|PendingCard)=>slate.some(g=>(!c.projections || (slate.filter(x=>x["Game ID"]===c.gameId).length===1 && matchesAstra(c,g))) && g.Date===c.date && g["Game ID"]===c.gameId && displayClock(c.tipoff,g["Game Time"])
+  const matchesSlate=(c:Card|PendingCard)=>slate.some(g=>(!c.projections || (slate.filter(x=>x["Game ID"]===c.gameId).length===1 && matchesAstra(c,g,view?.contextReceipt))) && g.Date===c.date && g["Game ID"]===c.gameId && displayClock(c.tipoff,g["Game Time"])
     && nflTrendTeamKey(g["Away Team"])===nflTrendTeamKey(c.away) && nflTrendTeamKey(g["Home Team"])===nflTrendTeamKey(c.home)
     && (!("expiresAt" in c) || (g.Completed==="FALSE" && !/final|progress|live|cancel|postpon|suspend|delay/i.test(g.Status||""))));
   const decisions=view?.decisions||[], cards=decisions.filter(matchesSlate);
