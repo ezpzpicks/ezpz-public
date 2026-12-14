@@ -365,3 +365,12 @@ test('NBA line grades show Graded Play on both views and keep the independent to
   assert.match(desktop,/57.5/);
   assert.doesNotMatch(renderNba('Full Slate',{...data,publicTrialGrades:[{...card,recordId:'different'}]}),/astraPrimaryBadge/);
 });
+
+test('NBA progressive empty slate and settled frozen total use the active label',()=>{
+ const empty=renderNba('Today’s Model Plays',{...forecastData,progressiveActive:true});
+ assert.match(empty,/No progressive NBA Graded Plays/);assert.doesNotMatch(empty,/trial model grades/);
+ const html=renderNba('Today’s Model Plays',{...forecastData,progressiveActive:true,publicTrialGrades:[{
+   policy:'nba-progressive-lines-v1',gameId:'second',away:'Denver Nuggets',home:'Oklahoma City Thunder',tipoff:time,publishedAt:time,
+   outcomes:{Total:'PUSH'},markets:[{market:'Total',grade:'Primary',pick:'Under 236',edge:4,line:236}]}]});
+ assert.match(html,/Progressive v1 · PUSH/);assert.match(html,/Under 236/);
+});
