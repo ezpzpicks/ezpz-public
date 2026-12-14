@@ -38,7 +38,6 @@ export async function GET(request: NextRequest) {
     selectionPolicy: "manually-approved-only",
     source: "reviewed-manual-approval-ledger",
     supportedSports: MCP_SPORTS,
-    lateWorkProps: readOfficialWorkProps(sport,date,Date.now(),"late"),
     pickCount: picks.length,
     picks,
     lateTrackedPicks,
