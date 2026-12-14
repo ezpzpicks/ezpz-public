@@ -2,7 +2,7 @@
 
 import { completedBasketballProjection, missingPregameAdjustment, pregameAdjustmentLabel } from "../lib/completedProjectionDisplay";
 import { formatFullSlateDate } from "../lib/fullSlateDate";
-import { MatchupWithLogos } from "./TeamLogoName";
+import { MatchupWithLogos, TeamLogoName } from "./TeamLogoName";
 import dynamic from "next/dynamic";
 import type { FootballSignalsBoard } from "../lib/footballSignals";
 import type { NcaafEzpzSubtype } from "../lib/ncaafEzpzWilson";
@@ -232,6 +232,26 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
       normalTotal={display?.normalTotal} displayedTotalAdjustment={totalView?.adjustments.total} />}
     <p className="nbaSmall forecastTimestamp">{primary?.state==="Replay" ? "Independent total saved" : gradingPending ? "Updated" : "Locked"} {time(forecast.lockedAt)}{forecast.market ? ` · ${forecast.market.source || "ScoresAndOdds"} ${time(forecast.market.as_of)}${rolling || primary ? "" : " · assumed -110"}` : ""}</p>
   </>;
+  if (sport === "NBA" && forecast.lineModel && !qualifiedOnly) {
+    const teams = [forecast.away_team, forecast.home_team];
+    const projected = [forecast.away_score, forecast.home_score];
+    const actual = [game?.["Away Score"], game?.["Home Score"]];
+    const status = gameStatus(game);
+    const showActual = (status === "Final" || status === "In progress") &&
+      actual.every(score => score?.trim() && Number.isFinite(Number(score)));
+    return <article className="ncaamAstra" data-game-id={forecast.gameId} aria-label={teams.join(" at ")}>
+      <div className="nflAstraMeta"><time dateTime={forecast.tipoff}>{new Date(forecast.tipoff).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric"})} · {time(forecast.tipoff)}</time>
+        <span>{status || "Scheduled"}</span></div>
+      <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{showActual && <span>{status === "Final" ? "Final" : "Live"}</span>}</div>
+      {teams.map((team,i) => <div key={team} className="nflAstraScore"><TeamLogoName sport="NBA" team={team} compact />
+        <strong className="ncaamAstraPoints">{projected[i].toFixed(1)}</strong>{showActual && <strong>{actual[i]}</strong>}</div>)}
+      <div className="nflAstraMarkets">{markets.map(m => <section key={m.name} aria-label={m.name+" projection"}>
+        <div className="nflAstraLabel">{m.name}<ProjectionGradeBadge badge={m.badge}/></div>
+        <strong>{m.pick || "No market line"}</strong><div>{m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+" pt edge"}</div>
+      </section>)}</div>
+      <details><summary>Matchup details</summary>{details}</details>
+    </article>;
+  }
   const card = primary ? details : <article className="nbaCard" data-game-id={forecast.gameId}>
     <h3><MatchupWithLogos sport={sport} game={`${forecast.away_team} @ ${forecast.home_team}`} /></h3>
     <p className="nbaMeta"><time dateTime={forecast.tipoff}>{time(forecast.tipoff)}</time>
