@@ -222,7 +222,11 @@ async function replayWeekly(t,slate,quotes) {
   t.mock.method(sheets,"ensureSportWorksheet",async()=>{});
   t.mock.method(sheets,"writeSportWorksheet",save);
   t.mock.method(sheets,"upsertSportRows",save);
-  t.mock.method(sheets,"appendSportRows",save);
+  const snapshots=[];
+  t.mock.method(sheets,"appendSportRows",async(sport,tab,headers,rows)=>{
+    if(tab==="odds_snapshot")snapshots.push(...structuredClone(rows));
+    await save(sport,tab,headers,rows);
+  });
   let splits;
   t.mock.method(source,"loadScoresAndOddsConsensus",async()=>({splits}));
   t.mock.timers.enable({apis:["Date"],now:0});
@@ -248,7 +252,7 @@ async function replayWeekly(t,slate,quotes) {
   const raw=tables.weekly_market_trends;
   const primary=await weekly.readWeeklyFootballMarket("NFL",{hydrateHistory:false});
   const nested=await weekly.readWeeklyFootballMarket("NFL",{dateKeys:[date],hydrateHistory:"missing"});
-  return {raw,primary,nested};
+  return {raw,primary,nested,snapshots};
 }
 
 // Dated 14:02:29Z board and direct Week 14 read. Retain four games,
@@ -410,4 +414,33 @@ test("Monday context pins the reviewed input hashes independently of the Sunday 
   assert.equal(evidence.contextForDate("2026-12-15"),undefined);
   assert.equal(evidence.contextForDate("2026-12-17"),undefined);
   assert.equal(evidence.eventMatches(monday.games[0],fixture(monday.games[0]).event,monday),false);
+});
+
+// Two observed ATL–CLE chart ticks from the Dec 14 saved public Week 14 board.
+// Generate the archive payload with the real collector. The database clocks here are test clocks.
+test("ATL–CLE observed Week 14 quartet round-trips the odds_snapshot collector and checkpoint reader",async t=>{
+  const other=require("./fixtures/nfl-astra-dec13-market.json");
+  const tip="2026-12-13T18:00:00.000Z",gameKey="2026-12-13|atl|cle";
+  const times=["12/13/2026, 12:36:54 PM EST","12/13/2026, 12:41:49 PM EST"];
+  const quotes=[["Spread","ATL",3.5,"-114",33,32],["Spread","CLE",-3.5,"",67,68],
+    ["Total","Over",37.5,"",73,68],["Total","Under",37.5,"-108",27,32]].map(([market,selection,line,odds,betsPct,moneyPct])=>({
+    date:"2026-12-13",gameTime:tip,gameKey,awayTeam:"ATL",homeTeam:"CLE",market,selection,
+    selectionTeam:market==="Spread"?selection:"",side:market==="Total"?selection:"",
+    movementHistory:times.map(snapshotTime=>({snapshotTime,line,odds,betsPct,moneyPct}))
+  }));
+  const row={...other.slate[0],"Away Team":"ATL","Home Team":"CLE","Game Time":tip,"Game ID":"2026_14_ATL_CLE"};
+  const later=other.quotes.filter(q=>q.awayTeam==="BUF").map(q=>{
+    const values={BUF:[-2.5,"-108",64,67],GB:[2.5,"+104",36,33],Over:[51.5,"",62,68],Under:[51.5,"-108",38,32]};
+    const [line,odds,betsPct,moneyPct]=values[q.selection];
+    return {...q,movementHistory:times.map(snapshotTime=>({snapshotTime,line,odds,betsPct,moneyPct}))};
+  });
+  const replay=await replayWeekly(t,[row,other.slate.find(r=>r["Away Team"]==="BUF")],[...quotes,...later]);
+  const snapshots=replay.snapshots.filter(r=>r["Game Key"]===gameKey);
+  assert.equal(snapshots.length,8);
+  const {projectionTime}=require("../lib/marketProjectionTracking.ts"),{priorMarket}=require("../lib/nflAstraHistory.ts");
+  const archived=snapshots.map((r,i)=>({row_index:i,game_key:r["Game Key"],date_key:r.Date,market:r.Market,
+    payload_json:JSON.stringify(r),imported_at:iso(projectionTime(r["Snapshot Time ET"])+1000)}));
+  const fixture={day:"2026-12-13",tip,home:"CLE",away:"ATL"};
+  assert.equal(priorMarket(fixture,archived).mm,3.5);
+  assert.throws(()=>priorMarket(fixture,archived.map(r=>({...r,imported_at:tip}))));
 });

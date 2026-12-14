@@ -7,12 +7,14 @@ function harness(file,options={}){
  const refresh={scheduledMarketRefresh:async(...args)=>{if(args[0]==="NCAAM")return{due:false,intervalMinutes:30,policy:"30m-until-90m-v1"};reads++;return options.refresh?options.refresh.scheduledMarketRefresh(...args):{due,intervalMinutes:due?5:30,policy:'30m-until-90m-v1'};},recordScheduledMarketRefresh:async(...args)=>{commits++;if(options.refresh)await options.refresh.recordScheduledMarketRefresh(...args);}};
  const api={},source=ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
  const imports={
-  'next/server':require('next/server'),
+  'next/server':{...require('next/server'),after:fn=>options.enqueue?.(fn)},
+  '../../../../lib/nflAstraCheckpoints':{refreshAstraCheckpoints:options.checkpoints},
+  '../../../../lib/nflAstraStore':{useAstraWriter:()=>true,publishAstra:async()=>options.trace?.push('publish')},
   '../../../../lib/scheduledMarketRefresh':refresh,
   '../../../../lib/nbaMarket':{collectNbaMarket:async()=>{collections++;if(options.error)throw options.error;return options.result||{ok:true,refreshCompleted:true};}},
   '../../../../lib/tursoStore':{withTursoReadCache:fn=>fn()},
   '../../../../lib/footballWeeklyMarket':{
-   syncPostedFootballMarkets:async()=>{collections++;if(options.error)throw options.error;return options.result||{ok:true,refreshCompleted:true,errors:[]};},
+   syncPostedFootballMarkets:async()=>{options.trace?.push("collect");collections++;if(options.error)throw options.error;return options.result||{ok:true,refreshCompleted:true,errors:[]};},
    inspectPostedFootballMarkets:async()=>{collections++;return{ok:true,dryRun:true,errors:[]};},
   },
   '../../../../lib/footballMarketProjection':{refreshFootballMarketProjections:async()=>({gradingStatus:'ungraded',captured:0})},
@@ -27,7 +29,7 @@ function harness(file,options={}){
   '../../../../lib/ezpzHistoricalGrading':{repairHistoricalEzpzGrades:async()=>({})},
   '../../public-data-v2/route':{GET:async()=>{collections++;return Response.json({ok:true,draftKingsPersistence:{status:'SAVED'}});}},
  };
- vm.runInNewContext(source,{exports:api,Date:Clock,Intl,URL,Response,console:{info(){},error(){},warn(){}},setTimeout,process:{env:{CRON_SECRET:'test',VERCEL_ENV:'production'}},require:id=>imports[id]||{}});
+ vm.runInNewContext(source,{exports:api,Date:Clock,AbortSignal,Intl,URL,Response,console:{info(){},error(){},warn(){}},setTimeout,process:{env:{CRON_SECRET:'test',VERCEL_ENV:'production'}},require:id=>imports[id]||{}});
  return{get:api.GET,due:()=>{due=true;},setTime:time=>{now=Date.parse(time);},publications:()=>publications,counts:()=>({collections,reads,commits})};
 }
 for(const [file,sport] of [
@@ -103,4 +105,16 @@ test('a failed NBA source stays visibly unsuccessful while cold cron ticks obey 
  assert.equal((await invoke('2026-10-24T18:30:00Z')).response.status,500);
  assert.equal((await invoke('2026-10-24T18:35:00Z')).response.status,500);
  assert.equal(tables.refresh_state_market[0]['Updated At'],undefined);
+});
+
+test('NFL response and market commit complete before any checkpoint timeout or failure',async()=>{
+ for(const reason of ['TimeoutError','source failure']){
+  const trace=[],callbacks=[];
+  const h=harness(marketRoute,{trace,enqueue:fn=>callbacks.push(fn),checkpoints:async(_now,signal,deadline)=>{
+   trace.push('history');assert.ok(signal instanceof AbortSignal);assert.equal(deadline-_now,12000);throw Error(reason);
+  }});
+  h.due();const response=await h.get(new NextRequest('https://example.test/api/cron?sport=NFL',{headers:{authorization:'Bearer test'}}));
+  assert.equal(response.status,200);assert.equal(h.counts().commits,1);assert.deepEqual(trace,['publish','collect']);
+  assert.equal(callbacks.length,1);await callbacks[0]();assert.deepEqual(trace,['publish','collect','history']);
+ }
 });

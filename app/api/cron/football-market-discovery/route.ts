@@ -1,7 +1,7 @@
 import {refreshAstraCheckpoints} from "../../../../lib/nflAstraCheckpoints";
 import { publishAstra, useAstraWriter } from "../../../../lib/nflAstraStore";
 import { publishDueNflGrades } from "../../../../lib/nflPublicGradeStore";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import {
   inspectPostedFootballMarkets,
   syncPostedFootballMarkets,
@@ -38,10 +38,6 @@ async function runCron(request: NextRequest) {
     }
     const refresh = dryRun ? null : await scheduledMarketRefresh(raw, "market", startedAt);
     if (refresh && !refresh.due) return NextResponse.json({ ok: true, sport: raw, skipped: true, refresh });
-    if (raw==="NFL" && !dryRun) {
-      try { await refreshAstraCheckpoints(startedAt); }
-      catch(error){console.warn("NFL Astra context held",error instanceof Error?error.message:"unavailable");}
-    }
     const result = dryRun
       ? await inspectPostedFootballMarkets(raw as FootballSport)
       : await syncPostedFootballMarkets(raw as FootballSport);
@@ -49,6 +45,16 @@ async function runCron(request: NextRequest) {
       ? null : await refreshFootballMarketProjections(raw, Date.now());
     if (!dryRun && "refreshCompleted" in result && result.refreshCompleted === true) {
       await recordScheduledMarketRefresh(raw, "market", startedAt);
+    }
+    if (raw==="NFL" && !dryRun) {
+      try { after(async () => {
+        // Reserve five seconds inside the existing invocation limit. Critical collection is finished.
+        const now=Date.now();
+        const remaining=Math.min(12_000,startedAt+maxDuration*1000-5000-now);
+        if (remaining<=0) return;
+        try { await refreshAstraCheckpoints(now,AbortSignal.timeout(remaining),now+remaining); }
+        catch(error){console.warn("NFL Astra context held",error instanceof Error?error.message:"unavailable");}
+      }); } catch(error){console.warn("NFL Astra post-response callback unavailable",error);}
     }
     return NextResponse.json({ ...result, marketTracking }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
