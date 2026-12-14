@@ -1,3 +1,4 @@
+import { readOfficialWorkProps } from "../../../lib/readOfficialWorkProps";
 import { standardOfficialTracking } from "../../../lib/officialTracking";
 import { NextRequest, NextResponse } from "next/server";
 import { EZPZ_RESULT_SPORTS, readSavedEzpzResults } from "../../../lib/ezpzSavedResults";
@@ -25,13 +26,14 @@ export async function GET(request: NextRequest) {
     // from approved rows. Legacy automatic selections remain readable on
     // pre-migration dates without being promoted into the new record.
     const manualPolicy = date >= MANUAL_EZPZ_EFFECTIVE_DATE;
-    const picks = manualPolicy
+    const teamPicks = manualPolicy
       ? (await readApprovedManualPickResults(sport as typeof EZPZ_RESULT_SPORTS[number], date)).map(pick => ({
           ...pick, pickCategory: "manual", pickLabel: "EZPZ PICK",
           result: pick.result || "PENDING", units: pick.netUnits ?? null,
           finalizedAt: pick.approvedAt, snapshotStatus: "FINAL_PREGAME",
         }))
       : (await readSavedEzpzResults(sport as typeof EZPZ_RESULT_SPORTS[number], date)).map(standardOfficialTracking);
+    const picks = [...teamPicks, ...readOfficialWorkProps(sport,date)];
     return NextResponse.json({ ok: true, sport, date, timezone: "America/New_York",
       generatedAt: new Date().toISOString(), source: date >= MANUAL_EZPZ_EFFECTIVE_DATE ? "reviewed-manual-approval-ledger" : "legacy-saved-result-ledgers",
       selectionPolicy: date >= MANUAL_EZPZ_EFFECTIVE_DATE ? "manually-approved-only" : "historical-automatic",

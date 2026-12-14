@@ -1,3 +1,4 @@
+import { readOfficialWorkProps } from "../../../lib/readOfficialWorkProps";
 import { NextRequest, NextResponse } from "next/server";
 import { MCP_SPORTS, normalizeMcpPick, type McpSport } from "../../../lib/ezpzMcpPicks";
 import { manualPickForMcp, MANUAL_EZPZ_EFFECTIVE_DATE } from "../../../lib/manualEzpzPicks";
@@ -27,9 +28,10 @@ export async function GET(request: NextRequest) {
     readApprovedManualPickResults(sport, date || undefined, now),
     readLateTrackedEzpzPickResults(sport, date || undefined, now),
   ]);
-  const picks = approved.map(row => ({
+  const teamPicks = approved.map(row => ({
     ...row, ...normalizeMcpPick(sport, manualPickForMcp(row), now),
   }));
+  const picks = [...teamPicks, ...readOfficialWorkProps(sport,date,now)];
   return NextResponse.json({
     ok: true, sport, date: date || null, generatedAt: new Date(now).toISOString(),
     effectiveDate: MANUAL_EZPZ_EFFECTIVE_DATE,
