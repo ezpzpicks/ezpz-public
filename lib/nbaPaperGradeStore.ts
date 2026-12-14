@@ -1,4 +1,5 @@
-import { nbaPaperDecision, nbaPaperQuote, nbaPaperWindow, projectRollingNba, rollingGameMatches, validRollingForecast,
+import { NBA_LINE_POLICY } from "./nbaLineModel";
+import { NBA_PAPER_POLICY, nbaLineDecision, nbaPaperDecision, nbaPaperQuote, nbaPaperWindow, projectRollingNba, rollingGameMatches, validRollingForecast,
   type NbaPaperGrade, type PaperQuote, type PublishedNbaPaperGrade, type SavedRollingForecast } from "./nbaPaperGrades";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { readTursoDatasetByDateKeys, runTursoAtomicSql, runTursoSql, type TursoRow } from "./tursoStore";
@@ -10,6 +11,15 @@ const canonicalRow = (row: TursoRow) => JSON.stringify(Object.fromEntries(Object
 
 type StoredForecast = SavedRollingForecast & { raw: string };
 type DecisionEvidence = { card: NbaPaperGrade; forecast: SavedRollingForecast; quartet: TursoRow[] };
+
+// Opt in prospectively by Eastern slate date. Always replay issued cards by their saved policy.
+function decisionForDate(date: string) {
+  const start = process.env.EZPZ_NBA_LINE_FROM;
+  if (!start) return nbaPaperDecision;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || start < "2026-12-14"
+    || !Number.isFinite(Date.parse(start)) || new Date(start).toISOString().slice(0,10) !== start) return () => null;
+  return date >= start ? nbaLineDecision : nbaPaperDecision;
+}
 
 async function rollingForecasts(date: string): Promise<StoredForecast[]> {
   try {
@@ -64,7 +74,9 @@ export async function advanceNbaPaperGrades(date: string, schedule: TursoRow[]) 
     const quartet = finals.filter(row=>row["Game ID"]===id), quote = nbaPaperQuote(game,quartet,now);
     if (!quote?.final) continue;
     const forecast = saved.find(f=>validRollingForecast(f,game,Date.parse(quote.at)));
-    if (forecast) statements.push(receiptSql(nbaPaperDecision(forecast.forecast,quote),forecast,quartet));
+    if (!forecast) continue;
+    const card = decisionForDate(date)(forecast.forecast, quote, quartet);
+    if (card) statements.push(receiptSql(card, forecast, quartet));
   }
   if (statements.length) await runTursoAtomicSql(statements);
 }
@@ -78,7 +90,9 @@ function issuedCard(raw: string, publishedAt: string, games: TursoRow[], now: nu
     const quote = nbaPaperQuote(game,quartet,stamp);
     if (!quote?.final || !(stamp<=now && stamp>=w.target && stamp<=w.deadline)
       || !validRollingForecast(forecast,game,Date.parse(quote.at))
-      || JSON.stringify(nbaPaperDecision(forecast.forecast,quote))!==JSON.stringify(card)) return;
+      || (card.policy !== NBA_PAPER_POLICY && card.policy !== NBA_LINE_POLICY)) return;
+    const score = card.policy === NBA_LINE_POLICY ? nbaLineDecision : nbaPaperDecision;
+    if (JSON.stringify(score(forecast.forecast, quote, quartet)) !== JSON.stringify(card)) return;
     return {card:{...card,publishedAt},forecast:forecast.forecast,quote};
   } catch { return; }
 }
@@ -102,8 +116,13 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
     if (games.filter(g=>g["Game ID"]===id).length!==1 || frozen.length>1) continue;
     if (frozen.length) {
       const p = frozen[0];
-      if (p.card.markets.length) finals.push(p.card);
-      forecasts.push(projectRollingNba(p.forecast,game,p.quote,p.card,now));
+      const view = projectRollingNba(p.forecast,game,p.quote,p.card,now);
+      if (p.card.markets.length) {
+        const outcomes = p.card.policy === NBA_LINE_POLICY && "spreadResult" in view && typeof view.spreadResult === "string" && "totalResult" in view && typeof view.totalResult === "string"
+          ? {Spread: view.spreadResult, Total: view.totalResult} : undefined;
+        finals.push(outcomes ? {...p.card, outcomes} : p.card);
+      }
+      forecasts.push(view);
       continue;
     }
     const quote: PaperQuote | null = nbaPaperQuote(game,group.get(id) || [],now);
@@ -116,11 +135,14 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
       && validRollingForecast(row,game,Date.parse(quote.at))) {
       const expiresAt = quote.final ? w.deadline : Math.min(w.deadline,pendingGradeExpiry(tip,Date.parse(quote.at)));
       if (now<expiresAt) {
-        const card = nbaPaperDecision(row.forecast,quote);
-        if (card.markets.length) { candidate=card; pending.push({...card,expiresAt}); }
+        const card = decisionForDate(date)(row.forecast, quote, group.get(id) || []);
+        if (card) {
+          candidate = card;
+          if (card.markets.length) pending.push({...card,expiresAt});
+        }
       }
     }
     forecasts.push(projectRollingNba(row.forecast,game,quote,candidate,now));
   }
-  return {forecasts,pending,finals};
+  return {forecasts,pending,finals, progressiveActive: process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && decisionForDate(date) === nbaLineDecision};
 }

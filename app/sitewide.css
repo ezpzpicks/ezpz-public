@@ -71,3 +71,5 @@ body:has(.ez-sitewide)::before{display:none}
 /* Astra eligibility is a display marker confined to NCAAM Projections. */
 .ncaamSlateTrial .astraHistory { margin: 0 0 12px; line-height: 1.45; }
 .ncaamSlateTrial [aria-label="Total forecast"] > .nbaMarketHeading { min-height: 27px; }
+.projectionGradeBadge.astraPrimaryBadge{white-space:nowrap;padding-inline:.45em}
+@media(max-width:760px){.ncaamCompactMarket .projectionGradeBadge.astraPrimaryBadge{display:flex;width:fit-content;margin:4px 0 0}}

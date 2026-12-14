@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),ts=require('typescript'),{DatabaseSync}=require('node:sqlite');
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f);
-const {nbaPaperDecision,nbaPaperWindow,nbaPaperQuote,NBA_ROLLING_VERSION}=require('../lib/nbaPaperGrades.ts');
+const {nbaLineDecision,projectRollingNba,nbaPaperDecision,nbaPaperWindow,nbaPaperQuote,NBA_ROLLING_VERSION}=require('../lib/nbaPaperGrades.ts');
 const {advanceNbaPaperGrades,readNbaPaperSlate}=require('../lib/nbaPaperGradeStore.ts');
 const {projectionGradeDecision,projectionMarketBadge}=require('../lib/projectionGradeBadge.ts');
 const db=require('../lib/tursoStore.ts');
@@ -46,13 +46,67 @@ test('selective NBA rules match the saved line and price without stacking duplic
   assert.deepEqual(nbaPaperDecision({...input,injury:{...injury,reportAt:iso(near(10))}},nearEven).markets,[]);
 });
 
-test('SQLite publishes an exact pregame receipt and feeds the existing Projections badge',async()=>{
+function withHistory(rows) {
+  return rows.map(r=>({...r,'First Tracked At':iso(near(240)),
+    'Opening Line':r.Market==='Total'?'230.5':r['Opening Line'],
+    'Opening Bets %':r.Selection==='Under'?'30':'70','Current Bets %':r.Selection==='Under'?'20':'80'}));
+}
+
+test('NBA line model uses one anchored score per side, including a total reversal',()=>{
+  const rows=withHistory(fixture({spread:-1.5,opener:2})), quote=nbaPaperQuote(game,rows,near(15));
+  const f={...forecast,baseline:{...forecast.baseline,margin:-4}};
+  const card=nbaLineDecision(f,quote,rows);
+  assert.deepEqual(card.markets.map(m=>[m.grade,m.pick]),[['Primary','Brooklyn Nets +1.5'],['Primary','Under 226.5']]);
+  const view=projectRollingNba(f,game,quote,card,near(15));
+  assert.ok(view.independent.total>226.5 && view.total<226.5);
+  const [s,t]=card.markets;
+  assert.equal(card.lineModel.fade,-1);
+  assert.equal(card.lineModel.reversal,-1);
+  const extreme=rows.map(r=>({...r,'Current Bets %':r.Selection==='Under'?'10':'90'}));
+  const capped=nbaLineDecision(f,quote,extreme).lineModel.total.edge;
+  assert.ok(Math.abs(capped-card.lineModel.total.edge+9.904209005469403*.11777374803844214*5/8)<1e-12);
+  assert.ok(Math.abs(s.probability-1/(1+Math.exp(-(.28235691763875587+.13588014161092773*1.5/7-.01046250843355595))))<1e-12);
+  assert.ok(Math.abs(t.probability-1/(1+Math.exp(-(.06341851495442216*2+.11777374803844214*1.25+.019031638038940674+.23262602358938053))))<1e-12);
+  assert.ok(Math.abs(view.total-(view.away_score+view.home_score))<1e-10);
+  assert.ok(Math.abs(view.home_score-view.away_score+view.fair_home_spread)<1e-10);
+  assert.equal(view.total,226.5-t.edge);
+  assert.equal(view.fair_home_spread,-1.5+s.edge);
+  assert.equal(view.home_spread_edge,-s.edge);
+  assert.equal(view.total_edge,-t.edge);
+  const expensive=withHistory(fixture({spread:-1.5,opener:2,odds:-200}));
+  const rejected=nbaLineDecision(f,nbaPaperQuote(game,expensive,near(15)),expensive);
+  assert.deepEqual(rejected.markets,[]);
+  assert.deepEqual(rejected.lineModel,card.lineModel);
+  const final={...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'114','Home Score':'112','Result Updated':iso(tip+60_000)};
+  const settled=projectRollingNba(f,final,quote,card,tip+120_000);
+  assert.equal(settled.totalResult,'WIN');
+  assert.equal(settled.spreadResult,'WIN');
+  const wrongSide=projectionMarketBadge({pending:false,markets:card.markets},'Spread','Chicago Bulls -1.5',-1.5,'NBA');
+  assert.equal(wrongSide,undefined);
+  assert.equal(projectionMarketBadge({pending:false,markets:card.markets},'Total',t.pick,t.line,'NCAAM'),undefined);
+});
+
+test('New decisions require an earlier paired first quote and complementary totals tickets',()=>{
+  const rows=withHistory(fixture()), q=nbaPaperQuote(game,rows,near(15));
+  for(const patch of [{'Opening Line':''},{'Opening Line':'231.5'},{'First Tracked At':q.at},
+      {'Current Bets %':''},{'Opening Bets %':'71'},{'Current Bets %':'-1'},{'Opening Bets %':'NaN'}]) {
+    assert.equal(nbaLineDecision(forecast,q,rows.map((r,i)=>i===2?{...r,...patch}:r)),null);
+  }
+  assert.equal(nbaLineDecision(forecast,q,rows.map(r=>({...r,'First Tracked At':q.at}))),null);
+  assert.equal(nbaLineDecision(forecast,q,rows.slice(1)),null);
+  const quiet=withHistory(fixture({spread:-2,total:230.5})).map(r=>({...r,'Current Bets %':r['Opening Bets %']}));
+  const none=nbaLineDecision(forecast,nbaPaperQuote(game,quiet,near(15)),quiet);
+  assert.deepEqual(none.markets,[]);
+  assert.ok(none.lineModel.total.edge<0);
+});
+
+for (const progressive of [false,true]) test('SQLite publishes once and replays by saved policy after flag change, progressive='+progressive,async()=>{
   const sqlite=new DatabaseSync(':memory:');
   sqlite.exec(`CREATE TABLE dataset_rows(sport,dataset,row_index INTEGER,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at,PRIMARY KEY(sport,dataset,row_index));
     CREATE TABLE nba_rolling_forecasts(record_id,date_key,game_id,saved_at,payload_json);`);
   let now=near(17), dbNow=now;
   sqlite.function('strftime',{varargs:true},()=>iso(dbNow));
-  const quartet=fixture(), insert=sqlite.prepare('INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,selection,payload_json) VALUES (?,?,?,?,?,?,?,?)');
+  const quartet=withHistory(fixture()), insert=sqlite.prepare('INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,selection,payload_json) VALUES (?,?,?,?,?,?,?,?)');
   const canonical=row=>JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b))));
   const setGame=g=>sqlite.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='schedule'").run(JSON.stringify(g));
   insert.run('NBA','schedule',1,identity.date,game['Game Key'],'','',JSON.stringify(game));
@@ -64,6 +118,10 @@ test('SQLite publishes an exact pregame receipt and feeds the existing Projectio
   db.readTursoDatasetByDateKeys=async()=>quartet;
   Date.now=()=>now;
   delete process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED;
+  const priorDate=process.env.EZPZ_NBA_LINE_FROM;
+  const expected=progressive?'Primary':'A';
+  if (progressive) process.env.EZPZ_NBA_LINE_FROM=identity.date;
+  else delete process.env.EZPZ_NBA_LINE_FROM;
   const win=nbaPaperWindow(game['Game Time']);
   const read=(games=[game])=>readNbaPaperSlate(identity.date,games,quartet);
   const advance=()=>advanceNbaPaperGrades(identity.date,[game]);
@@ -76,7 +134,7 @@ test('SQLite publishes an exact pregame receipt and feeds the existing Projectio
   try {
     process.env.VERCEL_ENV='production';
     await advance();
-    assert.deepEqual(badge(await read()),{grade:'A',pending:true});
+    assert.deepEqual(badge(await read()),{grade:expected,pending:true});
     now=dbNow=win.target+11_946;
     process.env.VERCEL_ENV='preview';
     await advance();
@@ -91,20 +149,32 @@ test('SQLite publishes an exact pregame receipt and feeds the existing Projectio
     assert.deepEqual((await read()).finals,[]);
     dbNow=now;
     await advance();await advance();
+    if (progressive) delete process.env.EZPZ_NBA_LINE_FROM;
+    else process.env.EZPZ_NBA_LINE_FROM=identity.date;
+    await advance();
     const state=await read();
-    assert.deepEqual(badge(state),{grade:'A',pending:false});
+    assert.deepEqual(badge(state),{grade:expected,pending:false});
+    assert.equal(Boolean(state.forecasts[0].lineModel),progressive);
+    assert.equal(sqlite.prepare("SELECT count(*) n FROM dataset_rows WHERE market='Published'").get().n,1);
     assert.equal(state.finals.length,1);
     assert.equal(state.finals[0].publishedAt,iso(now));
     assert.equal(state.forecasts[0].total_pick,'Under 226.5');
     now=dbNow=tip+3*3600000;
     const settled=await read([{...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'118','Home Score':'91','Result Updated':iso(now-1000)}]);
-    assert.deepEqual(badge(settled,false),{grade:'A',pending:false});
+    assert.deepEqual(badge(settled,false),{grade:expected,pending:false});
     assert.equal(settled.forecasts[0].totalResult,'WIN');
+    assert.equal(settled.finals[0].outcomes?.Total,progressive?'WIN':undefined);
     assert.deepEqual((await read([{...game,Status:'STATUS_POSTPONED'}])).finals,[]);
+    if (progressive) {
+      sqlite.exec("UPDATE dataset_rows SET payload_json=json_set(payload_json,'$.card.lineModel.total.probability',0.99) WHERE market='Published'");
+      assert.deepEqual((await read()).finals,[]);
+    }
   } finally {
     Object.assign(db,{runTursoSql:previous.sql,runTursoAtomicSql:previous.atomic,readTursoDatasetByDateKeys:previous.rows});
     Date.now=previous.now;
     for(const [k,v] of [['VERCEL_ENV',previous.env],['EZPZ_NBA_PUBLIC_GRADES_ENABLED',previous.flag]]) v===undefined?delete process.env[k]:process.env[k]=v;
+    if(priorDate===undefined) delete process.env.EZPZ_NBA_LINE_FROM;
+    else process.env.EZPZ_NBA_LINE_FROM=priorDate;
     sqlite.close();
   }
 });

@@ -1,3 +1,4 @@
+import { NBA_LINE_MIN, NBA_LINE_POLICY, nbaLineMovement, scoreNbaLines, type NbaLineScore } from "./nbaLineModel";
 import { NBA_MARKET_POLICY, nbaDate, settleNbaForecast } from "./nbaMarketCore";
 import type { TursoRow } from "./tursoStore";
 
@@ -22,14 +23,14 @@ export type PaperQuote = {
   prices: { home: Price; away: Price; over: Price; under: Price };
 };
 export type NbaPaperMarket = Price & {
-  market: "Spread" | "Total"; grade: "A" | "B"; pick: string; line: number; edge: number;
-  rules: Array<"Totals reversal" | "Injury confirmation" | "Spread fade">;
+  market: "Spread" | "Total"; grade: "A" | "B" | "Primary"; pick: string; line: number; edge: number;
+  rules: Array<"Totals reversal" | "Injury confirmation" | "Spread fade" | "Spread model" | "Total model">;
   direction: number; probability?: number;
 };
 export type NbaPaperGrade = Pick<RollingForecast,"date"|"gameId"|"tipoff"|"away"|"home"|"awayId"|"homeId"|"lockedAt"|"recordId"> & {
-  policy: typeof NBA_PAPER_POLICY; quoteAt: string; markets: NbaPaperMarket[];
+  policy: typeof NBA_PAPER_POLICY | typeof NBA_LINE_POLICY; lineModel?: NbaLineScore; quoteAt: string; markets: NbaPaperMarket[];
 };
-export type PublishedNbaPaperGrade = NbaPaperGrade & { publishedAt: string };
+export type PublishedNbaPaperGrade = NbaPaperGrade & { publishedAt: string; outcomes?: Partial<Record<"Spread"|"Total",string>> };
 
 export function nbaPaperWindow(tipoff: string) {
   const tip = Date.parse(tipoff);
@@ -100,7 +101,7 @@ export function nbaPaperQuote(game: TursoRow, rows: TursoRow[], now: number): Pa
 
 const sigmoid = (n: number) => 1/(1+Math.exp(-n));
 const breakeven = (odds: number) => (odds<0 ? -odds : 100)/(Math.abs(odds)+100);
-function totalSide(score: number, quote: PaperQuote, progress: number) {
+function totalSide(score: number, quote: PaperQuote, progress: number, checkPrice = true) {
   const spread = Math.abs(quote.homeSpread);
   const simple = sigmoid(-.14601786388244184 + .02052955941096121*spread + .07742998703550498*progress);
   if (Math.max(simple,1-simple)>=threshold) return null;
@@ -108,7 +109,7 @@ function totalSide(score: number, quote: PaperQuote, progress: number) {
     + .02101031700832182*spread + .08101393337154988*progress);
   const direction = over>=.5 ? 1 : -1, probability = Math.max(over,1-over);
   const price = direction>0 ? quote.prices.over : quote.prices.under;
-  return probability>=threshold && probability>breakeven(price.odds) ? {direction,probability,price} : null;
+  return probability>=threshold && (!checkPrice || probability>breakeven(price.odds)) ? {direction,probability,price} : null;
 }
 
 function spreadPick(f: RollingForecast, q: PaperQuote, direction: number) {
@@ -138,10 +139,37 @@ export function nbaPaperDecision(f: RollingForecast, q: PaperQuote): NbaPaperGra
   return {policy:NBA_PAPER_POLICY,date,gameId,tipoff,away,home,awayId,homeId,recordId,lockedAt,quoteAt:q.at,markets};
 }
 
+// Retain the original scorer above to verify historical receipts byte for byte.
+export function nbaLineDecision(f: RollingForecast, q: PaperQuote, rows: TursoRow[]): NbaPaperGrade | null {
+  const movement = nbaLineMovement(rows, q);
+  if (!movement) return null;
+  const b = f.baseline;
+  // The reversal is a price-independent feature. Apply the actual price to the final side once.
+  const reversal = Math.abs(b.total - q.total) >= 4 ? totalSide(b.total, q, b.seasonProgress, false)?.direction ?? 0 : 0;
+  const lineModel = scoreNbaLines(b, q, movement, reversal);
+  const markets: NbaPaperMarket[] = [];
+  for (const market of ["Spread", "Total"] as const) {
+    const spread = market === "Spread";
+    const { edge, probability } = spread ? lineModel.spread : lineModel.total;
+    const direction = Math.sign(edge);
+    const price = spread ? (direction > 0 ? q.prices.home : q.prices.away) : (direction > 0 ? q.prices.over : q.prices.under);
+    if (!(probability >= NBA_LINE_MIN && probability > breakeven(price.odds))) continue;
+    const selection = spread ? spreadPick(f, q, direction)
+      : { line: q.total, pick: `${direction > 0 ? "Over" : "Under"} ${q.total}` };
+    markets.push({ market, grade: "Primary", ...selection, direction, edge: Math.abs(edge), probability,
+      rules: [spread ? "Spread model" : "Total model"], ...price });
+  }
+  const { date, gameId, tipoff, away, home, awayId, homeId, recordId, lockedAt } = f;
+  return { policy: NBA_LINE_POLICY, date, gameId, tipoff, away, home, awayId, homeId, recordId, lockedAt,
+    quoteAt: q.at, lineModel, markets };
+}
+
 export function projectRollingNba(f: RollingForecast, game: TursoRow, quote: PaperQuote | null, card: NbaPaperGrade | undefined, now: number) {
   const quoteClock = quote ? Date.parse(quote.at) : now;
   const injury = verifiedInjury(f,quoteClock), change = injury?.weighted ?? {margin:0,total:0};
-  const total = f.baseline.total+change.total, margin = f.baseline.margin+change.margin;
+  const model = quote && card?.lineModel;
+  const total = model && quote ? quote.total + model.total.edge : f.baseline.total + change.total;
+  const margin = model && quote ? -quote.homeSpread + model.spread.edge : f.baseline.margin + change.margin;
   const spread = card?.markets.find(m=>m.market==="Spread"), totals = card?.markets.find(m=>m.market==="Total");
   const rawSpread = quote ? margin+quote.homeSpread : null, rawTotal = quote ? total-quote.total : null;
   const edge = (m: NbaPaperMarket | undefined, raw: number | null) => m ? m.direction*m.edge : raw;
@@ -150,7 +178,9 @@ export function projectRollingNba(f: RollingForecast, game: TursoRow, quote: Pap
     home_spread_edge:edge(spread,rawSpread),total_edge:edge(totals,rawTotal),spread_grade:"Ungraded",total_grade:"Ungraded",
     spread_pick:spread?.pick ?? (quote && rawSpread ? spreadPick(f,quote,Math.sign(rawSpread)).pick : undefined),
     total_pick:totals?.pick ?? (quote && rawTotal ? `${rawTotal>0 ? "Over" : "Under"} ${quote.total}` : undefined),
-    rollingAdjustment:change,rollingFinal:quote?.final ?? false,
+    ...(model ? { lineModel: model, independent: { margin: f.baseline.margin + change.margin, total: f.baseline.total + change.total } }
+      : { rollingAdjustment: change }),
+    rollingFinal:quote?.final ?? false,
     availability_source:injury?.url, availability_as_of:injury?.reportAt, legacy_grade_eligible:false,
     market:quote ? {home_spread:quote.homeSpread,total:quote.total,source:"ScoresAndOdds",as_of:quote.at} : null};
   const scoredAt = Date.parse(game["Result Updated"] || ""), away = Number(game["Away Score"]), home = Number(game["Home Score"]);
