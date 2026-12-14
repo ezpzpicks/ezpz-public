@@ -116,8 +116,13 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
     if (games.filter(g=>g["Game ID"]===id).length!==1 || frozen.length>1) continue;
     if (frozen.length) {
       const p = frozen[0];
-      if (p.card.markets.length) finals.push(p.card);
-      forecasts.push(projectRollingNba(p.forecast,game,p.quote,p.card,now));
+      const view = projectRollingNba(p.forecast,game,p.quote,p.card,now);
+      if (p.card.markets.length) {
+        const outcomes = p.card.policy === NBA_LINE_POLICY && "spreadResult" in view && typeof view.spreadResult === "string" && "totalResult" in view && typeof view.totalResult === "string"
+          ? {Spread: view.spreadResult, Total: view.totalResult} : undefined;
+        finals.push(outcomes ? {...p.card, outcomes} : p.card);
+      }
+      forecasts.push(view);
       continue;
     }
     const quote: PaperQuote | null = nbaPaperQuote(game,group.get(id) || [],now);
@@ -139,5 +144,5 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
     }
     forecasts.push(projectRollingNba(row.forecast,game,quote,candidate,now));
   }
-  return {forecasts,pending,finals};
+  return {forecasts,pending,finals, progressiveActive: process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && decisionForDate(date) === nbaLineDecision};
 }
