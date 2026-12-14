@@ -13,14 +13,14 @@ import { readLedger } from "./nflAnalystLedger";
 import { editorialRecords, type Final } from "./editorialPropRecords";
 import { officialWorkProps, type Event } from "./officialWorkProps";
 
-export function readOfficialWorkProps(sport:string,date?:string,now=Date.now(),lane:"pregame"|"late"="pregame") {
+export function readOfficialWorkProps(sport:string,date?:string,now=Date.now()) {
   if (!events.length || (sport!=="NFL" && sport!=="NBA")) return [];
-  const scoped=(events as Event[]).filter(e=>"id" in e?e.id.startsWith("work-prop/"+sport+"/"):e.sport===sport);
+  const scoped=(events as Event[]).filter(e=>e.kind==="production-readback"?e.id.startsWith("work-prop/"+sport+"/"):e.sport===sport);
   if (!scoped.length) return [];
   const findings=sport==="NFL"?readFindings(nfl):[];
   const board=sport==="NBA"?readBoard(nba):undefined;
   const records=board
     ? editorialRecords(sport,board.findings.map(f=>({...f,start:f.tip})),board.quotes,nbaOut,finals as Final[])
     : editorialRecords(sport,findings.map(f=>({...f,start:f.kickoff})),readObservations(observations,focusRows(findings,readLedger(analyst))).filter(q=>q.kind==="market"),nflOut,finals as Final[]);
-  return officialWorkProps(scoped,records,now,lane).filter(p=>!date || p.date===date);
+  return officialWorkProps(scoped,records,now).filter(p=>!date || p.date===date);
 }
