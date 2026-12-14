@@ -934,5 +934,49 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_14_BUF_GB",
+    "kickoff": "2026-12-14T01:20:00.000Z",
+    "playerId": "00-0037248",
+    "market": "Rushing Yards",
+    "kind": "finding",
+    "id": "finding_astra63_2026_14_BUF_GB_00_0037248",
+    "date": "2026-12-13",
+    "team": "BUF",
+    "player": "James Cook III",
+    "angle": "Work Pick · Over 93.5 rushing yards",
+    "grade": "B+",
+    "support": "Strong",
+    "rank": 1,
+    "why": "Astra 6.3 projects 98–113 rushing yards on 22–25 carries. Cook averaged 102.5 rushing yards over 12 games and had at least 18 carries in four of his last five. Green Bay had allowed 116.3 rushing yards on 26 carries per game to opposing running backs.",
+    "sample": "12 season games and Cook’s five most recent games.",
+    "caveat": "Pass above 93.5 or if Buffalo reduces Cook’s lead workload. The FanDuel main threshold is reported, not a direct live quote.",
+    "source": "https://www.buffalobills.com/news/buffalo-bills-inactives-at-packers-snf-week-14",
+    "observedAt": "2026-12-14T00:04:07.000Z",
+    "reviewedAt": "2026-12-14T00:04:07.000Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.buffalobills.com/game-day/2026/reg-week14/bills-at-packers/",
+      "observedAt": "2026-12-14T00:04:07.000Z",
+      "metrics": [
+        {
+          "label": "Green Bay rushing matchup",
+          "value": "116.3 rushing yards allowed per game to opposing backs in Work’s pregame review",
+          "sample": "Through Week 13"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.buffalobills.com/team/players-roster/james-cook/logs/",
+      "observedAt": "2026-12-14T00:04:07.000Z",
+      "metrics": [
+        {
+          "label": "Recent carries",
+          "value": "31, 18, 22, 32 and 15 over his most recent five games",
+          "sample": "5 games"
+        }
+      ]
+    }
   }
 ]

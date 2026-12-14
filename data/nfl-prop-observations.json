@@ -369,5 +369,20 @@
     "receipt": "reported-astra63-dec13-0039738-78.5",
     "threshold": 78.5,
     "thesis": "Under"
+  },
+  {
+    "eventId": "2026_14_BUF_GB",
+    "kickoff": "2026-12-14T01:20:00.000Z",
+    "playerId": "00-0037248",
+    "market": "Rushing Yards",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/james-cook-iii/",
+    "observedAt": "2026-12-14T00:04:07.000Z",
+    "receipt": "reported-astra63-dec13-0037248-93.5",
+    "threshold": 93.5,
+    "thesis": "Over"
   }
 ]
