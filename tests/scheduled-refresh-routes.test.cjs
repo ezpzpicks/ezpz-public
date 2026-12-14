@@ -107,14 +107,26 @@ test('a failed NBA source stays visibly unsuccessful while cold cron ticks obey 
  assert.equal(tables.refresh_state_market[0]['Updated At'],undefined);
 });
 
-test('NFL response and market commit complete before any checkpoint timeout or failure',async()=>{
- for(const reason of ['TimeoutError','source failure']){
-  const trace=[],callbacks=[];
-  const h=harness(marketRoute,{trace,enqueue:fn=>callbacks.push(fn),checkpoints:async(_now,signal,deadline)=>{
-   trace.push('history');assert.ok(signal instanceof AbortSignal);assert.equal(deadline-_now,12000);throw Error(reason);
+test('NFL response and market commit precede a failed or actually expired checkpoint request',async()=>{
+ for(const scenario of ['timeout','source failure','exhausted']){
+  const trace=[],callbacks=[],calls=[];
+  const h=harness(marketRoute,{trace,enqueue:fn=>callbacks.push(fn),checkpoints:async(now,signal,deadline)=>{
+   trace.push('history');calls.push({signal,budget:deadline-now});
+   if(scenario==='timeout')await new Promise((resolve,reject)=>{
+    const guard=setTimeout(()=>reject(Error('test timed out waiting for abort')),250);
+    signal.addEventListener('abort',()=>{clearTimeout(guard);reject(signal.reason);},{once:true});
+   });
+   throw Error('source failure');
   }});
   h.due();const response=await h.get(new NextRequest('https://example.test/api/cron?sport=NFL',{headers:{authorization:'Bearer test'}}));
   assert.equal(response.status,200);assert.equal(h.counts().commits,1);assert.deepEqual(trace,['publish','collect']);
-  assert.equal(callbacks.length,1);await callbacks[0]();assert.deepEqual(trace,['publish','collect','history']);
+  assert.equal(callbacks.length,1);
+  if(scenario==='timeout')h.setTime('2026-10-24T16:02:54.995Z');
+  if(scenario==='exhausted')h.setTime('2026-10-24T16:02:55Z');
+  await callbacks[0]();
+  if(scenario==='exhausted'){assert.equal(calls.length,0);continue;}
+  assert.deepEqual(trace,['publish','collect','history']);
+  assert.equal(calls[0].budget,scenario==='timeout'?5:12000);
+  if(scenario==='timeout')assert.equal(calls[0].signal.reason.name,'TimeoutError');
  }
 });
