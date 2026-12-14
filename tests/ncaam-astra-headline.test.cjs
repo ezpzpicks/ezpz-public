@@ -7,20 +7,20 @@ const ts = require("typescript");
 const React = require("react");
 const { renderToStaticMarkup } = require("react-dom/server");
 
-function loadTile() {
+function loadTile(filename = "NcaamMobileMatchup", named = false) {
   const exports = {};
-  const file = path.join(__dirname, "../app/NcaamMobileMatchup.tsx");
+  const file = path.join(__dirname, `../app/${filename}.tsx`);
   const code = ts.transpileModule(readFileSync(file, "utf8"), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   vm.runInNewContext(code, {
     exports,
-    require: name => name === "./TeamLogoName" ? { TeamLogoName: ({ team }) => team, NcaamSpreadLabel: ({ selection }) => selection }
+    require: name => name === "./CoverProbability" ? loadTile("CoverProbability", true) : name === "./TeamLogoName" ? { TeamLogoName: ({ team }) => team, NcaamSpreadLabel: ({ selection }) => selection }
       : name === "./CompactMatchup" ? { savedNumber: n => n == null ? null : Number(n) }
       : name.startsWith(".") ? { ncaamProjectionAdjustments: () => null, projectionAdjustments: () => null }
       : require(name),
   });
-  return exports.default;
+  return named ? exports : exports.default;
 }
 const game = { "Game ID": "fixture-radford", "Game Time": "2026-12-13T18:00:00Z",
   "Away Team": "Radford", "Home Team": "Virginia Tech", Status: "STATUS_SCHEDULED", Completed: "FALSE" };
@@ -56,4 +56,15 @@ test("market-only scores are distinguishable and never become a graded play", ()
     evaluation: { score: { ...view.evaluation.score, combinedHome: null } } }).split("<details>");
   assert.match(head, /Market implied/);
   assert.doesNotMatch(head, /Graded Play/);
+});
+
+test("the preview uses its selected-side blend and leaves totals unpriced by Astra", () => {
+  const score = {...view.evaluation.score, marketHome: .40, combinedHome: .456, homeCover: .428, classification: "Primary"};
+  const html = render({...view, evaluation:{score}}).split("<details>")[0];
+  assert.match(html, /data-primary="true"/);
+  assert.match(html, />Pending</);
+  assert.match(html, /Cover Probability: 57.2%/);
+  assert.equal(html.match(/Cover Probability/g).length, 1);
+  const dropped = render({...view, evaluation:{score:{...score, classification:"Watch"}}});
+  assert.match(dropped, /data-primary="false"/);
 });
