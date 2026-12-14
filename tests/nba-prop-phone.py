@@ -18,6 +18,11 @@ with TemporaryDirectory() as tmp:
     no_line={**f,"playerId":"9999998","rank":2,"player":"Second Guard","market":"Made threes",
              "why":"Made threes Under lean. "+f["why"]}
     only_scout={**no_line,"eventId":"0022600998","date":"2025-12-02","tip":"2025-12-03T00:00:00Z"}
+    # Client-facing result of a signed pick with a later, different book quote.
+    signed={**f,"player":"Signed Guard","playerId":"9999997","rank":3,
+            "workPick":{"side":"Under","line":7.5,"book":"DraftKings","basis":"Reported","status":"Win",
+                        "actual":6,"source":"https://example.com/result"}}
+    later={**second,"playerId":signed["playerId"],"threshold":8.5,"book":"FanDuel"}
     entries=[f,no_line,only_scout,q,second]
     ledger=site/"data/nba-prop-editorial.json"
     ledger.write_text(json.dumps(entries))
@@ -47,6 +52,12 @@ with TemporaryDirectory() as tmp:
                     u=route.request.url
                     if not u.startswith(base): return route.abort()
                     if "/api/team-logos" in u:return route.fulfill(json={"logos":{"new york knicks":"/ezpz_logo.png"}})
+                    if "/api/nba-analyst-picks?date=2025-11-30" in u:
+                        upstream=route.fetch()
+                        payload=upstream.json()
+                        payload["rows"].append(signed)
+                        payload["observations"].append(later)
+                        return route.fulfill(response=upstream,json=payload)
                     if "/api/" in u and "/api/nba-analyst-picks" not in u:return route.fulfill(status=503,json={"ok":False})
                     return route.continue_()
                 page.route("**/*",offline)
@@ -67,9 +78,19 @@ with TemporaryDirectory() as tmp:
                 assert card.get_by_role("link",name="Scouting reference").get_attribute("href")==f["source"]
                 card.locator("summary").filter(has_text="Line details").press("Enter")
                 assert card.get_by_text("Verified main line",exact=False).count()==2
-                assert page.locator("article").count()==1
+                assert page.locator("article").count()==2
                 assert not page.get_by_text("Second Guard",exact=True).count()
-                assert card.evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth")
+                work=page.locator("article").filter(has_text="Signed Guard")
+                assert work.locator(".quote strong").inner_text()=="Under 7.5"
+                for text in ["Work Pick","DraftKings","Reported"]:
+                    work.locator(".quote").get_by_text(text,exact=True).wait_for()
+                assert work.locator(".quote").get_by_role("link",name="6").get_attribute("href")=="https://example.com/result"
+                assert "Win:" in work.locator(".quote").inner_text()
+                assert "8.5" not in work.inner_text() and "Scouting" not in work.locator(".quote").inner_text()
+                work.locator("img[alt='New York Knicks logo']").wait_for()
+                assert card.locator(".quote strong").evaluate("e=>getComputedStyle(e).fontSize")==work.locator(".quote strong").evaluate("e=>getComputedStyle(e).fontSize")
+                for checked in [card,work]:
+                    assert checked.evaluate("(e)=>e.scrollWidth<=e.clientWidth && e.getBoundingClientRect().right<=innerWidth")
                 if os.environ.get("NBA_SCREEN_DIR"):card.screenshot(path=str(Path(os.environ["NBA_SCREEN_DIR"])/f"nba-{width}.png"))
                 page.get_by_label("Game date").fill("2025-12-02")
                 page.get_by_text("No player props with a sourced line for this date.").wait_for()
@@ -97,7 +118,7 @@ with TemporaryDirectory() as tmp:
                 line.locator(".quote").get_by_text("Scouting Under lean",exact=True).wait_for()
                 page.close()
             b.close()
-            print("PASS: NBA explicit Over and Under leans, private unlined finding, empty date, and reported zero restoration at phone and desktop widths")
+            print("PASS: shared NBA quote style and pinned signed Under, explicit Over and Under leans, private unlined finding, empty date, and reported zero restoration at phone and desktop widths")
     finally:
         os.killpg(server.pid,signal.SIGTERM)
         server.wait(timeout=20)
