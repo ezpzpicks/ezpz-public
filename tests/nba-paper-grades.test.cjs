@@ -163,6 +163,7 @@ for (const progressive of [false,true]) test('SQLite publishes once and replays 
     const settled=await read([{...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'118','Home Score':'91','Result Updated':iso(now-1000)}]);
     assert.deepEqual(badge(settled,false),{grade:expected,pending:false});
     assert.equal(settled.forecasts[0].totalResult,'WIN');
+    assert.equal(settled.finals[0].outcomes?.Total,progressive?'WIN':undefined);
     assert.deepEqual((await read([{...game,Status:'STATUS_POSTPONED'}])).finals,[]);
     if (progressive) {
       sqlite.exec("UPDATE dataset_rows SET payload_json=json_set(payload_json,'$.card.lineModel.total.probability',0.99) WHERE market='Published'");
