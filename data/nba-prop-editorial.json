@@ -4332,5 +4332,411 @@
     "threshold": 7.5,
     "thesis": "Over",
     "observedAt": "2026-12-14T13:26:51.225Z"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600355",
+    "espnEventId": "401910104",
+    "player": "Brandon Miller",
+    "team": "CHA",
+    "playerId": "1641706",
+    "espnPlayerId": "4433287",
+    "market": "Made threes",
+    "away": "TOR",
+    "home": "CHA",
+    "tip": "2026-12-15T00:00:00Z",
+    "grade": "B-",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Brandon Miller recorded 4 of 10 from three in 36 minutes. In the comparison game, TOR allowed Oklahoma City Thunder 10 of 27 from three as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "Ten attempts in one game show opportunity. His makes still depend on accuracy and perimeter touches.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910091",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910091",
+      "observedAt": "2026-12-13T02:32:08Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "4 of 10 from three in 36 minutes",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910099",
+      "observedAt": "2026-12-13T23:07:36Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Oklahoma City Thunder: 10 of 27 from three",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600355",
+    "playerId": "1641706",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "receipt": "reported-brandon-miller-dk-2.5-20261214T132714898Z",
+    "source": "https://linesmart.app/nba/props/brandon-miller/",
+    "observedAt": "2026-12-14T13:27:14.898Z",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600359",
+    "espnEventId": "401910108",
+    "player": "Davion Mitchell",
+    "team": "MIA",
+    "playerId": "1630558",
+    "espnPlayerId": "4278053",
+    "market": "Points",
+    "away": "MIA",
+    "home": "CHI",
+    "tip": "2026-12-15T01:00:00Z",
+    "grade": "B",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Davion Mitchell recorded 15 points in 38 minutes. In the comparison game, CHI allowed Houston Rockets 107 points as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "The 38-minute appearance supports the scoring role. Fewer minutes or fewer shots would narrow the margin.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910094",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910094",
+      "observedAt": "2026-12-13T04:06:13Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "15 points in 38 minutes",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910101",
+      "observedAt": "2026-12-14T01:18:12Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Houston Rockets: 107 points",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600359",
+    "playerId": "1630558",
+    "market": "Points",
+    "book": "DraftKings",
+    "receipt": "reported-davion-mitchell-dk-13.5-20261214T132713892Z",
+    "source": "https://linesmart.app/nba/props/davion-mitchell/",
+    "observedAt": "2026-12-14T13:27:13.892Z",
+    "status": "reported-main",
+    "threshold": 13.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600360",
+    "espnEventId": "401910109",
+    "player": "Cooper Flagg",
+    "team": "DAL",
+    "playerId": "1642843",
+    "espnPlayerId": "5041939",
+    "market": "Rebounds",
+    "away": "MIL",
+    "home": "DAL",
+    "tip": "2026-12-15T01:00:00Z",
+    "grade": "B-",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Cooper Flagg recorded 8 rebounds in 37 minutes. In the comparison game, MIL allowed Memphis Grizzlies 53 rebounds as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "Reassess if Irving returns or Dallas changes Flagg’s frontcourt role. Eight rebounds came in 37 minutes.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401938765",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401938765",
+      "observedAt": "2026-12-11T03:38:30Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "8 rebounds in 37 minutes",
+          "sample": "1 completed game, 2026-12-11 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910090",
+      "observedAt": "2026-12-13T00:19:29Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Memphis Grizzlies: 53 rebounds",
+          "sample": "1 completed game, 2026-12-12 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600360",
+    "playerId": "1642843",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "receipt": "reported-cooper-flagg-dk-6.5-20261214T132713569Z",
+    "source": "https://linesmart.app/nba/props/cooper-flagg/",
+    "observedAt": "2026-12-14T13:27:13.569Z",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600361",
+    "espnEventId": "401910110",
+    "player": "Cedric Coward",
+    "team": "MEM",
+    "playerId": "1642907",
+    "espnPlayerId": "4903027",
+    "market": "Rebounds",
+    "away": "GSW",
+    "home": "MEM",
+    "tip": "2026-12-15T01:00:00Z",
+    "grade": "B-",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Cedric Coward recorded 11 rebounds in 30 minutes. In the comparison game, GSW allowed Cleveland Cavaliers 36 rebounds as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "Reassess if Boozer or GG Jackson returns or Coward loses defensive rebounding opportunities.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910090",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910090",
+      "observedAt": "2026-12-13T00:19:29Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "11 rebounds in 30 minutes",
+          "sample": "1 completed game, 2026-12-12 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910093",
+      "observedAt": "2026-12-13T03:28:17Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Cleveland Cavaliers: 36 rebounds",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600361",
+    "playerId": "1642907",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "receipt": "reported-cedric-coward-dk-7.5-20261214T132714029Z",
+    "source": "https://linesmart.app/nba/props/cedric-coward/",
+    "observedAt": "2026-12-14T13:27:14.029Z",
+    "status": "reported-main",
+    "threshold": 7.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600362",
+    "espnEventId": "401910111",
+    "player": "Karl-Anthony Towns",
+    "team": "NYK",
+    "playerId": "1626157",
+    "espnPlayerId": "3136195",
+    "market": "Rebounds",
+    "away": "NYK",
+    "home": "HOU",
+    "tip": "2026-12-15T01:30:00Z",
+    "grade": "B",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Karl-Anthony Towns recorded 15 rebounds in 31 minutes. In the comparison game, HOU allowed Chicago Bulls 40 rebounds as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "A shorter shift or fewer missed shots reduces Towns’ rebounding opportunities.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910094",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910094",
+      "observedAt": "2026-12-13T04:06:13Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "15 rebounds in 31 minutes",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910101",
+      "observedAt": "2026-12-14T01:18:12Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Chicago Bulls: 40 rebounds",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600362",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "receipt": "reported-karl-anthony-towns-dk-11.5-20261214T132713791Z",
+    "source": "https://linesmart.app/nba/props/karl-anthony-towns/",
+    "observedAt": "2026-12-14T13:27:13.791Z",
+    "status": "reported-main",
+    "threshold": 11.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600363",
+    "espnEventId": "401910112",
+    "player": "Nickeil Alexander-Walker",
+    "team": "ATL",
+    "playerId": "1629638",
+    "espnPlayerId": "4278039",
+    "market": "Made threes",
+    "away": "ATL",
+    "home": "PHX",
+    "tip": "2026-12-15T02:00:00Z",
+    "grade": "B+",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Nickeil Alexander-Walker recorded 3 of 8 from three in 34 minutes. In the comparison game, PHX allowed Minnesota Timberwolves 18 of 34 from three as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "Eight attempts are one game of volume. A lower perimeter role or cold shooting could leave him below three makes.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910097",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910097",
+      "observedAt": "2026-12-13T05:28:11Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "3 of 8 from three in 34 minutes",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910095",
+      "observedAt": "2026-12-13T04:34:51Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Minnesota Timberwolves: 18 of 34 from three",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600363",
+    "playerId": "1629638",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "receipt": "reported-nickeil-alexander-walker-dk-2.5-20261214T132714214Z",
+    "source": "https://linesmart.app/nba/props/nickeil-alexander-walker/",
+    "observedAt": "2026-12-14T13:27:14.214Z",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600364",
+    "espnEventId": "401910113",
+    "player": "Keyonte George",
+    "team": "UTA",
+    "playerId": "1641718",
+    "espnPlayerId": "4433627",
+    "market": "Made threes",
+    "away": "MIN",
+    "home": "UTA",
+    "tip": "2026-12-15T02:00:00Z",
+    "grade": "B",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Keyonte George recorded 0 of 4 from three in 32 minutes. In the comparison game, MIN allowed Phoenix Suns 10 of 24 from three as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "Four attempts in one game are a small sample. A higher-volume perimeter role can defeat the Under.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910096",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910096",
+      "observedAt": "2026-12-13T04:58:21Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "0 of 4 from three in 32 minutes",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910095",
+      "observedAt": "2026-12-13T04:34:51Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Phoenix Suns: 10 of 24 from three",
+          "sample": "1 completed game, 2026-12-13 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600364",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "receipt": "reported-keyonte-george-dk-2.5-20261214T132714645Z",
+    "source": "https://linesmart.app/nba/props/keyonte-george/",
+    "observedAt": "2026-12-14T13:27:14.645Z",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "thesis": "Under",
+    "kind": "market",
+    "designation": "main"
   }
 ]

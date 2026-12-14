@@ -8,6 +8,13 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  "2026-12-14|0022600355|1641706|Made threes|reported-brandon-miller-dk-2.5-20261214T132714898Z",
+  "2026-12-14|0022600359|1630558|Points|reported-davion-mitchell-dk-13.5-20261214T132713892Z",
+  "2026-12-14|0022600360|1642843|Rebounds|reported-cooper-flagg-dk-6.5-20261214T132713569Z",
+  "2026-12-14|0022600361|1642907|Rebounds|reported-cedric-coward-dk-7.5-20261214T132714029Z",
+  "2026-12-14|0022600362|1626157|Rebounds|reported-karl-anthony-towns-dk-11.5-20261214T132713791Z",
+  "2026-12-14|0022600363|1629638|Made threes|reported-nickeil-alexander-walker-dk-2.5-20261214T132714214Z",
+  "2026-12-14|0022600364|1641718|Made threes|reported-keyonte-george-dk-2.5-20261214T132714645Z",
   "2026-12-14|0022600357|1628976|Rebounds|reported-carter-dk-7.5-20261214T132651225Z",
   "2026-12-13|0022600349|1628369|Rebounds|reported-astra63-dec13-1628369-7.5",
   "2026-12-13|0022600350|1630567|Points|reported-astra63-dec13-1630567-24.5",
