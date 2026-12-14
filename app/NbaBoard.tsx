@@ -239,7 +239,7 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
     const status = gameStatus(game);
     const showActual = (status === "Final" || status === "In progress") &&
       actual.every(score => score?.trim() && Number.isFinite(Number(score)));
-    return <article className="ncaamAstra" data-game-id={forecast.gameId} aria-label={teams.join(" at ")}>
+    return <article className="ncaamAstra astraSlateTile" data-primary={markets.some(m => m.badge && !m.badge.pending)} data-game-id={forecast.gameId} aria-label={teams.join(" at ")}>
       <div className="nflAstraMeta"><time dateTime={forecast.tipoff}>{new Date(forecast.tipoff).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric"})} · {time(forecast.tipoff)}</time>
         <span>{status || "Scheduled"}</span></div>
       <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{showActual && <span>{status === "Final" ? "Final" : "Live"}</span>}</div>
@@ -325,7 +325,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
         : <p>Paper model grades · Full-game spreads and totals</p>}
     </div>
     {cards.map(card => {
-      if ("state" in card) return <article className="nbaCard" key={"primary-"+card.gameId} data-game-id={card.gameId}>
+      if ("state" in card) return <article className="nbaCard astraGradeTile" data-primary="true" key={"primary-"+card.gameId} data-game-id={card.gameId}>
         <h3><MatchupWithLogos sport="NCAAM" game={card.away+" @ "+card.home} /></h3>
         <p className="nbaMeta">Tip {time(card.tipoff)} · Locked {time(card.sealedAt!)}</p>
         <PrimarySpread view={card} graded/>
@@ -333,7 +333,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
       const pending = "expiresAt" in card;
       const restored = "restoredAfterTip" in card;
       const awaitingUpdate = pending && sport === "NCAAM" && (data.pendingRefreshFailed || now >= card.expiresAt);
-      return <article className="nbaCard" key={card.gameId} data-game-id={card.gameId}>
+      return <article className="nbaCard astraGradeTile" data-primary={!pending} key={card.gameId} data-game-id={card.gameId}>
         <h3><MatchupWithLogos sport={sport} game={`${card.away} @ ${card.home}`} /></h3>
         {pending && card.workloadNote && <p className="nbaNotice">{card.workloadNote}</p>}
         <p className="nbaMeta">Tip {time(card.tipoff)} · {restored ? `Restored after tip · Line checked ${time(card.quoteAt)}`

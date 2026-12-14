@@ -23,12 +23,13 @@ export default function NcaamMobileMatchup({ game, forecast, primary, teamScore,
  const rows = markets || (forecast ? [{ name: "Spread", ...spreadProjection, selection: forecast.spread_pick || "No market line", detail: forecast.home_spread_edge == null ? "Edge unavailable" : `${Math.abs(forecast.home_spread_edge).toFixed(1)} pt edge` }, { name: "Total", selection: totalView?.pick ?? (forecast.total_pick || "No market line"), detail: totalView ? `${Math.abs(totalView.edge).toFixed(1)} pt edge` : forecast.total_edge == null ? "Edge unavailable" : `${Math.abs(forecast.total_edge).toFixed(1)} pt edge`, ...(totalView ? { projection: totalView.total.toFixed(1), adjustment: adjustments?.total } : {}) }] : []);
  const stamp = Date.parse(game["Game Time"]);
  const inProgress = game.Status==="STATUS_IN_PROGRESS";
- const status = final ? "Final" : !forecast ? "Pending" : "Preview";
- return <CompactMatchup historyLabel={historyLabel} id={game["Game ID"] || `${sport}-${game["Away Team"]}-${game["Home Team"]}`} sport={sport} away={game["Away Team"]} home={game["Home Team"]}
+ const astra = !modelPlays && game.Date >= "2026-12-13";
+ const status = final ? "Final" : !forecast ? "Pending" : astra ? "Saved projection" : "Preview";
+ return <CompactMatchup astra={astra} historyLabel={historyLabel} id={game["Game ID"] || `${sport}-${game["Away Team"]}-${game["Home Team"]}`} sport={sport} away={game["Away Team"]} home={game["Home Team"]}
   awayScore={totalView?.awayScore ?? forecast?.away_score}
   homeScore={totalView?.homeScore ?? forecast?.home_score}
   awayAdjustment={adjustments?.awayScore} homeAdjustment={adjustments?.homeScore}
-  time={sport !== "NCAAM" || modelPlays ? Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET" : "Time unavailable" : undefined}
+  time={astra || sport !== "NCAAM" || modelPlays ? Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})+" ET" : "Time unavailable" : undefined}
   status={status+(inProgress ? " · In progress" : "")}
   markets={badges ? rows.map(r=>({...r,badge:badges[r.name]})) : rows} finalScore={final ? {away:game["Away Score"] || "—", home:game["Home Score"] || "—"} : undefined} returnLabel={modelPlays ? "Back to Model Plays" : "Back to slate"}>{children}</CompactMatchup>;
 }
@@ -43,7 +44,7 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
   const live = !final && game.Status === "STATUS_IN_PROGRESS";
   const actual = [savedNumber(game["Away Score"]), savedNumber(game["Home Score"])];
   const showActual = (final || live) && actual.every(value => value !== null);
-  const status = final ? "Final" : live ? "In progress" : view.state === "Locked" ? "Pregame lock"
+ const status = final ? "Final" : live ? "In progress" : view.state === "Locked" ? "Pregame lock"
     : view.state === "Preview" ? "Pending" : view.state === "Unavailable" ? "Awaiting inputs" : "Scheduled";
   const stamp = Date.parse(game["Game Time"]);
   const clock = Number.isFinite(stamp) ? new Date(stamp).toLocaleTimeString("en-US", {
