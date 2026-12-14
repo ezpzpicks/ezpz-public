@@ -113,7 +113,7 @@ export async function readNbaPublicData(date = nbaDate()) {
     tiles: { last7Days: { ...modelRecords.last7Days, label: "NBA model" }, overallGreen: { ...modelRecords.overall, label: "NBA model" },
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
-    nbaMarket: { pendingAdjustedGrades:paper.pending, publicTrialGrades, publicTrialActivatedAt, consolidation: state.consolidation, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
+    nbaMarket: { progressiveActive:paper.progressiveActive, pendingAdjustedGrades:paper.pending, publicTrialGrades, publicTrialActivatedAt, consolidation: state.consolidation, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       forecasts: [...forecasts.filter(f=>!rollingGames.has(f.gameId)).map(({ lineup, ...forecast }) => forecast.market_tracking ? publicTrackedProjection(forecast) : forecast),...paper.forecasts],
       marketTracking: { modelVersion: paper.forecasts.length ? NBA_ROLLING_VERSION : trackingModelVersion("NBA",reversedMarketForCapture(Date.now())), adjustmentPolicyEffectiveAt: REVERSED_MARKET_FROM, profile: "balanced", activatedAt: bundle.activation?.activatedAt || null,
         gradingStatus: "ungraded", historicalRecordsRegraded: false },
