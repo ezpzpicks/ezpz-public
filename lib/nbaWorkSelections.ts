@@ -8,6 +8,7 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  "2026-12-14|0022600357|1628976|Rebounds|reported-carter-dk-7.5-20261214T132651225Z",
   "2026-12-13|0022600349|1628369|Rebounds|reported-astra63-dec13-1628369-7.5",
   "2026-12-13|0022600350|1630567|Points|reported-astra63-dec13-1630567-24.5",
   "2026-12-13|0022600351|1627783|Assists|reported-astra63-dec13-1627783-2.5",
