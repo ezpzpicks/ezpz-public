@@ -1,7 +1,7 @@
 import { nflTrendTeamKey } from "./nflTrendIdentity";
 
-export type GradeBadge = { grade:"A"|"B"; pending:boolean; awaitingUpdate?:boolean; restoredAfterTip?:true };
-export type GradeMarket = {market:"Spread"|"Total";grade:"A"|"B";line:number;pick?:string;side?:string};
+export type GradeBadge = { grade:"A"|"B"|"Primary"; pending:boolean; awaitingUpdate?:boolean; restoredAfterTip?:true };
+export type GradeMarket = {market:"Spread"|"Total";grade:"A"|"B"|"Primary";line:number;pick?:string;side?:string};
 export type GradeDecision = {gameId:string;away:string;home:string;tipoff:string;date?:string;
   expiresAt?:number;displayUntil?:number;quoteAt?:string;lockedAt?:string;recordId?:string;markets:GradeMarket[]};
 export type GradeSources = {finals:GradeDecision[];pending:GradeDecision[];lastChecked?:GradeDecision[];pendingRefreshFailed?:boolean};
@@ -37,7 +37,7 @@ export function projectionMarketBadge(card:DisplayDecision | undefined,market:Gr
   const rows=card.markets.filter(m=>m.market===market);
   if (rows.length!==1) return;
   const m=rows[0];
-  if (m.line!==line || !["A","B"].includes(m.grade)) return;
+  if (m.line!==line || !(["A","B"].includes(m.grade) || (sport==="NBA" && m.grade==="Primary"))) return;
   const pick=selection.match(/^(.+?)\s+([+-]?\d+(?:\.\d+)?)$/);
   if (!pick || Number(pick[2])!==line) return;
   if (sport==="NFL" ? (!m.side || (market==="Total" ? m.side!==pick[1] : nflTrendTeamKey(m.side)!==nflTrendTeamKey(pick[1]))) : m.pick!==selection) return;

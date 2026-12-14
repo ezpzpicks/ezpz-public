@@ -341,3 +341,27 @@ test('NCAAM Graded Plays drops total-only cards after precedence and keeps mixed
     assert.equal(JSON.stringify(rows),snapshot);
   }
 });
+
+test('NBA line grades show Graded Play on both views and keep the independent total separate',()=>{
+  const f={...pregame,modelVersion:'nba-rolling-ratings-v1',recordId:'nba-line-test',total:233.5,
+    total_grade:'Ungraded',total_pick:'Under 236.5',total_edge:-3,
+    independent:{margin:1,total:245},lineModel:{total:{probability:.575},spread:{probability:.51}}};
+  const card={gameId:f.gameId,away:f.away_team,home:f.home_team,tipoff:f.tipoff,date,recordId:f.recordId,lockedAt:f.lockedAt,
+    quoteAt:f.market.as_of,publishedAt:time,markets:[{market:'Total',grade:'Primary',line:236.5,pick:'Under 236.5',
+      edge:3,probability:.575,rules:['Total model'],odds:-110}]};
+  const data={...forecastData,date,games:[{...slate[1],Date:date}],forecasts:[f],publicTrialGrades:[card]};
+  const compact=component('app/CompactMatchup.tsx',{react:{...React,useState:()=>[true,()=>{}],useEffect:()=>{}}});
+  const mobile=component('app/NcaamMobileMatchup.tsx',{'./CompactMatchup':compact});
+  const phone=component('app/NbaBoard.tsx',{...nbaBoardImports,'./NcaamMobileMatchup':mobile});
+  for(const html of [renderNba('Full Slate',data),renderNba('Today’s Model Plays',data),
+      render(React.createElement(phone.default,{tab:'Full Slate',data}))]) {
+    const {document}=require('linkedom').parseHTML(html);
+    assert.equal(document.querySelector('.astraPrimaryBadge')?.textContent,'Graded Play');
+    assert.match(html,/Under 236.5/);
+    assert.doesNotMatch(html,/Model grade Primary|Grade A|Grade B/);
+  }
+  const desktop=renderNba('Full Slate',data);
+  assert.match(desktop,/Independent team forecast/);
+  assert.match(desktop,/57.5/);
+  assert.doesNotMatch(renderNba('Full Slate',{...data,publicTrialGrades:[{...card,recordId:'different'}]}),/astraPrimaryBadge/);
+});
