@@ -33,3 +33,14 @@ node scripts/official-work-props.mjs check /tmp/previous-official-work-props.jso
 The existing URLs are `/api/ezpz-picks?sport=NBA&date=YYYY-MM-DD` and `/api/ezpz-results?sport=NBA&date=YYYY-MM-DD` (also NFL). An official prop carries `pickType=official-work-player-prop`, exact contract ID, receipt, decision reference, decision clock, public observation clock when confirmed, and result. `eligibleForPosting=false`. There is no automatic social publication.
 
 Run the existing [editorial final intake](EDITORIAL_PROP_RECORDS.md) after the game. Only its exact player stat can settle a confirmed prop. Missing participation/final stays pending; checked exclusions/Out map to void. W/L/P appear once in the official record. No odds or simulated units are assigned. When an unpriced settled prop is included, the official summary withholds units and ROI as usual for incomplete pricing. Existing signed scouting records and late-tracking records remain separate.
+
+## Missed publication window — Late / Tracking Only
+
+Review the actual timestamped final Work message and original pregame main receipt. An earlier time stated inside the message is insufficient. The decision must follow the quote and precede the verified event start. After the game starts, use the same decision fields with kind `late-work-ezpz-prop` and run:
+
+```sh
+node scripts/official-work-props.mjs append-late DECISION.json
+node scripts/official-work-props.mjs check /tmp/previous-official-work-props.json
+```
+
+Release the reviewed append. Read the dated production picks API's separate `lateWorkProps` array. From the deployed prefix run `node scripts/official-work-props.mjs confirm-late 'PICK_ID'`, check its prefix and release the readback. The first observed production timestamp is recorded separately from the pregame decision. Until then the site displays “Public readback pending.” Both picks and results expose these rows separately from the official count. Their outcomes follow the existing editorial finals. The ledger rejects any second designation of the same sport/event/player/market, including across lanes. Review only an individually authorized missed posting.
