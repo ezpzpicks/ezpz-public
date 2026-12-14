@@ -1,3 +1,4 @@
+import {refreshAstraCheckpoints} from "../../../../lib/nflAstraCheckpoints";
 import { publishAstra, useAstraWriter } from "../../../../lib/nflAstraStore";
 import { publishDueNflGrades } from "../../../../lib/nflPublicGradeStore";
 import { NextRequest, NextResponse } from "next/server";
@@ -37,6 +38,10 @@ async function runCron(request: NextRequest) {
     }
     const refresh = dryRun ? null : await scheduledMarketRefresh(raw, "market", startedAt);
     if (refresh && !refresh.due) return NextResponse.json({ ok: true, sport: raw, skipped: true, refresh });
+    if (raw==="NFL" && !dryRun) {
+      try { await refreshAstraCheckpoints(startedAt); }
+      catch(error){console.warn("NFL Astra context held",error instanceof Error?error.message:"unavailable");}
+    }
     const result = dryRun
       ? await inspectPostedFootballMarkets(raw as FootballSport)
       : await syncPostedFootballMarkets(raw as FootballSport);

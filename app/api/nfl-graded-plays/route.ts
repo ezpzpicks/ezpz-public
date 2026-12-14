@@ -16,7 +16,7 @@ export async function GET(req:NextRequest) {
       const pendingAdjustedGrades=activatedAt ? await readPendingNflGrades(date,closed,now).catch(()=>[]) : [];
       return NextResponse.json({sport:"NFL",date,policy:NFL_GRADE_POLICY,earliestEffectiveAt:NFL_GRADE_FROM,
         activatedAt,enabled:process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED!=="1",revision:process.env.VERCEL_GIT_COMMIT_SHA||"",
-        decisions:closed,pendingAdjustedGrades},{headers:{"Cache-Control":"no-store"}});
+        ...("contextReceipt" in astra && astra.contextReceipt ? {contextReceipt:astra.contextReceipt} : {}),decisions:closed,pendingAdjustedGrades},{headers:{"Cache-Control":"no-store"}});
     }
     if(astra) {
       const archived=new Set(astra.decisions.map(c=>c.gameId));

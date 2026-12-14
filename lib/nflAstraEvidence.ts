@@ -224,7 +224,8 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
 export function primaryMarkets(projections:ReturnType<typeof scoreNflAstra>){
   return projections.filter(v=>v.qualified).map(({market,side,line,edge})=>({market,side,line,edge,grade:"Primary" as const}));
 }
-export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot){
+export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot,contextHash=nflAstraContextHash(week.date)){
+  check(contextHash && /^[a-f0-9]{64}$/.test(contextHash),"Missing frozen context hash");
   check(eventMatches(g,event,week),"ESPN kickoff or game status unverified");
   check(board?.ok && board.today===week.date && board.sport==="NFL" && !board.stale && !board.publicBoard?.sourceStale
     && board.draftKings?.displayMode==="LIVE" && !board.draftKings.stale && board.footballWeeklyMarket?.ok
@@ -239,7 +240,7 @@ export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,n
   const projections=scoreNflAstra(x,n["Away Team"],n["Home Team"]);
   const markets=primaryMarkets(projections);
   return {gameId:g.id,nativeId:n["Game ID"],date:week.date,away:n["Away Team"],home:n["Home Team"],tipoff:iso(clock(g.tip)),
-    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:nflAstraContextHash(week.date)!,confirmedAt:iso(q.at),projections,markets,
+    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash,confirmedAt:iso(q.at),projections,markets,
     evidence:{builder,market:q.evidence,features:x,cutoff:week.cutoff,priorThrough:week.priorThrough,
       homeLine:-q.mm,total:q.t,componentHashes:[S_HASH,T_HASH],event}};
 }

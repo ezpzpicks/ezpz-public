@@ -8,15 +8,16 @@ import { etDate, gradeWindow, type EvidenceRow as Row } from "./nflPublicGrades"
 import { NFL_ASTRA, NFL_ASTRA_HASH, scoreNflAstra } from "./nflAstra";
 import { assemble, BUILDER, check, eventMatches, one, same, contextForDate, week as pilot, nflTotalFlow, primaryMarkets, type Fixture, type Packet } from "./nflAstraEvidence";
 
+import {readCheckpoint,type DatedCheckpoint} from "./nflAstraCheckpoints";
 import { nflAstraContextHash } from "./nflAstraPolicy";
 
 const active=()=>process.env.EZPZ_NFL_ASTRA_MODE==="live" && process.env.VERCEL_ENV==="production";
 export const useAstraWriter=()=>active() && etDate(Date.now())>=pilot.date;
 type Day = NonNullable<ReturnType<typeof contextForDate>>;
-function datedStore(week:Day) {
-  const WEEK_HASH=nflAstraContextHash(week.date)!;
+function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
+  const WEEK_HASH=checkpoint?.hash ?? nflAstraContextHash(week.date)!;
 
-  const from=Date.parse(week.date+"T00:00:00-05:00");
+  const from=checkpoint ? Date.parse(checkpoint.frozenAt) : Date.parse(week.date+"T00:00:00-05:00");
   const iso=(ms:number)=>new Date(ms).toISOString();
   const sql=(s:string)=>"'"+s.replaceAll("'","''")+"'";
   const dbClock="strftime('%Y-%m-%dT%H:%M:%fZ','now')";
@@ -79,7 +80,7 @@ function datedStore(week:Day) {
       try{
         const witness=source(g),{rows,run}=witness;
         const card=assemble(g,rows.find(r=>r.dataset==="daily_slate")!.row,run,
-          rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),board,exactEvent(g,events),now,seal,week);
+          rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),board,exactEvent(g,events),now,seal,week,WEEK_HASH);
         const body={card,refs:refs(witness)};
         return {id:g.id,proof:{...body,hash:digest(body)},witness};
       }catch(error){
@@ -230,13 +231,14 @@ function datedStore(week:Day) {
       if(!c.proof)return [];
       const card=c.proof.card,expiresAt=Math.min(gradeWindow(card.tipoff).decision,
         pendingGradeExpiry(Date.parse(card.tipoff),Date.parse(card.confirmedAt)));
-      if(expiresAt<=Date.now() || (live && activatedAt && card.confirmedAt<activatedAt))return [];
+      if(expiresAt<=Date.now() || (checkpoint && Date.parse(card.confirmedAt)<from) || (live && activatedAt && card.confirmedAt<activatedAt))return [];
       return [{...publicCard(card),expiresAt,proof:c.proof.hash}];
     });
     const unavailable=gs.filter(g=>!pending.some(p=>p.gameId===g.id)).map(g=>({gameId:g.id,
       reason:now>gradeWindow(g.tip).deadline?"No verified pregame lock":now>=gradeWindow(g.tip).decision?"No verified decision yet":prepared.find(c=>c.id===g.id)?.reason
         || (!live&&!preview()?"Awaiting activation":"Waiting for fresh pregame inputs")}));
-    return {policy:NFL_ASTRA,earliestEffectiveAt:iso(from),activatedAt,preview:preview(),hash:NFL_ASTRA_HASH,contextHash:WEEK_HASH,
+    return {...(checkpoint ? {contextReceipt:{date:week.date,hash:WEEK_HASH,frozenAt:checkpoint.frozenAt,
+        games:week.games.map(({id,tip,away,home})=>({id,tip,away,home}))}} : {}),policy:NFL_ASTRA,earliestEffectiveAt:iso(from),activatedAt,preview:preview(),hash:NFL_ASTRA_HASH,contextHash:WEEK_HASH,
       archiveOnly,enabled:!archiveOnly&&(live||preview()),decisions:finals,pendingAdjustedGrades:pending,unavailable};
   }
 
@@ -244,17 +246,23 @@ function datedStore(week:Day) {
   return {sealAstra,publishAstra,readAstra};
 }
 
+async function storeForDate(date:string) {
+  const pinned=contextForDate(date);
+  if(pinned)return datedStore(pinned);
+  const checkpoint=await readCheckpoint(date);
+  return checkpoint ? datedStore(checkpoint.day,checkpoint) : null;
+}
+
 export async function sealAstra(board:Row) {
-  const day=contextForDate(etDate(Date.now()));
-  if (day && board?.today===day.date) await datedStore(day).sealAstra(board);
+  const date=etDate(Date.now());
+  if (board?.today===date) await (await storeForDate(date))?.sealAstra(board);
 }
 export async function publishAstra() {
-  const day=contextForDate(etDate(Date.now()));
-  if (day) await datedStore(day).publishAstra();
+  await (await storeForDate(etDate(Date.now())))?.publishAstra();
 }
 export async function readAstra(date:string,now:number,legacy:{gameId:string}[]) {
-  const day=contextForDate(date);
-  if (day) return datedStore(day).readAstra(date,now,legacy);
+  const store=await storeForDate(date);
+  if (store) return store.readAstra(date,now,legacy);
   // Under the prospective policy, a missing context cannot activate the legacy writer or pending grades.
   if (active() && date>pilot.date) return {policy:NFL_ASTRA, enabled:false, archiveOnly:false, decisions:[],pendingAdjustedGrades:[],
     unavailable:[],preview:false,activatedAt:null};

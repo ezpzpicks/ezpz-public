@@ -5,16 +5,22 @@ import { TeamLogoName } from "./TeamLogoName";
 import { displayFinalForRow } from "../lib/slateDisplayFinals";
 import { useSlateDisplayFinals } from "./SlateDisplayFinals";
 import { nflTrendTeamKey as team } from "../lib/nflTrendIdentity";
-import type { Card, PendingCard, Result } from "./useNflGradeDecisions";
+import type { Card, PendingCard, Result, ContextReceipt } from "./useNflGradeDecisions";
 
 type Row=Record<string,string>;
 const signed=(line:number)=>line>0?"+"+line:String(line);
 const eastern=(t:string)=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"});
 const points=(x:number)=>Math.abs(x)>0&&Math.abs(x)<.005?"<0.01":Math.abs(x).toFixed(2);
 
-export function matchesAstra(c:Card|PendingCard,r:Row) {
+export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
   const time=String(r["Game Time"]||"").trim();
-  return c.policy===NFL_ASTRA && c.hash===NFL_ASTRA_HASH && !!c.contextHash && c.contextHash===nflAstraContextHash(c.date)
+  const pinned=nflAstraContextHash(c.date);
+  const fixtures=receipt?.games.filter(g=>g.id===c.gameId);
+  const dynamicMatch=receipt?.date===c.date && /^[a-f0-9]{64}$/.test(receipt.hash) &&
+    receipt.hash===c.contextHash && Date.parse(receipt.frozenAt)<=Date.parse(c.confirmedAt) &&
+    Date.parse(c.confirmedAt)<Date.parse(c.tipoff) && fixtures?.length===1 &&
+    Date.parse(fixtures[0].tip)===Date.parse(c.tipoff) && team(fixtures[0].home)===team(c.home) && team(fixtures[0].away)===team(c.away);
+  return c.policy===NFL_ASTRA && c.hash===NFL_ASTRA_HASH && !!c.contextHash && (pinned ? c.contextHash===pinned : dynamicMatch)
     && c.date===r.Date && r["Game ID"]===c.gameId
     && team(c.home)===team(r["Home Team"]) && team(c.away)===team(r["Away Team"])
     && (/(?:Z|[+-]\d\d:\d\d)$/.test(time)?Date.parse(time)===Date.parse(c.tipoff):eastern(c.tipoff).toLowerCase()===time.toLowerCase())
@@ -43,7 +49,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
     && !/delay|cancel|postpon|live|suspend/i.test(row.Status||"")
     ?view.pendingAdjustedGrades?.filter(c=>c.gameId===id && c.expiresAt>now && now<Date.parse(c.tipoff)-900000)||[]:[];
   const choices=published.length?published:pending;
-  const c=unique && choices.length===1 && matchesAstra(choices[0],row) ? choices[0] : undefined;
+  const c=unique && choices.length===1 && matchesAstra(choices[0],row,view?.contextReceipt) ? choices[0] : undefined;
   const [s,t]=c?.projections||[];
   const unavailable=error?"Projections temporarily unavailable":!view?"Checking pregame inputs…"
     :stale?"Waiting for fresh game data":view.unavailable?.find(r=>r.gameId===id)?.reason||"No verified pregame projection";

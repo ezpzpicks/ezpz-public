@@ -210,7 +210,7 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
   const activeCards = cards.filter(group => status(group.row || {}) !== "Final")
     .sort((a, b) => Number(status(b.row || {}) === "In progress") - Number(status(a.row || {}) === "In progress"));
   const card = (group: Group) => {
-    if(fullSlate && sport==="NFL" && !!nflAstraContextHash(today) && group.row &&
+    if(fullSlate && sport==="NFL" && (!!nflAstraContextHash(today) || (!!today && view?.contextReceipt?.date===today)) && group.row &&
       (!view || view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&c.projections) || (view.policy===NFL_ASTRA && !view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&!c.projections)))) {
       return <NflAstraCard key={group.row["Game ID"]||group.game} row={group.row} time={time(group.time)}
         status={status(group.row)} view={view} error={error} now={now} stale={!!boardStale}
