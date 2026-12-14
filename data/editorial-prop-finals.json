@@ -592,5 +592,71 @@
     "source": "https://www.nfl.com/players/malik-nabers/stats/logs/2026/",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873121",
     "checkedAt": "2026-12-14T03:27:34.895Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600349",
+    "playerId": "1628369",
+    "market": "Rebounds",
+    "receipt": "reported-astra63-dec13-1628369-7.5",
+    "actual": 6,
+    "source": "https://www.nba.com/game/bos-vs-bkn-0022600349/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910098",
+    "checkedAt": "2026-12-14T12:22:51.494Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600350",
+    "playerId": "1630567",
+    "market": "Points",
+    "receipt": "reported-astra63-dec13-1630567-24.5",
+    "actual": 24,
+    "source": "https://www.nba.com/game/tor-vs-okc-0022600350/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910099",
+    "checkedAt": "2026-12-14T12:23:00.887Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600351",
+    "playerId": "1627783",
+    "market": "Assists",
+    "receipt": "reported-astra63-dec13-1627783-2.5",
+    "actual": 3,
+    "source": "https://www.nba.com/game/det-vs-ind-0022600351/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910100",
+    "checkedAt": "2026-12-14T12:23:12.069Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600352",
+    "playerId": "1631095",
+    "market": "Points",
+    "receipt": "reported-astra63-dec13-1631095-13.5",
+    "actual": 9,
+    "source": "https://www.nba.com/game/hou-vs-chi-0022600352/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910101",
+    "checkedAt": "2026-12-14T12:23:20.090Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600353",
+    "playerId": "1629636",
+    "market": "Assists",
+    "receipt": "reported-astra63-dec13-1629636-6.5",
+    "actual": 7,
+    "source": "https://www.nba.com/game/lac-vs-sas-0022600353/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910102",
+    "checkedAt": "2026-12-14T12:23:29.002Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600354",
+    "playerId": "1643411",
+    "market": "Assists",
+    "receipt": "reported-astra63-dec13-1643411-7.5",
+    "actual": 5,
+    "source": "https://www.nba.com/game/nop-vs-sac-0022600354/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910103",
+    "checkedAt": "2026-12-14T12:23:37.172Z"
   }
 ]
