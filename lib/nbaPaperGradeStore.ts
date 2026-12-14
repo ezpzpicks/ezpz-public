@@ -131,6 +131,7 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
     if (!row) continue;
     const tip = Date.parse(game["Game Time"]), w = nbaPaperWindow(game["Game Time"]);
     let candidate: NbaPaperGrade | undefined;
+    let lineModelExpiresAt: number | undefined;
     if (process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && quote && game.Status==="STATUS_SCHEDULED" && game.Completed==="FALSE"
       && validRollingForecast(row,game,Date.parse(quote.at))) {
       const expiresAt = quote.final ? w.deadline : Math.min(w.deadline,pendingGradeExpiry(tip,Date.parse(quote.at)));
@@ -138,11 +139,13 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
         const card = decisionForDate(date)(row.forecast, quote, group.get(id) || []);
         if (card) {
           candidate = card;
+          if (card.lineModel) lineModelExpiresAt = expiresAt;
           if (card.markets.length) pending.push({...card,expiresAt});
         }
       }
     }
-    forecasts.push(projectRollingNba(row.forecast,game,quote,candidate,now));
+    forecasts.push({...projectRollingNba(row.forecast,game,quote,candidate,now),
+      ...(lineModelExpiresAt === undefined ? {} : {lineModelExpiresAt})});
   }
   return {forecasts,pending,finals, progressiveActive: process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && decisionForDate(date) === nbaLineDecision};
 }

@@ -64,9 +64,10 @@ try:
                     assert fits and ("linear-gradient" in bg)==bool(n) and (border=="rgb(67, 157, 246)")==bool(n)
                     assert card.get_by_text("Graded Play",exact=True).count()==n
                     text=card.inner_text()
-                    assert "Primary" not in text and text.count("pt edge")==2 and not any(w in text for w in ("Odds","-110","%","Grade A","Grade B","88.0","99.0"))
+                    assert "Primary" not in text and text.count("pt edge")==2 and not any(w in text for w in ("Odds","-110","Grade A","Grade B","88.0","99.0"))
                     for p in data["decisions"][i]["projections"]:
                         line=("+" if p["market"]=="Spread" and p["line"]>0 else "")+str(p["line"])
+                        assert f"Cover Probability: {100*p['probability']:.1f}%" in text
                         assert p["side"]+" "+line in text and f"{abs(p['edge']):.2f} pt edge" in text
                 assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
                 if args.screens:
@@ -94,8 +95,9 @@ try:
                 page.clock.set_fixed_time("2026-12-13T17:43:00Z")
                 response["pendingAdjustedGrades"]=[{**data["decisions"][0],"expiresAt":1797183900000}]
                 page.reload(wait_until="domcontentloaded")
-                cards.first.get_by_text("Pending",exact=True).wait_for()
-                assert cards.first.get_by_text("Graded Play",exact=True).count()==2
+                cards.first.locator(".nflAstraMeta").get_by_text("Pending",exact=True).wait_for()
+                assert cards.first.locator(".nflAstraLabel").get_by_text("Pending",exact=True).count()==2
+                assert cards.first.get_attribute("data-primary")=="true"
                 page.clock.set_fixed_time("2026-12-13T17:45:00Z")
                 page.reload(wait_until="domcontentloaded")
                 cards.first.get_by_text("No verified pregame projection").wait_for()

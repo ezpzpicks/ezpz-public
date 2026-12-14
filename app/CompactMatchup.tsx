@@ -24,7 +24,7 @@ export default function CompactMatchup({ astra = false, id, sport, away, home, a
     return () => { window.removeEventListener("popstate", back); el?.close(); document.body.style.overflow = overflow;
       trigger.current?.focus({ preventScroll: true }); window.scrollTo({ top: returnY.current, behavior: "instant" }); };
   }, [open, mobile]);
-  if (astra) return <article className="astraSlateTile" data-game-id={id} data-primary={markets.some(m => m.badge && !m.badge.pending)} aria-label={away+" at "+home}>
+  if (astra) return <article className="astraSlateTile" data-game-id={id} data-primary={markets.some(m => m.badge && !m.badge.awaitingUpdate)} aria-label={away+" at "+home}>
     <div className="nflAstraMeta"><span>{time}</span><span>{status}</span></div>
     {historyLabel && <p>{historyLabel}</p>}
     <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{finalScore && <span>Final</span>}</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import CoverProbability from "./CoverProbability";
 import { completedBasketballProjection, missingPregameAdjustment, pregameAdjustmentLabel } from "../lib/completedProjectionDisplay";
 import { formatFullSlateDate } from "../lib/fullSlateDate";
 import { MatchupWithLogos, TeamLogoName } from "./TeamLogoName";
@@ -55,7 +56,7 @@ type Forecast = NcaamModelContext & {
   availability_source?: string; availability_as_of?: string; starters_confirmed?: boolean;
   market?: { home_spread: number; total: number; source: string; as_of: string } | null;
   grading_status?: string; market_tracking_effective_at?: string;
-  lineModel?: NbaLineScore; independent?: { margin: number; total: number };
+  lineModelExpiresAt?: number; lineModel?: NbaLineScore; independent?: { margin: number; total: number };
   rollingAdjustment?: {margin:number;total:number}; rollingFinal?: boolean;
 };
 export type NbaMarketPayload = {
@@ -239,7 +240,22 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
     const status = gameStatus(game);
     const showActual = (status === "Final" || status === "In progress") &&
       actual.every(score => score?.trim() && Number.isFinite(Number(score)));
-    return <article className="ncaamAstra astraSlateTile" data-primary={markets.some(m => m.badge && !m.badge.pending)} data-game-id={forecast.gameId} aria-label={teams.join(" at ")}>
+    const probabilityFor = (market: typeof markets[number]) => {
+      const quote = forecast.market, model = forecast.lineModel;
+      if ((forecast.lineModelExpiresAt !== undefined && !((now ?? Date.now()) < forecast.lineModelExpiresAt)) ||
+        !quote || !model || !market.pick || !game || game["Game ID"] !== forecast.gameId ||
+        game["Away Team"] !== teams[0] || game["Home Team"] !== teams[1] ||
+        Date.parse(game["Game Time"]) !== Date.parse(forecast.tipoff) ||
+        !(Date.parse(quote.as_of) < Date.parse(forecast.tipoff))) return;
+      const spread = market.name === "Spread";
+      const scored = spread ? model.spread : model.total;
+      if (!scored?.edge || !Number.isFinite(scored.edge)) return;
+      const positive = scored.edge > 0;
+      const line = spread ? (positive ? quote.home_spread : -quote.home_spread) : quote.total;
+      const side = spread ? teams[positive ? 1 : 0] : positive ? "Over" : "Under";
+      if (market.pick === side + " " + (spread && line > 0 ? "+" : "") + line) return scored.probability;
+    };
+    return <article className="ncaamAstra astraSlateTile" data-primary={markets.some(m => m.badge && !m.badge.awaitingUpdate)} data-game-id={forecast.gameId} aria-label={teams.join(" at ")}>
       <div className="nflAstraMeta"><time dateTime={forecast.tipoff}>{new Date(forecast.tipoff).toLocaleDateString("en-US",{timeZone:"America/New_York",month:"short",day:"numeric"})} · {time(forecast.tipoff)}</time>
         <span>{status || "Scheduled"}</span></div>
       <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{showActual && <span>{status === "Final" ? "Final" : "Live"}</span>}</div>
@@ -247,7 +263,7 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
         <strong className="ncaamAstraPoints">{projected[i].toFixed(1)}</strong>{showActual && <strong>{actual[i]}</strong>}</div>)}
       <div className="nflAstraMarkets">{markets.map(m => <section key={m.name} aria-label={m.name+" projection"}>
         <div className="nflAstraLabel">{m.name}<ProjectionGradeBadge badge={m.badge}/></div>
-        <strong>{m.pick || "No market line"}</strong><div>{m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+" pt edge"}</div>
+        <strong>{m.pick || "No market line"}</strong><div>{m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+" pt edge"}<CoverProbability value={probabilityFor(m)}/></div>
       </section>)}</div>
       <details><summary>Matchup details</summary>{details}</details>
     </article>;
@@ -359,7 +375,7 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
   const sport = data.sport || "NBA";
   const expiryClocks = sport === "NBA" ? data.forecasts.flatMap(f => {
     const expiresAt = workloadExpiry(f);
-    return expiresAt === undefined ? [] : [{expiresAt}];
+    return [expiresAt, f.lineModelExpiresAt].flatMap(value => value === undefined ? [] : [{expiresAt:value}]);
   }) : [];
   const pending = (data.pendingAdjustedGrades || []).filter(c => sport !== "NCAAM" || c.policy === "ncaam-public-same-line-flips-v2");
   const lastChecked = sport === "NCAAM" ? (data.lastCheckedPendingGrades || []).filter(c => c.policy === "ncaam-public-same-line-flips-v2") : [];

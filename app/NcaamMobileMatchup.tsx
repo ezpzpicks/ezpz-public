@@ -1,4 +1,5 @@
 "use client";
+import CoverProbability from "./CoverProbability";
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
 import type { ReactNode } from "react";
@@ -57,7 +58,9 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
   const scoreLabel = astraScore ? (astraScore.combinedHome == null ? "Market implied" : "Astra implied")
     : teamScore ? "Team projection" : "Score unavailable";
   const side = implied?.side;
-  return <article className="ncaamAstra" data-game-id={game["Game ID"]} data-primary={!!spread.astraPrimary}
+  const pendingPrimary = !final && game.Status === "STATUS_SCHEDULED" && view.state === "Preview"
+    && view.evaluation?.score.classification === "Primary" && implied?.combinedHome != null;
+  return <article className="ncaamAstra" data-game-id={game["Game ID"]} data-primary={!!spread.astraPrimary || pendingPrimary}
     aria-label={view.away+" at "+view.home}>
     <div className="nflAstraMeta"><span>{clock}</span><span>{status}</span></div>
     <div className="nflAstraScore">
@@ -72,13 +75,14 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
     </div>)}
     <div className="nflAstraMarkets">
       <section aria-label="Spread projection">
-        <div className="nflAstraLabel">Spread{spread.astraPrimary && <span className="astraPrimaryBadge">Graded Play</span>}</div>
+        <div className="nflAstraLabel">Spread{(spread.astraPrimary || pendingPrimary) && <span className="astraPrimaryBadge">{pendingPrimary ? "Pending" : "Graded Play"}</span>}</div>
         <strong title={spread.selection} aria-label={spread.selection}>
           {side === "Away" || side === "Home"
             ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
             : spread.selection}
         </strong>
-        {implied && <div>{spread.detail}</div>}
+        {implied && <div>{spread.detail}{view.state !== "Unavailable" && (side === "Away" || side === "Home") &&
+          <CoverProbability value={side === "Home" ? implied.homeCover : 1 - implied.homeCover}/>}</div>}
         {implied?.combinedHome === null && <div>{spread.grade}</div>}
       </section>
       <section aria-label="Total projection">

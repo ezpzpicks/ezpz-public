@@ -317,7 +317,7 @@ test('basketball slates retain numeric cards with correctly associated NCAAM tim
    :['./useNflGradeDecisions','./usePendingGradeClock'].includes(name)?load(path.join(__dirname,'../app',name+'.ts'))
    :name==='./ProjectionAdjustment'?component('app/ProjectionAdjustment.tsx'):name==='next/dynamic'?{default:()=>()=>null}
    :name==='./TeamLogoName'?{MatchupWithLogos:p=>p.game}:name==='./NbaGameLineups'?{default:()=>null}
-   :name==='./NbaEzpzPicks'?{default:()=>null}:(name.startsWith('./Ncaam') || name==='./CompactMatchup')?component(`app/${name.slice(2)}.tsx`)
+   :name==='./NbaEzpzPicks'?{default:()=>null}:(name.startsWith('./Ncaam') || ['./CompactMatchup','./CoverProbability'].includes(name))?component(`app/${name.slice(2)}.tsx`)
    :name.startsWith('../lib/')?load(path.join(__dirname,'../app',name+'.ts')):require(name)});
   return exports;
  }
