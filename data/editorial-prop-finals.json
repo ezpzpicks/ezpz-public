@@ -559,5 +559,38 @@
     "source": "https://www.nba.com/game/atl-vs-por-0022600348/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910097",
     "checkedAt": "2026-12-13T12:48:50.835Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_14_LAC_LV",
+    "playerId": "00-0040666",
+    "market": "Rushing Yards",
+    "receipt": "reported-astra63-dec13-0040666-70.5",
+    "actual": 52,
+    "source": "https://www.nfl.com/players/omarion-hampton/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873118",
+    "checkedAt": "2026-12-14T03:27:19.384Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_14_LA_SF",
+    "playerId": "00-0039738",
+    "market": "Rushing Yards",
+    "receipt": "reported-astra63-dec13-0039738-78.5",
+    "actual": 93,
+    "source": "https://www.nfl.com/players/blake-corum/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873120",
+    "checkedAt": "2026-12-14T03:27:26.213Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_14_NYG_SEA",
+    "playerId": "00-0039337",
+    "market": "Receiving Yards",
+    "receipt": "reported-astra63-dec13-0039337-59.5-1238et",
+    "actual": 66,
+    "source": "https://www.nfl.com/players/malik-nabers/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873121",
+    "checkedAt": "2026-12-14T03:27:34.895Z"
   }
 ]

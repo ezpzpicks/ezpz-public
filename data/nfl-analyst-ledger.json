@@ -150,5 +150,41 @@
       "observedAt": "2026-12-14T00:04:07.000Z",
       "sample": "12 season games and Cook’s five most recent games."
     }
+  },
+  {
+    "kind": "result",
+    "id": "analyst_astra63_2026_14_LAC_LV_0040666",
+    "eventId": "2026_14_LAC_LV",
+    "playerId": "00-0040666",
+    "market": "Rushing Yards",
+    "final": true,
+    "actual": 52,
+    "source": "https://www.nfl.com/players/omarion-hampton/stats/logs/2026/",
+    "recordedAt": "2026-12-14T03:27:19.384Z",
+    "reviewer": "EZPZ Editorial"
+  },
+  {
+    "kind": "result",
+    "id": "analyst_astra63_2026_14_LA_SF_0039738",
+    "eventId": "2026_14_LA_SF",
+    "playerId": "00-0039738",
+    "market": "Rushing Yards",
+    "final": true,
+    "actual": 93,
+    "source": "https://www.nfl.com/players/blake-corum/stats/logs/2026/",
+    "recordedAt": "2026-12-14T03:27:26.213Z",
+    "reviewer": "EZPZ Editorial"
+  },
+  {
+    "kind": "result",
+    "id": "analyst_astra63_2026_14_NYG_SEA_0039337",
+    "eventId": "2026_14_NYG_SEA",
+    "playerId": "00-0039337",
+    "market": "Receiving Yards",
+    "final": true,
+    "actual": 66,
+    "source": "https://www.nfl.com/players/malik-nabers/stats/logs/2026/",
+    "recordedAt": "2026-12-14T03:27:34.895Z",
+    "reviewer": "EZPZ Editorial"
   }
 ]
