@@ -4738,5 +4738,63 @@
     "thesis": "Under",
     "kind": "market",
     "designation": "main"
+  },
+  {
+    "date": "2026-12-14",
+    "eventId": "0022600365",
+    "espnEventId": "401910114",
+    "player": "Jeremiah Fears",
+    "team": "NOP",
+    "playerId": "1642847",
+    "espnPlayerId": "5144091",
+    "market": "Rebounds",
+    "away": "NOP",
+    "home": "LAL",
+    "tip": "2026-12-15T03:00:00Z",
+    "grade": "B",
+    "kind": "finding",
+    "rank": 1,
+    "why": "Jeremiah Fears recorded 5 rebounds in 23 minutes. In the comparison game, LAL allowed Utah Jazz 38 rebounds as a team.",
+    "sample": "1 recent player game and 1 recent opponent game; team totals give matchup context.",
+    "caveat": "Fears played 23 minutes in his previous game. Reassess if his expected run falls to 23–25 minutes on the second night of the back-to-back.",
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-14T13:07:25.591835Z",
+    "source": "https://www.espn.com/nba/boxscore/_/gameId/401910103",
+    "usage": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401910103",
+      "observedAt": "2026-12-14T04:30:40Z",
+      "metrics": [
+        {
+          "label": "Player production",
+          "value": "5 rebounds in 23 minutes",
+          "sample": "1 completed game, 2026-12-14 UTC"
+        }
+      ]
+    },
+    "defense": {
+      "source": "https://www.espn.com/nba/boxscore/_/gameId/401937115",
+      "observedAt": "2026-12-11T05:45:29Z",
+      "metrics": [
+        {
+          "label": "Opponent team total allowed",
+          "value": "Utah Jazz: 38 rebounds",
+          "sample": "1 completed game, 2026-12-11 UTC"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "0022600365",
+    "playerId": "1642847",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "receipt": "reported-jeremiah-fears-dk-3.5-20261214T132713552Z",
+    "source": "https://linesmart.app/nba/props/jeremiah-fears/",
+    "observedAt": "2026-12-14T13:27:13.552Z",
+    "status": "reported-main",
+    "threshold": 3.5,
+    "thesis": "Over",
+    "kind": "market",
+    "designation": "main"
   }
 ]
