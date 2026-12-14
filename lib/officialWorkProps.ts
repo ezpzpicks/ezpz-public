@@ -9,8 +9,9 @@ export type Decision = {
   start:string; playerId:string; player:string; market:string; side:"Over"|"Under"; line:number;
   receipt:string; book:string; basis:"Reported"|"Verified"; source:string; decidedAt:string; message:string;
 };
-export type Publication = {kind:"production-readback"; id:string; observedAt:string};
+export type Publication = {kind:"production-readback"; id:string; observedAt:string; witnessRun?:string};
 export type Event = Decision | Publication;
+export const publicationDeadline = (start:string) => instant(start) + 5 * 60_000;
 const fields="kind sport date eventId away home start playerId player market side line receipt book basis source decidedAt message".split(" ");
 function requireFact(ok:unknown, reason:string):asserts ok {
   if (!ok) throw Error("Official Work prop: "+reason);
@@ -29,9 +30,9 @@ export function officialWorkProps(events:Event[], records:RecordRow[], now=Date.
   for (const event of events) {
     if (event.kind==="production-readback") {
       const d=decisions.get(event.id);
-      requireFact(exactFields(event,["kind","id","observedAt"]) && d && !confirmations.has(event.id),"unmatched or duplicate publication");
+      requireFact(exactFields(event,event.witnessRun===undefined ? ["kind","id","observedAt"] : ["kind","id","observedAt","witnessRun"]) && (event.witnessRun===undefined || /^[1-9]\d*$/.test(event.witnessRun)) && d && !confirmations.has(event.id),"unmatched or duplicate publication");
       const published=instant(event.observedAt);
-      requireFact(published>=instant(d.decidedAt) && published<instant(d.start) && published<=now,"invalid public readback time");
+      requireFact(new Date(published).toISOString()===event.observedAt && published>=instant(d.decidedAt) && published<=publicationDeadline(d.start) && published<=now,"invalid public readback time");
       confirmations.set(event.id,event.observedAt);
     } else {
       requireFact(event.kind==="final-work-ezpz-prop" && exactFields(event,fields),"explicit final decision required");
@@ -53,7 +54,7 @@ export function officialWorkProps(events:Event[], records:RecordRow[], now=Date.
     const decision=instant(d.decidedAt), start=instant(d.start);
     requireFact(instant(q.observedAt)<=decision && decision<start && decision<=now,"invalid decision time");
     const publishedAt=confirmations.get(id);
-    if (!publishedAt && (now>=start || r.status==="Out")) return [];
+    if (!publishedAt && (now>publicationDeadline(d.start) || r.status!=="Pending")) return [];
     const outcomes:Record<string,string>={Win:"W",Loss:"L",Push:"P",Excluded:"VOID",Out:"VOID",Pending:"PENDING"};
     const result=outcomes[r.status];
     requireFact(result,"unsupported settlement status");

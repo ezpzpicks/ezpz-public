@@ -1,0 +1,33 @@
+name: Witness public official Work prop
+on:
+  workflow_dispatch:
+    inputs:
+      pick_id:
+        required: true
+        type: string
+        description: Exact official prop ID already on production
+permissions:
+  contents: read
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: read
+        env:
+          PICK_ID: ${{ inputs.pick_id }}
+        run: |
+          node scripts/official-work-props.mjs witness "$PICK_ID"
+          echo "${{ github.run_id }}" > "$RUNNER_TEMP/public-read.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.read.outputs.name }}
+          path: ${{ runner.temp }}/public-read.txt
+          retention-days: 30
+      - env:
+          OBSERVED: ${{ steps.read.outputs.observedAt }}
+        run: echo "Production observed at $OBSERVED" >> "$GITHUB_STEP_SUMMARY"

@@ -6,12 +6,15 @@ on:
       - 'lib/*OfficialWorkProps.ts'
       - 'lib/officialWorkProps.ts'
       - 'scripts/official-work-props.mjs'
+      - 'scripts/official-work-witness.mjs'
+      - '.github/workflows/official-work-public-witness.yml'
       - 'tests/official-work-props.test.mjs'
       - 'app/api/ezpz-picks/route.ts'
       - 'app/api/ezpz-results/route.ts'
       - '.github/workflows/official-work-props.yml'
 permissions:
   contents: read
+  actions: read
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -25,6 +28,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --test tests/official-work-props.test.mjs tests/manual-ezpz-settlement.test.cjs tests/manual-ezpz-approval.test.cjs
       - name: Verify exact append and pregame publication
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           if git cat-file -e origin/main:data/official-work-props.json; then
             git show origin/main:data/official-work-props.json > "$RUNNER_TEMP/previous.json"
