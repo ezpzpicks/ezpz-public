@@ -54,7 +54,7 @@ def check_team_scores(card, case, market, game_id):
         assert "Team model (away / home) · 65.5 / 97.2" in card.locator(":scope > details").text_content()
 
 
-def check_tile(card, width, primary, edge=None):
+def check_tile(card, width, primary, edge=None, pending=False):
     image, border, fits = card.evaluate("""e => [
         getComputedStyle(e).backgroundImage, getComputedStyle(e).borderTopColor, e.scrollWidth <= e.clientWidth
     ]""")
@@ -68,7 +68,9 @@ def check_tile(card, width, primary, edge=None):
         assert card.evaluate("e=>getComputedStyle(e).backgroundColor") == "rgb(16, 29, 48)"
     assert (border == "rgb(67, 157, 246)") == primary
     assert card.locator(".astraPrimaryBadge").count() == int(primary)
-    assert card.get_by_text("Graded Play", exact=True).count() == int(primary)
+    assert card.get_by_text("Graded Play", exact=True).count() == int(primary and not pending)
+    if pending:
+        assert card.locator(".astraPrimaryBadge").inner_text() == "Pending"
     assert "Primary" not in card.inner_text()
     assert "replay" not in card.inner_text().lower()
     spread = card.locator('[aria-label="Spread projection"]')
@@ -176,7 +178,8 @@ try:
                 check_totals(card, case == "unassigned")
                 check_team_scores(card, case, data["ncaamMarket"], game_id)
                 edge = None if case == "unassigned" else "1.67 pt edge" if case == "fallback" else "1.99 pt edge"
-                check_tile(card, width, case in ("locked", "unpriced", "settled"), edge)
+                pending_primary = case == "preview" and implied_score(data["ncaamMarket"], game_id)["classification"] == "Primary"
+                check_tile(card, width, case in ("locked", "unpriced", "settled") or pending_primary, edge, pending_primary)
                 if case == "unassigned":
                     assert "Unavailable" in card.inner_text()
                     assert card.locator('[aria-label="Spread forecast"] [data-grade]').count() == 0
@@ -255,7 +258,8 @@ try:
                     market = data["ncaamMarket"]
                     forecast = next(f for f in market["forecasts"] if f["gameId"] == "401921705")
                     score = next(p for p in market["primarySpreads"] if p["gameId"] == "401921705")["evaluation"]["score"]
-                    check_tile(lsu, width, False, f"{abs(score['edge']):.2f} pt edge")
+                    pending_primary = score["classification"] == "Primary"
+                    check_tile(lsu, width, pending_primary, f"{abs(score['edge']):.2f} pt edge", pending_primary)
                     assert "Pending" in lsu.inner_text() and "LSU Tigers +10.5" in lsu.inner_text()
                     assert forecast["total_pick"] in lsu.inner_text()
                     assert lsu.locator(".ncaamAstraPoints").all_inner_texts() == score_cells(score)
