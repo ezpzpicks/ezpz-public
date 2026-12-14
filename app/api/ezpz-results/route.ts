@@ -38,7 +38,8 @@ export async function GET(request: NextRequest) {
       generatedAt: new Date().toISOString(), source: date >= MANUAL_EZPZ_EFFECTIVE_DATE ? "reviewed-manual-approval-ledger" : "legacy-saved-result-ledgers",
       selectionPolicy: date >= MANUAL_EZPZ_EFFECTIVE_DATE ? "manually-approved-only" : "historical-automatic",
       supportedSports: EZPZ_RESULT_SPORTS,
-      pickCount: picks.length, picks }, { headers });
+      lateWorkProps: readOfficialWorkProps(sport,date,Date.now(),"late"),
+    pickCount: picks.length, picks }, { headers });
   } catch (error) {
     console.error("EZPZ saved results read failed", error);
     return NextResponse.json({ ok: false, sport, date, error: "Saved results are unavailable; do not treat this as zero picks." }, { status: 503, headers });
