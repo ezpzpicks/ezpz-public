@@ -88,8 +88,8 @@ function NcaamAstraCard({ game, view, teamScore, final, totalPick, totalEdge, ch
             ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
             : spread.selection}
         </strong>
-        {implied && <div>{spread.detail}{market && <span style={{display:"block"}}>Market model cover: {market}</span>}
-          {combined && <span style={{display:"block"}}>Combined model cover: {combined}</span>}
+        {implied && <div>{spread.detail}{market && <span style={{display:"block"}}>Model 1: {market}</span>}
+          {combined && <span style={{display:"block"}}>Model 2: {combined}</span>}
           {typeof money==="number" && money>=0 && money<=100 && <span style={{display:"block"}}>Spread money: {money}% (needs &lt;50%)</span>}</div>}
         {implied?.combinedHome === null && <div>{spread.grade}</div>}
       </section>

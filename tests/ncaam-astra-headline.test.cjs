@@ -63,9 +63,9 @@ test("the preview shows its individual selected-side inputs and leaves totals un
   const html = render({...view, evaluation:{score}}).split("<details>")[0];
   assert.match(html, /data-primary="true"/);
   assert.match(html, />Pending</);
-  assert.match(html,/Market model cover: 60.0%/); assert.match(html,/Combined model cover: 54.4%/); assert.match(html,/Spread money: 50% \(needs &lt;50%\)/);
+  assert.match(html,/Model 1: 60.0%/); assert.match(html,/Model 2: 54.4%/); assert.match(html,/Spread money: 50% \(needs &lt;50%\)/);
   assert.doesNotMatch(html,/Cover Probability:/);
-  for(const state of ["Locked","Preview"]){const conflicting=render({...view,state,evaluation:{score:{...score,marketHome:.52}}}).split("<details>")[0];assert.match(conflicting,/Market model cover: 48.0%/);assert.match(conflicting,/Combined model cover:/); const wrong=render({...view,state,evaluation:{score:{...score,homeLine:-20}}}).split("<details>")[0];assert.doesNotMatch(wrong,/model cover:|Spread money:/);}
+  for(const state of ["Locked","Preview"]){const conflicting=render({...view,state,evaluation:{score:{...score,marketHome:.52}}}).split("<details>")[0];assert.match(conflicting,/Model 1: 48.0%/);assert.match(conflicting,/Model 2:/); const wrong=render({...view,state,evaluation:{score:{...score,homeLine:-20}}}).split("<details>")[0];assert.doesNotMatch(wrong,/Model [12]:|Spread money:/);}
   const dropped = render({...view, evaluation:{score:{...score, classification:"Watch"}}});
   assert.match(dropped, /data-primary="false"/);
 });
@@ -75,11 +75,11 @@ test("Home and Away keep ties, exact money and the saved qualification", () => {
     const score={...view.evaluation.score,side,homeLine:-19.5,line:side==="Home"?-19.5:19.5,
       marketHome:.5,combinedHome:side==="Home"?.58:.42,homeMoney:43,awayMoney:57,classification:"Different sides"};
     const headline=render({...view,evaluation:{score}}).split("<details>")[0];
-    assert.match(headline,/Market model cover: 50.0%/);
-    assert.match(headline,/Combined model cover: 58.0%/);
+    assert.match(headline,/Model 1: 50.0%/);
+    assert.match(headline,/Model 2: 58.0%/);
     assert.ok(headline.includes("Spread money: "+(side==="Home"?43:57)+"%"));
     assert.match(headline,/data-primary="false"/);
     const missing=render({...view,evaluation:{score:{...score,combinedHome:null}}}).split("<details>")[0];
-    assert.doesNotMatch(missing,/Combined model cover:/);
+    assert.doesNotMatch(missing,/Model 2:/);
   }
 });
