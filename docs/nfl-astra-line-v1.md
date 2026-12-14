@@ -103,3 +103,9 @@ python tests/nfl-astra-browser.py /tmp/astra.json --chromium /path/to/chromium
 ```
 
 Node 24 runs the SQLite and calculator tests. The browser test requires Python Playwright and uses a loopback production build with requests intercepted. It checks both, neither and single-market qualifying states, a smaller total edge, details access, pending expiry, mismatched identity, tampered hash and overflow at 390 and 1280 pixels. The replay tests check all 73 paired examples (146 outputs) against the ZIP's frozen scorer. Do not treat test fixtures or a prior research record as published Sunday history.
+
+## Daily context preflight
+
+Run `python3 scripts/nfl_astra_context.py /path/to/EZPZ_NFL_Line_Research.zip` for a read-only check of the current Eastern date. It reads the dated ESPN scoreboard and nflverse schedule, validates event ID, ordered teams, kickoff, regular-season week, neutral site, division and rest, and computes the original 3- and 8-game lag inputs. Its JSON output includes the observation clock and SHA-256 of each schedule response. Empty days and completed slates yield a null context. Coverage or clock conflicts raise an error. Run `python3 tests/nfl-astra-context.py` for the date, rollover and exclusion regressions.
+
+This is an operator preflight. The active grade writer and archive still use the reviewed December 13 context. The research ZIP authenticates history through December 7 for Week 14. Later weeks require all intervening completed games with their original synchronized pregame market margin. The preflight checks every historical event and final against the season schedule and holds an incomplete history. The schedule's spread column can differ from that pregame market. The source-file digests in stdout identify the inputs inspected; publication still requires a frozen, verified context, the native builder receipt and paired market evidence under the existing deadlines.
