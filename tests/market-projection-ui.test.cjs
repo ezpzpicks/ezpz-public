@@ -130,7 +130,11 @@ test("NCAAM Projections displays matching spread receipts and keeps total grades
   assert.doesNotMatch(total.textContent,/grade|pending|awaiting update/i);
   assert.match(total.textContent,/3\.0 pts/);
   assert.doesNotMatch(doc.querySelector('.ncaamModelDetails summary')?.textContent || '',/Total [AB]/);
-  return [...doc.querySelectorAll('.projectionGradeBadge')].map(b=>b.title || b.textContent);
+  const labels=selector=>[...doc.querySelectorAll(selector)].map(b=>b.title || b.textContent);
+  const summary=labels('.astraSlateTile > .nflAstraMarkets .projectionGradeBadge');
+  assert.deepEqual(summary,labels('.astraSlateTile > details .projectionGradeBadge'));
+  assert.equal(doc.querySelector('[aria-label="Total projection"] .projectionGradeBadge'),null);
+  return summary;
  };
  assert.deepEqual(badges(),['A · Awaiting update']);
  const rating={offense:110,defense:100,tempo:70};

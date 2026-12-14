@@ -375,3 +375,17 @@ test('NBA progressive empty slate and settled frozen total use the active label'
    outcomes:{Total:'PUSH'},markets:[{market:'Total',grade:'Primary',pick:'Under 236',edge:4,line:236}]}]});
  assert.match(html,/Progressive v1 · PUSH/);assert.match(html,/Under 236/);
 });
+
+test('a dated NCAAM projection without an Astra evaluation uses the slate tile without claiming a grade', () => {
+  const Matchup = component('app/NcaamMobileMatchup.tsx').default;
+  const props = { sport:'NCAAM', game:{Date:'2026-12-14','Game ID':'missing-evaluation','Home Team':'Home','Away Team':'Away','Game Time':'2026-12-14T20:00:00Z'},
+    forecast:{away_score:73,home_score:79,spread_pick:'Away +8.5',home_spread_edge:-2.5,total_pick:'Over 150',total_edge:2} };
+  const tile = require('linkedom').parseHTML(render(React.createElement(Matchup,props))).document.querySelector('.astraSlateTile');
+  assert.equal(tile.getAttribute('data-primary'),'false');
+  assert.match(tile.textContent,/Saved projection/);
+  assert.match(tile.textContent,/Away \+8.5/);
+  assert.match(tile.textContent,/Over 150/);
+  assert.equal(tile.querySelector('.projectionGradeBadge'),null);
+  assert.equal(tile.querySelector('.projectionAdjustment'),null);
+  assert.equal(tile.querySelectorAll('details > summary').length,1);
+});

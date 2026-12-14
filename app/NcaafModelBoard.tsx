@@ -184,7 +184,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     <Score row={row} game={group.game} actual final={final} />
     {context ? <p className="nbaSmall">SP+ inputs captured {time(context.factors.observed_at)}</p> : null}
   </article>;
-  return <CompactMatchup historyLabel={historyLabel} id={row["Game ID"] || group.game} sport={sport} away={pair.away} home={pair.home} awayScore={hideOverlay ? null : savedNumber(row["Projected Away"])} homeScore={hideOverlay ? null : savedNumber(row["Projected Home"])} awayAdjustment={hideOverlay ? undefined : adjustments?.awayScore} homeAdjustment={hideOverlay ? undefined : adjustments?.homeScore}
+  return <CompactMatchup astra={sport==="NFL" && !qualifiedOnly && row.Date >= "2026-12-13"} historyLabel={historyLabel} id={row["Game ID"] || group.game} sport={sport} away={pair.away} home={pair.home} awayScore={hideOverlay ? null : savedNumber(row["Projected Away"])} homeScore={hideOverlay ? null : savedNumber(row["Projected Home"])} awayAdjustment={hideOverlay ? undefined : adjustments?.awayScore} homeAdjustment={hideOverlay ? undefined : adjustments?.homeScore}
     time={time(group.time)} status={gameStatus || (hasForecast ? "Preview" : "Pending")}
     markets={hasForecast || qualifiedOnly ? markets.map(market => ({name:market.name, badge:market.badge, selection:market.selection || "No market line",
       ...(!qualifiedOnly && (standalone || row["Model Version"]===trackingModelVersion(sport,true)) ? {projection:market.model,adjustment:market.adjustment} : {}),
