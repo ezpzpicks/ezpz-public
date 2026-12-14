@@ -37,3 +37,5 @@
 @media(max-width:410px) {
   .completedGames .nflAstraLabel span { font-size:11px; padding:3px 6px; }
 }
+
+.astraGradeTile { overflow-wrap: anywhere; }
