@@ -1,6 +1,6 @@
 "use client";
 
-import LateWorkProps, {type LateWorkProp} from "./LateWorkProps";
+import LateWorkProps, {type LateWorkProp} from "./LateWorkProps.tsx";
 
 import { useEffect, useMemo, useState } from "react";
 
