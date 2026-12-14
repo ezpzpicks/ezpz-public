@@ -23,9 +23,17 @@ for(const sport of ["NBA","NFL"]) test(sport+" exact explicit official receipt a
     assert.throws(()=>officialWorkProps([{...d,...patch}],rows,before));
   assert.throws(()=>officialWorkProps([d,d],rows,before));
   const after=Date.parse(row.start)+10000;
-  assert.deepEqual(officialWorkProps([d],rows,after),[]);
+  assert.equal(officialWorkProps([d],rows,after).length,1);
+  const deadline=Date.parse(row.start)+300000;
+  for(const at of [Date.parse(row.start), deadline]) {
+    const stamp={kind:"production-readback",id:officialPropId(d),observedAt:new Date(at).toISOString()};
+    assert.equal(officialWorkProps([d],rows,at).length,1);
+    assert.equal(officialWorkProps([d,stamp],rows,deadline+1000)[0].publishedAt,stamp.observedAt);
+  }
+  assert.deepEqual(officialWorkProps([d],rows,deadline+1),[]);
+  assert.throws(()=>officialWorkProps([d,{kind:"production-readback",id:officialPropId(d),observedAt:new Date(deadline+1).toISOString()}],rows,deadline+1000));
   const receipt={kind:"production-readback",id:officialPropId(d),observedAt:new Date(before).toISOString()};
-  assert.throws(()=>officialWorkProps([d,{...receipt,observedAt:row.start}],rows,after));
+  assert.throws(()=>officialWorkProps([d,receipt,receipt],rows,after));
   for(const [actual,expected] of [[undefined,"PENDING"],[null,"VOID"],[Math.floor(d.line)-1,d.side==="Under"?"W":"L"],[Math.ceil(d.line)+1,d.side==="Over"?"W":"L"]]){
     const finals=actual===undefined?[]:[{...row,sport,receipt:q.receipt,actual,reason:actual===null?"Did not play":undefined,checkedAt:new Date(after).toISOString()}];
     const [settled]=editorialRecords(sport,[row],[q],[],finals);
@@ -37,27 +45,19 @@ for(const sport of ["NBA","NFL"]) test(sport+" exact explicit official receipt a
   assert.throws(()=>editorialRecords(sport,[row],[q],[],[{...row,sport,receipt:"other",actual:14,checkedAt:new Date(after).toISOString()}]));
 });
 
-for (const sport of ["NBA","NFL"]) test(sport+" late tracking requires separate post-start publication and a pinned pregame decision",()=>{
-  const rows=loadRecords(sport,[]);
-  const row=rows.find(r=>r.quote?.receipt===(sport==="NFL"?"reported-astra63-dec13-0037248-93.5":"reported-astra63-dec13-1631095-13.5"));
-  const q=row.quote, start=Date.parse(row.start);
-  const [away,home]=sport==="NFL"?row.eventId.split("_").slice(2):[row.away,row.home];
-  const d={kind:"late-work-ezpz-prop",sport,date:row.date,eventId:row.eventId,away,home,start:row.start,
-    playerId:row.playerId,player:row.player,market:row.market,side:q.thesis,line:q.threshold,receipt:q.receipt,
-    book:q.book,basis:row.basis,source:q.source,decidedAt:sport==="NFL"?"2026-12-14T01:07:26.629346Z":new Date(start-1000).toISOString(),
-    message:"https://chatgpt.com/c/fixture?messageId=explicit-final"};
-  const read=(events,clock=start+10000,status="Pending")=>officialWorkProps(events,[{...row,status}],clock,"late");
-  assert.throws(()=>read([d],start-1));
-  assert.deepEqual(officialWorkProps([d],rows,start+1),[]);
-  assert.deepEqual(read([]),[]);
-  const [pick]=read([d]);
-  assert.equal(pick.pickCategory,"tracking-only"); assert.equal(pick.publishedAt,null);assert.equal(pick.eligibleForPosting,false);
-  const seen={kind:"late-production-readback",id:pick.id,observedAt:new Date(start+5000).toISOString()};
-  for (const [status,result] of Object.entries({Pending:"PENDING",Out:"VOID",Excluded:"VOID",Win:"W",Loss:"L",Push:"P"})) {
-    const [tracked]=read([d,seen],start+10000,status);
-    assert.equal(tracked.result,result);assert.equal(tracked.publishedAt,seen.observedAt);
-  }
-  for(const change of [{line:q.threshold+1},{book:"Other"},{side:"Pass"},{decidedAt:row.start},{receipt:"other"}]) assert.throws(()=>read([{...d,...change}]));
-  for(const extra of [d,{...d,kind:"final-work-ezpz-prop"},{...seen,kind:"production-readback"},{...seen,observedAt:new Date(start-1).toISOString()}]) assert.throws(()=>read([d,extra]));
-  assert.throws(()=>read([d,seen,seen]));
+import { recoverWitness, witnessName } from "../scripts/official-work-witness.mjs";
+test("delayed confirmation authenticates the exact production observation",async()=>{
+  const event={witnessRun:"123",observedAt:"2026-12-14T01:25:00.000Z"};
+  const pick={id:"fixture",receipt:"receipt-1",line:93.5,side:"Over",book:"FanDuel",approvedAt:"2026-12-14T01:07:26.629346Z"};
+  const repository={full_name:"ezpzpicks/ezpz-public"};
+  const run={id:123,repository,head_repository:repository,path:".github/workflows/official-work-public-witness.yml",
+    head_branch:"main",event:"workflow_dispatch",conclusion:"success",run_attempt:1,run_started_at:"2026-12-14T01:24:58Z",updated_at:"2026-12-14T01:25:06Z"};
+  const artifact={name:witnessName(event,pick),expired:false};
+  const api=(change={},art=artifact)=>async url=>({ok:true,json:async()=>url.endsWith("/artifacts")?{total_count:1,artifacts:[art]}:{...run,...change}});
+  await recoverWitness(event,pick,api());
+  for(const change of [{head_branch:"feature"},{event:"pull_request"},{run_attempt:2},{conclusion:"failure"},{path:"other.yml"}])
+    await assert.rejects(recoverWitness(event,pick,api(change)));
+  await assert.rejects(recoverWitness({...event,observedAt:"2026-12-14T01:24:59.000Z"},pick,api()));
+  await assert.rejects(recoverWitness(event,{...pick,line:94.5},api()));
+  await assert.rejects(recoverWitness(event,pick,api({},{...artifact,expired:true})));
 });
