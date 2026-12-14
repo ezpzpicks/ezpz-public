@@ -59,6 +59,7 @@ type Forecast = NcaamModelContext & {
   rollingAdjustment?: {margin:number;total:number}; rollingFinal?: boolean;
 };
 export type NbaMarketPayload = {
+  progressiveActive?: boolean;
   sport?: "NBA" | "NCAAM";
   source: string; games: Row[]; splits: Row[]; forecasts: Forecast[]; stale: boolean;
   refreshPolicy: string; finalWindow: string;
@@ -293,14 +294,14 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
   const showMarket = (m: { market: string }) => sport !== "NCAAM" || m.market === "Spread";
   const listed = [...finals, ...visible, ...visibleNcaamRestorations(data, now)]
     .filter(card => sport !== "NCAAM" || card.markets.some(showMarket));
-  const lineModel = sport === "NBA" && data.forecasts.some(f => f.lineModel);
+  const lineModel = sport === "NBA" && (data.progressiveActive || data.forecasts.some(f => f.lineModel));
   const cards = [...primary, ...listed].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
   return <section className="nbaBoard" aria-label={sport+" Graded Plays"}>
     <div className="nbaIntro">
       <h2>{sport} Graded Plays</h2>
       {sport === "NCAAM"
         ? <p>Current NCAAM grades cover spreads only.{enrolled.length > 0 && " A spread earns the Graded Play label when both models favor the same side at 55% or higher and that side has less than 50% of spread dollars."}</p>
-        : lineModel ? <p>Spreads and totals qualify at 55% or higher when the estimate also beats the price. Pending plays can change before lock.</p>
+        : lineModel ? <p>Progressive NBA model · Spreads and totals qualify at 55% or higher when the estimate also beats the price. Pending plays can change before lock.</p>
         : <p>Paper model grades · Full-game spreads and totals</p>}
     </div>
     {cards.map(card => {
@@ -323,13 +324,14 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
             {m.grade === "Primary" ? !pending && <span className="projectionGradeBadge astraPrimaryBadge">Graded Play</span>
               : <span className="nbaGrade" data-grade={m.grade}>{pending ? "Provisional" : "Model grade"} {m.grade}</span>}</div>
           <strong className="nbaSelection">{m.pick}</strong>
+          {sport === "NBA" && "policy" in card && card.policy === "nba-progressive-lines-v1" && !pending && <p className="nbaSmall">Progressive v1 · {("outcomes" in card && card.outcomes?.[m.market]) || "Awaiting final"}</p>}
           {m.grade === "Primary" && m.probability != null && <p className="nbaSmall">{(100 * m.probability).toFixed(1)}% estimated win probability excluding pushes</p>}
           {"rules" in m && <p className="nbaSmall">{m.rules.join(" · ")} · {m.book ? `${m.book} ${signed(m.odds)}` : "Assumed −110"}</p>}
           <p className="nbaSmall">{sport === "NCAAM" && "change" in m && typeof m.change === "number" ? `${m.change.toFixed(2)} pt change · Final edge ` : ""}{(pending && m.grade !== "Primary") || sport === "NCAAM" ? Math.abs(m.edge) : Math.abs(m.edge).toFixed(2)} pt edge</p>
         </section>)}
       </article>;
     })}
-    {!cards.length && <p className="nbaCard">{sport === "NBA" ? "No NBA trial model grades have been published for this slate." : "No NCAAM spread grades have been published for this slate."} No qualifying pending plays.</p>}
+    {!cards.length && <p className="nbaCard">{sport === "NBA" ? lineModel ? "No progressive NBA Graded Plays have been published for this slate." : "No NBA trial model grades have been published for this slate." : "No NCAAM spread grades have been published for this slate."} No qualifying pending plays.</p>}
   </section>;
 }
 
