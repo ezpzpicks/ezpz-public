@@ -1,5 +1,7 @@
 "use client";
 
+import LateWorkProps, {type LateWorkProp} from "./LateWorkProps";
+
 import { useEffect, useMemo, useState } from "react";
 import type { LateTrackedEzpzPick } from "../lib/lateTrackedEzpzPicks";
 import { isDelegatedGameMarket } from "../lib/manualEzpzGameDelegation";
@@ -46,6 +48,7 @@ function readableTime(value: string) {
 export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
   const [today, setToday] = useState(dateET);
   const [selectedDate, setSelectedDate] = useState(dateET);
+  const [lateProps, setLateProps] = useState<LateWorkProp[]>([]);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [latePicks, setLatePicks] = useState<LateTrackedEzpzPick[]>([]);
   const [loading, setLoading] = useState(true);
@@ -55,7 +58,7 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
     const controller = new AbortController();
     setToday(dateET());
     setSelectedDate(dateET());
-    setPicks([]);
+    setPicks([]); setLateProps([]);
     setLatePicks([]);
     setError("");
     setLoading(true);
@@ -67,6 +70,7 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
         if (!response.ok || data.ok !== true || data.selectionPolicy !== "manually-approved-only" || !Array.isArray(data.picks)) {
           throw new Error("The approved-pick feed is unavailable.");
         }
+        if (!controller.signal.aborted) setLateProps(data.lateWorkProps || []);
         if (!controller.signal.aborted) setPicks(data.picks.filter(
           (pick: Pick) => pick.pickCategory === "manual" && pick.pickLabel === "EZPZ PICK" && (
             (pick.selectedBy === "Ryan" && pick.approvedBy === "ChatGPT") ||
@@ -84,12 +88,13 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
     return () => controller.abort();
   }, [sport]);
 
-  const dates = useMemo(() => [...new Set([today, ...picks.map(pick => pick.date), ...latePicks.map(pick => pick.date)])]
-    .filter(Boolean).sort((a, b) => b.localeCompare(a)), [today, picks, latePicks]);
+  const dates = useMemo(() => [...new Set([today, ...picks.map(pick => pick.date), ...latePicks.map(pick => pick.date), ...lateProps.map(pick => pick.date)])]
+    .filter(Boolean).sort((a, b) => b.localeCompare(a)), [today, picks, latePicks, lateProps]);
   const visible = useMemo(() => picks.filter(pick => pick.date === selectedDate), [picks, selectedDate]);
 
   const lateVisible = latePicks.filter(pick => pick.date === selectedDate);
-  const count = visible.length + lateVisible.length;
+  const latePropRows = lateProps.filter(row => row.date === selectedDate);
+  const count = visible.length + lateVisible.length + latePropRows.length;
 
   return <section className="fs-board ep-board" aria-label={`${sport} EZPZ Picks`}>
     <div className="fs-heading ep-heading"><h2>EZPZ Picks</h2></div>
@@ -121,7 +126,7 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
             {pick.odds ? <span className="ep-pick-odds"><span>Quoted odds</span><strong>{pick.odds}</strong></span> : null}</div>
           </div>
         </article>)}
-      </div> : !lateVisible.length ? <div className="fs-empty">No {sport} EZPZ Picks for {readableDate(selectedDate)}.</div> : null}
+      </div> : !lateVisible.length && !latePropRows.length ? <div className="fs-empty">No {sport} EZPZ Picks for {readableDate(selectedDate)}.</div> : null}
     {!error && !loading && lateVisible.length > 0 && <section aria-label="Late tracked EZPZ Picks">
       <p className="ep-late-explanation">Work recommended these before kickoff. Added to the site after kickoff and tracked separately from the pregame record.</p>
       <div className="ep-picks-grid">
@@ -142,6 +147,7 @@ export default function ManualEzpzPicks({ sport }: { sport: LogoSport }) {
         </article>)}
       </div>
     </section>}
+    {!error && !loading && <LateWorkProps rows={latePropRows} />}
     <style jsx>{`
       .ep-late-explanation { margin: 16px 0 12px; color: #acbdd1; font-size: 12px; }
       .ep-picks-grid {
