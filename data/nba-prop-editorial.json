@@ -4796,5 +4796,123 @@
     "thesis": "Over",
     "kind": "market",
     "designation": "main"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600366",
+    "playerId": "1642264",
+    "market": "Assists",
+    "espnEventId": "401910115",
+    "espnPlayerId": "4845367",
+    "date": "2026-12-15",
+    "tip": "2026-12-16T01:00:00.000Z",
+    "home": "CLE",
+    "away": "SAS",
+    "team": "SAS",
+    "player": "Stephon Castle",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Cleveland allowed 28.4 assists per game. With Fox out and Castle initiating the offense, Work projects 7.5–8.6 assists in 34–37 minutes.",
+    "sample": "25 Cleveland games through Dec. 13; Castle had six assists in his latest game.",
+    "caveat": "Pass if Castle projects below 33 minutes or loses the primary facilitator role. Harper was questionable. Play through 7.5 only at +100 or better.",
+    "defense": {
+      "source": "https://www.hoopsstats.com/basketball/fantasy/nba/opponentstats/27/1/g/1-1",
+      "observedAt": "2026-12-15T13:06:12.502Z",
+      "metrics": [
+        {
+          "label": "Opponent assists per game",
+          "value": "28.4",
+          "sample": "25 regular-season games through Dec. 13"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/game/lac-vs-sas-0022600353/box-score",
+      "observedAt": "2026-12-15T13:06:12.502Z",
+      "metrics": [
+        {
+          "label": "Assists against the Clippers",
+          "value": "6",
+          "sample": "1 game, Dec. 13"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-15T13:06:12.502Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e29b75b4-d74d-5746-a54e-849130887bc9"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600366",
+    "playerId": "1642264",
+    "market": "Assists",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 7.5,
+    "overOdds": 100,
+    "source": "https://linesmart.app/nba/props/stephon-castle/",
+    "observedAt": "2026-12-15T13:06:18.927Z",
+    "receipt": "reported-stephon-castle-fd-7.5-20261215T130618927Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600367",
+    "playerId": "1630166",
+    "market": "Made threes",
+    "espnEventId": "401910116",
+    "espnPlayerId": "4683021",
+    "date": "2026-12-15",
+    "tip": "2026-12-16T04:00:00.000Z",
+    "home": "POR",
+    "away": "DEN",
+    "team": "POR",
+    "player": "Deni Avdija",
+    "grade": "B",
+    "rank": 1,
+    "why": "Denver allowed 14.3 made threes on 39.1 attempts per game. Work projects 7–8 attempts and 2.5–2.9 makes for Avdija in 33–37 minutes.",
+    "sample": "23 Denver games through Dec. 13; Avdija shot 3-for-7 from three against Atlanta on Dec. 12.",
+    "caveat": "Pass if Lillard returns to a substantial unrestricted role, Avdija projects below 32 minutes or seven attempts, the line rises above 2.5, or the price falls below +125.",
+    "defense": {
+      "source": "https://www.hoopsstats.com/basketball/fantasy/nba/opponentstats/27/1/g/1-1",
+      "observedAt": "2026-12-15T13:06:12.502Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point percentage",
+          "value": "36.6%",
+          "sample": "23 regular-season games through Dec. 13"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/game/atl-vs-por-0022600348/box-score",
+      "observedAt": "2026-12-15T13:06:12.502Z",
+      "metrics": [
+        {
+          "label": "Three-point shooting against Atlanta",
+          "value": "3 of 7",
+          "sample": "1 game, Dec. 12"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-15T13:06:12.502Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e29b75b4-d74d-5746-a54e-849130887bc9"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600367",
+    "playerId": "1630166",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "overOdds": 132,
+    "source": "https://linesmart.app/nba/props/deni-avdija/",
+    "observedAt": "2026-12-15T13:06:18.927Z",
+    "receipt": "reported-deni-avdija-dk-2.5-20261215T130618927Z",
+    "thesis": "Over"
   }
 ]
