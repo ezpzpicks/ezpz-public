@@ -1,3 +1,4 @@
+import NcaafProgressiveCard, { progressiveRow, checkedSpread } from "./NcaafProgressiveCard";
 import { NFL_ASTRA, nflAstraContextHash } from "../lib/nflAstraPolicy";
 import NflAstraCard from "./NflAstraCard";
 import { projectionGradeDecision,projectionMarketBadge,type GradeSources,type GradeBadge } from "../lib/projectionGradeBadge";
@@ -199,17 +200,30 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
 }) {
   const {view,error}=useNflGradeDecisions(fullSlate && sport==="NFL" ? today : undefined);
   const pending=view?.enabled && !boardStale ? view.pendingAdjustedGrades : undefined;
-  const now=usePendingGradeClock(pending);
+  const lineRows = new Map(rows.flatMap(r => {
+    const row = sport === "NCAAF" && progressiveRow(r);
+    if (!row) return [];
+    const unique = rows.filter(x => x["Game ID"] === r["Game ID"]).length === 1;
+    return [[r, {row, decision:checkedSpread(row,today,unique)}] as const];
+  }));
+  const expiry = [...lineRows.values()].flatMap(({decision:d}) => d?.p.status === "pending"
+    ? [{expiresAt:Math.min(d.tip-900000, Date.parse(d.info.decision_as_of)+5400000)}] : []);
+  const now=usePendingGradeClock(expiry.length ? expiry : pending);
+  const graded = [...lineRows.entries()].flatMap(([row,{decision}]) => decision?.p.status === "locked"
+    ? [{row,game:row.Game,time:row["Game Time"] || row.Time || "",plays:[]}] : []);
   const cards = fullSlate ? rows.map(row => {
     const linked=groups.filter(g=>g.row===row);
     return {row,game:row.Game || `${row["Away Team"]} @ ${row["Home Team"]}`,
       time:row["Game Time"] || row.Time || row["Start Time"] || row["Game Time ET"] || "",
       plays:sport==="NCAAF" && !boardStale && rows.filter(r=>r["Game ID"]===row["Game ID"]).length===1 && linked.length===1 ? linked[0].plays : []};
-  }) : groups;
+  }) : lineRows.size ? [...graded,...groups.filter(g=>!g.row || !lineRows.has(g.row))] : groups;
   const completed = cards.filter(group => status(group.row || {}) === "Final");
   const activeCards = cards.filter(group => status(group.row || {}) !== "Final")
     .sort((a, b) => Number(status(b.row || {}) === "In progress") - Number(status(a.row || {}) === "In progress"));
   const card = (group: Group) => {
+    const line = group.row && lineRows.get(group.row);
+    if (line) return <NcaafProgressiveCard key={line.row["Game ID"]} row={line.row} decision={line.decision}
+      time={time(group.time)} status={status(line.row)} now={now} stale={!!boardStale} grades={!fullSlate}/>;
     if(fullSlate && sport==="NFL" && (!!nflAstraContextHash(today) || (!!today && view?.contextReceipt?.date===today)) && group.row &&
       (!view || view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&c.projections) || (view.policy===NFL_ASTRA && !view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&!c.projections)))) {
       return <NflAstraCard key={group.row["Game ID"]||group.game} row={group.row} time={time(group.time)}
@@ -220,11 +234,11 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
     gradeSources={view && rows.filter(r=>r["Game ID"]===group.row?.["Game ID"]).length===1 ? {finals:view.decisions.filter(c=>!c.projections) as GradeSources["finals"],pending:(pending||[]).filter(c=>!c.projections) as GradeSources["pending"]} : undefined} />;
   };
   return <section className={`nbaBoard ${sport === "NCAAF" ? "ncaafModelBoard" : "nflModelBoard"}`}>
-    <div className="nbaIntro"><h2>{sport} {fullSlate ? "Projections" : "Model Plays"}</h2></div>
+    <div className="nbaIntro"><h2>{sport} {fullSlate ? "Projections" : sport === "NCAAF" ? "Graded Plays" : "Model Plays"}</h2></div>
     {fullSlate ? <>{activeCards.map(card)}{completed.length ? <details className="completedGames" open={!activeCards.length}>
       <summary>Completed games <span>{completed.length}</span></summary><div className="completedGamesList">{completed.map(card)}</div>
     </details> : null}</> : cards.map(card)}
-    {!cards.length ? <div className="nbaCard">{fullSlate ? `No ${sport} games have been collected for this date.` : rows.some(marketProjectionPending)
+    {!cards.length ? <div className="nbaCard">{fullSlate ? `No ${sport} games have been collected for this date.` : lineRows.size ? "No locked NCAAF spread grades for this slate." : rows.some(marketProjectionPending)
       ? `New ${sport} grades are pending. Updated projections are available in Projections.` : `No ${sport} model plays for this slate.`}</div> : null}
   </section>;
 }

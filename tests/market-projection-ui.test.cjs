@@ -184,3 +184,20 @@ test('the Bucknell B is visibly restored on both dated tabs and yields to a time
  assert.doesNotMatch(deduped.querySelector('article .nbaMeta').textContent,/Restored after tip/);
  assert.equal(show('Today’s Model Plays',{date:'2026-12-09'}).querySelector('article'),null);
 });
+
+test('NCAAF progressive cards use the pinned line on both tabs and hide invalid or duplicate grades',()=>{
+ const row=require('./fixtures/ncaaf-progressive-example.json');
+ const show=(rows,fullSlate)=>render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,rows,groups:[],today:row.Date}));
+ const slate=show([row],true),grades=show([row],false);
+ for(const markup of [slate,grades]){
+  assert.match(markup,/Home -6.5/);assert.match(markup,/Cover Probability/);
+  assert.match(markup,/>Graded Play</);assert.match(markup,/data-primary="true"/);
+  assert.doesNotMatch(markup,/Paper B|A Spread|B Spread|Primary/);
+ }
+ assert.match(slate,/Total projection/);assert.doesNotMatch(grades,/Total projection/);
+ for (const input of [[row,row],[{...row,'Game ID':'fake'}],[{...row,'Spread Pick':'Away +6.5'}],[{...row,Status:'POSTPONED'}]]) {
+  assert.doesNotMatch(show(input,false),/>Graded Play</);
+  assert.doesNotMatch(show(input,true),/>Graded Play</);
+ }
+ if(process.env.NCAAF_UI_SMOKE)fs.writeFileSync(process.env.NCAAF_UI_SMOKE,slate+grades);
+});

@@ -9,6 +9,8 @@ import { NCAAF_STANDALONE_EFFECTIVE_AT, NCAAF_STANDALONE_TRACKING_MODEL } from "
 
 import { marketCapPolicyForNewCapture } from "./ncaamMarketFlow";
 
+import { NCAAF_PROGRESSIVE, eligibleDay } from "./ncaafProgressive";
+
 type Row = Record<string, any>;
 const q = (value: unknown) => `'${String(value ?? "").replaceAll("'", "''")}'`;
 const decode = (rows: TursoRow[]) => rows.map(r => JSON.parse(r["Details JSON"]));
@@ -51,10 +53,12 @@ export async function appendMarketProjectionRows(sport: TrackingSport, dataset: 
           AND CAST(json_extract(payload_json,'$."Projected Away"') AS REAL)=${Number(finalInfo.baseline.original["Projected Away"])}
           AND datetime(COALESCE(NULLIF(json_extract(payload_json,'$."Build At"'),''),json_extract(payload_json,'$."Build Captured At"')))<=datetime(${q(finalInfo.decision_as_of)}))` : "";
       const where = `sport=${q(sport)} AND dataset=${q(dataset)} AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])} AND market=${q(row.Market)} AND selection=${q(row.Selection)}`;
+      const dbClock = finalInfo?.progressive ? ` AND julianday('now') >= julianday(${q(finalInfo.decision_as_of)})
+        AND julianday('now') < julianday(${q(finalInfo.baseline.tipoff)})` : "";
       const freezeGate = dataset === UPDATES ? ` AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE sport=${q(sport)} AND dataset=${q(dataset)} AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])} AND market='Final Forecast')` : "";
       const values = [q(sport), q(dataset), `(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE sport=${q(sport)} AND dataset=${q(dataset)})`, q(JSON.stringify(row)), "''",
         q(row.Date), q(row["Game Key"]), q(row.Game), q(row.Market), q(row.Selection), "''", q(row["Snapshot Time ET"] || row["Updated At"]), q(row["Updated At"])];
-      statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${where})${freezeGate}${authorityGate}`);
+      statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${where})${freezeGate}${authorityGate}${dbClock}`);
     }
     statements.push(`INSERT INTO dataset_manifest (sport,dataset,source_workbook,source_worksheet,headers_json,row_count,imported_at,source_kind) VALUES (${q(sport)},${q(dataset)},'turso-native',${q(dataset)},${q(JSON.stringify([...new Set(batch.flatMap(Object.keys))]))},(SELECT COALESCE(MAX(row_index),0) FROM dataset_rows WHERE sport=${q(sport)} AND dataset=${q(dataset)}),${q(batch[0]["Updated At"])},'turso') ON CONFLICT(sport,dataset) DO UPDATE SET headers_json=excluded.headers_json,row_count=excluded.row_count,imported_at=excluded.imported_at`);
     try { await runTursoAtomicSql(statements); } finally { invalidateTursoDatasetReadCache(sport, dataset); }
@@ -74,7 +78,7 @@ export function verifiedMarketProjections(rows: Row[], activation: MarketProject
     const t = f.market_tracking;
     return t.input_digest === projectionDigest(projectionFingerprint(t.baseline, { histories: t.histories,
       observedAt: t.decision_as_of, finalPregame: t.final_pregame, source: t.source,
-      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}) }, t.adjustment_cap_policy));
+      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}) }, t.adjustment_cap_policy, f.modelVersion === NCAAF_PROGRESSIVE));
   });
 }
 export async function readMarketProjectionBundle(sport: TrackingSport, dates: string[], now = Date.now()) {
@@ -111,9 +115,11 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
       if (Boolean(inputs.prices) !== standalone) inputs = projectionTrackingInputs(base, splits, now);
       const capPolicy = standalone ? "uncapped-v1" : defaultCapPolicy;
       if (projectionTime(base.tipoff) - now < 10 * 60000 && !inputs.finalPregame) continue;
-      const digest = projectionDigest(projectionFingerprint(base, inputs, capPolicy));
+      const progressive = standalone && process.env.EZPZ_NCAAF_PROGRESSIVE === "1" && eligibleDay(base.date)
+        && base.sourceDataset === "daily_slate" && base.original["Build Phase"] !== "preview";
+      const digest = projectionDigest(projectionFingerprint(base, inputs, capPolicy, progressive));
       if (old?.market_tracking.input_digest === digest) continue;
-      const f = buildMarketTrackedProjection(base, inputs, activation, now, digest, capPolicy, reversedMarketForCapture(projectionTime(inputs.observedAt)));
+      const f = buildMarketTrackedProjection(base, inputs, activation, now, digest, capPolicy, reversedMarketForCapture(projectionTime(inputs.observedAt)), progressive);
       rows.push({ Date: base.date, "Game Key": key, "Game ID": base.gameId, Game: `${base.away_team} @ ${base.home_team}`,
         Market: inputs.finalPregame ? "Final Forecast" : "Forecast", Selection: f.recordId, "Snapshot Time ET": f.lockedAt, "Updated At": f.lockedAt, "Details JSON": JSON.stringify(f) });
     } catch (error) {

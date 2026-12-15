@@ -3,6 +3,8 @@ import { trackedFootballRow } from "./marketProjectionTracking";
 import { footballTeamKey } from "./footballTeamTrends";
 import { NCAAF_STANDALONE_TRACKING_MODEL } from "./ncaafStandalone";
 
+import { NCAAF_PROGRESSIVE } from "./ncaafProgressive";
+
 export async function attachFootballHistory(sport:"NFL"|"NCAAF", date:string, rows:Record<string,string>[]) {
   const {activation,forecasts}=await readMarketProjectionBundle(sport,[date]);
   if (!activation) return rows;
@@ -19,6 +21,7 @@ export async function attachFootballHistory(sport:"NFL"|"NCAAF", date:string, ro
       "Projected Home","Projected Away","Projected Margin","Projected Total","Spread Pick","Total Pick",
       "Spread Edge","Total Edge","Market Home Spread","Market Total"];
     if (projected["Model Version"] === NCAAF_STANDALONE_TRACKING_MODEL) fields.push("Spread Odds", "Total Odds");
+    if (projected["Model Version"] === NCAAF_PROGRESSIVE) fields.push("Spread Odds","Total Odds","Spread Probability");
     return {...row,"Completed Projection JSON":JSON.stringify(Object.fromEntries(fields.map(key=>[key,projected[key]])))};
   });
 }

@@ -1,4 +1,6 @@
-import * as config from "./config/ncaaf_standalone_2026-12-07.json";
+const config: typeof import("./config/ncaaf_standalone_2026-12-07.json") = require("./config/ncaaf_standalone_2026-12-07.json");
+
+import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus } from "./ncaafProgressive";
 
 export const NCAAF_STANDALONE_MODEL = config.model_version;
 export const NCAAF_STANDALONE_TRACKING_MODEL = "ncaaf-market-tracking-2026-12-07-v3";
@@ -74,7 +76,7 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number) {
   const homeLine = numeric(row["Market Home Spread"]), totalLine = numeric(row["Market Total"]);
   const spread = t.market_models?.spread, points = t.market_models?.total, prices = t.paper_prices;
   if (t.sport !== "NCAAF" || t.baseline_model_version !== NCAAF_STANDALONE_MODEL
-    || t.adjustment_policy !== NCAAF_STANDALONE_MARKET_POLICY || t.adjustment_policy_effective_at !== NCAAF_STANDALONE_EFFECTIVE_AT
+    || t.adjustment_policy !== (t.progressive ? NCAAF_PROGRESSIVE : NCAAF_STANDALONE_MARKET_POLICY) || t.adjustment_policy_effective_at !== NCAAF_STANDALONE_EFFECTIVE_AT
     || t.source !== "ScoresAndOdds" || etDate.format(tip) < config.effective_et
     || !["applied", "waiting_for_history"].includes(t.status) || typeof t.final_pregame !== "boolean"
     || !(captured <= locked && observed <= locked && locked < tip && locked === Date.parse(t.published_at))
@@ -87,8 +89,28 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number) {
     || t.total_adjustment !== 0 || points.adjustment !== 0 || !close(points.baseline, total)
     || !close(points.projection, total) || !close(t.baseline_total, total)
     || !close(numeric(row["Projected Home"]), (total + margin) / 2)
-    || !close(numeric(row["Projected Away"]), (total - margin) / 2)
-    || JSON.stringify(t.paper_grades) !== JSON.stringify(ncaafPaperGrades(margin, total, homeLine, totalLine, prices, t.final_pregame))) return null;
+    || !close(numeric(row["Projected Away"]), (total - margin) / 2)) return null;
+  const expected = ncaafPaperGrades(margin, total, homeLine, totalLine, prices, t.final_pregame);
+  if (row["Model Version"] === NCAAF_PROGRESSIVE) {
+    try {
+      const p = t.progressive;
+      if (!eligibleDay(etDate.format(tip)) || p?.policy !== NCAAF_PROGRESSIVE || p.hash !== NCAAF_PROGRESSIVE_HASH
+        || !row["Game ID"] || p.gameId !== row["Game ID"] || captured > observed
+        || !/^[a-f0-9]{64}$/.test(t.input_digest) || p.evidence.last.line !== homeLine) return null;
+      const c = progressiveSpread(t.baseline_margin, p.evidence, prices.Spread);
+      const name = row[c.side === "home" ? "Home Team" : "Away Team"];
+      const tipStatus = progressiveStatus(t.final_pregame, tip, observed, locked, c.qualifies);
+      if (p.status !== tipStatus || p.qualifies !== c.qualifies || p.odds !== c.odds
+        || !close(p.margin, margin) || !close(c.margin, margin) || !close(c.edge, p.edge)
+        || !close(c.probability, p.probability) || !close(c.push, p.push) || !close(c.probability, numeric(row["Spread Probability"]))
+        || c.side !== p.side || c.line !== p.line || row["Spread Pick"] !== `${name} ${c.line > 0 ? "+" : ""}${c.line}`
+        || ncaafAmericanPrice(row["Spread Odds"]) !== c.odds || !close(numeric(row["Spread Edge"]),Math.abs(c.edge))
+        || !close(numeric(row["Total Edge"]),Math.abs(total-totalLine))
+        || row["Total Pick"] !== (Math.abs(total-totalLine)<1e-9 ? "No total edge" : `${total>totalLine?"Over":"Under"} ${totalLine}`)) return null;
+      expected.Spread = null;
+    } catch { return null; }
+  } else if (t.progressive) return null;
+  if (JSON.stringify(t.paper_grades) !== JSON.stringify(expected)) return null;
   const { Spread: spreadGrade, Total: totalGrade } = t.paper_grades;
   if (spreadGrade) {
     const selected = row[spreadGrade.side === "home" ? "Home Team" : "Away Team"];

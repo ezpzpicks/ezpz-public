@@ -7,6 +7,8 @@ import { NCAAF_STANDALONE_MODEL, NCAAF_STANDALONE_TRACKING_MODEL, NCAAF_STANDALO
   NCAAF_STANDALONE_EFFECTIVE_AT, standaloneProjectionPoints, ncaafAmericanPrice,
   ncaafPaperGrades, type NcaafPaperPrices } from "./ncaafStandalone";
 
+import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus, spreadEvidence } from "./ncaafProgressive";
+
 type Row = Record<string, any>;
 export type ProjectionBaseline = { sourceDataset?: "daily_slate" | "game_previews"; sport: TrackingSport; recordId: string; gameId: string; date: string; tipoff: string;
   lockedAt: string; modelVersion: string; away_team: string; home_team: string; home_score: number; away_score: number;
@@ -114,14 +116,14 @@ export function projectionTrackingInputs(base: ProjectionBaseline, rows: Row[], 
   if (finalPregame && (lead < 10 || lead > 20)) throw new Error("Final capture is outside the existing pregame window.");
   return { histories, observedAt, finalPregame, source: "ScoresAndOdds", ...(prices ? { prices } : {}) };
 }
-export function projectionFingerprint(base: ProjectionBaseline, inputs: ProjectionInputs, capPolicy?: MarketCapPolicy) {
+export function projectionFingerprint(base: ProjectionBaseline, inputs: ProjectionInputs, capPolicy?: MarketCapPolicy, progressive = false) {
   validateMarketCapPolicy(capPolicy);
   const material = (h: MarketPoint[]) => h.filter((p, i) => !i || JSON.stringify([p.line, p.betsPct, p.moneyPct]) !== JSON.stringify([h[i-1].line, h[i-1].betsPct, h[i-1].moneyPct]));
-  return { policy: MARKET_PROJECTION_POLICY, parameters: P, baseline: base, spread: material(inputs.histories.Spread),
+  return { ...(progressive ? { progressive: NCAAF_PROGRESSIVE_HASH } : {}), policy: MARKET_PROJECTION_POLICY, parameters: P, baseline: base, spread: material(inputs.histories.Spread),
     total: material(inputs.histories.Total), final: inputs.finalPregame, ...(capPolicy ? { adjustment_cap_policy: capPolicy } : {}),
     ...(inputs.prices ? { prices: inputs.prices } : {}) };
 }
-export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: ProjectionInputs, activation: MarketProjectionActivation, now: number, digest: string, capPolicy?: MarketCapPolicy, reversed = false): Row {
+export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: ProjectionInputs, activation: MarketProjectionActivation, now: number, digest: string, capPolicy?: MarketCapPolicy, reversed = false, progressive = false): Row {
   validateMarketCapPolicy(capPolicy);
   if (base.modelVersion === NBA_CONDITIONAL_RETURN_VERSION && (inputs.finalPregame || !workloadStillCurrent(base,now)))
     throw new ProjectionDataPending("The early conditional workload needs a new near-tip rotation.");
@@ -154,10 +156,18 @@ export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: P
     const adjustment = -2*model.adjustment || 0;
     return { ...model, adjustment, projection: model.baseline+adjustment };
   };
-  const spread = reverseMarket ? reverse(originalSpread) : originalSpread;
+  if (progressive && (!standalone || !eligibleDay(base.date) || base.sourceDataset !== "daily_slate"
+    || base.original["Build Phase"] === "preview" || base.original["Game ID"] !== base.gameId
+    || projectionTime(base.original["Game Time"]) !== tip || captured > observed
+    || inputs.histories.Total.length < 2 || inputs.histories.Total.at(-1)!.line <= 0))
+    throw new ProjectionDataPending("Waiting for an authoritative NCAAF line-model baseline and paired history.");
+  const evidence = progressive ? spreadEvidence(inputs.histories.Spread, originalSpread.adjustment) : undefined;
+  const lineModel = evidence && progressiveSpread(-base.fair_home_spread, evidence, inputs.prices!.Spread);
+  const spread = lineModel ? { baseline: -base.fair_home_spread, projection: lineModel.margin,
+    adjustment: lineModel.margin + base.fair_home_spread } : reverseMarket ? reverse(originalSpread) : originalSpread;
   const total = standalone ? { ...originalTotal, adjustment: 0, projection: base.total }
     : reverseMarket ? reverse(originalTotal) : originalTotal;
-  const version = standalone ? NCAAF_STANDALONE_TRACKING_MODEL : trackingModelVersion(base.sport,reverseMarket);
+  const version = progressive ? NCAAF_PROGRESSIVE : standalone ? NCAAF_STANDALONE_TRACKING_MODEL : trackingModelVersion(base.sport,reverseMarket);
   const sizing = capPolicy ? { adjustment_cap_policy: capPolicy, ...(capPolicy === "uncapped-v1" && !standalone ?
     { capped_comparator: sameInputCappedComparator(ncaamMarketAdjustment(-base.fair_home_spread, spreadFlow, P), ncaamMarketAdjustment(base.total, totalFlow, P)) } : {}) } : {};
   const home = (total.projection + spread.projection) / 2, away = (total.projection - spread.projection) / 2;
@@ -176,8 +186,12 @@ export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: P
     ...(reverseMarket ? { adjustment_policy: REVERSED_MARKET_POLICY, adjustment_policy_effective_at: REVERSED_MARKET_FROM,
       original_spread_shadow: { ...shadow(originalSpread,originalSpread.projection+homeLine,spreadEdge), home_line: homeLine },
       original_total_shadow: { ...shadow(originalTotal,originalTotal.projection-totalLine,totalEdge), line: totalLine } } : {}),
-    ...(prices ? { adjustment_policy: NCAAF_STANDALONE_MARKET_POLICY, adjustment_policy_effective_at: NCAAF_STANDALONE_EFFECTIVE_AT,
-      paper_prices: prices, paper_grades: ncaafPaperGrades(spread.projection, total.projection, homeLine, totalLine, prices, inputs.finalPregame) } : {}),
+    ...(prices ? { adjustment_policy: progressive ? NCAAF_PROGRESSIVE : NCAAF_STANDALONE_MARKET_POLICY, adjustment_policy_effective_at: NCAAF_STANDALONE_EFFECTIVE_AT,
+      paper_prices: prices, ...(lineModel ? {
+        progressive: { policy: NCAAF_PROGRESSIVE, hash: NCAAF_PROGRESSIVE_HASH, gameId: base.gameId,
+          evidence, ...lineModel, status: progressiveStatus(inputs.finalPregame, tip, observed, now, lineModel.qualifies) },
+        paper_grades: { Spread: null, Total: ncaafPaperGrades(spread.projection, total.projection, homeLine, totalLine, prices, inputs.finalPregame).Total }
+      } : { paper_grades: ncaafPaperGrades(spread.projection, total.projection, homeLine, totalLine, prices, inputs.finalPregame) }) } : {}),
     market_models: { spread, total }, ...sizing };
   return { ...base.original, sport: base.sport, gameId: base.gameId, recordId: `${base.gameId}|${version}|${digest}`,
     modelVersion: version, tipoff: base.tipoff, lockedAt: at, phase: inputs.finalPregame || tip - now <= 90 * 60000 ? "pregame" : "early",
@@ -190,7 +204,7 @@ export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: P
         total_odds: side(totalEdge) ? prices.Total[totalEdge > 0 ? "high" : "low"] : null } : { odds: -110 }) },
     spread_grade: "Ungraded", total_grade: "Ungraded", grading_status: "awaiting_market_tracking_grades", legacy_grade_eligible: false,
     grade_policy: MARKET_PROJECTION_POLICY, official_pick_eligible: false, eligible_for_posting: false,
-    spread_probability_estimate: null, total_probability_estimate: null, market_tracking: info,
+    spread_probability_estimate: lineModel?.probability ?? null, total_probability_estimate: null, market_tracking: info,
     market_tracking_effective_at: activation.activatedAt, spreadResult: "PENDING", totalResult: "PENDING" };
 }
 export function validMarketTrackedProjection(value: Row, activation: MarketProjectionActivation, now: number) {
@@ -198,14 +212,17 @@ export function validMarketTrackedProjection(value: Row, activation: MarketProje
     const info = value.market_tracking, base = info.baseline as ProjectionBaseline;
     const reversed = value.modelVersion === trackingModelVersion(activation.sport,true);
     const standalone = isStandaloneNcaafBaseline(base);
-    if (value.sport !== activation.sport || (standalone ? value.modelVersion !== NCAAF_STANDALONE_TRACKING_MODEL
+    const progressive = value.modelVersion === NCAAF_PROGRESSIVE;
+    if (progressive !== !!info.progressive || (progressive && (!standalone || value.spread_probability_estimate !== info.progressive.probability
+      || value.total_probability_estimate !== null || value.grade_policy !== MARKET_PROJECTION_POLICY))) return false;
+    if (value.sport !== activation.sport || (standalone ? !progressive && value.modelVersion !== NCAAF_STANDALONE_TRACKING_MODEL
       : !reversed && value.modelVersion !== activation.modelVersion) || projectionTime(value.lockedAt) > now
       || value.spread_grade !== "Ungraded" || value.total_grade !== "Ungraded" || value.official_pick_eligible !== false
       || base.sport !== activation.sport || value.tipoff !== base.tipoff || value.gameId !== base.gameId
       || value.home_team !== base.home_team || value.away_team !== base.away_team) return false;
     const rebuilt = buildMarketTrackedProjection(base, { histories: info.histories, observedAt: info.decision_as_of,
       finalPregame: info.final_pregame, source: info.source, ...(standalone ? { prices: info.paper_prices } : {}) },
-      activation, projectionTime(value.lockedAt), info.input_digest, info.adjustment_cap_policy,reversed);
+      activation, projectionTime(value.lockedAt), info.input_digest, info.adjustment_cap_policy,reversed,progressive);
     if ((reversed || standalone) && ["spread_pick","total_pick","home_margin","legacy_grade_eligible","eligible_for_posting"].some(k=>value[k]!==rebuilt[k])) return false;
     return ["total", "fair_home_spread", "home_score", "away_score", "home_spread_edge", "total_edge", "recordId", "market", "market_tracking"].every(k => JSON.stringify(value[k]) === JSON.stringify(rebuilt[k]));
   } catch { return false; }
@@ -220,7 +237,8 @@ export function trackedFootballRow(row: Row, f: Row | undefined, activation: Mar
   return { ...hold, "Projected Home": String(f.home_score), "Projected Away": String(f.away_score), "Projected Margin": String(-f.fair_home_spread), "Projected Total": String(f.total),
     "Spread Pick": f.spread_pick, "Total Pick": f.total_pick, "Spread Edge": String(Math.abs(f.home_spread_edge)), "Total Edge": String(Math.abs(f.total_edge)),
     "Market Home Spread": String(f.market.home_spread), "Market Total": String(f.market.total), "Market Tracking JSON": JSON.stringify(info),
-    ...(f.modelVersion === NCAAF_STANDALONE_TRACKING_MODEL ?
+    ...(f.modelVersion === NCAAF_PROGRESSIVE ? { "Spread Probability": String(f.spread_probability_estimate) } : {}),
+    ...(f.modelVersion === NCAAF_STANDALONE_TRACKING_MODEL || f.modelVersion === NCAAF_PROGRESSIVE ?
       { "Spread Odds": priceText(f.market.spread_odds), "Total Odds": priceText(f.market.total_odds) } : {}),
     "Market Tracking Updated At": f.lockedAt, "Baseline Model Version": row["Model Version"], "Model Version": f.modelVersion };
 }
