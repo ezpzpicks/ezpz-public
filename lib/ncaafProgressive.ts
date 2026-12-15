@@ -28,7 +28,7 @@ function quantile(p: number) {
 
 export function qualifiesSpread(p: number, odds: number | null) {
   const price = odds ?? -110;
-  return Number.isSafeInteger(price) && Math.abs(price) >= 100 && p >= policy.minimum && p < 1
+  return Number.isSafeInteger(price) && Math.abs(price) >= 100 && p > policy.minimum && p < 1
     && p > (price > 0 ? 100 : -price) / (100 + Math.abs(price));
 }
 

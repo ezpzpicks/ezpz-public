@@ -4,7 +4,7 @@ Review only. The writer defaults to the December 7 model. No data migration, new
 
 ## Decision
 
-The prospective model uses the verified drive forecast, the signed home handicap and the paired ScoresAndOdds history. It estimates the home cover probability conditional on a decision. The absolute probability on the chosen side must be at least 55% before rounding and must exceed the break-even probability of that side's price. An absent price stays null, with −110 used for the decision and display. The badge reads **Graded Play** on a qualifying final. Pending forecasts are excluded from the graded list.
+The prospective model uses the verified drive forecast, the signed home handicap and the paired ScoresAndOdds history. It estimates the home cover probability conditional on a decision. The absolute probability on the chosen side must exceed 55% before rounding and must exceed the break-even probability of that side's price. An absent price stays null, with −110 used for the decision and display. The badge reads **Graded Play** on a qualifying final. Pending forecasts are excluded from the graded list.
 
 The new total model failed the time test. The score keeps the independent drive total. Existing total paper evidence stays in the tracker and receives no new graded badge. Spread and total research results must never be inserted as historical decisions.
 

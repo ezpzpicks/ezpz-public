@@ -464,7 +464,8 @@ const cfb = require('../lib/ncaafProgressive.ts');
 test('NCAAF line model pins the frozen weights and gates on unrounded probability and price',()=>{
  const hash = require('node:crypto').createHash('sha256').update(fs.readFileSync(require.resolve('../lib/config/ncaaf-progressive-v1.json'))).digest('hex');
  assert.equal(hash,cfb.NCAAF_PROGRESSIVE_HASH);
- assert(cfb.qualifiesSpread(.55,null));
+ assert(!cfb.qualifiesSpread(.55,null));
+ assert(cfb.qualifiesSpread(.55+1e-10,null));
  assert(!cfb.qualifiesSpread(.55-1e-10,-110));
  assert(!cfb.qualifiesSpread(.55,-125));
  assert(!cfb.qualifiesSpread(.6,-150));

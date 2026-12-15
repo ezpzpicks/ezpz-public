@@ -190,7 +190,12 @@ test('NCAAF progressive cards use the pinned line on both tabs and hide invalid 
  const show=(rows,fullSlate)=>render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,rows,groups:[],today:row.Date}));
  const slate=show([row],true),grades=show([row],false);
  for(const markup of [slate,grades]){
-  assert.match(markup,/Home -6.5/);assert.match(markup,/Cover Probability/);
+  const dom=require('linkedom').parseHTML(markup).document;
+  assert.equal(dom.querySelector('[aria-label="Spread projection"] strong').textContent,'Home -6.5');
+  const prob=JSON.parse(row['Market Tracking JSON']).progressive.probability;
+  assert.equal(dom.querySelector('[aria-label="Spread projection"] span[style="display:block"]').textContent,
+    `Cover Probability: ${(100*prob).toFixed(1)}%`);
+  assert.equal(dom.querySelector('[aria-label="Total projection"] span[style="display:block"]'),null);
   assert.match(markup,/>Graded Play</);assert.match(markup,/data-primary="true"/);
   assert.doesNotMatch(markup,/Paper B|A Spread|B Spread|Primary/);
  }
