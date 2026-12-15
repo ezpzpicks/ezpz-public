@@ -8,6 +8,9 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  // Work finalized both at 13:06:21.404Z. BetSharp corroborated Castle at 13:06:18.765Z and Avdija at 13:06:18.788Z.
+  "2026-12-15|0022600366|1642264|Assists|reported-stephon-castle-fd-7.5-20261215T130618927Z",
+  "2026-12-15|0022600367|1630166|Made threes|reported-deni-avdija-dk-2.5-20261215T130618927Z",
   "2026-12-14|0022600365|1642847|Rebounds|reported-jeremiah-fears-dk-3.5-20261214T132713552Z",
   "2026-12-14|0022600355|1641706|Made threes|reported-brandon-miller-dk-2.5-20261214T132714898Z",
   "2026-12-14|0022600359|1630558|Points|reported-davion-mitchell-dk-13.5-20261214T132713892Z",
