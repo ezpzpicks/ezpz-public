@@ -658,5 +658,104 @@
     "source": "https://www.nba.com/game/nop-vs-sac-0022600354/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910103",
     "checkedAt": "2026-12-14T12:23:37.172Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600357",
+    "playerId": "1628976",
+    "market": "Rebounds",
+    "receipt": "reported-carter-dk-7.5-20261214T132651225Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/phi-vs-orl-0022600357/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910106",
+    "checkedAt": "2026-12-15T12:27:12.476Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600355",
+    "playerId": "1641706",
+    "market": "Made threes",
+    "receipt": "reported-brandon-miller-dk-2.5-20261214T132714898Z",
+    "actual": 2,
+    "source": "https://www.nba.com/game/tor-vs-cha-0022600355/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910104",
+    "checkedAt": "2026-12-15T12:27:20.086Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600359",
+    "playerId": "1630558",
+    "market": "Points",
+    "receipt": "reported-davion-mitchell-dk-13.5-20261214T132713892Z",
+    "actual": 10,
+    "source": "https://www.nba.com/game/mia-vs-chi-0022600359/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910108",
+    "checkedAt": "2026-12-15T12:27:29.616Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600360",
+    "playerId": "1642843",
+    "market": "Rebounds",
+    "receipt": "reported-cooper-flagg-dk-6.5-20261214T132713569Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/mil-vs-dal-0022600360/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910109",
+    "checkedAt": "2026-12-15T12:27:37.558Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600361",
+    "playerId": "1642907",
+    "market": "Rebounds",
+    "receipt": "reported-cedric-coward-dk-7.5-20261214T132714029Z",
+    "actual": 6,
+    "source": "https://www.nba.com/game/gsw-vs-mem-0022600361/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910110",
+    "checkedAt": "2026-12-15T12:27:46.493Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600362",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "receipt": "reported-karl-anthony-towns-dk-11.5-20261214T132713791Z",
+    "actual": 13,
+    "source": "https://www.nba.com/game/nyk-vs-hou-0022600362/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910111",
+    "checkedAt": "2026-12-15T12:27:54.154Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600363",
+    "playerId": "1629638",
+    "market": "Made threes",
+    "receipt": "reported-nickeil-alexander-walker-dk-2.5-20261214T132714214Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/atl-vs-phx-0022600363/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910112",
+    "checkedAt": "2026-12-15T12:28:02.643Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600364",
+    "playerId": "1641718",
+    "market": "Made threes",
+    "receipt": "reported-keyonte-george-dk-2.5-20261214T132714645Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/min-vs-uta-0022600364/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910113",
+    "checkedAt": "2026-12-15T12:28:10.885Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600365",
+    "playerId": "1642847",
+    "market": "Rebounds",
+    "receipt": "reported-jeremiah-fears-dk-3.5-20261214T132713552Z",
+    "actual": 1,
+    "source": "https://www.nba.com/game/nop-vs-lal-0022600365/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910114",
+    "checkedAt": "2026-12-15T12:28:36.027Z"
   }
 ]
