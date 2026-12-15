@@ -4816,22 +4816,22 @@
     "sample": "25 Cleveland games through Dec. 13; Castle had six assists in his latest game.",
     "caveat": "Pass if Castle projects below 33 minutes or loses the primary facilitator role. Harper was questionable. Play through 7.5 only at +100 or better.",
     "defense": {
-      "source": "https://www.hoopsstats.com/basketball/fantasy/nba/opponentstats/27/1/g/1-1",
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e29b75b4-d74d-5746-a54e-849130887bc9",
       "observedAt": "2026-12-15T13:06:12.502Z",
       "metrics": [
         {
-          "label": "Opponent assists per game",
+          "label": "Opponent assists per game (Work report)",
           "value": "28.4",
           "sample": "25 regular-season games through Dec. 13"
         }
       ]
     },
     "usage": {
-      "source": "https://www.nba.com/game/lac-vs-sas-0022600353/box-score",
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e29b75b4-d74d-5746-a54e-849130887bc9",
       "observedAt": "2026-12-15T13:06:12.502Z",
       "metrics": [
         {
-          "label": "Assists against the Clippers",
+          "label": "Assists against the Clippers (Work report)",
           "value": "6",
           "sample": "1 game, Dec. 13"
         }
@@ -4875,22 +4875,22 @@
     "sample": "23 Denver games through Dec. 13; Avdija shot 3-for-7 from three against Atlanta on Dec. 12.",
     "caveat": "Pass if Lillard returns to a substantial unrestricted role, Avdija projects below 32 minutes or seven attempts, the line rises above 2.5, or the price falls below +125.",
     "defense": {
-      "source": "https://www.hoopsstats.com/basketball/fantasy/nba/opponentstats/27/1/g/1-1",
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e29b75b4-d74d-5746-a54e-849130887bc9",
       "observedAt": "2026-12-15T13:06:12.502Z",
       "metrics": [
         {
-          "label": "Opponent three-point percentage",
+          "label": "Opponent three-point percentage (Work report)",
           "value": "36.6%",
           "sample": "23 regular-season games through Dec. 13"
         }
       ]
     },
     "usage": {
-      "source": "https://www.nba.com/game/atl-vs-por-0022600348/box-score",
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=e29b75b4-d74d-5746-a54e-849130887bc9",
       "observedAt": "2026-12-15T13:06:12.502Z",
       "metrics": [
         {
-          "label": "Three-point shooting against Atlanta",
+          "label": "Three-point shooting against Atlanta (Work report)",
           "value": "3 of 7",
           "sample": "1 game, Dec. 12"
         }
