@@ -1,4 +1,5 @@
 import NcaafProgressiveCard, { progressiveRow, checkedSpread } from "./NcaafProgressiveCard";
+import { eligibleDay } from "../lib/ncaafProgressive";
 import { NFL_ASTRA, nflAstraContextHash } from "../lib/nflAstraPolicy";
 import NflAstraCard from "./NflAstraCard";
 import { projectionGradeDecision,projectionMarketBadge,type GradeSources,type GradeBadge } from "../lib/projectionGradeBadge";
@@ -26,6 +27,8 @@ type Play = { playType?: string; play?: string; role?: string; marketOdds?: stri
 type Group = { game: string; time: string; row: Row | null; plays: Play[] };
 type Market = "Spread" | "Total";
 type Sport = "NFL" | "NCAAF";
+const usesProgressiveSlate = (sport: Sport, date?: string) => sport === "NCAAF"
+  && !!date && /^\d{4}-\d{2}-\d{2}$/.test(date) && eligibleDay(date);
 const numeric = (value: unknown) => {
   if (value == null || String(value).trim() === "") return null;
   const n = Number(value); return Number.isFinite(n) ? n : null;
@@ -105,6 +108,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
   const context = pending || sport !== "NCAAF" ? null : ncaafMatchupContext(row);
   const matchupDriven = sport === "NCAAF" && row["Projection Engine"] === NCAAF_PROJECTION_MODEL;
   const eventDate=row.Date||row["Game Date"];
+  const showLegacyGrade = !usesProgressiveSlate(sport, eventDate || today);
   const nflReceipt=sport==="NFL" && gradeSources && today===eventDate && source!==row && hasForecast
     && saved["Game ID"]===row["Game ID"] && saved["Away Team"]===pair.away && saved["Home Team"]===pair.home
     ? projectionGradeDecision({sport,id:row["Game ID"],date:eventDate,away:pair.away,home:pair.home,
@@ -120,10 +124,10 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     const awaySpread = selectedSpreadSide(sport, selection, pair.away, pair.home,
       margin, numeric(row["Market Home Spread"])) === "away";
     const spreadSign = awaySpread ? -1 : 1;
-    const paper = standalone && !qualifiedOnly && verified && (tracking.final_pregame || (!gameStatus && now < tip))
+    const paper = showLegacyGrade && standalone && !qualifiedOnly && verified && (tracking.final_pregame || (!gameStatus && now < tip))
       ? tracking.paper_grades?.[name] : undefined;
     const paperGrade = paper ? paper.status === "pending" ? "Paper B · Pending" : "Paper B" : undefined;
-    const result = paper ? historical ? ncaafPaperOutcome(name, paper, row["Away Score"] || row["Actual Away"],
+    const result = !showLegacyGrade ? undefined : paper ? historical ? ncaafPaperOutcome(name, paper, row["Away Score"] || row["Actual Away"],
       row["Home Score"] || row["Actual Home"]) : undefined
       : tracker.find(record => record["Game ID"] && record["Game ID"] === row["Game ID"]
       && record["Bet Type"] === name && record.Selection === selection)?.Result;
@@ -132,7 +136,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     const line=name==="Total" ? numeric(row["Market Total"]) : homeLine===null ? null : spreadSign*homeLine;
     let badge:GradeBadge|undefined;
     if (sport==="NFL") badge=projectionMarketBadge(nflReceipt,name,selection,line,sport);
-    if (sport==="NCAAF" && !qualifiedOnly && !pending && hasForecast && row["Game ID"] && eventDate===today && plays.length===1 && play && line!==null) {
+    if (sport==="NCAAF" && showLegacyGrade && !qualifiedOnly && !pending && hasForecast && row["Game ID"] && eventDate===today && plays.length===1 && play && line!==null) {
       const tier=row[`${name} Grade`]?.match(/^([AB]) (Spread|Total)$/);
       const receipts=tracker.filter(r=>r.Date===eventDate && r["Game ID"]===row["Game ID"] && r["Bet Type"]===name);
       const shown=selection?.match(/^(.+?)\s([+-]?\d+(?:\.\d+)?)$/);
@@ -150,7 +154,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
       spreadTeam: awaySpread ? pair.away : pair.home,
       adjustment: name === "Spread" ? awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread : adjustments?.total,
       edge: numeric(row[`${name} Edge`]), odds: row[`${name} Odds`] || play?.marketOdds || play?.oddsLine || "",
-    probability: pending || standalone ? null : numeric(row[`${name} Probability`]) ?? numeric(play?.score) }];
+    probability: !showLegacyGrade || pending || standalone ? null : numeric(row[`${name} Probability`]) ?? numeric(play?.score) }];
   });
   const card = <article className="nbaCard" data-game-id={row["Game ID"] || group.game}>
     <h3><MatchupWithLogos sport={sport} game={`${pair.away} @ ${pair.home}`} /></h3>
@@ -162,20 +166,20 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
       {preview ? <p className="nbaSmall">Morning preview · Awaiting the pregame projection save.</p> : null}
       <Score row={row} game={group.game} />
       <div className="nbaMarkets">{markets.map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
-        <div className="nbaMarketHeading"><h4>{market.name}</h4>{!market.badge && <span className="nbaGrade" data-grade={market.paperGrade ? "B" : market.grade}>{market.paperGrade || (pending ? "Ungraded" : `Grade ${market.grade}`)}</span>}</div>
-        {market.held && market.grade !== "Research" ? <p className="nbaSmall">Projection only · Saved eligibility or price check did not qualify.</p> : null}
+        <div className="nbaMarketHeading"><h4>{market.name}</h4>{showLegacyGrade && !market.badge && <span className="nbaGrade" data-grade={market.paperGrade ? "B" : market.grade}>{market.paperGrade || (pending ? "Ungraded" : `Grade ${market.grade}`)}</span>}</div>
+        {showLegacyGrade && market.held && market.grade !== "Research" ? <p className="nbaSmall">Projection only · Saved eligibility or price check did not qualify.</p> : null}
         <strong className="nbaSelection"><SelectionWithTeamLogo sport={sport} selection={market.selection || "No market line"} game={group.game} /><ProjectionGradeBadge badge={market.badge} /></strong>
         <dl className="nbaMetrics"><div><dt>{market.name === "Spread" ? "Model spread" : "Model total"}</dt><dd title={market.name === "Spread" ? market.spreadTeam : undefined}>{market.model}
           <ProjectionAdjustment points={market.adjustment} label={market.name === "Spread" ? `${market.spreadTeam} strength` : "total"} /></dd></div>
           <div><dt>{market.name === "Spread" ? "Market spread" : "Market total"}</dt><dd>{market.line}</dd></div>
           <div><dt>Edge</dt><dd>{market.edge == null ? "—" : `${Math.abs(market.edge).toFixed(1)} pts`}</dd></div></dl>
         {market.odds || market.probability != null ? <p className="nbaSmall">{market.odds ? `Odds ${market.odds}` : ""}{market.odds && market.probability != null ? " · " : ""}{market.probability != null ? `${matchupDriven ? "Uncalibrated simulation" : "Model probability"} ${(Math.abs(market.probability) <= 1 ? market.probability * 100 : market.probability).toFixed(1)}%` : ""}</p> : null}
-        {context ? <MatchupGrade context={context} market={market.name} row={row} /> : null}
+        {context && showLegacyGrade ? <MatchupGrade context={context} market={market.name} row={row} /> : null}
         {qualifiedOnly && market.play ? <FootballModelFormBadges rows={tracker.filter(record => !market.play?.gradingPolicyVersion || record["Grading Policy Version"] === market.play.gradingPolicyVersion)}
           today={today} grade={market.play.playType} market={market.name} selection={market.selection} /> : null}
         {market.result ? <p className="nbaSmall">Result: <strong>{market.result}</strong></p> : null}
       </section>)}</div>
-      {sport === "NCAAF" && !standalone ? <NcaafModelDetails row={row} /> : null}
+      {sport === "NCAAF" && !standalone ? <NcaafModelDetails row={row} showGrade={showLegacyGrade} /> : null}
       {sport === "NFL" && row.Reliability ? <details className="forecastDetails"><summary>Model details</summary><p className="nbaSmall">Reliability {row.Reliability}</p></details> : null}
     </> : <>
       <p className="nbaNotice">No saved model forecast for this matchup.</p>
@@ -211,12 +215,13 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
   const now=usePendingGradeClock(expiry.length ? expiry : pending);
   const graded = [...lineRows.entries()].flatMap(([row,{decision}]) => decision?.p.status === "locked"
     ? [{row,game:row.Game,time:row["Game Time"] || row.Time || "",plays:[]}] : []);
+  const progressiveSlate = usesProgressiveSlate(sport, today);
   const cards = fullSlate ? rows.map(row => {
     const linked=groups.filter(g=>g.row===row);
     return {row,game:row.Game || `${row["Away Team"]} @ ${row["Home Team"]}`,
       time:row["Game Time"] || row.Time || row["Start Time"] || row["Game Time ET"] || "",
       plays:sport==="NCAAF" && !boardStale && rows.filter(r=>r["Game ID"]===row["Game ID"]).length===1 && linked.length===1 ? linked[0].plays : []};
-  }) : lineRows.size ? [...graded,...groups.filter(g=>!g.row || !lineRows.has(g.row))] : groups;
+  }) : progressiveSlate ? graded : lineRows.size ? [...graded,...groups.filter(g=>!g.row || !lineRows.has(g.row))] : groups;
   const completed = cards.filter(group => status(group.row || {}) === "Final");
   const activeCards = cards.filter(group => status(group.row || {}) !== "Final")
     .sort((a, b) => Number(status(b.row || {}) === "In progress") - Number(status(a.row || {}) === "In progress"));
@@ -238,7 +243,7 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
     {fullSlate ? <>{activeCards.map(card)}{completed.length ? <details className="completedGames" open={!activeCards.length}>
       <summary>Completed games <span>{completed.length}</span></summary><div className="completedGamesList">{completed.map(card)}</div>
     </details> : null}</> : cards.map(card)}
-    {!cards.length ? <div className="nbaCard">{fullSlate ? `No ${sport} games have been collected for this date.` : lineRows.size ? "No locked NCAAF spread grades for this slate." : rows.some(marketProjectionPending)
+    {!cards.length ? <div className="nbaCard">{fullSlate ? `No ${sport} games have been collected for this date.` : progressiveSlate || lineRows.size ? "No locked NCAAF spread grades for this slate." : rows.some(marketProjectionPending)
       ? `New ${sport} grades are pending. Updated projections are available in Projections.` : `No ${sport} model plays for this slate.`}</div> : null}
   </section>;
 }
