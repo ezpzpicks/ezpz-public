@@ -16,37 +16,68 @@ export function hasNcaamSplitMarket(game: Row, splits: Row[], market:string, now
       : Number(values[0][0].Line)>0 && Number(values[0][0].Line)===Number(values[1][0].Line));
 }
 
-export function verifiedNcaamProjectionQuote(game: Row, rows: Row[], market: "Spread" | "Total", now: number) {
+const exactGame = (row: Row, game: Row, tip: number) =>
+  row.Date === game.Date && row["Game ID"] === game["Game ID"] && row["Game Key"] === game["Game Key"] &&
+  Date.parse(row["Game Time"]) === tip &&
+  ["Away Team","Home Team","Away Team ID","Home Team ID"].every(k => Boolean(game[k]) && row[k] === game[k]);
+
+function projectionTip(game: Row, now: number) {
   const tip = Date.parse(game["Game Time"]);
-  if (!Number.isFinite(now) || !(tip > now) || game.Status !== "STATUS_SCHEDULED" || game.Completed !== "FALSE" ||
+  if (!Number.isFinite(now) || !Number.isFinite(tip) ||
       !/^\d{4}-\d{2}-\d{2}$/.test(game.Date) || !/^\d+$/.test(game["Game ID"]) ||
       game["Game Key"] !== `${game.Date}|ncaam|${game["Game ID"]}`) return;
-  // Ingestion validates freshness. Keep the last verified, exact-game quote
-  // for display only until tip when no valid split market replaces it.
+  if ((game.Status === "STATUS_SCHEDULED" && game.Completed === "FALSE") ||
+      (now >= tip && ((game.Status === "STATUS_IN_PROGRESS" && game.Completed === "FALSE") ||
+       (game.Status === "STATUS_FINAL" && game.Completed === "TRUE")))) return tip;
+}
+
+export function verifiedNcaamProjectionQuote(game: Row, rows: Row[], market: "Spread" | "Total", now: number) {
+  const tip = projectionTip(game, now);
+  if (tip === undefined) return;
+  // Ingestion validates freshness. Keep the last verified pregame quote for
+  // Projections only, including after tip. Never substitute an in-game quote.
   const matches = rows.filter(r => r["Game ID"] === game["Game ID"] && r.Market === market);
   if (matches.length !== 1) return;
   const r = matches[0], observed = Date.parse(r["Updated At"]), line = Number(r.Line);
   if (!/^[+-]?\d+(?:\.\d+)?$/.test(r.Line) || !Number.isFinite(line) || (market === "Spread" ? Math.abs(line)>100 : !(line>0 && line<300)) ||
-      r.Date !== game.Date || r["Game Key"] !== game["Game Key"] || Date.parse(r["Game Time"]) !== tip ||
-      ["Away Team","Home Team","Away Team ID","Home Team ID"].some(k => !game[k] || r[k] !== game[k]) ||
+      !exactGame(r, game, tip) ||
       r.Source !== NCAAM_SCOREBOARD_SOURCE || !r["Source URL"]?.startsWith(NCAAM_SCOREBOARD_BASE+"/ncaab/") ||
-      !/^\d+$/.test(r["Provider Event ID"]) || !(observed <= now && now < tip)) return;
+      !/^\d+$/.test(r["Provider Event ID"]) || !(observed <= now && observed < tip)) return;
   return { line, observed, sourceUrl:r["Source URL"] };
+}
+
+/** A market can be frozen even when Astra never issued a spread evaluation. */
+function frozenSpreadQuote(game: Row, splits: Row[], now: number) {
+  const tip = projectionTip(game, now);
+  if (tip === undefined) return;
+  const rows = splits.filter(r => r["Game ID"] === game["Game ID"] && r.Market === "Spread"
+    && r["Snapshot Status"] === "FINAL_PREGAME");
+  if (rows.length !== 2) return;
+  const [home, away] = [game["Home Team"], game["Away Team"]].map(team => rows.find(r => r.Selection === team));
+  if (!home || !away || home === away) return;
+  const observed = Date.parse(home["Updated At"]), frozen = Date.parse(home["Frozen At"]), line = Number(home.Line);
+  if (!(observed <= frozen && frozen <= now && frozen < tip && Math.abs(line)<=100) ||
+      !rows.every(r => exactGame(r,game,tip) && r.Source === "ScoresAndOdds"
+        && r["Source URL"] === home["Source URL"] && r["Source URL"]?.startsWith(NCAAM_SCOREBOARD_BASE+"/ncaab/")
+        && Date.parse(r["Updated At"]) === observed && Date.parse(r["Frozen At"]) === frozen
+        && /^[+-]?\d+(?:\.\d+)?$/.test(r.Line)) || line + Number(away.Line) !== 0) return;
+  return { line, observed, sourceUrl:home["Source URL"] };
 }
 
 export function ncaamLineFallbackView(game: Row, rows: Row[], splits: Row[], now: number, forecast?: {
   gameId:string; tipoff:string; lockedAt:string; away_team:string; home_team:string; fair_home_spread:number; total:number;
-}) {
+}, recoverMissingSpread = false) {
   const out: Partial<Record<"Spread"|"Total",{selection:string; detail?:string; sourceUrl:string}>> = {};
   // Current/frozen split markets stay authoritative. A fallback has no grade.
   const hasSplits = (market:string) => hasNcaamSplitMarket(game,splits,market,now);
   const locked = Date.parse(forecast?.lockedAt || "");
   const validForecast = forecast?.gameId === game["Game ID"] && forecast.away_team === game["Away Team"] &&
-    forecast.home_team === game["Home Team"] && Date.parse(forecast.tipoff) === Date.parse(game["Game Time"]) && locked <= now;
+    forecast.home_team === game["Home Team"] && Date.parse(forecast.tipoff) === Date.parse(game["Game Time"]) && locked <= now && locked < Date.parse(game["Game Time"]);
   const signed = (v:number) => (v>0?"+":"")+v;
   for (const market of ["Spread","Total"] as const) {
-    if (hasSplits(market)) continue;
-    const quote = verifiedNcaamProjectionQuote(game, rows, market, now);
+    const frozen = recoverMissingSpread && market === "Spread" ? frozenSpreadQuote(game, splits, now) : undefined;
+    if (!frozen && hasSplits(market)) continue;
+    const quote = frozen ?? verifiedNcaamProjectionQuote(game, rows, market, now);
     if (!quote) continue;
     const {line,sourceUrl} = quote;
     const edge = validForecast ? (market === "Spread" ? line - forecast!.fair_home_spread : forecast!.total - line) : NaN;

@@ -128,7 +128,8 @@ function ForecastCard({ forecast: saved, primary, game, historyLabel, gradeSourc
   const ncaamProjections = sport === "NCAAM" && !qualifiedOnly;
   const totalView = ncaamProjections ? ncaamReversedTotalView(forecast) : null;
   const fallback = ncaamProjections && game && primary?.state !== "Replay"
-    ? ncaamLineFallbackView(game, scoreboardLines || [], splits || [], now ?? Date.now(), forecast) : undefined;
+    ? ncaamLineFallbackView(game, scoreboardLines || [], splits || [], now ?? Date.now(),
+      forecast, primary?.state === "Unavailable") : undefined;
   const liveAstra = ncaamProjections && primary && primary.state !== "Replay"
     && game && gameStatus(game) !== "Final";
   const teamScore = liveAstra && game ? savedNcaamTeamScore(saved, game) : null;
@@ -430,7 +431,8 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
         && c.awayId === game["Away Team ID"] && c.homeId === game["Home Team ID"]) : undefined} />
       : <MissingForecastCard primary={primary} key={game["Game ID"]} game={game} splits={data.splits} sport={sport} />;
     const fallback = sport==="NCAAM" && datedGame && !replay
-      ? ncaamLineFallbackView(game,data.scoreboardLines || [],data.splits,now) : undefined;
+      ? ncaamLineFallbackView(game,data.scoreboardLines || [],data.splits,now,undefined,
+        primary?.state === "Unavailable") : undefined;
     return !forecast ? <NcaamMobileMatchup fallback={fallback} primary={primary} historyLabel={historyLabel} key={game["Game ID"]} sport={sport} game={game}>{historyLabel && <p className="nbaSmall">{historyLabel}</p>}{card}</NcaamMobileMatchup> : card;
   };
   const timedCards = (items: Row[]) => items.map((game, index) => <Fragment key={game["Game ID"]}>
