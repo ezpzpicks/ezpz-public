@@ -35,7 +35,7 @@ export function verifiedNcaamProjectionQuote(game: Row, rows: Row[], market: "Sp
 export function ncaamLineFallbackView(game: Row, rows: Row[], splits: Row[], now: number, forecast?: {
   gameId:string; tipoff:string; lockedAt:string; away_team:string; home_team:string; fair_home_spread:number; total:number;
 }) {
-  const out: Partial<Record<"Spread"|"Total",{selection:string; detail:string; sourceUrl:string}>> = {};
+  const out: Partial<Record<"Spread"|"Total",{selection:string; detail?:string; sourceUrl:string}>> = {};
   // Current/frozen split markets stay authoritative. A fallback has no grade.
   const hasSplits = (market:string) => hasNcaamSplitMarket(game,splits,market,now);
   const locked = Date.parse(forecast?.lockedAt || "");
@@ -54,7 +54,7 @@ export function ncaamLineFallbackView(game: Row, rows: Row[], splits: Row[], now
       : market === "Spread"
       ? `${game[edge>0?"Home Team":"Away Team"]} ${signed(edge>0?line:-line)}`
       : `${edge>0?"Over":"Under"} ${line}`;
-    out[market] = { selection, sourceUrl, detail: modeled ? `${Math.abs(edge).toFixed(1)} pt edge` : "Posted line" };
+    out[market] = { selection, sourceUrl, ...(modeled ? {detail: `${Math.abs(edge).toFixed(1)} pt edge`} : {}) };
   }
   return out;
 }

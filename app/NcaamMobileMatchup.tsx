@@ -25,9 +25,9 @@ export default function NcaamMobileMatchup({ fallback, game, forecast, primary, 
  const rows = markets || (forecast ? [{ name: "Spread", ...spreadProjection, selection: forecast.spread_pick || "No market line", detail: forecast.home_spread_edge == null ? "Edge unavailable" : `${Math.abs(forecast.home_spread_edge).toFixed(1)} pt edge` }, { name: "Total", selection: totalView?.pick ?? (forecast.total_pick || "No market line"), detail: totalView ? `${Math.abs(totalView.edge).toFixed(1)} pt edge` : forecast.total_edge == null ? "Edge unavailable" : `${Math.abs(forecast.total_edge).toFixed(1)} pt edge`, ...(totalView ? { projection: totalView.total.toFixed(1), adjustment: adjustments?.total } : {}) }] : []);
  const visibleRows = fallback && !modelPlays ? (rows.length ? rows.map(row => {
    const v = fallback[row.name as "Spread"|"Total"];
-   return v && !badges?.[row.name] ? {...row, selection:v.selection,detail:`${v.detail} · ScoresAndOdds line only`} : row;
+   return v && !badges?.[row.name] ? {...row, selection:v.selection,detail:v.detail} : row;
  }) : (["Spread","Total"] as const).flatMap(name => fallback[name]
-   ? [{name,selection:fallback[name]!.selection,detail:"ScoresAndOdds line only"}] : [])) : rows;
+   ? [{name,selection:fallback[name]!.selection,detail:fallback[name]!.detail}] : [])) : rows;
  const stamp = Date.parse(game["Game Time"]);
  const inProgress = game.Status==="STATUS_IN_PROGRESS";
  const astra = !modelPlays && game.Date >= "2026-12-13";
@@ -97,7 +97,7 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
             ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
             : spreadQuote?.selection ?? spread.selection}
         </strong>
-        {spreadQuote && <div>{spreadQuote.detail} <a href={spreadQuote.sourceUrl}>ScoresAndOdds line only</a></div>}
+        {spreadQuote?.detail && <div>{spreadQuote.detail}</div>}
         {implied && <div>{spread.detail}{market && <span style={{display:"block"}}>Model 1: {market}</span>}
           {combined && <span style={{display:"block"}}>Model 2: {combined}</span>}
           {typeof money==="number" && money>=0 && money<=100 && <span style={{display:"block"}}>Spread money: {money}% (needs &lt;50%)</span>}</div>}
@@ -106,7 +106,7 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
       <section aria-label="Total projection">
         <div className="nflAstraLabel">Total</div>
         <strong>{totalQuote?.selection ?? (totalPick || "Unavailable")}</strong>
-        {totalQuote ? <div>{totalQuote.detail} <a href={totalQuote.sourceUrl}>ScoresAndOdds line only</a></div>
+        {totalQuote ? (totalQuote.detail && <div>{totalQuote.detail}</div>)
           : totalEdge != null && <div>{Math.abs(totalEdge).toFixed(1)} pt edge</div>}
       </section>
     </div>

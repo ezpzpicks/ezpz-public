@@ -28,7 +28,7 @@ test('each market can fall back independently without adding money or grading ev
   const all=parseNcaamScoreboardLines(html(),[game],[],now,now);
   assert.deepEqual(Object.keys(ncaamLineFallbackView(saved,all,[],now,forecast)),['Spread','Total']);
   assert.equal(ncaamLineFallbackView(saved,all,[],now,forecast).Spread.selection,'West Georgia Wolves +29.5');
-  assert.equal(ncaamLineFallbackView(saved,all,[],now).Spread.detail,'Posted line');
+  assert.equal(ncaamLineFallbackView(saved,all,[],now).Spread.detail,undefined);
 });
 test('rejects duplicates, mismatched sides, unsafe clocks, identity and started games',()=>{
   const parse=(h,g=game,observed=now)=>parseNcaamScoreboardLines(h,[g],[],now,observed);
@@ -61,6 +61,14 @@ test('unavailable Astra card renders two line-only tiles with no grades',()=>{
     {game:saved,primary:{state:'Unavailable',away:game.away,home:game.home,grade:null},fallback,teamScore:{away:65.9,home:89.9}}));
   assert.match(rendered,/West Georgia Wolves \+29\.5/);
   assert.match(rendered,/Under 161\.5/);
-  assert.match(rendered,/ScoresAndOdds line only/);
+  assert.match(rendered,/5\.5 pt edge/);
+  assert.doesNotMatch(rendered,/ScoresAndOdds|Posted line/);
+  const lineOnly=renderToStaticMarkup(React.createElement(Matchup,
+    {game:saved,primary:{state:'Unavailable',away:game.away,home:game.home,grade:null},fallback:ncaamLineFallbackView(saved,lines,[],now)}));
+  assert.match(lineOnly,/O\/U 161\.5/);
+  assert.doesNotMatch(lineOnly,/ScoresAndOdds|Posted line|pt edge/);
+  const compact=renderToStaticMarkup(React.createElement(Matchup,{game:saved,fallback}));
+  assert.match(compact,/5\.5 pt edge/);
+  assert.doesNotMatch(compact,/ScoresAndOdds|Posted line/);
   assert.doesNotMatch(rendered,/Graded Play|Model 1:|Model 2:|Spread money:/);
 });
