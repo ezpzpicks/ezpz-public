@@ -1,0 +1,66 @@
+const {test}=require('node:test'), assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
+require.extensions['.ts']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,filename);
+const {parseNcaamScoreboardLines}=require('../lib/ncaamScoreboardLines.ts');
+const {ncaamLineFallbackView}=require('../lib/ncaamLineFallbackView.ts');
+const now=Date.parse('2026-12-16T17:30:00Z'),tipoff='2026-12-16T23:00:00Z';
+const game={gameId:'401906788',date:'2026-12-16',tipoff,away:'West Georgia Wolves',home:'Georgia Bulldogs',
+  awayId:'2698',homeId:'61',status:'STATUS_SCHEDULED',completed:false,aliases:{away:['West Georgia'],home:['Georgia']}};
+const saved={Date:game.date,'Game ID':game.gameId,'Game Key':game.date+'|ncaam|'+game.gameId,'Game Time':tipoff,
+  'Away Team':game.away,'Home Team':game.home,'Away Team ID':game.awayId,'Home Team ID':game.homeId,
+  Status:'STATUS_SCHEDULED',Completed:'FALSE'};
+const td=(m,s,n)=>`<td data-field="current-${m}" data-side="${s}"><span class="data-value">${n}</span></td>`;
+const tr=(s,name,spread,total)=>`<tr class="event-card-row" data-side="${s}"><td><span class="team-name"><a aria-label="${name}">${name}</a></span></td>
+ ${td('spread',s,spread)}${td('total',s==='away'?'over':'under',total)}</tr>`;
+const html=(options={})=>`<div id="ncaab.236970190" class="event-card" data-time="1797462000" data-live="${options.state||2}"><table>
+ <thead><tr class="event-card-header"><th><span data-field="state" data-value="${tipoff}"></span></th></tr></thead>
+ <tbody>${tr('away','West Georgia','+29.5',options.over||'o161.5')}${tr('home','Georgia','-29.5',options.under||'u161.5')}</tbody>
+ </table><footer><div class="event-card-buttons"><a href="/ncaab/georgia-vs-west-georgia">Matchup</a></div></footer></div>`;
+const forecast={gameId:game.gameId,tipoff,lockedAt:new Date(now-90000).toISOString(),away_team:game.away,home_team:game.home,fair_home_spread:-24,total:156};
+const row=(market,selection,line)=>({...saved,Market:market,Selection:selection,Line:line,Source:'ScoresAndOdds','Updated At':new Date(now).toISOString()});
+test('each market can fall back independently without adding money or grading evidence',()=>{
+  const spread=[row('Spread',game.away,'29.5'),row('Spread',game.home,'-29.5')];
+  const quotes=parseNcaamScoreboardLines(html(),[game],spread,now,now-1000);
+  assert.deepEqual(quotes.map(x=>x.Market),['Total']);
+  assert(!quotes[0]['Current Handle %'] && !quotes[0]['Current Bets %'] && !quotes[0]['Snapshot Status']);
+  const f=ncaamLineFallbackView(saved,quotes,spread,now,forecast);
+  assert.equal(f.Total.selection,'Under 161.5'); assert.equal(f.Total.detail,'5.5 pt edge'); assert.equal(f.Spread,undefined);
+  const all=parseNcaamScoreboardLines(html(),[game],[],now,now);
+  assert.deepEqual(Object.keys(ncaamLineFallbackView(saved,all,[],now,forecast)),['Spread','Total']);
+  assert.equal(ncaamLineFallbackView(saved,all,[],now,forecast).Spread.selection,'West Georgia Wolves +29.5');
+  assert.equal(ncaamLineFallbackView(saved,all,[],now).Spread.detail,'Posted line');
+});
+test('rejects duplicates, mismatched sides, unsafe clocks, identity and started games',()=>{
+  const parse=(h,g=game,observed=now)=>parseNcaamScoreboardLines(h,[g],[],now,observed);
+  assert.equal(parse(html()+html()).length,0);
+  assert.deepEqual(parse(html({under:'u162.5'})).map(x=>x.Market),['Spread']);
+  assert.equal(parse(html({state:1})).length,0);
+  assert.equal(parse(html(),game,now+1).length,0);
+  assert.equal(parse(html(),game,now-91*60_000).length,0);
+  assert.equal(parse(html(),{...game,tipoff:'2026-12-16T23:05:00Z'}).length,0);
+  const all=parse(html());
+  assert.deepEqual(ncaamLineFallbackView({...saved,'Home Team ID':'wrong'},all,[],now,forecast),{});
+  assert.deepEqual(ncaamLineFallbackView({...saved,Status:'STATUS_IN_PROGRESS'},all,[],now,forecast),{});
+  assert.deepEqual(ncaamLineFallbackView(saved,all,[],now+91*60_000,forecast),{});
+});
+if (process.env.NCAAM_SCOREBOARD_LIVE_HTML) {
+  test('actual saved HTML has complete, bound current scoreboard prices',()=>{
+    const real=fs.readFileSync(process.env.NCAAM_SCOREBOARD_LIVE_HTML,'utf8');
+    const quotes=parseNcaamScoreboardLines(real,[game],[],now,now);
+    assert.deepEqual(quotes.map(x=>[x.Market,x.Line]),[['Spread','-29.5'],['Total','161.5']]);
+  });
+}
+test('unavailable Astra card renders two line-only tiles with no grades',()=>{
+  require.extensions['.tsx']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,filename);
+  const React=require('react'), {renderToStaticMarkup}=require('react-dom/server');
+  const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
+  const lines=parseNcaamScoreboardLines(html(),[game],[],now,now);
+  const fallback=ncaamLineFallbackView(saved,lines,[],now,forecast);
+  const rendered=renderToStaticMarkup(React.createElement(Matchup,
+    {game:saved,primary:{state:'Unavailable',away:game.away,home:game.home,grade:null},fallback,teamScore:{away:65.9,home:89.9}}));
+  assert.match(rendered,/West Georgia Wolves \+29\.5/);
+  assert.match(rendered,/Under 161\.5/);
+  assert.match(rendered,/ScoresAndOdds line only/);
+  assert.doesNotMatch(rendered,/Graded Play|Model 1:|Model 2:|Spread money:/);
+});

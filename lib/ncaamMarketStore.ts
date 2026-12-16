@@ -1,4 +1,5 @@
 import { readTursoDatasetByDateKeys, runTursoAtomicSql, runTursoSql, invalidateTursoDatasetReadCache, type TursoRow } from "./tursoStore";
+import { NCAAM_SCOREBOARD_LINES } from "./ncaamLineFallbackView";
 import { ncaamRowKey } from "./ncaamMarketCore";
 import { ncaamDivisionOneSchedule } from "./ncaamDivisionOne";
 import { verifiedNcaamFrozenMarket } from "./ncaamFrozenMarket";
@@ -37,7 +38,8 @@ export async function saveNcaamMarketRows(dataset: string, rows: TursoRow[], his
         AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])}
         AND json_extract(payload_json,'$."Snapshot Status"')='FINAL_PREGAME'
         AND COALESCE(json_extract(payload_json,'$."Frozen At"'),'')<>${q(row["Frozen At"])})` : "";
-    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${weeklyGuard}`);
+    const quoteGuard = dataset === NCAAM_SCOREBOARD_LINES ? ` AND julianday(${dbClock}) < julianday(${q(row["Game Time"])})` : "";
+    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${weeklyGuard}${quoteGuard}`);
     // Keep stable indexed identity columns out of ordinary freshness updates.
     const old = previousRows.get(key(row));
     const resultUpdate = (old?.Result || old?.Status || "") !== (row.Result || row.Status || "") ? `,result=${q(row.Result || row.Status)}` : "";
