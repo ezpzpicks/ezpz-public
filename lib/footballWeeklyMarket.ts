@@ -1358,7 +1358,7 @@ const MAX_MISSED_LOCK_FRESHNESS_MINUTES = 20;
 const NCAAF_FINAL_TARGET_MINUTES = 15;
 const NCAAF_FINAL_WINDOW_MINUTES = 5;
 
-function storedSnapshotEpoch(value: unknown) {
+export function storedSnapshotEpoch(value: unknown) {
   return Date.parse(String(value || "").trim().replace(/ EDT$/, " -0400").replace(/ EST$/, " -0500"));
 }
 
@@ -1391,7 +1391,7 @@ function verifiedNcaafSourceKickoff(date: string, sourceKickoff?: string) {
   return `${get("year")}-${get("month")}-${get("day")}` === date ? raw : "";
 }
 
-function ncaafKickoffEpoch(date: string, eventTime: string, sourceKickoff?: string) {
+export function ncaafKickoffEpoch(date: string, eventTime: string, sourceKickoff?: string) {
   const raw = String(eventTime || "").trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return Number.NaN;
   // A real source midnight (for example Hawaii) is distinct from an unknown

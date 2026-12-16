@@ -90,6 +90,14 @@ export async function readNflBoardForPending(date:string, now:number) {
   return JSON.parse((await decompress(board.body)).toString("utf8"));
 }
 
+/** Identity-only read for NCAAF projection quotes; does not trust market state. */
+export async function readNcaafScoreboardSlate(date:string) {
+  const board=await readBoard("NCAAF");
+  if (!board || board.date!==date) return [];
+  const payload=JSON.parse((await decompress(board.body)).toString("utf8"));
+  return Array.isArray(payload.slateToday) ? payload.slateToday as Record<string,string>[] : [];
+}
+
 export async function savedPublicBoardResponse(request: NextRequest, sport: PublicBoardSport) {
   try {
     const forceRead = request.nextUrl.searchParams.get("refresh") === "1";
