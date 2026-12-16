@@ -1,9 +1,11 @@
+import { fetchNcaamScoreboardLines } from "./ncaamScoreboardLines";
+import { NCAAM_SCOREBOARD_LINES } from "./ncaamLineFallbackView";
 import { primaryBoard, primaryRecords } from "./ncaamPrimaryStore";
 import { pendingBasketballGrades } from "./pendingBasketballGrades";
 import { flipActivation, readFlipRecords, readPublicHybridGrades } from "./ncaamPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
-import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, settleNcaamForecast } from "./ncaamMarketCore";
+import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, ncaamRowKey, settleNcaamForecast } from "./ncaamMarketCore";
 import { archiveNcaamFinalMarkets, saveNcaamMarketRows } from "./ncaamMarketStore";
 import { ncaamRestoredHybridGrades } from "./ncaamRestoredHybridGrades";
 import { readNcaamForecastBundle } from "./ncaamForecasts";
@@ -57,6 +59,12 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
 
   const previous = await readTursoDatasetByDateKeys("NCAAM", "weekly_market_trends", [date]);
   const advanced = advanceNcaamMarkets(bound.rows, previous, capturedAt);
+  const updatedKeys = new Set(advanced.latest.map(ncaamRowKey));
+  const fallbackRead = bound.missing.length
+    ? fetchNcaamScoreboardLines(date, upcoming, [...previous.filter(r=>!updatedKeys.has(ncaamRowKey(r))), ...advanced.latest]).catch(error => {
+      console.warn("NCAAM scoreboard line fallback unavailable", error instanceof Error ? error.message : String(error));
+      return [];
+    }) : Promise.resolve([]);
   let analysis, lineups, marketTracking;
   if (persist) {
     await saveNcaamMarketRows("weekly_market_trends", advanced.latest);
@@ -66,7 +74,12 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     analysis = await refreshNcaamAnalysis(date, schedule, capturedAt, refresh, readSchedule);
     lineups = await refreshNcaamLineups(date, games, persist, capturedAt);
   }
-  return { ok: true, sport: "NCAAM", date, source: "ScoresAndOdds", sourceUrl: loaded.url,
+  const fallbackLines = await fallbackRead;
+  if (persist && fallbackLines.length) {
+    try { await saveNcaamMarketRows(NCAAM_SCOREBOARD_LINES, fallbackLines); }
+    catch (error) { console.warn("NCAAM scoreboard line fallback save deferred", error); }
+  }
+  return { ok: true, sport: "NCAAM", date, fallbackQuoteCount:fallbackLines.length, source: "ScoresAndOdds", sourceUrl: loaded.url,
     policy: NCAAM_MARKET_POLICY, capturedAt: new Date(capturedAt).toISOString(), dryRun: !persist,
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
@@ -77,12 +90,13 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
 export async function readNcaamPublicData(date = ncaamDate()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(Date.parse(`${date}T12:00:00Z`))
     || new Date(`${date}T12:00:00Z`).toISOString().slice(0,10) !== date) throw new Error("Choose a valid NCAAM slate date.");
-  const [savedGames, savedSplits, forecastBundle, state, storedRows, sos, savedLineups] = await Promise.all([
+  const [savedGames, savedSplits, forecastBundle, state, storedRows, sos, savedLineups, scoreboardLines] = await Promise.all([
     readTursoDatasetByDateKeys("NCAAM", "schedule", [date]),
     readTursoDatasetByDateKeys("NCAAM", "weekly_market_trends", [date]),
     readNcaamForecastBundle(date), readNcaamAnalysis(date), readTursoDatasetByDateKeys("NCAAM", NCAAM_SIGNALS_TAB, [date]),
     loadNcaamSos(Number(date.slice(0,4)) + (Number(date.slice(5,7)) >= 7 ? 1 : 0)),
     readNcaamSavedLineups(date),
+    readTursoDatasetByDateKeys("NCAAM", NCAAM_SCOREBOARD_LINES, [date]).catch(() => []),
   ]);
   const games = ncaamDivisionOneSchedule(savedGames);
   const now = Date.now();
@@ -140,6 +154,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
       pendingGreen: modelPlays.filter(row => !row.result).length, bestPlaysToday: modelPlays.length },
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
+      scoreboardLines: scoreboardLines.filter(row => gameKeys.has(row["Game Key"])),
       forecasts: publicForecasts, primarySpreads, primarySpreadRecords, publicHybridGrades, restoredHybridGrades, flipRecords:await readFlipRecords(date),
       pendingAdjustedGrades:checkedGrades.filter(card => now < card.expiresAt),
       lastCheckedPendingGrades:checkedGrades.filter(card => now >= card.expiresAt),
