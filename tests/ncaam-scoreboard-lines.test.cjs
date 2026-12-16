@@ -41,7 +41,21 @@ test('rejects duplicates, mismatched sides, unsafe clocks, identity and started 
   const all=parse(html());
   assert.deepEqual(ncaamLineFallbackView({...saved,'Home Team ID':'wrong'},all,[],now,forecast),{});
   assert.deepEqual(ncaamLineFallbackView({...saved,Status:'STATUS_IN_PROGRESS'},all,[],now,forecast),{});
-  assert.deepEqual(ncaamLineFallbackView(saved,all,[],now+91*60_000,forecast),{});
+  assert.deepEqual(ncaamLineFallbackView(saved,all.map(q=>({...q,'Updated At':new Date(now+1).toISOString()})),[],now,forecast),{});
+});
+test('retains last verified quotes until tip; new split pairs win market by market',()=>{
+  const quotes=parseNcaamScoreboardLines(html(),[game],[],now,now);
+  const later=Date.parse(tipoff)-1;
+  const complete=ncaamLineFallbackView(saved,quotes,[],later,forecast);
+  assert.equal(complete.Spread.selection,'West Georgia Wolves +29.5');
+  assert.equal(complete.Spread.detail,'5.5 pt edge');
+  assert.equal(complete.Total.selection,'Under 161.5');
+  const laterSpread=[row('Spread',game.away,'27.5'),row('Spread',game.home,'-27.5')]
+    .map(r=>({...r,'Updated At':new Date(later-1).toISOString()}));
+  const replaced=ncaamLineFallbackView(saved,quotes,laterSpread,later,forecast);
+  assert.equal(replaced.Spread,undefined);
+  assert.equal(replaced.Total.selection,'Under 161.5');
+  assert.deepEqual(ncaamLineFallbackView(saved,quotes,[],Date.parse(tipoff),forecast),{});
 });
 if (process.env.NCAAM_SCOREBOARD_LIVE_HTML) {
   test('actual saved HTML has complete, bound current scoreboard prices',()=>{
@@ -56,7 +70,7 @@ test('unavailable Astra card renders two line-only tiles with no grades',()=>{
   const React=require('react'), {renderToStaticMarkup}=require('react-dom/server');
   const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
   const lines=parseNcaamScoreboardLines(html(),[game],[],now,now);
-  const fallback=ncaamLineFallbackView(saved,lines,[],now,forecast);
+  const fallback=ncaamLineFallbackView(saved,lines,[],now+91*60_000,forecast);
   const rendered=renderToStaticMarkup(React.createElement(Matchup,
     {game:saved,primary:{state:'Unavailable',away:game.away,home:game.home,grade:null},fallback,teamScore:{away:65.9,home:89.9}}));
   assert.match(rendered,/West Georgia Wolves \+29\.5/);

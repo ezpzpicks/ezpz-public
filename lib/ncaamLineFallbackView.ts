@@ -21,6 +21,8 @@ export function verifiedNcaamProjectionQuote(game: Row, rows: Row[], market: "Sp
   if (!Number.isFinite(now) || !(tip > now) || game.Status !== "STATUS_SCHEDULED" || game.Completed !== "FALSE" ||
       !/^\d{4}-\d{2}-\d{2}$/.test(game.Date) || !/^\d+$/.test(game["Game ID"]) ||
       game["Game Key"] !== `${game.Date}|ncaam|${game["Game ID"]}`) return;
+  // Ingestion validates freshness. Keep the last verified, exact-game quote
+  // for display only until tip when no valid split market replaces it.
   const matches = rows.filter(r => r["Game ID"] === game["Game ID"] && r.Market === market);
   if (matches.length !== 1) return;
   const r = matches[0], observed = Date.parse(r["Updated At"]), line = Number(r.Line);
@@ -28,7 +30,7 @@ export function verifiedNcaamProjectionQuote(game: Row, rows: Row[], market: "Sp
       r.Date !== game.Date || r["Game Key"] !== game["Game Key"] || Date.parse(r["Game Time"]) !== tip ||
       ["Away Team","Home Team","Away Team ID","Home Team ID"].some(k => !game[k] || r[k] !== game[k]) ||
       r.Source !== NCAAM_SCOREBOARD_SOURCE || !r["Source URL"]?.startsWith(NCAAM_SCOREBOARD_BASE+"/ncaab/") ||
-      !/^\d+$/.test(r["Provider Event ID"]) || !(observed <= now && now-observed <= NCAAM_SCOREBOARD_AGE_MS)) return;
+      !/^\d+$/.test(r["Provider Event ID"]) || !(observed <= now && now < tip)) return;
   return { line, observed, sourceUrl:r["Source URL"] };
 }
 
