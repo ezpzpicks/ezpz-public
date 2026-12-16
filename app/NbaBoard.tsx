@@ -30,7 +30,7 @@ import { dec12Replay, REPLAY_DATE, REPLAY_LABEL, type ProjectionSpread } from ".
 import NcaamMobileMatchup, { primaryCompact } from "./NcaamMobileMatchup";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import { workloadExpiry, workloadStillCurrent } from "../lib/nbaConditionalWorkload";
-import { NCAAM_SCOREBOARD_AGE_MS, ncaamLineFallbackView } from "../lib/ncaamLineFallbackView";
+import { ncaamLineFallbackView } from "../lib/ncaamLineFallbackView";
 import { usePendingGradeClock } from "./usePendingGradeClock";
 import { projectionGradeDecision, projectionMarketBadge, type GradeSources } from "../lib/projectionGradeBadge";
 import type { PendingBasketballGrade } from "../lib/pendingBasketballGrades";
@@ -385,7 +385,7 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
   const lastChecked = sport === "NCAAM" ? (data.lastCheckedPendingGrades || []).filter(c => c.policy === "ncaam-public-same-line-flips-v2") : [];
   const displayDeadlines = [...pending, ...lastChecked].map(c => ({expiresAt:c.displayUntil}));
   const now=usePendingGradeClock([...pending, ...displayDeadlines, ...expiryClocks, ...(data.primarySpreads||[]),
-    ...(data.scoreboardLines||[]).map(r=>({expiresAt:Date.parse(r["Updated At"])+NCAAM_SCOREBOARD_AGE_MS}))]);
+    ...(data.scoreboardLines||[]).map(r=>({expiresAt:Date.parse(r["Game Time"])}))]);
   const restorations = visibleNcaamRestorations(data, now);
   const gradeSources:GradeSources={
     finals:(sport === "NBA" ? data.publicTrialGrades : data.publicHybridGrades?.filter(c => c.policy === "ncaam-public-same-line-flips-v2")) || [],
