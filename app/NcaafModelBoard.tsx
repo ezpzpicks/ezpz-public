@@ -164,7 +164,13 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     <strong className="nbaSelection">{market.selection}</strong>
     {market.detail && <p className="nbaSmall">{market.detail}</p>}
   </section>;
-  const fallbackCards=(["Spread","Total"] as const).map(fallback).filter(card=>card!==undefined);
+  const marketNames=["Spread","Total"] as const;
+  const noForecastMarkets=scoreboard && !hasForecast ? marketNames.flatMap(name=>{
+    const backup=fallback(name);
+    if(backup) return [backup];
+    const line=name==="Spread" ? numeric(row["Market Home Spread"] || row["Home Spread"]) : numeric(row["Market Total"] || row.Total);
+    return line===null || (name==="Total" && line<=0) ? [] : [ncaafLineMarket(name,line,pair.away,pair.home,null,null)];
+  }) : [];
   const card = <article className="nbaCard" data-game-id={row["Game ID"] || group.game}>
     <h3><MatchupWithLogos sport={sport} game={`${pair.away} @ ${pair.home}`} /></h3>
     <p className="nbaMeta"><time>{time(group.time)}</time>{gameStatus ? <span className="gameStatus" data-status={gameStatus}>{gameStatus}</span> : null}</p>
@@ -192,7 +198,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
       {sport === "NFL" && row.Reliability ? <details className="forecastDetails"><summary>Model details</summary><p className="nbaSmall">Reliability {row.Reliability}</p></details> : null}
     </> : <>
       <p className="nbaNotice">No saved model forecast for this matchup.</p>
-      {fallbackCards.length ? <div className="nbaMarkets">{fallbackCards.map(fallbackSection)}</div> : <dl className="nbaMarketQuotes"><div><dt>Market home spread · {pair.home}</dt><dd>{signed(row["Market Home Spread"] || row["Home Spread"])}</dd></div>
+      {noForecastMarkets.length ? <div className="nbaMarkets">{noForecastMarkets.map(fallbackSection)}</div> : <dl className="nbaMarketQuotes"><div><dt>Market home spread · {pair.home}</dt><dd>{signed(row["Market Home Spread"] || row["Home Spread"])}</dd></div>
         <div><dt>Market total</dt><dd>{decimal(row["Market Total"] || row.Total)}</dd></div></dl>}
     </>}
     <Score row={row} game={group.game} actual final={final} />
@@ -203,7 +209,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     markets={hasForecast || qualifiedOnly ? markets.map(market => fallback(market.name) ?? ({name:market.name, badge:market.badge, selection:market.selection || "No market line",
       ...(!qualifiedOnly && (standalone || row["Model Version"]===trackingModelVersion(sport,true)) ? {projection:market.model,adjustment:market.adjustment} : {}),
       detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`,
-      grade:market.paperGrade || (qualifiedOnly ? pending ? "Ungraded" : `Grade ${market.grade}` : undefined), result:market.result})) : fallbackCards}
+      grade:market.paperGrade || (qualifiedOnly ? pending ? "Ungraded" : `Grade ${market.grade}` : undefined), result:market.result})) : noForecastMarkets}
     finalScore={final ? {away:final.awayScore,home:final.homeScore,awayTeam:final.awayTeam,homeTeam:final.homeTeam} : gameStatus === "Final" ? {away:row["Away Score"] || row["Actual Away"] || "—", home:row["Home Score"] || row["Actual Home"] || "—"} : undefined}
     returnLabel={qualifiedOnly ? "Back to Model Plays" : "Back to slate"}>{card}</CompactMatchup>;
 }
