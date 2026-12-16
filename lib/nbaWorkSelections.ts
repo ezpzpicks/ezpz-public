@@ -8,6 +8,11 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  // Work decision 13:08:10.671Z. LineSmart refreshed at 12:15Z for Bane and 12:45Z for the others.
+  "2026-12-16|0022600370|1642450|Points|reported-daniss-jenkins-dk-15.5-20261216T130805749Z",
+  "2026-12-16|0022600372|1630217|Made threes|reported-desmond-bane-dk-3.5-20261216T130805419Z",
+  "2026-12-16|0022600377|1626157|Rebounds|reported-karl-anthony-towns-dk-12.5-20261216T130805372Z",
+  "2026-12-16|0022600379|1627832|Made threes|reported-fred-vanvleet-dk-2.5-20261216T130805749Z",
   // Work finalized both at 13:06:21.404Z. BetSharp corroborated Castle at 13:06:18.765Z and Avdija at 13:06:18.788Z.
   "2026-12-15|0022600366|1642264|Assists|reported-stephon-castle-fd-7.5-20261215T130618927Z",
   "2026-12-15|0022600367|1630166|Made threes|reported-deni-avdija-dk-2.5-20261215T130618927Z",

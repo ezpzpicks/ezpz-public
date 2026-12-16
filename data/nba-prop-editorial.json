@@ -4914,5 +4914,240 @@
     "observedAt": "2026-12-15T13:06:18.927Z",
     "receipt": "reported-deni-avdija-dk-2.5-20261215T130618927Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600370",
+    "playerId": "1642450",
+    "market": "Points",
+    "espnPlayerId": "5107199",
+    "espnEventId": "401910119",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T00:00:00.000Z",
+    "away": "PHX",
+    "home": "DET",
+    "team": "DET",
+    "player": "Daniss Jenkins",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Phoenix allowed opponents to shoot 37.2% from three. With Cunningham out, Jenkins projects for 33.2 minutes. He averaged 22 points over his last five games. Work projects 17–21 points.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 25 games. Player sample: Last 5 games.",
+    "caveat": "Jenkins cleared 15.5 in 11 of 25 games. Pass if he comes off the bench, projects below 30 minutes, Cunningham returns or the line rises.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point percentage (Work report)",
+          "value": "37.2%",
+          "sample": "25 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Points per game (Work report)",
+          "value": "22.0",
+          "sample": "Last 5 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600370",
+    "playerId": "1642450",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 15.5,
+    "overOdds": -122,
+    "source": "https://linesmart.app/nba/props/daniss-jenkins/",
+    "observedAt": "2026-12-16T13:08:05.749Z",
+    "receipt": "reported-daniss-jenkins-dk-15.5-20261216T130805749Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600372",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "espnPlayerId": "4066320",
+    "espnEventId": "401910121",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T00:00:00.000Z",
+    "away": "CLE",
+    "home": "ORL",
+    "team": "ORL",
+    "player": "Desmond Bane",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Cleveland allowed 37.0% from three. Bane averaged 9.6 attempts per game and projects for about 9.4 attempts in 33.4 minutes. Work projects 3.6–4.2 makes.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 25 games. Player sample: 23 games.",
+    "caveat": "The case assumes his usual starting workload with Banchero, Franz Wagner and Isaac out. Pass below 32 projected minutes, with a meaningful restriction or primary scorer returning, or above 3.5.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point percentage (Work report)",
+          "value": "37.0%",
+          "sample": "25 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Three-point makes / attempts per game (Work report)",
+          "value": "4.1 / 9.6",
+          "sample": "23 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600372",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 3.5,
+    "overOdds": -128,
+    "source": "https://linesmart.app/nba/props/desmond-bane/",
+    "observedAt": "2026-12-16T13:08:05.419Z",
+    "receipt": "reported-desmond-bane-dk-3.5-20261216T130805419Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600377",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "espnPlayerId": "3136195",
+    "espnEventId": "401910126",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T01:00:00.000Z",
+    "away": "NYK",
+    "home": "NOP",
+    "team": "NYK",
+    "player": "Karl-Anthony Towns",
+    "grade": "B+",
+    "rank": 1,
+    "why": "New Orleans recorded a 51.1% effective field-goal percentage. Towns averages 14.6 rebounds per 36 minutes, which gives 13.2 at his projected 32.6 minutes. Work projects 13–14.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 27 games. Player sample: 24 games.",
+    "caveat": "A one-sided game can shorten his run. Pass below 32 projected minutes, with a material loss of center minutes, or above 12.5.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "New Orleans effective field-goal percentage (Work report)",
+          "value": "51.1%",
+          "sample": "27 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Games with at least 13 rebounds (Work report)",
+          "value": "14 of 24",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600377",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 12.5,
+    "overOdds": -121,
+    "source": "https://linesmart.app/nba/props/karl-anthony-towns/",
+    "observedAt": "2026-12-16T13:08:05.372Z",
+    "receipt": "reported-karl-anthony-towns-dk-12.5-20261216T130805372Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600379",
+    "playerId": "1627832",
+    "market": "Made threes",
+    "espnPlayerId": "2991230",
+    "espnEventId": "401910128",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T01:30:00.000Z",
+    "away": "MIL",
+    "home": "HOU",
+    "team": "HOU",
+    "player": "Fred VanVleet",
+    "grade": "B",
+    "rank": 1,
+    "why": "Milwaukee opponents took 45.9% of their shots from three. VanVleet projects for 6.8 attempts in 29.1 minutes. Work projects 2.6–3.0 makes.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 27 games. Player sample: 21 games.",
+    "caveat": "He missed Dec. 14 and finished below this line in his last three appearances. Pass if he loses the start, projects below 28 minutes, has a restriction, or the line rises above 2.5. Plus money required. LineSmart reported +106 and BetSharp +112.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempt share (Work report)",
+          "value": "45.9%",
+          "sample": "27 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Games with at least three makes (Work report)",
+          "value": "12 of 21",
+          "sample": "21 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600379",
+    "playerId": "1627832",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/fred-vanvleet/",
+    "observedAt": "2026-12-16T13:08:05.749Z",
+    "receipt": "reported-fred-vanvleet-dk-2.5-20261216T130805749Z",
+    "thesis": "Over"
   }
 ]
