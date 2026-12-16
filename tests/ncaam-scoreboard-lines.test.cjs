@@ -106,6 +106,10 @@ test('recover the frozen spread when the Astra receipt is missing without making
   assert.equal(fallback.Spread.selection,'West Georgia Wolves +28.5');
   assert.equal(fallback.Spread.detail,'4.5 pt edge');
   assert.deepEqual(Object.keys(fallback.Spread).sort(),['detail','selection','sourceUrl']);
+  const rolling=pair.map(r=>({...r,'Snapshot Status':'LIVE','Frozen At':''}));
+  assert.equal(ncaamLineFallbackView(inProgress,[],rolling,tip+60_000,forecast,true).Spread.selection,fallback.Spread.selection);
+  assert.equal(ncaamLineFallbackView(saved,[],rolling,tip-60_000,forecast,true).Spread.selection,fallback.Spread.selection);
+  assert.deepEqual(ncaamLineFallbackView(inProgress,[],rolling.map(r=>({...r,'Updated At':tipoff})),tip+60_000,forecast,true),{});
   const React=require('react'), {renderToStaticMarkup}=require('react-dom/server');
   const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
   const rendered=renderToStaticMarkup(React.createElement(Matchup,

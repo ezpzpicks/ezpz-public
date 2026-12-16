@@ -47,19 +47,25 @@ export function verifiedNcaamProjectionQuote(game: Row, rows: Row[], market: "Sp
 }
 
 /** A market can be frozen even when Astra never issued a spread evaluation. */
-function frozenSpreadQuote(game: Row, splits: Row[], now: number) {
+function savedSpreadQuote(game: Row, splits: Row[], now: number) {
   const tip = projectionTip(game, now);
   if (tip === undefined) return;
-  const rows = splits.filter(r => r["Game ID"] === game["Game ID"] && r.Market === "Spread"
-    && r["Snapshot Status"] === "FINAL_PREGAME");
+  const market = splits.filter(r => r["Game ID"] === game["Game ID"] && r.Market === "Spread");
+  const final = market.filter(r => r["Snapshot Status"] === "FINAL_PREGAME");
+  const rows = final.length ? final : market.filter(r => r["Snapshot Status"] === "LIVE");
   if (rows.length !== 2) return;
   const [home, away] = [game["Home Team"], game["Away Team"]].map(team => rows.find(r => r.Selection === team));
   if (!home || !away || home === away) return;
   const observed = Date.parse(home["Updated At"]), frozen = Date.parse(home["Frozen At"]), line = Number(home.Line);
-  if (!(observed <= frozen && frozen <= now && frozen < tip && Math.abs(line)<=100) ||
+  // LIVE is also the collector's label for a rolling pregame snapshot.
+  // Its observation must still strictly predate tip; it is never grade proof.
+  const clockOK = final.length ? observed <= frozen && frozen <= now && frozen < tip
+    : observed <= now && observed < tip && (now >= tip || now - observed <= NCAAM_SCOREBOARD_AGE_MS);
+  if (!clockOK || Math.abs(line)>100 ||
       !rows.every(r => exactGame(r,game,tip) && r.Source === "ScoresAndOdds"
         && r["Source URL"] === home["Source URL"] && r["Source URL"]?.startsWith(NCAAM_SCOREBOARD_BASE+"/ncaab/")
-        && Date.parse(r["Updated At"]) === observed && Date.parse(r["Frozen At"]) === frozen
+        && Date.parse(r["Updated At"]) === observed
+        && (final.length ? Date.parse(r["Frozen At"]) === frozen : !r["Frozen At"])
         && /^[+-]?\d+(?:\.\d+)?$/.test(r.Line)) || line + Number(away.Line) !== 0) return;
   return { line, observed, sourceUrl:home["Source URL"] };
 }
@@ -75,9 +81,10 @@ export function ncaamLineFallbackView(game: Row, rows: Row[], splits: Row[], now
     forecast.home_team === game["Home Team"] && Date.parse(forecast.tipoff) === Date.parse(game["Game Time"]) && locked <= now && locked < Date.parse(game["Game Time"]);
   const signed = (v:number) => (v>0?"+":"")+v;
   for (const market of ["Spread","Total"] as const) {
-    const frozen = recoverMissingSpread && market === "Spread" ? frozenSpreadQuote(game, splits, now) : undefined;
-    if (!frozen && hasSplits(market)) continue;
-    const quote = frozen ?? verifiedNcaamProjectionQuote(game, rows, market, now);
+    const needsSpread = recoverMissingSpread && market === "Spread";
+    if (!needsSpread && hasSplits(market)) continue;
+    const quote = (needsSpread ? savedSpreadQuote(game, splits, now) : undefined)
+      ?? verifiedNcaamProjectionQuote(game, rows, market, now);
     if (!quote) continue;
     const {line,sourceUrl} = quote;
     const edge = validForecast ? (market === "Spread" ? line - forecast!.fair_home_spread : forecast!.total - line) : NaN;
