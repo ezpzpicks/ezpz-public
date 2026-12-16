@@ -2610,3 +2610,10 @@ body::after {
  .recordsSurface .qualifiedGrid { display:grid!important; grid-template-columns:minmax(0,1fr)!important; grid-auto-flow:row!important; grid-auto-columns:auto!important; }
  .recordsSurface .footballRecordTileTop { flex-wrap:wrap; }
 }
+
+.currentRecordSection { min-width:0; padding:clamp(12px,3vw,20px); border:1px solid var(--ez-border); border-radius:14px; background:var(--ez-panel); }
+.currentRecordSection > h3 { margin:0 0 12px; font-size:1.15rem; }
+.currentRecordNote { margin:8px 0 0; color:var(--ez-muted); line-height:1.45; }
+.currentRecordSection .officialRecordSummary { margin:0; }
+.currentRecordSection .officialHistory { padding:0; border:0; background:none; }
+.currentRecordSection .officialRecordCard { min-width:0; }
