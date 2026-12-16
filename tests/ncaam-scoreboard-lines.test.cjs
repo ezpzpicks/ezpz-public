@@ -55,7 +55,15 @@ test('retains last verified quotes until tip; new split pairs win market by mark
   const replaced=ncaamLineFallbackView(saved,quotes,laterSpread,later,forecast);
   assert.equal(replaced.Spread,undefined);
   assert.equal(replaced.Total.selection,'Under 161.5');
-  assert.deepEqual(ncaamLineFallbackView(saved,quotes,[],Date.parse(tipoff),forecast),{});
+  const tip=Date.parse(tipoff);
+  for (const snapshot of [saved, {...saved,Status:'STATUS_IN_PROGRESS'}, {...saved,Status:'STATUS_FINAL',Completed:'TRUE'}]) {
+    const display=ncaamLineFallbackView(snapshot,quotes,[],tip+60_000,forecast);
+    assert.equal(display.Spread.selection,'West Georgia Wolves +29.5');
+    assert.equal(display.Total.selection,'Under 161.5');
+  }
+  assert.deepEqual(ncaamLineFallbackView(saved,quotes.map(q=>({...q,'Updated At':tipoff})),[],tip+60_000,forecast),{});
+  assert.deepEqual(ncaamLineFallbackView({...saved,Status:'STATUS_POSTPONED'},quotes,[],tip+60_000,forecast),{});
+
 });
 if (process.env.NCAAM_SCOREBOARD_LIVE_HTML) {
   test('actual saved HTML has complete, bound current scoreboard prices',()=>{
@@ -85,4 +93,33 @@ test('unavailable Astra card renders two line-only tiles with no grades',()=>{
   assert.match(compact,/5\.5 pt edge/);
   assert.doesNotMatch(compact,/ScoresAndOdds|Posted line/);
   assert.doesNotMatch(rendered,/Graded Play|Model 1:|Model 2:|Spread money:/);
+});
+
+test('recover the frozen spread when the Astra receipt is missing without making a grade',()=>{
+  const tip=Date.parse(tipoff), observed=new Date(tip-20*60_000).toISOString();
+  const inProgress={...saved,Status:'STATUS_IN_PROGRESS'};
+  const pair=[row('Spread',game.away,'28.5'),row('Spread',game.home,'-28.5')].map(r=>({...r,
+    'Updated At':observed,'Frozen At':observed,'Snapshot Status':'FINAL_PREGAME',
+    'Source URL':'https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-16'}));
+  assert.deepEqual(ncaamLineFallbackView(inProgress,[],pair,tip+60_000,forecast),{});
+  const fallback=ncaamLineFallbackView(inProgress,[],pair,tip+60_000,forecast,true);
+  assert.equal(fallback.Spread.selection,'West Georgia Wolves +28.5');
+  assert.equal(fallback.Spread.detail,'4.5 pt edge');
+  assert.deepEqual(Object.keys(fallback.Spread).sort(),['detail','selection','sourceUrl']);
+  const rolling=pair.map(r=>({...r,'Snapshot Status':'LIVE','Frozen At':''}));
+  assert.equal(ncaamLineFallbackView(inProgress,[],rolling,tip+60_000,forecast,true).Spread.selection,fallback.Spread.selection);
+  assert.equal(ncaamLineFallbackView(saved,[],rolling,tip-60_000,forecast,true).Spread.selection,fallback.Spread.selection);
+  assert.deepEqual(ncaamLineFallbackView(inProgress,[],rolling.map(r=>({...r,'Updated At':tipoff})),tip+60_000,forecast,true),{});
+  const React=require('react'), {renderToStaticMarkup}=require('react-dom/server');
+  const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
+  const rendered=renderToStaticMarkup(React.createElement(Matchup,
+    {game:inProgress,primary:{state:'Unavailable',away:game.away,home:game.home,grade:null},fallback,teamScore:{away:68.9,home:90.2}}));
+  assert.match(rendered,/In progress/);
+  assert.match(rendered,/West Georgia Wolves \+28\.5/);
+  assert.doesNotMatch(rendered,/Graded Play|Model 1:|Model 2:|Spread money:/);
+  for (const bad of [pair.slice(0,1), [...pair,pair[0]], [pair[0],{...pair[1],Line:'-27.5'}],
+      [pair[0],{...pair[1],'Away Team ID':'999'}], pair.map(r=>({...r,'Snapshot Status':'LIVE'})),
+      pair.map(r=>({...r,'Updated At':tipoff,'Frozen At':tipoff}))]) {
+    assert.deepEqual(ncaamLineFallbackView(inProgress,[],bad,tip+60_000,forecast,true),{});
+  }
 });
