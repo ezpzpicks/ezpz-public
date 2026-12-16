@@ -78,7 +78,7 @@ test('the NCAAM collector attempts archive and grade publication before ancillar
     './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
     './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>{throw new Error('Provider unavailable');}},
     './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
-    './ncaamMarketCore':{ncaamDate:()=> '2026-12-08',bindNcaamSplits:()=>({rows:[],missing:[]}),
+    './ncaamMarketCore':{ncaamDate:()=> '2026-12-08',bindNcaamSplits:()=>({rows:[],missing:[]}),ncaamRowKey:r=>r['Game Key'],
       advanceNcaamMarkets:()=>({latest:[],history:[{}],finals:[]})},
     './ncaamAnalysis':{ncaamScheduleRows:()=>[]},
     './ncaamMarketStore':{
