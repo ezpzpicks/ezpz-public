@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),ts=require('typescript'),{DatabaseSync}=require('node:sqlite');
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,f);
 const {nbaLineDecision,projectRollingNba,nbaPaperDecision,nbaPaperWindow,nbaPaperQuote,NBA_ROLLING_VERSION}=require('../lib/nbaPaperGrades.ts');
-const {advanceNbaPaperGrades,readNbaPaperSlate}=require('../lib/nbaPaperGradeStore.ts');
+const {advanceNbaPaperGrades,readNbaPaperSlate,readNbaProgressiveRecords}=require('../lib/nbaPaperGradeStore.ts');
 const {projectionGradeDecision,projectionMarketBadge}=require('../lib/projectionGradeBadge.ts');
 const db=require('../lib/tursoStore.ts');
 const iso=t=>new Date(t).toISOString();
@@ -115,7 +115,7 @@ for (const progressive of [false,true]) test('SQLite publishes once and replays 
   const previous={sql:db.runTursoSql,atomic:db.runTursoAtomicSql,rows:db.readTursoDatasetByDateKeys,now:Date.now,env:process.env.VERCEL_ENV,flag:process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED};
   db.runTursoSql=async stmts=>stmts.map(s=>sqlite.prepare(s).all());
   db.runTursoAtomicSql=async stmts=>{sqlite.exec('BEGIN IMMEDIATE');for(const s of stmts)sqlite.exec(s);sqlite.exec('COMMIT');};
-  db.readTursoDatasetByDateKeys=async()=>quartet;
+  db.readTursoDatasetByDateKeys=async(_sport,dataset)=>dataset==='schedule' ? sqlite.prepare("SELECT payload_json FROM dataset_rows WHERE dataset='schedule'").all().map(r=>JSON.parse(r.payload_json)) : quartet;
   Date.now=()=>now;
   delete process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED;
   const priorDate=process.env.EZPZ_NBA_LINE_FROM;
@@ -164,10 +164,17 @@ for (const progressive of [false,true]) test('SQLite publishes once and replays 
     assert.deepEqual(badge(settled,false),{grade:expected,pending:false});
     assert.equal(settled.forecasts[0].totalResult,'WIN');
     assert.equal(settled.finals[0].outcomes?.Total,progressive?'WIN':undefined);
+    setGame({...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'118','Home Score':'91','Result Updated':iso(now-1000)});
+    const records=await readNbaProgressiveRecords(identity.date,now);
+    if (progressive) assert.ok(records.some(r=>r.market==='Total' && r.selection==='Under 226.5' && r.result==='WIN'));
+    else assert.deepEqual(records,[]);
+    assert.deepEqual(await readNbaProgressiveRecords('2035-12-06',now),[]);
+
     assert.deepEqual((await read([{...game,Status:'STATUS_POSTPONED'}])).finals,[]);
     if (progressive) {
       sqlite.exec("UPDATE dataset_rows SET payload_json=json_set(payload_json,'$.card.lineModel.total.probability',0.99) WHERE market='Published'");
       assert.deepEqual((await read()).finals,[]);
+      assert.deepEqual(await readNbaProgressiveRecords(identity.date,now),[]);
     }
   } finally {
     Object.assign(db,{runTursoSql:previous.sql,runTursoAtomicSql:previous.atomic,readTursoDatasetByDateKeys:previous.rows});

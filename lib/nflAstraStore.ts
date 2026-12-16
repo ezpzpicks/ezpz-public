@@ -243,7 +243,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
   }
 
 
-  return {sealAstra,publishAstra,readAstra};
+  return {sealAstra,publishAstra,readAstra,published};
 }
 
 async function storeForDate(date:string) {
@@ -267,4 +267,9 @@ export async function readAstra(date:string,now:number,legacy:{gameId:string}[])
   if (active() && date>pilot.date) return {policy:NFL_ASTRA, enabled:false, archiveOnly:false, decisions:[],pendingAdjustedGrades:[],
     unavailable:[],preview:false,activatedAt:null};
   return null;
+}
+
+// Exact archive reader without the live pending evaluator.
+export async function readPublishedAstraDate(date:string) {
+  return await (await storeForDate(date))?.published() ?? [];
 }
