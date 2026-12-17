@@ -2350,6 +2350,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick, reconfirmed at T-15. ScoresAndOdds quote and forecast froze at 01:10:18.607Z. Play to 134.5 only; invalid if Oday is cleared or a material late defensive absence occurs."
+    },
+    {
+      "id": "manual_20261216_ncaam_401917576_total_under151_5",
+      "gameId": "401917576",
+      "sport": "NCAAM",
+      "game": "Portland Pilots @ Utah Utes",
+      "gameTime": "2026-12-17T02:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 151.5",
+      "line": 151.5,
+      "odds": "-110",
+      "date": "2026-12-16",
+      "approvedAt": "2026-12-17T01:40:54Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick, reconfirmed at T-15. ScoresAndOdds quote and forecast froze 01:40:10.619Z; ESPN reported DraftKings -110. Play to 151.5 only; invalid on a material late frontcourt absence or announced O'Donnell workload increase."
     }
   ]
 }
