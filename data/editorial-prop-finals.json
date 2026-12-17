@@ -757,5 +757,126 @@
     "source": "https://www.nba.com/game/nop-vs-lal-0022600365/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910114",
     "checkedAt": "2026-12-15T12:28:36.027Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600370",
+    "playerId": "1642450",
+    "market": "Points",
+    "receipt": "reported-daniss-jenkins-dk-15.5-20261216T130805749Z",
+    "actual": 14,
+    "source": "https://www.nba.com/game/phx-vs-det-0022600370/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910119",
+    "checkedAt": "2026-12-17T12:52:20.362Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600372",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "receipt": "reported-desmond-bane-dk-3.5-20261216T130805419Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/cle-vs-orl-0022600372/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910121",
+    "checkedAt": "2026-12-17T12:52:27.205Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600377",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "receipt": "reported-karl-anthony-towns-dk-12.5-20261216T130805372Z",
+    "actual": 11,
+    "source": "https://www.nba.com/game/nyk-vs-nop-0022600377/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910126",
+    "checkedAt": "2026-12-17T12:52:31.398Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600379",
+    "playerId": "1627832",
+    "market": "Made threes",
+    "receipt": "reported-fred-vanvleet-dk-2.5-20261216T130805749Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/mil-vs-hou-0022600379/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910128",
+    "checkedAt": "2026-12-17T12:52:37.495Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600366",
+    "playerId": "1642264",
+    "market": "Assists",
+    "receipt": "reported-stephon-castle-fd-7.5-20261215T130618927Z",
+    "actual": 14,
+    "source": "https://www.nba.com/game/sas-vs-cle-0022600366/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910115",
+    "checkedAt": "2026-12-17T12:52:42.696Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600367",
+    "playerId": "1630166",
+    "market": "Made threes",
+    "receipt": "reported-deni-avdija-dk-2.5-20261215T130618927Z",
+    "actual": 1,
+    "source": "https://www.nba.com/game/den-vs-por-0022600367/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910116",
+    "checkedAt": "2026-12-17T12:52:47.364Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600350",
+    "playerId": "1628983",
+    "market": "Assists",
+    "receipt": "reported-cc2c8f1e5b75b07d79c105c4",
+    "actual": 4,
+    "source": "https://www.nba.com/game/tor-vs-okc-0022600350/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910099",
+    "checkedAt": "2026-12-17T12:52:53.110Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600351",
+    "playerId": "1642450",
+    "market": "Assists",
+    "receipt": "reported-cca40d360b6942c853508860",
+    "actual": 4,
+    "source": "https://www.nba.com/game/det-vs-ind-0022600351/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910100",
+    "checkedAt": "2026-12-17T12:52:58.284Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600354",
+    "playerId": "1629627",
+    "market": "Points",
+    "receipt": "reported-1e284ab68a5323cddf128916",
+    "actual": 23,
+    "source": "https://www.nba.com/game/nop-vs-sac-0022600354/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910103",
+    "checkedAt": "2026-12-17T12:53:02.706Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600349",
+    "playerId": "203944",
+    "market": "Points + rebounds + assists",
+    "receipt": "reported-26bf85db10c3827674470fc3",
+    "actual": 38,
+    "source": "https://www.nba.com/game/bos-vs-bkn-0022600349/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910098",
+    "checkedAt": "2026-12-17T12:53:08.341Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600352",
+    "playerId": "1630578",
+    "market": "Points",
+    "receipt": "reported-8d014639a6186ab6c4476797",
+    "actual": 18,
+    "source": "https://www.nba.com/game/hou-vs-chi-0022600352/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910101",
+    "checkedAt": "2026-12-17T12:53:13.735Z"
   }
 ]
