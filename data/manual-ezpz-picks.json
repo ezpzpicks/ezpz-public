@@ -2293,6 +2293,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick, verified again by Work at 7:15:25 p.m. ET; exact ScoresAndOdds pair froze 2026-12-17T00:10:22.326Z. Play-to 162.5 only; no material late rotation change."
+    },
+    {
+      "id": "manual_20261216_nba_401910127_spread_sacramento15_5",
+      "gameId": "401910127",
+      "sport": "NBA",
+      "game": "Sacramento Kings @ Oklahoma City Thunder",
+      "gameTime": "2026-12-17T01:00:00.000Z",
+      "market": "Spread",
+      "selection": "Sacramento Kings +15.5",
+      "line": 15.5,
+      "odds": -112,
+      "date": "2026-12-16",
+      "approvedAt": "2026-12-17T00:45:51Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick. DraftKings reported -112; exact ScoresAndOdds pregame pair froze 00:40:06.613Z. Also NBA Progressive Primary. Play to +15.5 only; invalid on material late starter/frontcourt change."
+    },
+    {
+      "id": "manual_20261216_ncaam_401911948_total_over156_5",
+      "gameId": "401911948",
+      "sport": "NCAAM",
+      "game": "South Alabama Jaguars @ Arkansas State Red Wolves",
+      "gameTime": "2026-12-17T01:00:00.000Z",
+      "market": "Total",
+      "selection": "Over 156.5",
+      "line": 156.5,
+      "odds": null,
+      "date": "2026-12-16",
+      "approvedAt": "2026-12-17T00:41:40Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick. Paired pregame quote and forecast froze 00:40:18.610Z; Work verified the named starters at 00:44:21Z. Play to 156.5 only; invalid on material late restriction."
     }
   ]
 }
