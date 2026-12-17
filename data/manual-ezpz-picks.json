@@ -2274,6 +2274,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work official Pick. Exact EZPZ pregame pair frozen 2026-12-16T23:40:20.034Z. Also Astra Primary. Play to +2.5; pass on a late Deng, Hubbard or Crawford scratch."
+    },
+    {
+      "id": "manual_20261216_ncaam_401920713_total_under162_5",
+      "gameId": "401920713",
+      "sport": "NCAAM",
+      "game": "Lipscomb Bisons @ Western Kentucky Hilltoppers",
+      "gameTime": "2026-12-17T00:30:00.000Z",
+      "market": "Total",
+      "selection": "Under 162.5",
+      "line": 162.5,
+      "odds": null,
+      "date": "2026-12-16",
+      "approvedAt": "2026-12-17T00:15:25Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick, verified again by Work at 7:15:25 p.m. ET; exact ScoresAndOdds pair froze 2026-12-17T00:10:22.326Z. Play-to 162.5 only; no material late rotation change."
     }
   ]
 }
