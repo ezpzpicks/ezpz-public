@@ -2331,6 +2331,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick. Paired pregame quote and forecast froze 00:40:18.610Z; Work verified the named starters at 00:44:21Z. Play to 156.5 only; invalid on material late restriction."
+    },
+    {
+      "id": "manual_20261216_ncaam_401911950_total_under134_5",
+      "gameId": "401911950",
+      "sport": "NCAAM",
+      "game": "Louisiana Tech Bulldogs @ Troy Trojans",
+      "gameTime": "2026-12-17T01:30:00.000Z",
+      "market": "Total",
+      "selection": "Under 134.5",
+      "line": 134.5,
+      "odds": null,
+      "date": "2026-12-16",
+      "approvedAt": "2026-12-17T01:10:45Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick, reconfirmed at T-15. ScoresAndOdds quote and forecast froze at 01:10:18.607Z. Play to 134.5 only; invalid if Oday is cleared or a material late defensive absence occurs."
     }
   ]
 }
