@@ -8,6 +8,10 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  // Ordinary Work picks finalized 13:07:49.901Z; named-book source refreshed 12:45Z.
+  "2026-12-17|0022600381|1627783|Points|reported-pascal-siakam-dk-22.5-20261217T130745130Z",
+  "2026-12-17|0022600382|203954|Rebounds|reported-joel-embiid-dk-8.5-20261217T130745130Z",
+  "2026-12-17|0022600383|1630700|Rebounds|reported-dyson-daniels-fd-8.5-20261217T130745150Z",
   // Work decision 13:08:10.671Z. LineSmart refreshed at 12:15Z for Bane and 12:45Z for the others.
   "2026-12-16|0022600370|1642450|Points|reported-daniss-jenkins-dk-15.5-20261216T130805749Z",
   "2026-12-16|0022600372|1630217|Made threes|reported-desmond-bane-dk-3.5-20261216T130805419Z",

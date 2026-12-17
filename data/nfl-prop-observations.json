@@ -384,5 +384,21 @@
     "receipt": "reported-astra63-dec13-0037248-93.5",
     "threshold": 93.5,
     "thesis": "Over"
+  },
+  {
+    "eventId": "2026_15_SF_LAC",
+    "kickoff": "2026-12-18T01:15:00.000Z",
+    "playerId": "00-0033288",
+    "market": "Receiving Yards",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/george-kittle/",
+    "observedAt": "2026-12-17T13:07:45.130Z",
+    "receipt": "reported-george-kittle-fd-55.5-20261217T130745130Z",
+    "threshold": 55.5,
+    "overOdds": -113,
+    "thesis": "Over"
   }
 ]
