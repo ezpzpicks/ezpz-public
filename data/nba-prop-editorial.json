@@ -5149,5 +5149,182 @@
     "observedAt": "2026-12-16T13:08:05.749Z",
     "receipt": "reported-fred-vanvleet-dk-2.5-20261216T130805749Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600381",
+    "playerId": "1627783",
+    "market": "Points",
+    "espnPlayerId": "3149673",
+    "espnEventId": "401910130",
+    "date": "2026-12-17",
+    "tip": "2026-12-18T00:00:00.000Z",
+    "away": "POR",
+    "home": "IND",
+    "team": "IND",
+    "player": "Pascal Siakam",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Portland allowed 43.1 paint points per game. About 48.6% of Siakam’s scoring comes in the paint, and Work projects 20–22 points in 29–31 minutes on a back-to-back.",
+    "sample": "2026–27 regular season through Dec. 15, with Dec. 16 context reviewed.",
+    "caveat": "Pass at 21.5, if major Indiana absences concentrate scoring, or if projected workload rises to at least 34 minutes. Indiana’s initial report was not yet filed.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Portland paint points allowed",
+          "value": "43.1 per game",
+          "sample": "26 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1627783",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Under 22.5 points",
+          "value": "14 of 25",
+          "sample": "25 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "source": "https://www.nba.com/game/0022600381"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600381",
+    "playerId": "1627783",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 22.5,
+    "underOdds": -115,
+    "source": "https://linesmart.app/nba/props/pascal-siakam/",
+    "observedAt": "2026-12-17T13:07:45.130Z",
+    "receipt": "reported-pascal-siakam-dk-22.5-20261217T130745130Z",
+    "thesis": "Under"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600382",
+    "playerId": "203954",
+    "market": "Rebounds",
+    "espnPlayerId": "3059318",
+    "espnEventId": "401910131",
+    "date": "2026-12-17",
+    "tip": "2026-12-18T00:00:00.000Z",
+    "away": "DAL",
+    "home": "PHI",
+    "team": "PHI",
+    "player": "Joel Embiid",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Dallas ranked 26th in defensive rebounding rate. Embiid averaged 16.5 rebound chances and 9.1 rebounds; Work projects 9–10 boards on his normal rotation.",
+    "sample": "2026–27 regular season through Dec. 15, with Dec. 16 context reviewed.",
+    "caveat": "Pass at 9.5, without plus money, below 31 projected minutes or if a restriction or material rotation change is reported.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Dallas defensive rebound rate",
+          "value": "65.8%",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/203954",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Rebound chances",
+          "value": "16.5 per game",
+          "sample": "Regular season through Dec. 15"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "source": "https://www.nba.com/game/0022600382"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600382",
+    "playerId": "203954",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": 105,
+    "source": "https://linesmart.app/nba/props/joel-embiid/",
+    "observedAt": "2026-12-17T13:07:45.130Z",
+    "receipt": "reported-joel-embiid-dk-8.5-20261217T130745130Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600383",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "espnPlayerId": "4869342",
+    "espnEventId": "401910132",
+    "date": "2026-12-17",
+    "tip": "2026-12-18T02:00:00.000Z",
+    "away": "ATL",
+    "home": "DEN",
+    "team": "ATL",
+    "player": "Dyson Daniels",
+    "grade": "B+",
+    "rank": 1,
+    "why": "With Jalen Johnson and other Atlanta frontcourt players out, Work projects more chances for Daniels against Denver’s below-average rebounding. Work projects 9–10 rebounds in a normal 32–35-minute role.",
+    "sample": "2026–27 regular season through Dec. 15, with Dec. 16 context reviewed.",
+    "caveat": "Pass if Johnson returns, Daniels loses the projected rebounding role, projected minutes drop below 31, the line reaches 9.5, or the price is worse than −115.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Denver defensive rebound rate",
+          "value": "67.4%",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1630700",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Rebounds without Jalen Johnson",
+          "value": "12.25 average",
+          "sample": "4 games; two against Washington"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "source": "https://www.nba.com/game/0022600383"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600383",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": -108,
+    "source": "https://linesmart.app/nba/props/dyson-daniels/",
+    "observedAt": "2026-12-17T13:07:45.150Z",
+    "receipt": "reported-dyson-daniels-fd-8.5-20261217T130745150Z",
+    "thesis": "Over"
   }
 ]
