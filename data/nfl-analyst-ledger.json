@@ -186,5 +186,44 @@
     "source": "https://www.nfl.com/players/malik-nabers/stats/logs/2026/",
     "recordedAt": "2026-12-14T03:27:34.895Z",
     "reviewer": "EZPZ Editorial"
+  },
+  {
+    "eventId": "2026_15_SF_LAC",
+    "kickoff": "2026-12-18T01:15:00.000Z",
+    "playerId": "00-0033288",
+    "market": "Receiving Yards",
+    "team": "SF",
+    "side": "Over",
+    "line": 55.5,
+    "kind": "selection",
+    "id": "analyst_astra63_2026_15_SF_LAC_0033288",
+    "date": "2026-12-17",
+    "away": "SF",
+    "home": "LAC",
+    "player": "George Kittle",
+    "decision": "reviewed-qualified",
+    "analyst": "ChatGPT",
+    "reviewer": "EZPZ Editorial",
+    "reviewedAt": "2026-12-17T13:07:49.901Z",
+    "why": "Work projects 59–64 receiving yards on 28–30 routes. The Chargers allowed 858 receiving yards on 91 tight-end targets across 13 games. He has averaged only five targets over four weeks; pass above 55.5, on a restriction, or if the projected route workload falls below roughly 26.",
+    "quote": {
+      "eventId": "2026_15_SF_LAC",
+      "kickoff": "2026-12-18T01:15:00.000Z",
+      "playerId": "00-0033288",
+      "market": "Receiving Yards",
+      "team": "SF",
+      "side": "Over",
+      "line": 55.5,
+      "observedAt": "2026-12-17T13:07:45.130Z",
+      "validUntil": "2026-12-18T01:15:00.000Z",
+      "source": "https://linesmart.app/nfl/props/george-kittle/",
+      "book": "FanDuel",
+      "odds": -113
+    },
+    "evidence": {
+      "source": "https://www.49ers.com/team/injury-report/",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "sample": "13 regular-season games and the five latest Chargers games."
+    }
   }
 ]

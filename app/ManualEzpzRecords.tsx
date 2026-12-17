@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { isCurrentOfficialRecord } from "../lib/currentRecordEra";
 
 type Pick = {
   id: string; game: string; gameTime?: string; selection: string; date: string;
@@ -76,7 +77,7 @@ export default function ManualEzpzRecords({ sport }: { sport: string }) {
         const response = await fetch(`/api/ezpz-picks?sport=${encodeURIComponent(sport)}`, { cache: "no-store", signal: controller.signal });
         const data = await response.json();
         if (!response.ok || data.ok !== true || data.selectionPolicy !== "manually-approved-only" || !Array.isArray(data.picks)) throw new Error("Unverified record feed");
-        if (!controller.signal.aborted) { setPicks(data.picks.filter((row: Record<string, unknown>) => row.pickCategory === "manual")); setError(false); }
+        if (!controller.signal.aborted) { setPicks(data.picks.filter((row: Record<string, unknown>) => isCurrentOfficialRecord(sport,row))); setError(false); }
       } catch { if (!controller.signal.aborted) setError(true); }
       finally { reading = false; if (!controller.signal.aborted) setLoading(false); }
     };
@@ -85,10 +86,9 @@ export default function ManualEzpzRecords({ sport }: { sport: string }) {
     document.addEventListener("visibilitychange", refresh);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", refresh); };
   }, [sport, retry]);
-  return <section className="fs-board ep-board officialRecords" aria-label={`${sport} manually approved EZPZ performance`}>
-    <div className="fs-heading"><h2>{sport} EZPZ Picks Record</h2></div>
+  return <div className="officialRecords">
     {loading ? <div className="fs-empty">Loading results…</div> : error && !picks.length
       ? <div className="fs-empty" role="alert">Results are unavailable. <button type="button" className="fullSlateShortcut" onClick={() => setRetry(n => n + 1)}>Try again</button></div>
       : <>{error ? <p className="officialRecordNote" role="status">Results could not refresh. Showing the last verified update.</p> : null}<OfficialRecordView sport={sport} picks={picks} /></>}
-  </section>;
+  </div>;
 }

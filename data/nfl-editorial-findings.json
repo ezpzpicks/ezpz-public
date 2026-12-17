@@ -978,5 +978,49 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_15_SF_LAC",
+    "kickoff": "2026-12-18T01:15:00.000Z",
+    "playerId": "00-0033288",
+    "market": "Receiving Yards",
+    "kind": "finding",
+    "id": "finding_astra63_2026_15_SF_LAC_00_0033288",
+    "date": "2026-12-17",
+    "team": "SF",
+    "player": "George Kittle",
+    "angle": "Work Pick · Over 55.5 receiving yards",
+    "grade": "B+",
+    "support": "Strong",
+    "rank": 1,
+    "why": "The Chargers allowed 858 yards on 91 targets to opposing tight ends in 13 games. Work projects 59–64 yards on 28–30 routes. His recent five-target average is the main countercase.",
+    "sample": "13 regular-season games through Week 14 and the five latest Chargers games.",
+    "caveat": "Pass above 55.5 or if a restriction, under roughly 26 projected routes, or a heavier blocking assignment changes usage. FanDuel main line is reported.",
+    "source": "https://www.49ers.com/team/injury-report/",
+    "observedAt": "2026-12-17T13:07:35.759Z",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/teams/los-angeles-chargers/stats",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Chargers yards allowed to tight ends (Work review)",
+          "value": "858 on 91 targets",
+          "sample": "13 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/george-kittle/stats/logs/2026/",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Kittle receiving yards (Work review)",
+          "value": "724",
+          "sample": "13 team games"
+        }
+      ]
+    }
   }
 ]

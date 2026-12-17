@@ -4914,5 +4914,417 @@
     "observedAt": "2026-12-15T13:06:18.927Z",
     "receipt": "reported-deni-avdija-dk-2.5-20261215T130618927Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600370",
+    "playerId": "1642450",
+    "market": "Points",
+    "espnPlayerId": "5107199",
+    "espnEventId": "401910119",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T00:00:00.000Z",
+    "away": "PHX",
+    "home": "DET",
+    "team": "DET",
+    "player": "Daniss Jenkins",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Phoenix allowed opponents to shoot 37.2% from three. With Cunningham out, Jenkins projects for 33.2 minutes. He averaged 22 points over his last five games. Work projects 17–21 points.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 25 games. Player sample: Last 5 games.",
+    "caveat": "Jenkins cleared 15.5 in 11 of 25 games. Pass if he comes off the bench, projects below 30 minutes, Cunningham returns or the line rises.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point percentage (Work report)",
+          "value": "37.2%",
+          "sample": "25 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Points per game (Work report)",
+          "value": "22.0",
+          "sample": "Last 5 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600370",
+    "playerId": "1642450",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 15.5,
+    "overOdds": -122,
+    "source": "https://linesmart.app/nba/props/daniss-jenkins/",
+    "observedAt": "2026-12-16T13:08:05.749Z",
+    "receipt": "reported-daniss-jenkins-dk-15.5-20261216T130805749Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600372",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "espnPlayerId": "4066320",
+    "espnEventId": "401910121",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T00:00:00.000Z",
+    "away": "CLE",
+    "home": "ORL",
+    "team": "ORL",
+    "player": "Desmond Bane",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Cleveland allowed 37.0% from three. Bane averaged 9.6 attempts per game and projects for about 9.4 attempts in 33.4 minutes. Work projects 3.6–4.2 makes.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 25 games. Player sample: 23 games.",
+    "caveat": "The case assumes his usual starting workload with Banchero, Franz Wagner and Isaac out. Pass below 32 projected minutes, with a meaningful restriction or primary scorer returning, or above 3.5.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point percentage (Work report)",
+          "value": "37.0%",
+          "sample": "25 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Three-point makes / attempts per game (Work report)",
+          "value": "4.1 / 9.6",
+          "sample": "23 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600372",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 3.5,
+    "overOdds": -128,
+    "source": "https://linesmart.app/nba/props/desmond-bane/",
+    "observedAt": "2026-12-16T13:08:05.419Z",
+    "receipt": "reported-desmond-bane-dk-3.5-20261216T130805419Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600377",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "espnPlayerId": "3136195",
+    "espnEventId": "401910126",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T01:00:00.000Z",
+    "away": "NYK",
+    "home": "NOP",
+    "team": "NYK",
+    "player": "Karl-Anthony Towns",
+    "grade": "B+",
+    "rank": 1,
+    "why": "New Orleans recorded a 51.1% effective field-goal percentage. Towns averages 14.6 rebounds per 36 minutes, which gives 13.2 at his projected 32.6 minutes. Work projects 13–14.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 27 games. Player sample: 24 games.",
+    "caveat": "A one-sided game can shorten his run. Pass below 32 projected minutes, with a material loss of center minutes, or above 12.5.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "New Orleans effective field-goal percentage (Work report)",
+          "value": "51.1%",
+          "sample": "27 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Games with at least 13 rebounds (Work report)",
+          "value": "14 of 24",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600377",
+    "playerId": "1626157",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 12.5,
+    "overOdds": -121,
+    "source": "https://linesmart.app/nba/props/karl-anthony-towns/",
+    "observedAt": "2026-12-16T13:08:05.372Z",
+    "receipt": "reported-karl-anthony-towns-dk-12.5-20261216T130805372Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600379",
+    "playerId": "1627832",
+    "market": "Made threes",
+    "espnPlayerId": "2991230",
+    "espnEventId": "401910128",
+    "date": "2026-12-16",
+    "tip": "2026-12-17T01:30:00.000Z",
+    "away": "MIL",
+    "home": "HOU",
+    "team": "HOU",
+    "player": "Fred VanVleet",
+    "grade": "B",
+    "rank": 1,
+    "why": "Milwaukee opponents took 45.9% of their shots from three. VanVleet projects for 6.8 attempts in 29.1 minutes. Work projects 2.6–3.0 makes.",
+    "sample": "2026–27 regular season through Dec. 14. Opponent sample: 27 games. Player sample: 21 games.",
+    "caveat": "He missed Dec. 14 and finished below this line in his last three appearances. Pass if he loses the start, projects below 28 minutes, has a restriction, or the line rises above 2.5. Plus money required. LineSmart reported +106 and BetSharp +112.",
+    "defense": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempt share (Work report)",
+          "value": "45.9%",
+          "sample": "27 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7",
+      "observedAt": "2026-12-16T13:08:05.034Z",
+      "metrics": [
+        {
+          "label": "Games with at least three makes (Work report)",
+          "value": "12 of 21",
+          "sample": "21 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-16T13:08:05.034Z",
+    "source": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=4f4e8be3-f0d4-5b69-a772-a475a7e6d0b7"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600379",
+    "playerId": "1627832",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/fred-vanvleet/",
+    "observedAt": "2026-12-16T13:08:05.749Z",
+    "receipt": "reported-fred-vanvleet-dk-2.5-20261216T130805749Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600381",
+    "playerId": "1627783",
+    "market": "Points",
+    "espnPlayerId": "3149673",
+    "espnEventId": "401910130",
+    "date": "2026-12-17",
+    "tip": "2026-12-18T00:00:00.000Z",
+    "away": "POR",
+    "home": "IND",
+    "team": "IND",
+    "player": "Pascal Siakam",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Portland allowed 43.1 paint points per game. About 48.6% of Siakam’s scoring comes in the paint, and Work projects 20–22 points in 29–31 minutes on a back-to-back.",
+    "sample": "2026–27 regular season through Dec. 15, with Dec. 16 context reviewed.",
+    "caveat": "Pass at 21.5, if major Indiana absences concentrate scoring, or if projected workload rises to at least 34 minutes. Indiana’s initial report was not yet filed.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Portland paint points allowed",
+          "value": "43.1 per game",
+          "sample": "26 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1627783",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Under 22.5 points",
+          "value": "14 of 25",
+          "sample": "25 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "source": "https://www.nba.com/game/0022600381"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600381",
+    "playerId": "1627783",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 22.5,
+    "underOdds": -115,
+    "source": "https://linesmart.app/nba/props/pascal-siakam/",
+    "observedAt": "2026-12-17T13:07:45.130Z",
+    "receipt": "reported-pascal-siakam-dk-22.5-20261217T130745130Z",
+    "thesis": "Under"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600382",
+    "playerId": "203954",
+    "market": "Rebounds",
+    "espnPlayerId": "3059318",
+    "espnEventId": "401910131",
+    "date": "2026-12-17",
+    "tip": "2026-12-18T00:00:00.000Z",
+    "away": "DAL",
+    "home": "PHI",
+    "team": "PHI",
+    "player": "Joel Embiid",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Dallas ranked 26th in defensive rebounding rate. Embiid averaged 16.5 rebound chances and 9.1 rebounds; Work projects 9–10 boards on his normal rotation.",
+    "sample": "2026–27 regular season through Dec. 15, with Dec. 16 context reviewed.",
+    "caveat": "Pass at 9.5, without plus money, below 31 projected minutes or if a restriction or material rotation change is reported.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Dallas defensive rebound rate",
+          "value": "65.8%",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/203954",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Rebound chances",
+          "value": "16.5 per game",
+          "sample": "Regular season through Dec. 15"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "source": "https://www.nba.com/game/0022600382"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600382",
+    "playerId": "203954",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": 105,
+    "source": "https://linesmart.app/nba/props/joel-embiid/",
+    "observedAt": "2026-12-17T13:07:45.130Z",
+    "receipt": "reported-joel-embiid-dk-8.5-20261217T130745130Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600383",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "espnPlayerId": "4869342",
+    "espnEventId": "401910132",
+    "date": "2026-12-17",
+    "tip": "2026-12-18T02:00:00.000Z",
+    "away": "ATL",
+    "home": "DEN",
+    "team": "ATL",
+    "player": "Dyson Daniels",
+    "grade": "B+",
+    "rank": 1,
+    "why": "With Jalen Johnson and other Atlanta frontcourt players out, Work projects more chances for Daniels against Denver’s below-average rebounding. Work projects 9–10 rebounds in a normal 32–35-minute role.",
+    "sample": "2026–27 regular season through Dec. 15, with Dec. 16 context reviewed.",
+    "caveat": "Pass if Johnson returns, Daniels loses the projected rebounding role, projected minutes drop below 31, the line reaches 9.5, or the price is worse than −115.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/defense",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Denver defensive rebound rate",
+          "value": "67.4%",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1630700",
+      "observedAt": "2026-12-17T13:07:35.759Z",
+      "metrics": [
+        {
+          "label": "Rebounds without Jalen Johnson",
+          "value": "12.25 average",
+          "sample": "4 games; two against Washington"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-17T13:07:35.759Z",
+    "source": "https://www.nba.com/game/0022600383"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600383",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": -108,
+    "source": "https://linesmart.app/nba/props/dyson-daniels/",
+    "observedAt": "2026-12-17T13:07:45.150Z",
+    "receipt": "reported-dyson-daniels-fd-8.5-20261217T130745150Z",
+    "thesis": "Over"
   }
 ]

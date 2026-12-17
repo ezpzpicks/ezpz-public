@@ -149,3 +149,38 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
   }
   return {forecasts,pending,finals, progressiveActive: process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && decisionForDate(date) === nbaLineDecision};
 }
+
+// Read-only Records archive. Reuse the canonical issued-card verifier, never
+// infer a grade from a reconstructed forecast, current preview or old policy.
+export async function readNbaProgressiveRecords(date: string, now = Date.now()) {
+  const [issued] = await runTursoSql([`SELECT p.payload_json,p.imported_at,p.date_key,p.game_key
+    FROM dataset_rows p WHERE p.sport='NBA' AND p.dataset='${dataset}' AND p.market='Published'
+    AND p.date_key BETWEEN '2026-12-14' AND ${quoted(date)}
+    AND json_extract(p.payload_json,'$.card.policy')='${NBA_LINE_POLICY}' ORDER BY p.date_key,p.game_key`]);
+  const days = [...new Set(issued.map(row=>row.date_key))].filter(day=>/^20\d{2}-\d{2}-\d{2}$/.test(day));
+  const games = await readTursoDatasetByDateKeys("NBA","schedule",days);
+  const byKey = new Map<string,TursoRow[]>();
+  const counts = new Map<string,number>();
+  for (const game of games) {
+    const key = game["Game Key"];
+    byKey.set(key,[...(byKey.get(key) ?? []),game]);
+  }
+  for (const row of issued) counts.set(row.game_key,(counts.get(row.game_key) ?? 0)+1);
+  return issued.flatMap(row=>{
+    if (counts.get(row.game_key)!==1) return [];
+    const candidates=byKey.get(row.game_key) ?? [];
+    const saved=issuedCard(row.payload_json,row.imported_at,candidates,now);
+    if (!saved || saved.card.policy!==NBA_LINE_POLICY || saved.card.date!==row.date_key ||
+      row.game_key!==`${saved.card.date}|nba|${saved.card.gameId}`) return [];
+    const game=candidates.find(g=>rollingGameMatches(saved.forecast,g));
+    if (!game) return [];
+    const view=projectRollingNba(saved.forecast,game,saved.quote,saved.card,now);
+    return saved.card.markets.flatMap(m=>{
+      const result=m.market==="Spread" ? ("spreadResult" in view ? view.spreadResult : undefined)
+        : ("totalResult" in view ? view.totalResult : undefined);
+      if (result !== undefined && (typeof result !== "string" || !["WIN","LOSS","PUSH","PENDING"].includes(result.toUpperCase()))) return [];
+      return [{id:`${row.game_key}|${m.market}`,date:saved.card.date,game:`${saved.card.away} @ ${saved.card.home}`,
+        selection:m.pick,market:m.market,grade:m.grade,result:result ?? "Pending"}];
+    });
+  });
+}
