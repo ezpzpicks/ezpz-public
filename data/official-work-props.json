@@ -48,5 +48,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600357/1628976/Rebounds",
     "observedAt": "2026-12-14T13:46:40.198Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-17",
+    "eventId": "0022600383",
+    "away": "ATL",
+    "home": "DEN",
+    "start": "2026-12-18T02:00:00.000Z",
+    "playerId": "1630700",
+    "player": "Dyson Daniels",
+    "market": "Rebounds",
+    "side": "Over",
+    "line": 8.5,
+    "receipt": "reported-dyson-daniels-fd-8.5-20261217T130745150Z",
+    "book": "FanDuel",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/dyson-daniels/",
+    "decidedAt": "2026-12-18T01:39:58.000Z",
+    "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=aa295a81-105a-598a-a001-2da7fe1cd4a1"
   }
 ]
