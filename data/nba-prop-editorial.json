@@ -5395,5 +5395,536 @@
     "observedAt": "2026-12-18T13:08:28.425Z",
     "receipt": "reported-desmond-bane-dk-3.5-20261218T130828425Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600394",
+    "playerId": "1629627",
+    "market": "Points",
+    "espnPlayerId": "4395628",
+    "espnEventId": "401910143",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T01:00:00.000Z",
+    "away": "SAC",
+    "home": "NOP",
+    "team": "NOP",
+    "player": "Zion Williamson",
+    "grade": "A-",
+    "rank": 2,
+    "why": "Sacramento allows 58.2% on twos and 50.9 paint points per game. Williamson has averaged 17.2 paint points over his last five. Work projects 24.5–27 points.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 23.5 and −105 or better; pass below 33 projected minutes or with materially fewer rim touches and free throws.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Sacramento opponent two-point accuracy",
+          "value": "58.2%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1629627",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Recent paint scoring",
+          "value": "17.2 points per game",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/sac-vs-nop-0022600394"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600394",
+    "playerId": "1629627",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 23.5,
+    "overOdds": -105,
+    "source": "https://linesmart.app/nba/props/zion-williamson/",
+    "observedAt": "2026-12-18T13:08:28.419Z",
+    "receipt": "reported-zion-williamson-draftkings-23.5-20261218T130828419Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600391",
+    "playerId": "1630578",
+    "market": "Assists",
+    "espnPlayerId": "4871144",
+    "espnEventId": "401910140",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T01:00:00.000Z",
+    "away": "HOU",
+    "home": "MEM",
+    "team": "HOU",
+    "player": "Alperen Sengun",
+    "grade": "B+",
+    "rank": 5,
+    "why": "Sengun averages 12.6 potential assists and 7.4 actual in 33 minutes. Work projects 7.0–8.2 against a strong perimeter defense.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 6.5 and −122 or better; pass below 31 expected minutes, with diminished initiation, or at a worse price.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Memphis opponent three-point accuracy",
+          "value": "33.7%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1630578",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Potential assists per game",
+          "value": "12.6",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/hou-vs-mem-0022600391"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600391",
+    "playerId": "1630578",
+    "market": "Assists",
+    "book": "BetRivers",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "overOdds": -122,
+    "source": "https://statrankings.com/nba/props/alperen-sengun?market=assists",
+    "observedAt": "2026-12-18T13:08:30.241Z",
+    "receipt": "reported-alperen-sengun-betrivers-6.5-20261218T130830241Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600387",
+    "playerId": "1628369",
+    "market": "Assists",
+    "espnPlayerId": "4065648",
+    "espnEventId": "401910136",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T00:30:00.000Z",
+    "away": "UTA",
+    "home": "BOS",
+    "team": "BOS",
+    "player": "Jayson Tatum",
+    "grade": "B+",
+    "rank": 6,
+    "why": "Utah’s 100.6 pace and low forced-turnover rate favor Tatum’s 12.5 potential assists. Work projects 6.9–7.5.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 6.5 and −108 or better; pass below 34 expected minutes or if his initiation role substantially declines.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Utah pace",
+          "value": "100.6",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1628369",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Potential assists per game",
+          "value": "12.5",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/uta-vs-bos-0022600387"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600387",
+    "playerId": "1628369",
+    "market": "Assists",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "overOdds": -108,
+    "source": "https://linesmart.app/nba/props/jayson-tatum/",
+    "observedAt": "2026-12-18T13:08:28.075Z",
+    "receipt": "reported-jayson-tatum-fanduel-6.5-20261218T130828075Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600389",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "espnPlayerId": "5107199",
+    "espnEventId": "401910138",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T00:30:00.000Z",
+    "away": "CLE",
+    "home": "DET",
+    "team": "DET",
+    "player": "Daniss Jenkins",
+    "grade": "B+",
+    "rank": 7,
+    "why": "Cleveland allows 37.1% from three. With Cunningham out, Jenkins averages 8.4 three-point attempts in his last five. Work projects 2.7–3.2 makes.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 2.5 with even money or better; pass below seven projected attempts or 31 minutes.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Cleveland opponent three-point accuracy",
+          "value": "37.1%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1642450",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Recent three-point attempts",
+          "value": "8.4 per game",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/cle-vs-det-0022600389"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600389",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "overOdds": 100,
+    "source": "https://linesmart.app/nba/props/daniss-jenkins/",
+    "observedAt": "2026-12-18T13:08:28.456Z",
+    "receipt": "reported-daniss-jenkins-fanduel-2.5-20261218T130828456Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600390",
+    "playerId": "1641764",
+    "market": "Made threes",
+    "espnPlayerId": "4709138",
+    "espnEventId": "401910139",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T00:00:00.000Z",
+    "away": "GSW",
+    "home": "TOR",
+    "team": "GSW",
+    "player": "Brandin Podziemski",
+    "grade": "B",
+    "rank": 8,
+    "why": "Toronto allows 36.9% from three. Podziemski averages at least 6.6 attempts in both Curry role scenarios. Work projects 2.4–2.9 makes.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 2.5 and +145 or better only; pass below six expected attempts or 31 minutes.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Toronto opponent three-point accuracy",
+          "value": "36.9%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1641764",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Three-point attempts with or without Curry",
+          "value": "6.6–6.8 per game",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/gsw-vs-tor-0022600390"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600390",
+    "playerId": "1641764",
+    "market": "Made threes",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "overOdds": 148,
+    "source": "https://linesmart.app/nba/props/brandin-podziemski/",
+    "observedAt": "2026-12-18T13:08:28.010Z",
+    "receipt": "reported-brandin-podziemski-fanduel-2.5-20261218T130828010Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600386",
+    "playerId": "1629027",
+    "market": "Assists",
+    "espnPlayerId": "4277905",
+    "espnEventId": "401910135",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T00:00:00.000Z",
+    "away": "NYK",
+    "home": "WAS",
+    "team": "WAS",
+    "player": "Trae Young",
+    "grade": "B",
+    "rank": 9,
+    "why": "New York forces 12.7 turnovers per 100 possessions; Young averages 16.8 potential assists. Work projects 8.6–9.4.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 8.5 and plus money only; pass below 32 expected minutes or with materially fewer than 16 potential assists.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "NYK forced turnovers per 100 possessions",
+          "value": "12.7",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1629027",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Potential assists per game",
+          "value": "16.8",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/nyk-vs-was-0022600386"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600386",
+    "playerId": "1629027",
+    "market": "Assists",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": 111,
+    "source": "https://linesmart.app/nba/props/trae-young/",
+    "observedAt": "2026-12-18T13:08:28.075Z",
+    "receipt": "reported-trae-young-draftkings-8.5-20261218T130828075Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600392",
+    "playerId": "1628415",
+    "market": "Points",
+    "espnPlayerId": "3155526",
+    "espnEventId": "401910141",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T01:00:00.000Z",
+    "away": "PHX",
+    "home": "MIL",
+    "team": "PHX",
+    "player": "Dillon Brooks",
+    "grade": "B+",
+    "rank": 10,
+    "why": "Milwaukee gives up a high three-point attempt share and forces few turnovers. Brooks averaged 19.4 shot attempts in the last five; Work projects 20–23 points.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 19.5 and −107 or better; pass below 16–17 projected shots or 31 minutes.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Milwaukee opponent three-point attempt share",
+          "value": "45.5%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1628415",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Recent shot attempts",
+          "value": "19.4 per game",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/phx-vs-mil-0022600392"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600392",
+    "playerId": "1628415",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 19.5,
+    "overOdds": -107,
+    "source": "https://linesmart.app/nba/props/dillon-brooks/",
+    "observedAt": "2026-12-18T13:08:28.959Z",
+    "receipt": "reported-dillon-brooks-draftkings-19.5-20261218T130828959Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600384",
+    "playerId": "1628983",
+    "market": "Points",
+    "espnPlayerId": "4278073",
+    "espnEventId": "401910133",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T00:00:00.000Z",
+    "away": "OKC",
+    "home": "CHA",
+    "team": "OKC",
+    "player": "Shai Gilgeous-Alexander",
+    "grade": "B-",
+    "rank": 11,
+    "why": "Charlotte’s 94.8 pace and paint defense limit production. Work projects 28.6–30.6 points but flags concentrated usage risk.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 31.5 and −113 or better, pass with 24 plus expected shots or double-digit free throws. Reports disagree by two cents; named LineSmart receipt displays −113.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Charlotte pace",
+          "value": "94.8",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1628983",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Work five-game scoring sample",
+          "value": "28 points per game",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/okc-vs-cha-0022600384"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600384",
+    "playerId": "1628983",
+    "market": "Points",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 31.5,
+    "underOdds": -113,
+    "source": "https://linesmart.app/nba/props/shai-gilgeous-alexander/",
+    "observedAt": "2026-12-18T13:08:27.976Z",
+    "receipt": "reported-shai-gilgeous-alexander-draftkings-31.5-20261218T130827976Z",
+    "thesis": "Under"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600395",
+    "playerId": "1641705",
+    "market": "Rebounds",
+    "espnPlayerId": "5104157",
+    "espnEventId": "401910144",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T01:00:00.000Z",
+    "away": "CHI",
+    "home": "SAS",
+    "team": "SAS",
+    "player": "Victor Wembanyama",
+    "grade": "A-",
+    "rank": 3,
+    "why": "Chicago ranks 26th in defensive rebounding and plays at a 101 pace. Wembanyama averages 21.8 rebound chances and Work projects 13–14 boards.",
+    "sample": "2026–27 regular season through Dec. 16, with Dec. 18 pregame availability reviewed by Work.",
+    "caveat": "At 12.5 and +106 or better; pass below 31 projected minutes.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Chicago defensive rebound rate",
+          "value": "65.6%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1641705",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Rebound chances per game",
+          "value": "21.8",
+          "sample": "2026–27 Work review, Dec. 18"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/chi-vs-sas-0022600395"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600395",
+    "playerId": "1641705",
+    "market": "Rebounds",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 12.5,
+    "overOdds": 106,
+    "source": "https://linesmart.app/nba/props/victor-wembanyama/",
+    "observedAt": "2026-12-18T13:08:28.986Z",
+    "receipt": "reported-victor-wembanyama-fanduel-12.5-20261218T130828986Z",
+    "thesis": "Over"
   }
 ]
