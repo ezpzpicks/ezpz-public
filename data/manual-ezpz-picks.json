@@ -2388,6 +2388,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick, also NBA Progressive Primary. Same-input forecast locked 02:07:12.050Z; pair froze 02:10:06.831Z, reported DraftKings -105. Play to 223.5 at -110 or better; invalid on a starter or material workload change."
+    },
+    {
+      "id": "manual_20261218_ncaam_401911463_spread_colorado_state_plus4_5",
+      "gameId": "401911463",
+      "sport": "NCAAM",
+      "game": "Colorado State Rams @ Nevada Wolf Pack",
+      "gameTime": "2026-12-18T21:30:00.000Z",
+      "market": "Spread",
+      "selection": "Colorado State Rams +4.5",
+      "line": 4.5,
+      "odds": null,
+      "date": "2026-12-18",
+      "approvedAt": "2026-12-18T21:15:15.000Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick made at 21:15:15Z. Exact active Astra Primary and ScoresAndOdds pregame markets froze 21:10:07.069Z; Primary sealed 21:10:11.727Z. Colorado State +4.5 only; pass if a material late rotation absence or restriction is confirmed."
     }
   ]
 }
