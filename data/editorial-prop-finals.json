@@ -878,5 +878,49 @@
     "source": "https://www.nba.com/game/hou-vs-chi-0022600352/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910101",
     "checkedAt": "2026-12-17T12:53:13.735Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600381",
+    "playerId": "1627783",
+    "market": "Points",
+    "receipt": "reported-pascal-siakam-dk-22.5-20261217T130745130Z",
+    "actual": 18,
+    "source": "https://www.nba.com/game/por-vs-ind-0022600381/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910130",
+    "checkedAt": "2026-12-18T12:19:07.564Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600382",
+    "playerId": "203954",
+    "market": "Rebounds",
+    "receipt": "reported-joel-embiid-dk-8.5-20261217T130745130Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/dal-vs-phi-0022600382/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910131",
+    "checkedAt": "2026-12-18T12:19:14.204Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600383",
+    "playerId": "1630700",
+    "market": "Rebounds",
+    "receipt": "reported-dyson-daniels-fd-8.5-20261217T130745150Z",
+    "actual": 11,
+    "source": "https://www.nba.com/game/atl-vs-den-0022600383/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910132",
+    "checkedAt": "2026-12-18T12:19:21.409Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_15_SF_LAC",
+    "playerId": "00-0033288",
+    "market": "Receiving Yards",
+    "receipt": "reported-george-kittle-fd-55.5-20261217T130745130Z",
+    "actual": 38,
+    "source": "https://www.nfl.com/players/george-kittle/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873124",
+    "checkedAt": "2026-12-18T12:19:30.616Z"
   }
 ]
