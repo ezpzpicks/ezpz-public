@@ -5926,5 +5926,64 @@
     "observedAt": "2026-12-18T13:08:28.986Z",
     "receipt": "reported-victor-wembanyama-fanduel-12.5-20261218T130828986Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600385",
+    "playerId": "1629636",
+    "market": "Assists",
+    "espnEventId": "401910134",
+    "espnPlayerId": "4396907",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T01:00:00.000Z",
+    "away": "LAC",
+    "home": "MIA",
+    "team": "LAC",
+    "player": "Darius Garland",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Work selects Over 6.5 assists. Miami allowed 727 assists in 26 games; Garland averages 11.8 potential assists and projects for 6.7–7.5 assists in 31–33 minutes.",
+    "sample": "2026–27 season to date and the Dec. 18 pregame availability review.",
+    "caveat": "At 6.5 and −115 or better only. Pass at 7.5, below 31 projected minutes, or if he loses primary creation duties. A lopsided game could shorten his minutes.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-18T22:41:30.512Z",
+      "metrics": [
+        {
+          "label": "Miami opponent assists",
+          "value": "27.96 per game",
+          "sample": "26 regular-season games, Work review"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1629636",
+      "observedAt": "2026-12-18T22:41:30.512Z",
+      "metrics": [
+        {
+          "label": "Garland potential assists",
+          "value": "11.8 per game",
+          "sample": "2026–27 season to date, Work review"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T22:41:30.512Z",
+    "source": "https://www.nba.com/game/lac-vs-mia-0022600385"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600385",
+    "playerId": "1629636",
+    "market": "Assists",
+    "book": "BetRivers",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "overOdds": -115,
+    "source": "https://statrankings.com/nba/props/darius-garland?market=assists",
+    "observedAt": "2026-12-18T22:41:38.520Z",
+    "receipt": "reported-darius-garland-betrivers-6.5-20261218T224138520Z",
+    "thesis": "Over"
   }
 ]
