@@ -68,5 +68,10 @@
     "source": "https://linesmart.app/nba/props/dyson-daniels/",
     "decidedAt": "2026-12-18T01:39:58.000Z",
     "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=aa295a81-105a-598a-a001-2da7fe1cd4a1"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600383/1630700/Rebounds",
+    "observedAt": "2026-12-18T01:53:34.673Z"
   }
 ]
