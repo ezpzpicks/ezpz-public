@@ -73,5 +73,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600383/1630700/Rebounds",
     "observedAt": "2026-12-18T01:53:34.673Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-18",
+    "eventId": "0022600388",
+    "away": "ORL",
+    "home": "BKN",
+    "start": "2026-12-19T00:30:00.000Z",
+    "playerId": "1630217",
+    "player": "Desmond Bane",
+    "market": "Made threes",
+    "side": "Over",
+    "line": 3.5,
+    "receipt": "reported-desmond-bane-dk-3.5-20261218T130828425Z",
+    "book": "DraftKings",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/desmond-bane/",
+    "decidedAt": "2026-12-18T13:08:40.275Z",
+    "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=42d497d8-bf11-56de-9d21-940009825448"
   }
 ]
