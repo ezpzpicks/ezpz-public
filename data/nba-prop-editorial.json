@@ -5326,5 +5326,74 @@
     "observedAt": "2026-12-17T13:07:45.150Z",
     "receipt": "reported-dyson-daniels-fd-8.5-20261217T130745150Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600388",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "espnPlayerId": "4066320",
+    "espnEventId": "401910137",
+    "date": "2026-12-18",
+    "tip": "2026-12-19T00:30:00.000Z",
+    "away": "ORL",
+    "home": "BKN",
+    "team": "ORL",
+    "player": "Desmond Bane",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Brooklyn allows 45% of opponent attempts from three. Bane averages 9.6 three-point attempts per game and Work projects 3.6–4.2 makes.",
+    "sample": "2026–27 regular season through Dec. 16; 24 games for Bane.",
+    "caveat": "Work requires Over 3.5 at −110 or better, a starting role, at least 32 projected minutes and nine expected three-point attempts; pass if Orlando's primary scorers unexpectedly return.",
+    "defense": {
+      "source": "https://statsnext.com/nba/team-stats",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Opponent three-point attempt share",
+          "value": "45%",
+          "sample": "2026–27 through Dec. 16"
+        },
+        {
+          "label": "Opponent three-point accuracy",
+          "value": "36.7%",
+          "sample": "2026–27 through Dec. 16"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://hoopsjunkie.io/stats/2026-27/players/traditional/per-36/three-point-attempts",
+      "observedAt": "2026-12-18T13:08:19.494Z",
+      "metrics": [
+        {
+          "label": "Three-point attempts per game",
+          "value": "9.6",
+          "sample": "24 games"
+        },
+        {
+          "label": "Over 3.5 made threes",
+          "value": "16 of 24",
+          "sample": "24 games"
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-18T13:08:19.494Z",
+    "source": "https://www.nba.com/game/orl-vs-bkn-0022600388"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600388",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 3.5,
+    "overOdds": -107,
+    "source": "https://linesmart.app/nba/props/desmond-bane/",
+    "observedAt": "2026-12-18T13:08:28.425Z",
+    "receipt": "reported-desmond-bane-dk-3.5-20261218T130828425Z",
+    "thesis": "Over"
   }
 ]

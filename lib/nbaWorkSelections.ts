@@ -8,6 +8,7 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  "2026-12-18|0022600388|1630217|Made threes|reported-desmond-bane-dk-3.5-20261218T130828425Z",
   // Ordinary Work picks finalized 13:07:49.901Z; named-book source refreshed 12:45Z.
   "2026-12-17|0022600381|1627783|Points|reported-pascal-siakam-dk-22.5-20261217T130745130Z",
   "2026-12-17|0022600382|203954|Rebounds|reported-joel-embiid-dk-8.5-20261217T130745130Z",
