@@ -2407,6 +2407,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick made at 21:15:15Z. Exact active Astra Primary and ScoresAndOdds pregame markets froze 21:10:07.069Z; Primary sealed 21:10:11.727Z. Colorado State +4.5 only; pass if a material late rotation absence or restriction is confirmed."
+    },
+    {
+      "id": "manual_20261218_nba_401910135_spread_washington_plus9_5",
+      "gameId": "401910135",
+      "sport": "NBA",
+      "game": "New York Knicks @ Washington Wizards",
+      "gameTime": "2026-12-19T00:00:00.000Z",
+      "market": "Spread",
+      "selection": "Washington Wizards +9.5",
+      "line": 9.5,
+      "odds": "-114",
+      "date": "2026-12-18",
+      "approvedAt": "2026-12-18T23:45:42.000Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick. Current NBA Progressive Primary; exact ScoresAndOdds pair froze 2026-12-18T23:40:06.446Z, with DraftKings price observed at 23:40:06.288Z. Play to +9.5 at -114 or better; invalid if Trae Young or Alex Sarr scratches or has a material minutes restriction."
+    },
+    {
+      "id": "manual_20261218_nba_401910139_spread_toronto_plus3_5",
+      "gameId": "401910139",
+      "sport": "NBA",
+      "game": "Golden State Warriors @ Toronto Raptors",
+      "gameTime": "2026-12-19T00:00:00.000Z",
+      "market": "Spread",
+      "selection": "Toronto Raptors +3.5",
+      "line": 3.5,
+      "odds": "-104",
+      "date": "2026-12-18",
+      "approvedAt": "2026-12-18T23:45:42.000Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick. Current NBA Progressive Primary; exact ScoresAndOdds pair froze 2026-12-18T23:40:06.446Z, with DraftKings price observed at 23:40:06.288Z. Play to +3.5 at -104 or better; invalid on a material change to confirmed lineups."
     }
   ]
 }
