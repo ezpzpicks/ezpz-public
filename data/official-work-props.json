@@ -93,5 +93,10 @@
     "source": "https://linesmart.app/nba/props/desmond-bane/",
     "decidedAt": "2026-12-18T13:08:40.275Z",
     "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=42d497d8-bf11-56de-9d21-940009825448"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600388/1630217/Made%20threes",
+    "observedAt": "2026-12-18T13:40:14.486Z"
   }
 ]
