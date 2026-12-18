@@ -8,6 +8,15 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  "2026-12-18|0022600394|1629627|Points|reported-zion-williamson-draftkings-23.5-20261218T130828419Z",
+  "2026-12-18|0022600391|1630578|Assists|reported-alperen-sengun-betrivers-6.5-20261218T130830241Z",
+  "2026-12-18|0022600387|1628369|Assists|reported-jayson-tatum-fanduel-6.5-20261218T130828075Z",
+  "2026-12-18|0022600389|1642450|Made threes|reported-daniss-jenkins-fanduel-2.5-20261218T130828456Z",
+  "2026-12-18|0022600390|1641764|Made threes|reported-brandin-podziemski-fanduel-2.5-20261218T130828010Z",
+  "2026-12-18|0022600386|1629027|Assists|reported-trae-young-draftkings-8.5-20261218T130828075Z",
+  "2026-12-18|0022600392|1628415|Points|reported-dillon-brooks-draftkings-19.5-20261218T130828959Z",
+  "2026-12-18|0022600384|1628983|Points|reported-shai-gilgeous-alexander-draftkings-31.5-20261218T130827976Z",
+  "2026-12-18|0022600395|1641705|Rebounds|reported-victor-wembanyama-fanduel-12.5-20261218T130828986Z",
   "2026-12-18|0022600388|1630217|Made threes|reported-desmond-bane-dk-3.5-20261218T130828425Z",
   // Ordinary Work picks finalized 13:07:49.901Z; named-book source refreshed 12:45Z.
   "2026-12-17|0022600381|1627783|Points|reported-pascal-siakam-dk-22.5-20261217T130745130Z",
