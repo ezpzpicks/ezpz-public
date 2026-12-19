@@ -118,5 +118,10 @@
     "source": "https://linesmart.app/nba/props/daniss-jenkins/",
     "decidedAt": "2026-12-19T00:13:34.000Z",
     "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=cf0c12ee-4e9d-56a2-8ade-fa52da22ec39"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600389/1642450/Made%20threes",
+    "observedAt": "2026-12-19T00:24:01.403Z"
   }
 ]
