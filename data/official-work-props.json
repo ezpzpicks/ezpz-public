@@ -98,5 +98,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600388/1630217/Made%20threes",
     "observedAt": "2026-12-18T13:40:14.486Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-18",
+    "eventId": "0022600389",
+    "away": "CLE",
+    "home": "DET",
+    "start": "2026-12-19T00:30:00.000Z",
+    "playerId": "1642450",
+    "player": "Daniss Jenkins",
+    "market": "Made threes",
+    "side": "Over",
+    "line": 2.5,
+    "receipt": "reported-daniss-jenkins-fanduel-2.5-20261218T130828456Z",
+    "book": "FanDuel",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/daniss-jenkins/",
+    "decidedAt": "2026-12-19T00:13:34.000Z",
+    "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=cf0c12ee-4e9d-56a2-8ade-fa52da22ec39"
   }
 ]
