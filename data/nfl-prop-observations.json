@@ -400,5 +400,53 @@
     "threshold": 55.5,
     "overOdds": -113,
     "thesis": "Over"
+  },
+  {
+    "eventId": "2026_15_SEA_PHI",
+    "kickoff": "2026-12-19T22:00:00.000Z",
+    "playerId": "00-0038543",
+    "market": "Receiving Yards",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/jaxon-smith-njigba/",
+    "observedAt": "2026-12-19T13:13:25.000Z",
+    "receipt": "reported-jaxon-smith-njigba-fanduel-102.5-20261219T131325000Z",
+    "threshold": 102.5,
+    "overOdds": -113,
+    "thesis": "Over"
+  },
+  {
+    "eventId": "2026_15_CHI_BUF",
+    "kickoff": "2026-12-20T01:20:00.000Z",
+    "playerId": "00-0037261",
+    "market": "Receptions",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/khalil-shakir/",
+    "observedAt": "2026-12-19T13:13:25.000Z",
+    "receipt": "reported-khalil-shakir-draftkings-4.5-20261219T131325000Z",
+    "threshold": 4.5,
+    "overOdds": -104,
+    "thesis": "Over"
+  },
+  {
+    "eventId": "2026_15_CHI_BUF",
+    "kickoff": "2026-12-20T01:20:00.000Z",
+    "playerId": "00-0039918",
+    "market": "Passing Yards",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/caleb-williams/",
+    "observedAt": "2026-12-19T13:13:26.000Z",
+    "receipt": "reported-caleb-williams-draftkings-252.5-20261219T131326000Z",
+    "threshold": 252.5,
+    "underOdds": -113,
+    "thesis": "Under"
   }
 ]
