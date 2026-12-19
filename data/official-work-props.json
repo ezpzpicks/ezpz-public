@@ -123,5 +123,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600389/1642450/Made%20threes",
     "observedAt": "2026-12-19T00:24:01.403Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-18",
+    "eventId": "0022600395",
+    "away": "CHI",
+    "home": "SAS",
+    "start": "2026-12-19T01:00:00.000Z",
+    "playerId": "1641705",
+    "player": "Victor Wembanyama",
+    "market": "Rebounds",
+    "side": "Over",
+    "line": 12.5,
+    "receipt": "reported-victor-wembanyama-fanduel-12.5-20261218T130828986Z",
+    "book": "FanDuel",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/victor-wembanyama/",
+    "decidedAt": "2026-12-19T00:40:36.000Z",
+    "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=045a87f9-ed09-512b-86df-0b12058d4bd3"
   }
 ]
