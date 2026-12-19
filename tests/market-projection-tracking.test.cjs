@@ -552,3 +552,45 @@ test('NCAAF opt-in records a single pregame decision and preserves it through ro
  assert.deepEqual(await read(),saved);
  assert.equal(sqlite.prepare("SELECT COUNT(*) n FROM dataset_rows WHERE market='Final Forecast'").get().n,1);
 });
+
+test('NCAAF dual spread retains model 1, requires model 2 on the same exact side and publishes an ungraded line-based total',()=>{
+ const {base,a,input}=lineFixture();
+ const combo=require('../lib/ncaafCombined.ts');
+ const proof=JSON.parse(base.original['Matchup Projection JSON']);
+ const prepared={...base,original:{...base.original,'Neutral Site':'False','Conference Game':'True','Matchup Projection JSON':JSON.stringify(proof)}};
+ const fixed=(intercept)=>combo.parseCombinedModel(JSON.stringify({intercept,terms:Object.fromEntries(combo.NCAAF_COMBINED_FEATURES.map(k=>[k,[0,1,0]]))}));
+ const models={spread:fixed(.5),total:fixed(-.4)};
+ const build=(b,m=models,i=input)=>core.buildMarketTrackedProjection(b,i,a,Date.parse(i.observedAt),
+   store.projectionDigest(core.projectionFingerprint(b,i,'uncapped-v1',true,true)),'uncapped-v1',true,true,m);
+ const f=build(prepared),p=f.market_tracking.progressive;
+ assert.equal(p.side,'home');assert.equal(p.line,-6.5);assert.equal(p.status,'locked');
+ assert.equal(p.confirmation.policy,combo.NCAAF_COMBINED);
+ assert.equal(p.confirmation.homeCover,1/(1+Math.exp(-.5)));
+ assert(f.total<input.histories.Total.at(-1).line && f.total!==base.total);
+ assert.equal(f.market_tracking.baseline_total,base.total);
+ assert.equal(f.total_grade,'Ungraded');assert.equal(f.market_tracking.paper_grades.Total,null);
+ assert.equal(f.official_pick_eligible,false);
+ assert(core.validMarketTrackedProjection(f,a,tip,models));
+ assert(!core.validMarketTrackedProjection(f,a,tip));
+ for (const change of [
+  t=>t.market_tracking.progressive.confirmation.homeCover=.7,
+  t=>t.market_tracking.progressive.lineTotal.projection+=.5,
+  t=>t.market_tracking.progressive.status='pending',
+  t=>t.market_tracking.paper_grades.Total={tier:'B'},
+ ]) {
+   const bad=structuredClone(f);change(bad);assert(!core.validMarketTrackedProjection(bad,a,tip,models));
+ }
+ const view=require('../lib/footballProjectionDisplay.ts').footballProjectionDisplay;
+ const publicRow=core.trackedFootballRow(prepared.original,f,a);
+ assert.notEqual(view(publicRow,'NCAAF'),publicRow);
+ const muted=build(prepared,{...models,spread:fixed(-.5)}).market_tracking.progressive;
+ assert.equal(muted.qualifies,true,'model 1 remains independently qualified');assert.equal(muted.status,'ungraded');
+ assert.equal(build(prepared,{...models,spread:fixed(.201)}).market_tracking.progressive.status,'locked');
+ const overpriced={...input,prices:{...input.prices,Spread:{...input.prices.Spread,high:-125}}};
+ assert.equal(build(prepared,{...models,spread:fixed(.201)},overpriced).market_tracking.progressive.status,'ungraded');
+ const missing=build({...prepared,original:{...prepared.original,'Conference Game':''}});
+ assert.equal(missing.market_tracking.progressive.confirmation.homeCover,null);
+ assert.equal(missing.market_tracking.progressive.status,'ungraded');
+ assert.equal(missing.market_tracking.progressive.lineTotal,null);
+ assert.equal(missing.total,base.total);
+});

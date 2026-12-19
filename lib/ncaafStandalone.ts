@@ -1,6 +1,8 @@
 const config: typeof import("./config/ncaaf_standalone_2026-12-07.json") = require("./config/ncaaf_standalone_2026-12-07.json");
 
-import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus } from "./ncaafProgressive";
+import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus, qualifiesSpread } from "./ncaafProgressive";
+
+import { NCAAF_COMBINED_CUTOVER, validConfirmationReceipt, validTotalProjection } from "./ncaafCombined";
 
 export const NCAAF_STANDALONE_MODEL = config.model_version;
 export const NCAAF_STANDALONE_TRACKING_MODEL = "ncaaf-market-tracking-2026-12-07-v3";
@@ -83,14 +85,19 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
     || (t.final_pregame && !(captured <= observed && lead >= 600000 && lead <= 1200000))
     || !spread || !points || !prices?.Spread || !prices?.Total) return null;
   const margin = numeric(row["Projected Margin"]), total = numeric(row["Projected Total"]);
+  const lineTotal = t.progressive?.lineTotal;
+  if (lineTotal != null && (!t.progressive?.confirmation || !validTotalProjection(lineTotal)
+    || !close(lineTotal.line,totalLine) || !close(lineTotal.projection,total))) return null;
+  if (t.progressive?.confirmation && lineTotal===undefined) return null;
+  const nativeTotal = t.baseline_total, totalAdjustment = (lineTotal?.projection ?? nativeTotal)-nativeTotal;
   if (!Number.isFinite(homeLine) || !(totalLine > 0) || !(total > Math.abs(margin))
     || !close(spread.baseline, t.baseline_margin) || !close(spread.adjustment, t.spread_adjustment)
     || !close(spread.projection, margin) || !close(margin, t.baseline_margin + t.spread_adjustment)
-    || t.total_adjustment !== 0 || points.adjustment !== 0 || !close(points.baseline, total)
-    || !close(points.projection, total) || !close(t.baseline_total, total)
+    || !close(t.total_adjustment,totalAdjustment) || !close(points.adjustment,totalAdjustment) || !close(points.baseline,nativeTotal)
+    || !close(points.projection,total) || !close(total,nativeTotal+totalAdjustment)
     || !close(numeric(row["Projected Home"]), (total + margin) / 2)
     || !close(numeric(row["Projected Away"]), (total - margin) / 2)) return null;
-  const expected = ncaafPaperGrades(margin, total, homeLine, totalLine, prices, t.final_pregame);
+  const expected = ncaafPaperGrades(margin, t.progressive ? nativeTotal : total, homeLine, totalLine, prices, t.final_pregame);
   if (row["Model Version"] === NCAAF_PROGRESSIVE) {
     try {
       const p = t.progressive;
@@ -106,7 +113,11 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
       const selectedTeam = name ? teamKey(name) : "";
       const matchesPick = selectedTeam !== "" && pick.endsWith(suffix)
         && teamKey(pick.slice(0, -suffix.length)) === selectedTeam;
-      const tipStatus = progressiveStatus(t.final_pregame, tip, observed, locked, c.qualifies);
+      const confirmation = p.confirmation;
+      if (confirmation !== undefined && (!validConfirmationReceipt(confirmation) || locked < Date.parse(NCAAF_COMBINED_CUTOVER))) return null;
+      const pairedGrade = c.qualifies && (!confirmation || (confirmation.homeCover !== null &&
+        qualifiesSpread(c.side === "home" ? confirmation.homeCover : 1-confirmation.homeCover,c.odds)));
+      const tipStatus = progressiveStatus(t.final_pregame, tip, observed, locked, pairedGrade);
       if (p.status !== tipStatus || p.qualifies !== c.qualifies || p.odds !== c.odds
         || !close(p.margin, margin) || !close(c.margin, margin) || !close(c.edge, p.edge)
         || !close(c.probability, p.probability) || !close(c.push, p.push) || !close(c.probability, numeric(row["Spread Probability"]))
@@ -115,6 +126,7 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
         || !close(numeric(row["Total Edge"]),Math.abs(total-totalLine))
         || row["Total Pick"] !== (Math.abs(total-totalLine)<1e-9 ? "No total edge" : `${total>totalLine?"Over":"Under"} ${totalLine}`)) return null;
       expected.Spread = null;
+      if (confirmation) expected.Total = null;
     } catch { return null; }
   } else if (t.progressive) return null;
   if (JSON.stringify(t.paper_grades) !== JSON.stringify(expected)) return null;
