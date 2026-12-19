@@ -2445,6 +2445,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick. Current NBA Progressive Primary; exact ScoresAndOdds pair froze 2026-12-18T23:40:06.446Z, with DraftKings price observed at 23:40:06.288Z. Play to +3.5 at -104 or better; invalid on a material change to confirmed lineups."
+    },
+    {
+      "id": "manual_20261218_nba_401910143_total_under232_5",
+      "gameId": "401910143",
+      "sport": "NBA",
+      "game": "Sacramento Kings @ New Orleans Pelicans",
+      "gameTime": "2026-12-19T01:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 232.5",
+      "line": 232.5,
+      "odds": "-108",
+      "date": "2026-12-18",
+      "approvedAt": "2026-12-19T00:45:20.000Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick and current NBA Progressive Primary. Exact ScoresAndOdds quartet froze 2026-12-19T00:40:08.912Z; quoted DraftKings price observed 2026-12-19T00:40:08.641Z. Play exact line only at -108 or better. Invalid if a late lineup change materially raises projected pace or scoring."
+    },
+    {
+      "id": "manual_20261218_nba_401910144_spread_chicago_plus12_5",
+      "gameId": "401910144",
+      "sport": "NBA",
+      "game": "Chicago Bulls @ San Antonio Spurs",
+      "gameTime": "2026-12-19T01:00:00.000Z",
+      "market": "Spread",
+      "selection": "Chicago Bulls +12.5",
+      "line": 12.5,
+      "odds": "-105",
+      "date": "2026-12-18",
+      "approvedAt": "2026-12-19T00:45:20.000Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick and current NBA Progressive Primary. Exact ScoresAndOdds quartet froze 2026-12-19T00:40:08.912Z; quoted DraftKings price observed 2026-12-19T00:40:08.641Z. Play exact line only at -105 or better. Invalid if Josh Giddey or Norman Powell scratches or has a material minutes restriction."
     }
   ]
 }
