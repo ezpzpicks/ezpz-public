@@ -275,3 +275,26 @@ test('NCAAF ordinary backup still renders on prospective slates and cannot creat
  assert.match(safe.querySelector('[aria-label="Spread projection"]').textContent,/Home -4/);
  assert.doesNotMatch(safe.querySelector('.nbaBoard').textContent,/Invented|pt edge|Cover Probability/);
 });
+
+test('NCAAF dual projections show the two same-side probabilities and line-based total without a totals grade',()=>{
+ const row={...require('./fixtures/ncaaf-progressive-example.json')};
+ const combo=require('../lib/ncaafCombined.ts'), c=JSON.parse(row['Market Tracking JSON']);
+ const p=c.progressive,line=Number(row['Market Total']);
+ p.confirmation={policy:combo.NCAAF_COMBINED,hash:combo.NCAAF_COMBINED_HASH,homeCover:.57};
+ const total=line;
+ p.lineTotal={policy:combo.NCAAF_COMBINED_TOTAL,hash:combo.NCAAF_COMBINED_TOTAL_HASH,overProbability:.5,line,projection:total};
+ c.total_adjustment=total-c.baseline_total;c.market_models.total={...c.market_models.total,projection:total,adjustment:c.total_adjustment};
+ c.paper_grades.Total=null;row['Projected Total']=String(total);row['Total Edge']='0';row['Total Pick']='No total edge';
+ row['Projected Home']=String((total+p.margin)/2);row['Projected Away']=String((total-p.margin)/2);
+ const show=(fullSlate)=>render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,rows:[{...row,'Market Tracking JSON':JSON.stringify(c)}],groups:[],today:row.Date}));
+ assert.match(show(true),/Model 1: 61\.6%/);
+ assert.match(show(true),/Model 2: 57\.0%/);
+ assert.match(show(true),/Projected total/);
+ assert.match(show(true),/Independent drive total/);
+ assert.equal((show(true).match(/Graded Play</g)||[]).length,1);
+ assert.doesNotMatch(show(false),/Total projection/);
+ p.confirmation.homeCover=.48;p.status='ungraded';
+ assert.match(show(true),/Model 2: 48\.0%/);
+ assert.doesNotMatch(show(true),/>Graded Play</);
+ assert.doesNotMatch(show(false),/>Graded Play</);
+});

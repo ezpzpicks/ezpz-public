@@ -26,6 +26,8 @@ function quantile(p: number) {
   throw Error("NCAAF point conversion failed");
 }
 
+export const probabilityPointEdge = (p: number, sigma: number) => quantile(p)*sigma;
+
 export function qualifiesSpread(p: number, odds: number | null) {
   const price = odds ?? -110;
   return Number.isSafeInteger(price) && Math.abs(price) >= 100 && p >= policy.minimum && p < 1
