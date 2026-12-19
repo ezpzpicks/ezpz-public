@@ -9,13 +9,15 @@ import { marketNumber, marketTime } from "./ncaamMarketFlow";
 import { ncaamTrackingDigest, ncaamTrackingInputs, validNcaamTrackingForecast } from "./ncaamMarketTracking";
 import type { NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
 import { PRIMARY_POLICY, scoreSpread, type SpreadInputs } from "./ncaamPrimarySpread";
+import { readNcaamProgressivePack } from "./ncaamProgressiveConfig";
+import { NCAAM_PROGRESSIVE, scoreNcaamProgressive, ncaamVenueAdjustment, type VenueFinal } from "./ncaamProgressive";
 import type { TursoRow as Row } from "./tursoStore";
 
 export type Forecast = Record<string, any>;
 export type Identity = ReturnType<typeof identity>;
-export function identity(g: Row) {
+export function identity(g: Row, policy: string = PRIMARY_POLICY) {
   return {
-    policy: PRIMARY_POLICY,
+    policy,
     date: g.Date,
     gameId: g["Game ID"],
     tipoff: g["Game Time"],
@@ -28,7 +30,7 @@ export function identity(g: Row) {
 export const scheduleSource = "ESPN NCAAM schedule; ScoresAndOdds market lines";
 export function matches(g: Row, id: Identity) {
   return (
-    id.policy === PRIMARY_POLICY &&
+    (id.policy === PRIMARY_POLICY || id.policy === NCAAM_PROGRESSIVE) &&
     g.Source === scheduleSource &&
     id.date === g.Date &&
     id.gameId === g["Game ID"] &&
@@ -161,10 +163,12 @@ export function evaluatePrimary(
   now: number,
   frozen: boolean,
   archive = true,
+  policy: string = PRIMARY_POLICY,
+  venueFinals?: VenueFinal[],
 ) {
-  const id = identity(g);
+  const id = identity(g, policy);
   const { x, input, home, away } = primaryInputs(g, rows, evidence, now, frozen, archive);
-  const receipt = (score: ReturnType<typeof scoreSpread>) => {
+  const receipt = (score: ReturnType<typeof scoreSpread> & Partial<Omit<ReturnType<typeof scoreNcaamProgressive>, keyof ReturnType<typeof scoreSpread>>>) => {
     const side = score.side === "Home" ? home : away;
     const { history, ...context } = x;
     // Prices are optional metadata. Never import the tracker's default odds as a quote.
@@ -252,13 +256,24 @@ export function evaluatePrimary(
       fields.every((k) => f[k] != null && ncaamTrackingDigest(f[k]) === ncaamTrackingDigest(base[k])),
       "Missing or changed team inputs",
     );
-    const score = scoreSpread(x, {
+    const team = {
       home: f.home_rating,
       away: f.away_rating,
       baseMargin: t.baseline_margin,
       player: f.lineup_margin_change,
       court: f.home_court_points,
-    });
+      baseTotal: t.baseline_total,
+    };
+    if (policy === NCAAM_PROGRESSIVE) check(venueFinals, "Verified venue history unavailable");
+    const sameQuote = t.decision_as_of === x.quoteAt && ncaamTrackingDigest(t.histories) === fallback.historyDigest;
+    // Raw signals must be from the current paired quote, not a stale preview.
+    if (policy === NCAAM_PROGRESSIVE) check(sameQuote, "Waiting for a forecast matched to the progressive quote");
+    const score = policy === NCAAM_PROGRESSIVE ? scoreNcaamProgressive({
+      quoteAt: x.quoteAt, neutral: x.neutral, team, weights:readNcaamProgressivePack().weights,
+      spread: {history: input.histories.Spread, raw: t.market_models.spread.raw_adjustment},
+      total: {history: input.histories.Total, raw: t.market_models.total.raw_adjustment},
+      venue: ncaamVenueAdjustment(venueFinals!,at,id.homeId,id.awayId,x.neutral),
+    }) : scoreSpread(x, team);
     return {
       ...receipt(score),
       recordId: f.recordId as string,

@@ -36,7 +36,7 @@ export default function NbaRecords({ data }: { data: NbaMarketPayload }) {
   const zero = nbaRecordTotals([]), date = data.date || "", start = new Date(Date.parse(`${date || "2000-01-01"}T12:00:00Z`) - 6 * 86400000).toISOString().slice(0, 10);
   const history = (models?.history || []).filter(row => period === "overall" || row.date >= start);
   const picks = (ezpz?.history || []).filter(row => period === "overall" || row.date >= start);
-  const primary = (data.primarySpreadRecords || []).filter(r=>r.policy==="ncaam-primary-spread-v1" && (period==="overall" || r.date>=start));
+  const primary = (data.primarySpreadRecords || []).filter(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && (period==="overall" || r.date>=start));
   const countPrimary=(result:string)=>primary.filter(r=>r.result===result).length;
   return <section className="nbaBoard" aria-label={`${sport} Records`}>
     <div className="nbaIntro"><h2>{sport} Records</h2></div>
@@ -45,7 +45,7 @@ export default function NbaRecords({ data }: { data: NbaMarketPayload }) {
       <button type="button" aria-pressed={period === "last7Days"} onClick={() => setPeriod("last7Days")}>Last 7 days</button>
     </div>
     {sport==="NCAAM" && (!!data.primarySpreads?.length || !!data.primarySpreadRecords?.length) &&
-      <article className="nbaCard"><h3>Graded Play · Spreads · v1</h3>
+      <article className="nbaCard"><h3>Graded Plays · Spreads</h3>
         <p>{countPrimary("W")} W · {countPrimary("L")} L · {countPrimary("P")} pushes · {countPrimary("Pending")} pending</p></article>}
     {sport === "NCAAM" ? <article className="nbaCard"><h3>Live flip grades</h3>
       {(["Spread","Total"] as const).flatMap(market => ["A","B"].map(grade => {

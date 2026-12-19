@@ -100,7 +100,7 @@ function GameScore({ game }: { game?: Row }) {
 }
 function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boolean}) {
   const item=primaryCompact(v,graded), e=v.evaluation, s=e?.score;
-  const status=graded && v.grade==="Primary" ? "Graded Play" : s?.combinedHome === null ? undefined : item.grade;
+  const status=graded && v.grade==="Primary" ? (s?.letter ? "Graded Play · "+s.letter : "Graded Play") : s?.combinedHome === null ? undefined : item.grade;
   const side=(p:number)=> (p>.5?v.home:p<.5?v.away:"Even")+" "+(100*Math.max(p,1-p)).toFixed(2)+"%";
   return <section className="nbaMarketCard" aria-label={graded?"Spread grade":"Spread forecast"}>
     <div className="nbaMarketHeading">
@@ -110,8 +110,8 @@ function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boo
     {graded && <strong className="nbaSelection">{item.selection}</strong>}
     {e && s && <>
       {graded && <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>}
-      <p className="nbaSmall">Market model · {side(s.marketHome)}<br/>Combined model · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
-      <p className="nbaSmall">Spread dollars · Away {s.awayMoney}% · Home {s.homeMoney}%</p>
+      <p className="nbaSmall">Model 1 · {side(s.marketHome)}<br/>Model 2 · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
+      <p className="nbaSmall">{s.letter && s.money!=null && s.tickets!=null ? `Selected side: ${s.money}% money · ${s.tickets}% bets` : `Spread dollars · Away ${s.awayMoney}% · Home ${s.homeMoney}%`}</p>
       <p className="nbaSmall">Spread line from ScoresAndOdds · {v.state==="Replay"
         ? <><time dateTime={e.quoteAt}>{time(e.quoteAt)}</time>{s.combinedHome!==null && " · Forecast matched at this time"}</>
         : time(e.quoteAt)}</p>
@@ -326,7 +326,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
   const now=usePendingGradeClock(pending.flatMap(card => [card, {expiresAt:card.displayUntil}]));
   const visible = pending.filter(c => (sport !== "NCAAM" || c.policy==="ncaam-public-same-line-flips-v2") && now < (c.displayUntil ?? c.expiresAt) && !finals.some(f => f.gameId === c.gameId));
   const enrolled=sport==="NCAAM" ? data.primarySpreads||[] : [];
-  const primary=enrolled.filter(v=>v.policy==="ncaam-primary-spread-v1" && v.date===data.date && v.grade==="Primary"
+  const primary=enrolled.filter(v=>(v.policy==="ncaam-primary-spread-v1" || v.policy==="ncaam-progressive-v2") && v.date===data.date && v.grade==="Primary"
     && v.state==="Locked" && v.sealedAt && v.evaluation?.score.classification==="Primary"
     && data.games.some(g=>g["Game ID"]===v.gameId && g["Away Team ID"]===v.awayId && g["Home Team ID"]===v.homeId
       && g["Away Team"]===v.away && g["Home Team"]===v.home && Date.parse(g["Game Time"])===Date.parse(v.tipoff)));
@@ -341,7 +341,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
     <div className="nbaIntro">
       <h2>{sport} Graded Plays</h2>
       {sport === "NCAAM"
-        ? <p>Current NCAAM grades cover spreads only.{enrolled.length > 0 && " A spread earns the Graded Play label when both models favor the same side at 55% or higher and that side has less than 50% of spread dollars."}</p>
+        ? <p>Current NCAAM grades cover spreads only.{enrolled.some(v=>v.policy==="ncaam-progressive-v2") ? " Progressive grades require Model 1 above the −110 break-even probability and more money than bets on that side." : enrolled.length > 0 ? " A spread earns the Graded Play label when both models favor the same side at 55% or higher and that side has less than 50% of spread dollars." : ""}</p>
         : lineModel ? <p>Progressive NBA model · Spreads and totals qualify at 55% or higher when the estimate also beats the price. Pending plays can change before lock.</p>
         : <p>Paper model grades · Full-game spreads and totals</p>}
     </div>
@@ -417,7 +417,7 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
       ? pregameAdjustmentLabel(Boolean(forecast.rollingFinal),forecast.market?.as_of ?? forecast.lockedAt)
       : selection?.label ?? missingPregameAdjustment : undefined;
     const datedGame = fullSlate && data.date === game.Date && games.filter(g => g["Game ID"] === game["Game ID"]).length === 1;
-    const v=sport==="NCAAM" && datedGame ? data.primarySpreads?.find(r=>r.policy==="ncaam-primary-spread-v1" && r.gameId===game["Game ID"] && r.date===game.Date
+    const v=sport==="NCAAM" && datedGame ? data.primarySpreads?.find(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && r.gameId===game["Game ID"] && r.date===game.Date
       && r.homeId===game["Home Team ID"] && r.awayId===game["Away Team ID"] && r.away===game["Away Team"] && r.home===game["Home Team"]
       && Date.parse(r.tipoff)===Date.parse(game["Game Time"])) : undefined;
     const primary:ProjectionSpread|undefined = replay

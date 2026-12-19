@@ -49,7 +49,12 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
   const spread = primaryCompact(view);
   const implied = view.evaluation?.score;
   const spreadQuote = implied ? undefined : fallback?.Spread;
-  const totalQuote = fallback?.Total;
+  const progressive = view.policy==="ncaam-progressive-v2" && implied?.totalLine != null;
+  const totalQuote = progressive ? undefined : fallback?.Total;
+  if (progressive) {
+    totalEdge=implied!.total-implied!.totalLine!;
+    totalPick=(totalEdge>0 ? "Over " : totalEdge<0 ? "Under " : "Even ")+implied!.totalLine;
+  }
   const live = !final && game.Status === "STATUS_IN_PROGRESS";
   const actual = [savedNumber(game["Away Score"]), savedNumber(game["Home Score"])];
   const showActual = (final || live) && actual.every(value => value !== null);
@@ -91,7 +96,7 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
     </div>)}
     <div className="nflAstraMarkets">
       <section aria-label="Spread projection">
-        <div className="nflAstraLabel">Spread{(spread.astraPrimary || pendingPrimary) && <span className="astraPrimaryBadge">{pendingPrimary ? "Pending" : "Graded Play"}</span>}</div>
+        <div className="nflAstraLabel">Spread{(spread.astraPrimary || pendingPrimary) && <span className="astraPrimaryBadge">{pendingPrimary ? "Pending" : "Graded Play"}{implied?.letter ? " · "+implied.letter : ""}</span>}</div>
         <strong title={spreadQuote?.selection ?? spread.selection} aria-label={spreadQuote?.selection ?? spread.selection}>
           {side === "Away" || side === "Home"
             ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
@@ -100,7 +105,9 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
         {spreadQuote?.detail && <div>{spreadQuote.detail}</div>}
         {implied && <div>{spread.detail}{market && <span style={{display:"block"}}>Model 1: {market}</span>}
           {combined && <span style={{display:"block"}}>Model 2: {combined}</span>}
-          {typeof money==="number" && money>=0 && money<=100 && <span style={{display:"block"}}>Spread money: {money}% (needs &lt;50%)</span>}</div>}
+          {progressive && implied?.money!=null && implied.tickets!=null
+            ? <span style={{display:"block"}}>Spread money: {implied.money}% · Bets: {implied.tickets}%</span>
+            : typeof money==="number" && money>=0 && money<=100 && <span style={{display:"block"}}>Spread money: {money}% (needs &lt;50%)</span>}</div>}
         {implied?.combinedHome === null && <div>{spread.grade}</div>}
       </section>
       <section aria-label="Total projection">
@@ -127,7 +134,7 @@ function isPrimaryTile(v:ProjectionSpread) {
   if (v.state!=="Locked" || v.grade!=="Primary" || v.evaluation.score.classification!=="Primary" || !v.sealedAt)
     return false;
   const seal=Date.parse(v.sealedAt), tip=Date.parse(v.tipoff);
-  return v.policy==="ncaam-primary-spread-v1" && seal>=tip-20*60_000 && seal<=tip-15*60_000;
+  return (v.policy==="ncaam-primary-spread-v1" || v.policy==="ncaam-progressive-v2") && seal>=tip-20*60_000 && seal<=tip-15*60_000;
 }
 
 const primaryStatus = (v:ProjectionSpread) => !v.evaluation || v.state==="Unavailable" ? "Unavailable"
@@ -136,7 +143,7 @@ const primaryStatus = (v:ProjectionSpread) => !v.evaluation || v.state==="Unavai
   : v.state==="Replay" ? undefined
   : v.evaluation.score.classification==="Watch" ? "Watch · Ungraded" : "No grade";
 export const primaryLabel = (v:ProjectionSpread) => v.evaluation
-  ? "Score implied by market total "+v.evaluation.score.total
+  ? v.policy==="ncaam-progressive-v2" && v.evaluation.score.totalLine != null ? "Progressive projection with venue adjustments" : "Score implied by market total "+v.evaluation.score.total
   : "Spread and score unavailable";
 export function primaryCompact(v:ProjectionSpread, graded=false):CompactMarket {
   const s=v.evaluation?.score;
@@ -146,7 +153,7 @@ export function primaryCompact(v:ProjectionSpread, graded=false):CompactMarket {
   if (!graded) {
     const astraPrimary=isPrimaryTile(v);
     return {name:"Spread",selection,astraPrimary,grade:astraPrimary ? undefined : primaryStatus(v),
-      detail:Math.abs(s.edge).toFixed(2)+" pt edge"};
+      detail:Math.abs(s.edge).toFixed(2)+(v.policy==="ncaam-progressive-v2" && s.edge<0 ? " pts against this side" : " pt edge")};
   }
 
   // Graded Plays keeps its existing evidence and pricing display.

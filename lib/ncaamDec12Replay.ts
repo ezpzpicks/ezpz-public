@@ -1,5 +1,5 @@
 // Presentation only. A replay has no policy ID, live grade, lock or settlement.
-import type { SpreadScore } from "./ncaamPrimarySpread";
+import type { Evaluation } from "./ncaamPrimaryEvidence";
 import type { SpreadView } from "./ncaamPrimaryStore";
 
 export const REPLAY_DATE = "2026-12-12";
@@ -29,6 +29,7 @@ type Capture = {
 );
 type Replay = {
   state: "Replay";
+  policy?: never;
   away: string;
   home: string;
   reason: string;
@@ -36,7 +37,7 @@ type Replay = {
   replayPrimary?: boolean;
   evaluation?: {
     quoteAt: string;
-    score: Omit<SpreadScore, "classification">;
+    score: Omit<Evaluation["score"], "classification">;
     odds?: never;
     oddsBasis?: never;
   };

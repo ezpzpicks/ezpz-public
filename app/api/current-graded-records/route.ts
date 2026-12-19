@@ -75,7 +75,7 @@ export async function GET(req:NextRequest) {
   const now=Date.now(),date=etDate(now);
   try {
     const rows=sport==="NBA" ? await readNbaProgressiveRecords(date,now) : sport==="NFL" ? await nflRecords(date,now)
-      : sport==="NCAAM" ? (await primaryRecords(date)).filter(r=>r.policy==="ncaam-primary-spread-v1" && r.date>="2026-12-13")
+      : sport==="NCAAM" ? (await primaryRecords(date)).filter(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && r.date>="2026-12-13")
         .map(r=>({id:`${r.date}|${r.gameId}|Spread`,date:r.date,market:"Spread",grade:r.grade,selection:`${r.selection} ${r.line>0?"+":""}${r.line}`,result:r.result}))
       : [];
     return NextResponse.json({ok:true,sport,rows},{headers});
