@@ -27,7 +27,7 @@ export function footballProjectionDisplay(row: Row, sport: "NFL" | "NCAAF"): Row
     || visitor !== footballTeamKey(away,sport) || host !== footballTeamKey(home,sport)
     || date !== etDate.format(tip) || (clockOnRow ? Date.parse(clockOnRow) !== tip
       : etClock.format(tip) !== row["Game Time"])) return row;
-  if (standalone) return standaloneMarketDisplay(row,t,tip) ? {...row} : row;
+  if (standalone) return standaloneMarketDisplay(row,t,tip,name => footballTeamKey(name,sport)) ? {...row} : row;
   const field = (key: string) => row[key]?.trim() ? Number(row[key]) : NaN;
   const line = field("Market Home Spread"), totalLine = field("Market Total");
   const savedMargin = field("Projected Margin"), savedTotal = field("Projected Total");

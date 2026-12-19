@@ -207,6 +207,28 @@ test('NCAAF progressive cards use the pinned line on both tabs and hide invalid 
  if(process.env.NCAAF_UI_SMOKE)fs.writeFileSync(process.env.NCAAF_UI_SMOKE,slate+grades);
 });
 
+test('NCAAF progressive validation accepts a known team alias but still requires the selected side and exact line',()=>{
+ const fixture=require('./fixtures/ncaaf-progressive-example.json');
+ const tracking=JSON.parse(fixture['Market Tracking JSON']);
+ const key=tracking.baseline_forecast_record_id.split('|');
+ key[2]='texas'; key[3]='boise state';
+ tracking.baseline_forecast_record_id=key.join('|');
+ const row={...fixture,Game:'Texas @ Boise St','Away Team':'Texas','Home Team':'Boise St',
+   'Spread Pick':'Boise State -6.5','Market Tracking JSON':JSON.stringify(tracking)};
+ const show=(r,fullSlate)=>render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,rows:[r],groups:[],today:r.Date}));
+ const slate=show(row,true);
+ assert.match(slate,/Boise State -6\.5/);
+ assert.match(slate,/Cover Probability/);
+ assert.match(slate,/Total projection/);
+ assert.doesNotMatch(slate,/No saved model forecast/);
+ assert.match(show(row,false),/>Graded Play</);
+ for(const pick of ['Texas -6.5','Boise State -7.5','Boise State +6.5','Boise State -6.50']){
+   const invalid={...row,'Spread Pick':pick};
+   assert.doesNotMatch(show(invalid,true),/Cover Probability|>Graded Play</);
+   assert.doesNotMatch(show(invalid,false),/>Graded Play</);
+ }
+});
+
 test("NCAAF forward fallback and mixed slates never surface legacy grades",()=>{
  const fresh=require("./fixtures/ncaaf-progressive-example.json");
  const legacy={...row("NCAAF",false),Date:fresh.Date,"Game ID":"legacy-test","Spread Grade":"A Spread","Total Grade":"B Total"};
