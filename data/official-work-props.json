@@ -173,5 +173,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600396/1641739/Made%20threes",
     "observedAt": "2026-12-19T13:39:24.440Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NFL",
+    "date": "2026-12-19",
+    "eventId": "2026_15_SEA_PHI",
+    "away": "SEA",
+    "home": "PHI",
+    "start": "2026-12-19T22:00:00.000Z",
+    "playerId": "00-0038543",
+    "player": "Jaxon Smith-Njigba",
+    "market": "Receiving Yards",
+    "side": "Over",
+    "line": 102.5,
+    "receipt": "reported-jaxon-smith-njigba-fanduel-102.5-20261219T131325000Z",
+    "book": "FanDuel",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nfl/props/jaxon-smith-njigba/",
+    "decidedAt": "2026-12-19T21:43:01.000Z",
+    "message": "https://chatgpt.com/c/6b26f6e1-e974-83e9-ad91-f3f825b070db?messageId=f7c6ecd3-bfb5-5208-ba57-3ff8b784ea80"
   }
 ]
