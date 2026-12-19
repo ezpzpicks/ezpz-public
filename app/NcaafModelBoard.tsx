@@ -231,13 +231,13 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
     const unique = rows.filter(x => x["Game ID"] === r["Game ID"]).length === 1;
     return [[r, {row, decision:checkedSpread(row,today,unique)}] as const];
   }));
-  const expiry = [...lineRows.values()].flatMap(({decision:d}) => d?.p.status === "pending"
+  const expiry = [...lineRows.values()].flatMap(({decision:d}) => d && (d.p.status === "pending" || d.p.totalGrade?.status === "pending")
     ? [{expiresAt:Math.min(d.tip-900000, Date.parse(d.info.decision_as_of)+5400000)}] : []);
   const now=usePendingGradeClock([
     ...(pending || []), ...expiry,
     ...scoreboardLines.map(line => ({expiresAt:Math.min(line.tip,line.observed+ncaafLineAge)})),
   ]);
-  const graded = [...lineRows.entries()].flatMap(([row,{decision}]) => decision?.p.status === "locked"
+  const graded = [...lineRows.entries()].flatMap(([row,{decision}]) => (decision?.p.status === "locked" || decision?.p.totalGrade?.status === "locked")
     ? [{row,game:row.Game,time:row["Game Time"] || row.Time || "",plays:[]}] : []);
   const progressiveSlate = usesProgressiveSlate(sport, today);
   const cards = fullSlate ? rows.map(row => {
@@ -274,7 +274,7 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
     {fullSlate ? <>{activeCards.map(card)}{completed.length ? <details className="completedGames" open={!activeCards.length}>
       <summary>Completed games <span>{completed.length}</span></summary><div className="completedGamesList">{completed.map(card)}</div>
     </details> : null}</> : cards.map(card)}
-    {!cards.length ? <div className="nbaCard">{fullSlate ? `No ${sport} games have been collected for this date.` : progressiveSlate || lineRows.size ? "No locked NCAAF spread grades for this slate." : rows.some(marketProjectionPending)
+    {!cards.length ? <div className="nbaCard">{fullSlate ? `No ${sport} games have been collected for this date.` : progressiveSlate || lineRows.size ? "No locked NCAAF grades for this slate." : rows.some(marketProjectionPending)
       ? `New ${sport} grades are pending. Updated projections are available in Projections.` : `No ${sport} model plays for this slate.`}</div> : null}
   </section>;
 }
