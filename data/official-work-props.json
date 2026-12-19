@@ -193,5 +193,10 @@
     "source": "https://linesmart.app/nfl/props/jaxon-smith-njigba/",
     "decidedAt": "2026-12-19T21:43:01.000Z",
     "message": "https://chatgpt.com/c/6b26f6e1-e974-83e9-ad91-f3f825b070db?messageId=f7c6ecd3-bfb5-5208-ba57-3ff8b784ea80"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NFL/2026_15_SEA_PHI/00-0038543/Receiving%20Yards",
+    "observedAt": "2026-12-19T21:53:41.580Z"
   }
 ]
