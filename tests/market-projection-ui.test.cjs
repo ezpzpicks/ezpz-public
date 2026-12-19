@@ -289,7 +289,8 @@ test('NCAAF dual projections show the two same-side probabilities and line-based
  const show=(fullSlate)=>render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,rows:[{...row,'Market Tracking JSON':JSON.stringify(c)}],groups:[],today:row.Date}));
  assert.match(show(true),/Model 1: 61\.6%/);
  assert.match(show(true),/Model 2: 57\.0%/);
- assert.match(show(true),/Projected total/);
+ assert.doesNotMatch(show(true),/Projected total:/);
+ assert.match(show(true),/Line-based total/);
  assert.match(show(true),/Independent drive total/);
  assert.equal((show(true).match(/Graded Play</g)||[]).length,1);
  assert.doesNotMatch(show(false),/Total projection/);
@@ -318,6 +319,14 @@ test('NCAAF total-only lock appears in Graded Plays without showing an ungraded 
  const full=show(true), graded=show(false);
  assert(full.querySelector('[aria-label="Spread projection"]'));
  assert.match(full.querySelector('[aria-label="Total projection"]').textContent,/Graded Play.*Model 1: 59\.9%.*Model 2: 57\.0%/);
+ const metadata = (label) => full.querySelector(`[aria-label="${label} projection"] > strong + div`);
+ for(const market of ['Spread','Total']){
+  assert(metadata(market).classList.contains('ncaafAstraMarketMetrics'));
+  const lines=[...metadata(market).children].map(el=>[el.tagName,el.getAttribute('style'),el.textContent.split(':')[0]]);
+  assert.deepEqual(lines,[['SPAN','display:block','Model 1'],['SPAN','display:block','Model 2']]);
+ }
+ assert.doesNotMatch(full.querySelector('[aria-label="Total projection"]').textContent,/Projected total/i);
+ assert.match(full.querySelector('details').textContent,/Line-based total/);
  assert.match(graded.querySelector('[aria-label="Total projection"]').textContent,/Graded Play/);
  assert(!graded.querySelector('[aria-label="Spread projection"]'));
  const odds = p.totalGrade.odds;

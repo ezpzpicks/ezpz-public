@@ -70,7 +70,7 @@ export default function NcaafProgressiveCard({row,decision,now,stale,time,status
       {(!grades || locked) && <section aria-label="Spread projection" style={grades && !totalLocked ? {gridColumn:"1 / -1"} : undefined}>
         <div className="nflAstraLabel">Spread{(locked || pending) && <span>{locked ? "Graded Play" : "Pending"}</span>}</div>
         <strong>{row["Spread Pick"]}</strong>
-        <div>{points(p.edge)} pt edge{confirmation ? <>
+        <div className="ncaafAstraMarketMetrics">{points(p.edge)} pt edge{confirmation ? <>
           <span style={{display:"block"}}>Model 1: {(p.probability*100).toFixed(1)}%</span>
           <span style={{display:"block"}}>Model 2: {model2===null ? "Unavailable" : `${(model2*100).toFixed(1)}%`}</span>
         </> : <CoverProbability value={p.probability}/>}</div>
@@ -79,13 +79,11 @@ export default function NcaafProgressiveCard({row,decision,now,stale,time,status
       {(!grades || totalLocked) && <section aria-label="Total projection" style={grades && !locked ? {gridColumn:"1 / -1"} : undefined}>
         <div className="nflAstraLabel">Total{(totalLocked || totalPending) && <span>{totalLocked ? "Graded Play" : "Pending"}</span>}</div>
         <strong>{row["Total Pick"]}</strong>
-        <div>{points(Number(row["Total Edge"]))} pt edge</div>
-        {p.lineTotal && <div>Projected total: {p.lineTotal.projection.toFixed(1)}</div>}
-        {totalGrade && row["Total Pick"] !== "No total edge" && <>
-          <div>Model 1: {(totalGrade.model1*100).toFixed(1)}%</div>
-          <div>Model 2: {(totalGrade.model2*100).toFixed(1)}%</div>
-          {totalLocked && <div>{totalGrade.odds == null ? "−110 (grading reference)" : (totalGrade.odds>0?"+":"")+totalGrade.odds}{totalResult && " · "+totalResult}</div>}
-        </>}
+        <div className="ncaafAstraMarketMetrics">{points(Number(row["Total Edge"]))} pt edge{totalGrade && row["Total Pick"] !== "No total edge" && <>
+          <span style={{display:"block"}}>Model 1: {(totalGrade.model1*100).toFixed(1)}%</span>
+          <span style={{display:"block"}}>Model 2: {(totalGrade.model2*100).toFixed(1)}%</span>
+        </>}</div>
+        {totalLocked && <div>{totalGrade.odds == null ? "−110 (grading reference)" : (totalGrade.odds>0?"+":"")+totalGrade.odds}{totalResult && " · "+totalResult}</div>}
       </section>}
     </div>
     <details><summary>Matchup details</summary>
