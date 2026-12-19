@@ -70,7 +70,7 @@ export function ncaafPaperGrades(margin: number, total: number, homeLine: number
   return { Spread: spread, Total: points };
 }
 
-export function standaloneMarketDisplay(row: Row, t: Row, tip: number) {
+export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: (name: string) => string) {
   const locked = Date.parse(row["Market Tracking Updated At"]), observed = Date.parse(t.decision_as_of);
   const captured = Date.parse(t.baseline_captured_at), lead = tip - observed;
   const homeLine = numeric(row["Market Home Spread"]), totalLine = numeric(row["Market Total"]);
@@ -99,11 +99,18 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number) {
         || !/^[a-f0-9]{64}$/.test(t.input_digest) || p.evidence.last.line !== homeLine) return null;
       const c = progressiveSpread(t.baseline_margin, p.evidence, prices.Spread);
       const name = row[c.side === "home" ? "Home Team" : "Away Team"];
+      // The schedule and the saved spread can use different display names for
+      // the same school. Verify canonical identity and the exact signed line.
+      const suffix = ` ${c.line > 0 ? "+" : ""}${c.line}`;
+      const pick = row["Spread Pick"] || "";
+      const selectedTeam = name ? teamKey(name) : "";
+      const matchesPick = selectedTeam !== "" && pick.endsWith(suffix)
+        && teamKey(pick.slice(0, -suffix.length)) === selectedTeam;
       const tipStatus = progressiveStatus(t.final_pregame, tip, observed, locked, c.qualifies);
       if (p.status !== tipStatus || p.qualifies !== c.qualifies || p.odds !== c.odds
         || !close(p.margin, margin) || !close(c.margin, margin) || !close(c.edge, p.edge)
         || !close(c.probability, p.probability) || !close(c.push, p.push) || !close(c.probability, numeric(row["Spread Probability"]))
-        || c.side !== p.side || c.line !== p.line || row["Spread Pick"] !== `${name} ${c.line > 0 ? "+" : ""}${c.line}`
+        || c.side !== p.side || c.line !== p.line || !matchesPick
         || ncaafAmericanPrice(row["Spread Odds"]) !== c.odds || !close(numeric(row["Spread Edge"]),Math.abs(c.edge))
         || !close(numeric(row["Total Edge"]),Math.abs(total-totalLine))
         || row["Total Pick"] !== (Math.abs(total-totalLine)<1e-9 ? "No total edge" : `${total>totalLine?"Over":"Under"} ${totalLine}`)) return null;
