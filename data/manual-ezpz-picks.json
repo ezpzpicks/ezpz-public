@@ -2521,6 +2521,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick at 20:45:27Z. Exact Astra Primary sealed at 20:40:23.415Z; all four ScoresAndOdds markets froze at 20:40:08.690Z. DraftKings -115 through ESPN, reported by Work. Exact +9.5 only; play to -124 given Model 1 break-even."
+    },
+    {
+      "id": "manual_20261219_ncaam_401924958_spread_uno_plus7_5",
+      "gameId": "401924958",
+      "sport": "NCAAM",
+      "game": "LSU New Orleans Privateers @ Houston Christian Huskies",
+      "gameTime": "2026-12-19T21:30:00.000Z",
+      "market": "Spread",
+      "selection": "LSU New Orleans Privateers +7.5",
+      "line": 7.5,
+      "odds": "-112",
+      "date": "2026-12-19",
+      "approvedAt": "2026-12-19T21:15:23.000Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick at 21:15:23Z. Exact Astra Primary sealed at 21:10:12.600Z; paired ScoresAndOdds quote frozen at 21:10:07.453Z. Price reported by Work. Exact +7.5 only; Work play-to -122."
     }
   ]
 }
