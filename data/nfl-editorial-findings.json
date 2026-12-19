@@ -1022,5 +1022,137 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_15_SEA_PHI",
+    "kickoff": "2026-12-19T22:00:00.000Z",
+    "playerId": "00-0038543",
+    "market": "Receiving Yards",
+    "kind": "finding",
+    "id": "finding_astra63_2026_15_SEA_PHI_00_0038543",
+    "date": "2026-12-19",
+    "team": "SEA",
+    "player": "Jaxon Smith-Njigba",
+    "angle": "Work Pick · Over 102.5 receiving yards",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Philadelphia has allowed 7.48 yards per pass attempt and 44 gains of 20+ yards. Smith-Njigba has 1,548 yards on 129 targets; Work projects 98–116 receiving yards.",
+    "sample": "2026 NFL regular season through Week 14; 13 team games unless noted.",
+    "caveat": "At 102.5 only. Pass for material route limitations, adverse quarterback news or a materially worse passing forecast. Seattle’s low passing volume and Philadelphia’s recent lower press usage are the main risks.",
+    "source": "https://www.nfl.com/teams/philadelphia-eagles/stats",
+    "observedAt": "2026-12-19T13:13:16.000Z",
+    "reviewedAt": "2026-12-19T13:13:16.000Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/teams/philadelphia-eagles/stats",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Philadelphia opponent yards per pass attempt",
+          "value": "7.48",
+          "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/jaxon-smith-njigba/stats/logs/2026/",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Smith-Njigba receiving yards and targets",
+          "value": "1,548 on 129",
+          "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "2026_15_CHI_BUF",
+    "kickoff": "2026-12-20T01:20:00.000Z",
+    "playerId": "00-0037261",
+    "market": "Receptions",
+    "kind": "finding",
+    "id": "finding_astra63_2026_15_CHI_BUF_00_0037261",
+    "date": "2026-12-19",
+    "team": "BUF",
+    "player": "Khalil Shakir",
+    "angle": "Work Pick · Over 4.5 receptions",
+    "grade": "B+",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Chicago allowed 7.41 yards per pass attempt and is missing defensive backs. Shakir made 17 catches on 22 targets over three games; Work projects 4.8–5.7 receptions.",
+    "sample": "2026 NFL regular season through Week 14; 13 team games unless noted.",
+    "caveat": "At 4.5 only. Pass if route participation projects materially below 80% or short-area role changes. Chicago allowed only a 57.5% catch rate to slot receivers.",
+    "source": "https://www.nfl.com/teams/chicago-bears/stats",
+    "observedAt": "2026-12-19T13:13:16.000Z",
+    "reviewedAt": "2026-12-19T13:13:16.000Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/teams/chicago-bears/stats",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Chicago opponent yards per pass attempt",
+          "value": "7.41",
+          "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/khalil-shakir/stats/logs/2026/",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Shakir catches and targets",
+          "value": "17 on 22 in last 3 games",
+          "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "2026_15_CHI_BUF",
+    "kickoff": "2026-12-20T01:20:00.000Z",
+    "playerId": "00-0039918",
+    "market": "Passing Yards",
+    "kind": "finding",
+    "id": "finding_astra63_2026_15_CHI_BUF_00_0039918",
+    "date": "2026-12-19",
+    "team": "CHI",
+    "player": "Caleb Williams",
+    "angle": "Work Pick · Under 252.5 passing yards",
+    "grade": "B-",
+    "support": "Conditional",
+    "rank": 2,
+    "why": "Buffalo has allowed 94 scramble passing yards and just three completions of 40+ yards. Work projects 205–230 passing yards on 30–33 attempts.",
+    "sample": "2026 NFL regular season through Week 14; 13 team games unless noted.",
+    "caveat": "Use the exact 252.5. Buffalo is strong against off-script throws, but a negative game script and repeated passing downs could raise volume.",
+    "source": "https://www.nfl.com/teams/buffalo-bills/stats",
+    "observedAt": "2026-12-19T13:13:16.000Z",
+    "reviewedAt": "2026-12-19T13:13:16.000Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/teams/buffalo-bills/stats",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Buffalo passing plays gaining 40+ yards allowed",
+          "value": "3 on 463 attempts",
+          "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/caleb-williams/stats/logs/2026/",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Williams scramble passing yards",
+          "value": "387 in 2026 season to date",
+          "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
+        }
+      ]
+    }
   }
 ]

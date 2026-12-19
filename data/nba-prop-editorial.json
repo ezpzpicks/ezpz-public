@@ -6044,5 +6044,182 @@
     "observedAt": "2026-12-19T13:13:48.000Z",
     "receipt": "reported-toumani-camara-hardrockbet-2.5-20261219T131348000Z",
     "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600397",
+    "playerId": "1629048",
+    "market": "Rebounds",
+    "espnEventId": "401910146",
+    "espnPlayerId": "4348700",
+    "date": "2026-12-19",
+    "tip": "2026-12-20T00:00:00.000Z",
+    "away": "ORL",
+    "home": "ATL",
+    "team": "ORL",
+    "player": "Goga Bitadze",
+    "grade": "B-",
+    "rank": 1,
+    "why": "Atlanta missed 1,341 shots in 26 games. Bitadze grabbed 48 rebounds in roughly 148 minutes over five games. Work projects 9–11 rebounds.",
+    "sample": "2026–27 regular season through Dec. 18; Work pregame review.",
+    "caveat": "Over 8.5 only. Pass if he stops starting or credible minutes fall below 28; Carter returning could change closing minutes.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Atlanta missed field goals",
+          "value": "51.58 per game",
+          "sample": "2026–27 regular season through Dec. 18; Work pregame review."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1629048",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Bitadze rebounds",
+          "value": "48 over the last five",
+          "sample": "2026–27 regular season through Dec. 18; Work pregame review."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-19T13:13:16.000Z",
+    "source": "https://www.nba.com/game/orl-vs-atl-0022600397"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600397",
+    "playerId": "1629048",
+    "market": "Rebounds",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": -110,
+    "source": "https://linesmart.app/nba/props/goga-bitadze/",
+    "observedAt": "2026-12-19T13:13:26.000Z",
+    "receipt": "reported-goga-bitadze-draftkings-8.5-20261219T131326000Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600398",
+    "playerId": "1642843",
+    "market": "Assists",
+    "espnEventId": "401910147",
+    "espnPlayerId": "5041939",
+    "date": "2026-12-19",
+    "tip": "2026-12-20T01:00:00.000Z",
+    "away": "CHI",
+    "home": "DAL",
+    "team": "DAL",
+    "player": "Cooper Flagg",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Chicago allows 54.9 paint points per game. Flagg averaged 14.2 potential assists and has had 13, 13, 11, 10 and 8 assists in his last five. Work projects 8.6–10.3 assists.",
+    "sample": "2026–27 regular season through Dec. 18; Work pregame review.",
+    "caveat": "Over 8.5 only. Pass if primary creation changes or projected workload falls below 36 minutes. Chicago can force turnovers and an independent projection was 8.3.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Chicago opponent paint scoring",
+          "value": "54.9 per game",
+          "sample": "2026–27 regular season through Dec. 18; Work pregame review."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1642843",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Flagg potential assists",
+          "value": "14.2 per game",
+          "sample": "2026–27 regular season through Dec. 18; Work pregame review."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-19T13:13:16.000Z",
+    "source": "https://www.nba.com/game/chi-vs-dal-0022600398"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600398",
+    "playerId": "1642843",
+    "market": "Assists",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "overOdds": -112,
+    "source": "https://linesmart.app/nba/props/cooper-flagg/",
+    "observedAt": "2026-12-19T13:13:26.000Z",
+    "receipt": "reported-cooper-flagg-fanduel-8.5-20261219T131326000Z",
+    "thesis": "Over"
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600399",
+    "playerId": "1627750",
+    "market": "Made threes",
+    "espnEventId": "401910148",
+    "espnPlayerId": "3936299",
+    "date": "2026-12-19",
+    "tip": "2026-12-20T02:00:00.000Z",
+    "away": "LAL",
+    "home": "DEN",
+    "team": "DEN",
+    "player": "Jamal Murray",
+    "grade": "B+",
+    "rank": 1,
+    "why": "The Lakers allow a 44.3% opponent three-point attempt share. Murray averaged 7.7 attempts over his last ten. Work projects 3.0–3.6 makes.",
+    "sample": "2026–27 regular season through Dec. 18; Work pregame review.",
+    "caveat": "Over 2.5 only. Pass if he is limited, projects below seven attempts, or Denver redistributes perimeter usage.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Lakers opponent three-point attempt share",
+          "value": "44.3%",
+          "sample": "2026–27 regular season through Dec. 18; Work pregame review."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1627750",
+      "observedAt": "2026-12-19T13:13:16.000Z",
+      "metrics": [
+        {
+          "label": "Murray three-point attempts",
+          "value": "7.7 per game over the last ten",
+          "sample": "2026–27 regular season through Dec. 18; Work pregame review."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-19T13:13:16.000Z",
+    "source": "https://www.nba.com/game/lal-vs-den-0022600399"
+  },
+  {
+    "kind": "market",
+    "eventId": "0022600399",
+    "playerId": "1627750",
+    "market": "Made threes",
+    "book": "Hard Rock Bet",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "overOdds": -115,
+    "source": "https://linesmart.app/nba/props/jamal-murray/",
+    "observedAt": "2026-12-19T13:13:26.000Z",
+    "receipt": "reported-jamal-murray-hardrockbet-2.5-20261219T131326000Z",
+    "thesis": "Over"
   }
 ]
