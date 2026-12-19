@@ -1,5 +1,5 @@
 // These were selected by Astra before kickoff and published after kickoff.
-// They are tracked on Player Props only, never added to the pregame records ledger.
+// They are tracked separately from the pregame records ledger.
 export const lateWorkDate = "2026-12-13";
 export const lateWorkReportAt = "2026-12-13T17:41:48.266Z";
 export const lateWorkAddedAt = "2026-12-13T18:09:10.976Z";
@@ -186,3 +186,13 @@ export function latePropResult(payload:unknown, game:Game, pick:Pick):LateResult
   return {actual,status:actual===pick.line?"Push":(pick.side==="Over"?actual>pick.line:actual<pick.line)?"Win":"Loss",source:source(game.eventId)};
 }
 export function workPropKey(game:Game,pick:Pick){return game.eventId+":"+pick.playerId;}
+
+/** Presentation rows only. Never merge these into signed pregame or official records. */
+export function lateWorkRecordRows(results: Record<string, LateResult> | null) {
+  return lateWorkDec13.flatMap(game => game.picks.map(pick => {
+    const id = workPropKey(game, pick);
+    return {id: "late:" + id, date: lateWorkDate, game: game.matchup,
+      selection: `${pick.player} ${pick.side} ${pick.line}`, market: pick.market, grade: pick.grade,
+      result: results?.[id]?.status ?? "Pending"};
+  }));
+}

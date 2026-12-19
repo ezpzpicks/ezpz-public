@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { recordResult } from "../lib/currentRecordEra";
+import { lateWorkDate, lateWorkRecordRows, type LateResult } from "../lib/nflLateWorkProps";
 
 type ResultRow = {id:string;date:string;game?:string;selection:string;market:string;grade?:string;result:string;basis?:string};
 
@@ -48,6 +49,28 @@ function RecordsList({sport,type,empty}:{sport:string;type:"grades"|"props";empt
   return <LeagueResults rows={rows} empty={empty}/>;
 }
 
+function LateWorkPropRecords() {
+  const [results,setResults]=useState<Record<string,LateResult>|null>(null),[error,setError]=useState(false),[attempt,retry]=useState(0);
+  useEffect(()=>{
+    const ctrl=new AbortController();
+    setError(false);
+    fetch("/api/late-work-prop-results?date="+lateWorkDate,{signal:ctrl.signal,cache:"no-store"}).then(async response=>{
+      const body=await response.json();
+      if(!response.ok || body.ok!==true || body.date!==lateWorkDate || !body.results ||
+        typeof body.results!=="object" || Array.isArray(body.results)) throw Error("Late-tracked results unavailable");
+      if(!ctrl.signal.aborted)setResults(body.results);
+    }).catch(()=>{if(!ctrl.signal.aborted)setError(true)});
+    return ()=>ctrl.abort();
+  },[attempt]);
+  return <section aria-label="Late-tracked Work props">
+    <h4>Late-tracked Work props</h4>
+    <p className="currentRecordNote">Work made these picks before kickoff. They were posted late and are tracked separately from the regular record.</p>
+    {error && <p className="currentRecordNote" role="alert">Results unavailable. <button type="button" onClick={()=>retry(n=>n+1)}>Try again</button></p>}
+    {results && <LeagueResults rows={lateWorkRecordRows(results)} empty="No late-tracked Work props yet."/>}
+    {!results && !error && <p className="currentRecordNote" role="status">Loading late-tracked results…</p>}
+  </section>;
+}
+
 export default function RecordsSurface({sport,official}:{sport:string;official:ReactNode}) {
   return <div className="recordsSurface" aria-label={`${sport} Records`}>
     <div className="nbaIntro"><h2>{sport} Records</h2><p className="currentRecordNote">Current models and Work picks only.</p></div>
@@ -57,6 +80,7 @@ export default function RecordsSurface({sport,official}:{sport:string;official:R
     </section>
     <section className="currentRecordSection" aria-label="Player Props"><h3>Player Props</h3>
       <RecordsList key={sport+":props"} sport={sport} type="props" empty="No Work player props recorded yet."/>
+      {sport==="NFL" && <LateWorkPropRecords/>}
     </section>
   </div>;
 }

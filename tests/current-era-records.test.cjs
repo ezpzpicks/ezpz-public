@@ -37,3 +37,18 @@ test('Records Work-only prop endpoint omits unsigned scouting without changing s
   assert(!work.rows.some(r=>r.selection.includes('No eligible line')));
  }
 });
+
+test('NFL late-tracked props are shown separately without blending the signed record',()=>{
+ const {lateWorkRecordRows,lateWorkDec13,workPropKey}=require('../lib/nflLateWorkProps.ts');
+ for(const sport of ['MLB','NFL','NCAAF','NBA','NCAAM']){
+  const h=render(RecordsSurface,{sport,official:null});
+  assert.equal(h.includes('<h4>Late-tracked Work props</h4>'),sport==='NFL');
+ }
+ const entries=lateWorkDec13.flatMap(g=>g.picks.map(p=>[workPropKey(g,p),p]));
+ const results=Object.fromEntries(entries.map(([id,p])=>[id,{status:p.player==='DeVonta Smith'?'Loss':'Win'}]));
+ const rows=lateWorkRecordRows(results);
+ assert.equal(new Set(rows.map(r=>r.id)).size,8);
+ assert(rows.every(r=>r.id.startsWith('late:')));
+ assert.match(render(LeagueResults,{rows,empty:'No results'}),/7–1–0/);
+ assert.match(render(LeagueResults,{rows:lateWorkRecordRows({}),empty:'No results'}),/Pending<\/span><strong>8/);
+});
