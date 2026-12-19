@@ -854,3 +854,42 @@ test('college display labels come only from unambiguous provider codes and leave
   assert.deepEqual(await read('NCAAM', ''), { ok: true, sport: 'NCAAM', logos: college.logos });
   assert.deepEqual(await read('NFL'), { ok: true, sport: 'NFL', logos: college.logos });
 });
+
+test('progressive policy is pinned at enrollment, then locks and settles only its spread', async (t) => {
+  const { g,w,set,refresh,freeze,read,settle,payloads } = database(t);
+  const envKeys=['NCAAM_PROGRESSIVE_FROM_ET','NCAAM_PROGRESSIVE_V2_PACK'];
+  const previous=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
+  t.after(()=>{for(const [k,v] of Object.entries(previous)) if(v==null) delete process.env[k]; else process.env[k]=v;});
+  process.env.NCAAM_PROGRESSIVE_FROM_ET=g.Date;
+  // Synthetic coefficients to exercise a qualifying home favorite through storage, routes and records.
+  const target={scale:12,market:{beta:[.4,0,0,0,0,0,0,0]},team:{beta:[0,0,0,0,0]}};
+  process.env.NCAAM_PROGRESSIVE_V2_PACK=require('node:zlib').gzipSync(JSON.stringify({
+    weights:{training_cutoff:'2026-11-30T13:00Z',S:target,T:target},seedThrough:'2026-12-12',
+    finals:[{id:'999',tip:Date.parse('2026-12-01T00:00Z'),available:Date.parse('2026-12-01T03:00Z'),
+      homeId:g['Home Team ID'],awayId:g['Away Team ID'],spread:4,total:6}]
+  })).toString('base64');
+  await refresh();
+  assert.equal(payloads(store.primaryDataset)[0].policy,'ncaam-progressive-v2');
+  delete process.env.NCAAM_PROGRESSIVE_FROM_ET;
+  assert.deepEqual((await freeze()).errors,[]);
+  assert.equal(payloads(store.primaryDataset).length,2);
+  set(w.decision);
+  const [locked]=await read();
+  assert.equal(locked.policy,'ncaam-progressive-v2');
+  assert.equal(locked.grade,'Primary');
+  assert.equal(locked.evaluation.score.letter,'A+');
+  assert.equal(locked.evaluation.score.side,'Home');
+  assert.equal(locked.evaluation.score.line,-33.5);
+  assert.ok(locked.evaluation.score.venueSpread>0);
+  assert.equal((await store.primaryRecords(g.Date))[0].grade,'A+');
+  settle(70,105);
+  const [record]=await store.primaryRecords(g.Date);
+  assert.equal(record.result,'W');
+  assert.equal(record.policy,'ncaam-progressive-v2');
+  stubOtherSurfaces(t);
+  const b=(await request('sport-public-data',g.Date)).ncaamMarket;
+  assert.equal(b.primarySpreads[0].evaluation.score.letter,'A+');
+  assert.equal(b.primarySpreadRecords[0].result,'W');
+  assert.deepEqual(b.ezpzSelections,[]);
+  assert.equal(b.primarySpreads[0].evaluation.score.totalGrade,undefined);
+});

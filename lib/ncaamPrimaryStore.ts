@@ -13,6 +13,9 @@ import {
 } from "./ncaamPrimaryEvidence";
 import { classification, PRIMARY_POLICY } from "./ncaamPrimarySpread";
 
+import { NCAAM_PROGRESSIVE, progressiveNcaamGrade, type VenueFinal } from "./ncaamProgressive";
+import { readNcaamVenueHistory } from "./ncaamVenueHistory";
+
 export const primaryDataset = "ncaam_primary_spreads_v1";
 const q = (s: string) => "'" + s.replaceAll("'", "''") + "'";
 const iso = (t: number) => new Date(t).toISOString();
@@ -23,6 +26,18 @@ const scope = "sport='NCAAM' AND dataset='" + primaryDataset + "'";
 const firstSlate = "2026-12-13";
 const earliestCutover = firstSlate + "T05:00:00.000Z"; // midnight ET
 export const primaryCutoverSql = `(SELECT snapshot_time FROM dataset_rows WHERE ${scope} AND row_index=0 AND market='Activation')`;
+const policyForNewEnrollment = (date: string, now: number) => {
+  const from = process.env.NCAAM_PROGRESSIVE_FROM_ET;
+  // Immutable enrollments prevent any replacement of games already assigned a model.
+  return from && /^20\d{2}-\d{2}-\d{2}$/.test(from) && date >= from &&
+    new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(now)>=from
+    ? NCAAM_PROGRESSIVE : PRIMARY_POLICY;
+};
+async function venueFor(date:string, games:Row[], now:number, needed:boolean):Promise<VenueFinal[] | undefined> {
+  if (!needed) return undefined;
+  try { return await readNcaamVenueHistory(date,games,now); }
+  catch (e) { console.error("[ncaam-progressive] Venue history unavailable",e instanceof Error ? e.message : String(e)); return undefined; }
+}
 const enabled = () => process.env.VERCEL_ENV === "production" && process.env.NCAAM_PRIMARY_SPREAD_ENABLED === "1";
 
 function cutoverTime(rows: Row[]) {
@@ -74,7 +89,7 @@ function insert(g: Row, value: Enrollment | Evaluation, guard: string) {
     .join(" AND ");
   return `INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at)
     SELECT 'NCAAM','${primaryDataset}',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE ${scope}),
-    ${date},${key},${q(value.away + " @ " + value.home)},'${stage}',${q("score" in value ? value.recordId! : PRIMARY_POLICY)},'',
+    ${date},${key},${q(value.away + " @ " + value.home)},'${stage}',${q("score" in value ? value.recordId! : value.policy)},'',
     ${q(JSON.stringify(value))},'',${clock},${clock}
     WHERE (${guard}) AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${scope} AND date_key=${date} AND game_key=${key} AND market='${stage}')
     AND (SELECT COUNT(*) FROM dataset_rows WHERE ${schedule})=1
@@ -131,10 +146,13 @@ export async function advancePrimary(
     AND game_key IN (${ready.map((g) => q(g["Game Key"])).join(",")})`,
       ])
     : [[]];
+  const progressiveGames = ready.filter(g => rows.some(r => r.game_key===g["Game Key"] &&
+    r.market==="Enrolled" && JSON.parse(r.payload_json).policy===NCAAM_PROGRESSIVE));
+  const venueFinals = await venueFor(date,progressiveGames,now,progressiveGames.length>0);
   const attempts = new Map<string, string>();
   for (const g of due) {
     const key = g["Game Key"],
-      id = identity(g),
+      id = identity(g,policyForNewEnrollment(date,now)),
       w = gradeWindow(id.tipoff),
       ev = evidence.get(id.gameId);
     try {
@@ -151,7 +169,8 @@ export async function advancePrimary(
       }
       if (!ready.includes(g)) continue;
       const binding = rows.find((r) => r.game_key === key && r.market === "Enrolled")!;
-      if (!matches(g, JSON.parse(binding.payload_json)) || !(Date.parse(binding.imported_at) < w.earliestFinal))
+      const entry: Enrollment = JSON.parse(binding.payload_json);
+      if (!matches(g, entry) || !(Date.parse(binding.imported_at) < w.earliestFinal))
         throw Error("Enrollment conflict");
       const source = archive.filter((r) => r.game_key === key);
       const quotes = source.map((r) => {
@@ -159,7 +178,7 @@ export async function advancePrimary(
         if (side.Market !== r.market || side.Selection !== r.selection) throw Error("Archive identity conflict");
         return side;
       });
-      const v = evaluatePrimary(g, quotes, ev, forecasts, bases, activation, now, true);
+      const v = evaluatePrimary(g, quotes, ev, forecasts, bases, activation, now, true, true, entry.policy, venueFinals);
       if (!v.recordId || !v.lockedAt) throw Error(v.reason || "Missing paired spread forecast");
       const event = `sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}`;
       const frozen = `${event} AND dataset='public_split_snapshots'`;
@@ -199,7 +218,7 @@ function validLock(v: Evaluation, sealed: string, now: number) {
   const s = v.score,
     stamp = Date.parse(sealed);
   return (
-    v.policy === PRIMARY_POLICY &&
+    (v.policy === PRIMARY_POLICY || v.policy === NCAAM_PROGRESSIVE) &&
     v.recordId &&
     v.baselineId &&
     v.historyDigest &&
@@ -212,12 +231,20 @@ function validLock(v: Evaluation, sealed: string, now: number) {
     Date.parse(v.ratingsAt || "") <= at &&
     s.combinedHome !== null &&
     [s.marketHome, s.combinedHome, s.homeCover].every((p) => p > 0 && p < 1) &&
-    s.homeCover === (s.marketHome + s.combinedHome) / 2 &&
-    s.side === (s.homeCover > 0.5 ? "Home" : s.homeCover < 0.5 ? "Away" : "Even") &&
+    (v.policy === PRIMARY_POLICY
+      ? s.homeCover === (s.marketHome + s.combinedHome) / 2 &&
+        s.side === (s.homeCover > .5 ? "Home" : s.homeCover < .5 ? "Away" : "Even")
+      : s.side === (s.marketHome > .5 ? "Home" : s.marketHome < .5 ? "Away" : "Even") &&
+        typeof s.money==="number" && typeof s.tickets==="number" && s.letter===progressiveNcaamGrade(
+          Math.max(s.marketHome,1-s.marketHome),s.money,s.tickets) &&
+        s.classification === (s.letter ? "Primary" : "Below threshold") &&
+        typeof s.totalLine==="number" && s.totalLine>0 &&
+        [s.venueSpread,s.venueTotal,s.projectedHomeEdge,s.edge].every(Number.isFinite)
+    ) &&
     Number.isFinite(s.homeLine) &&
     s.homeLine !== 0 &&
     s.line === (s.side === "Home" ? s.homeLine : -s.homeLine) &&
-    s.classification === classification(s.marketHome, s.combinedHome, s.homeMoney, s.awayMoney)
+    (v.policy !== PRIMARY_POLICY || s.classification === classification(s.marketHome, s.combinedHome, s.homeMoney, s.awayMoney))
   );
 }
 
@@ -237,6 +264,10 @@ export async function primaryBoard(
   // badges only for upcoming decisions. A read can never activate a policy.
   const cutover = cutoverTime(rows) ?? (enabled() ? Math.max(now, Date.parse(earliestCutover)) : Infinity);
   const byId = new Map(bases.map((f) => [f.recordId, f]));
+  const progressivePreviews = games.filter(g=>g.Status==="STATUS_SCHEDULED" && rows.some(r=>
+    r.game_key===g["Game Key"] && r.market==="Enrolled" && JSON.parse(r.payload_json).policy===NCAAM_PROGRESSIVE) &&
+    !rows.some(r=>r.game_key===g["Game Key"] && r.market==="Locked") && now < gradeWindow(g["Game Time"]).decision);
+  const venueFinals = await venueFor(date,progressivePreviews,now,progressivePreviews.length>0);
   const out: SpreadView[] = [];
   for (const game of games) {
     const event = rows.filter((r) => r.game_key === game["Game Key"]);
@@ -271,9 +302,9 @@ export async function primaryBoard(
       if (locks.length) {
         const r = locks[0],
           v: Evaluation = JSON.parse(r.payload_json);
-        if (!matches(game, v) || !validLock(v, r.imported_at, now)) throw Error("Invalid saved spread");
+        if (v.policy!==entry.policy || !matches(game, v) || !validLock(v, r.imported_at, now)) throw Error("Invalid saved spread");
         out.push({
-          ...id,
+          ...identity(game,v.policy),
           evaluation: v,
           state: now < decision ? "Preview" : "Locked",
           sealedAt: r.imported_at,
@@ -296,10 +327,12 @@ export async function primaryBoard(
         now,
         frozen,
         false,
+        entry.policy,
+        venueFinals,
       );
       out.push({
-        ...id,
-        evaluation,
+        ...identity(game,entry.policy),
+        evaluation: entry.policy===NCAAM_PROGRESSIVE && !evaluation.recordId ? undefined : evaluation,
         state: evaluation.recordId ? "Preview" : "Market only",
         grade: null,
         expiresAt: decision,
@@ -325,7 +358,7 @@ export async function primaryRecords(date: string) {
   type RecordRow = Pick<
     Evaluation,
     "date" | "gameId" | "policy" | "recordId" | "quoteAt" | "odds" | "oddsBasis"
-  > & { grade: "Primary"; selection: string; line: number; result: string };
+  > & { grade: string; selection: string; line: number; result: string };
   const results = new Map<string, RecordRow>();
   for (const r of rows) {
     const v: Evaluation = JSON.parse(r.payload_json);
@@ -367,7 +400,7 @@ export async function primaryRecords(date: string) {
       date: v.date,
       gameId: v.gameId,
       policy: v.policy,
-      grade: "Primary",
+      grade: v.score.letter ?? "Primary",
       recordId: v.recordId,
       quoteAt: v.quoteAt,
       line: v.score.line,
