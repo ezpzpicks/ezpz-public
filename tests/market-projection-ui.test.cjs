@@ -3,11 +3,11 @@ const ts=require('typescript'),React=require('react'),{renderToStaticMarkup:rend
 require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,f);
 const policy=require('../lib/marketProjectionPolicy.ts');
 const root=path.resolve(__dirname,'..'),empty=()=>null;
-function component(file,append=''){
+function component(file,append='',injected={}){
  const api={},overrides={
   'next/dynamic':{default:()=>empty},'./TeamLogoName':{MatchupWithLogos:p=>p.game,SelectionWithTeamLogo:p=>p.selection,TeamLogoName:p=>p.team},
   './NbaEzpzPicks':{default:empty},'./NbaGameLineups':{default:empty,NbaLineupProvider:p=>p.children},'./NcaamModelDetails':{default:empty},
-  './NcaamMatchupGrade':{default:empty},'./NcaamSpreadGrade':{default:empty},'./FootballModelFormBadges':{default:empty},'./NcaafModelDetails':{default:empty},
+  './NcaamMatchupGrade':{default:empty},'./NcaamSpreadGrade':{default:empty},'./FootballModelFormBadges':{default:empty},'./NcaafModelDetails':{default:empty}, ...injected,
  };
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(root,file),'utf8')+append,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,
   {exports:api,Date,Intl,console,require:n=>overrides[n]||(n.startsWith('.')?(()=>{const p=path.resolve(path.dirname(path.join(root,file)),n);return fs.existsSync(p+'.tsx')?component(path.relative(root,p+'.tsx')):require(p+'.ts');})():require(n))});
@@ -35,7 +35,7 @@ test('NBA forecast card shows only the selected spread side with its market line
  assert.equal(parseHTML(away).document.querySelector('[aria-label="Total forecast"]').outerHTML,parseHTML(html).document.querySelector('[aria-label="Total forecast"]').outerHTML);
 });
 for(const sport of ['NFL','NCAAF'])test(`${sport} full slate uses the same compact arrows and suppresses inherited probabilities`,()=>{
- const r=row(sport),html=render(React.createElement(Ncaaf,{sport,fullSlate:true,rows:[r],groups:[]}));
+ const r={...row(sport),...(sport==="NCAAF"?{Date:"2026-12-15"}:{})},html=render(React.createElement(Ncaaf,{sport,fullSlate:true,rows:[r],groups:[]}));
  assert.match(html,/Home strength increased by 2\.0/);assert.doesNotMatch(html,/Away strength/);assert.match(html,/total decreased by 4\.0/);
  assert.match(html,/Home score decreased by 1\.0/);assert.match(html,/Away score decreased by 3\.0/);assert.match(html,/Ungraded/);
  assert.doesNotMatch(html,/Model probability|95\.0%|94\.0%/);
@@ -96,7 +96,7 @@ test('abbreviated NFL selections keep the headline, signed numbers and arrow on 
 });
 
 test("NCAAF tiles badge only the matching eligible saved model play and its event receipt",()=>{
- const r={...row("NCAAF",false),"Spread Grade":"A Spread","Total Grade":"B Total"};
+ const r={...row("NCAAF",false),Date:"2026-12-15","Spread Grade":"A Spread","Total Grade":"B Total"};
  const plays=["Spread","Total"].map(m=>({role:m,playType:r[m+" Grade"],play:r[m+" Pick"]}));
  const tracker=plays.map(p=>({Date:r.Date,"Game ID":r["Game ID"],"Bet Type":p.role,Selection:p.play,Grade:p.playType}));
  const props={sport:"NCAAF",fullSlate:true,today:r.Date,rows:[r],groups:[{game:r.Game,row:r,time:r["Game Time"],plays}],tracker};
@@ -183,4 +183,73 @@ test('the Bucknell B is visibly restored on both dated tabs and yields to a time
  assert.equal(deduped.querySelectorAll(`article[data-game-id="${game['Game ID']}"]`).length,1);
  assert.doesNotMatch(deduped.querySelector('article .nbaMeta').textContent,/Restored after tip/);
  assert.equal(show('Today’s Model Plays',{date:'2026-12-09'}).querySelector('article'),null);
+});
+
+test('NCAAF progressive cards use the pinned line on both tabs and hide invalid or duplicate grades',()=>{
+ const row=require('./fixtures/ncaaf-progressive-example.json');
+ const show=(rows,fullSlate)=>render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,rows,groups:[],today:row.Date}));
+ const slate=show([row],true),grades=show([row],false);
+ for(const markup of [slate,grades]){
+  const dom=require('linkedom').parseHTML(markup).document;
+  assert.equal(dom.querySelector('[aria-label="Spread projection"] strong').textContent,'Home -6.5');
+  const prob=JSON.parse(row['Market Tracking JSON']).progressive.probability;
+  assert.equal(dom.querySelector('[aria-label="Spread projection"] span[style="display:block"]').textContent,
+    `Cover Probability: ${(100*prob).toFixed(1)}%`);
+  assert.equal(dom.querySelector('[aria-label="Total projection"] span[style="display:block"]'),null);
+  assert.match(markup,/>Graded Play</);assert.match(markup,/data-primary="true"/);
+  assert.doesNotMatch(markup,/Paper B|A Spread|B Spread|Primary/);
+ }
+ assert.match(slate,/Total projection/);assert.doesNotMatch(grades,/Total projection/);
+ for (const input of [[row,row],[{...row,'Game ID':'fake'}],[{...row,'Spread Pick':'Away +6.5'}],[{...row,Status:'POSTPONED'}]]) {
+  assert.doesNotMatch(show(input,false),/>Graded Play</);
+  assert.doesNotMatch(show(input,true),/>Graded Play</);
+ }
+ if(process.env.NCAAF_UI_SMOKE)fs.writeFileSync(process.env.NCAAF_UI_SMOKE,slate+grades);
+});
+
+test("NCAAF forward fallback and mixed slates never surface legacy grades",()=>{
+ const fresh=require("./fixtures/ncaaf-progressive-example.json");
+ const legacy={...row("NCAAF",false),Date:fresh.Date,"Game ID":"legacy-test","Spread Grade":"A Spread","Total Grade":"B Total"};
+ const plays=["Spread","Total"].map(m=>({role:m,playType:legacy[m+" Grade"],play:legacy[m+" Pick"]}));
+ const tracker=plays.map(p=>({Date:legacy.Date,"Game ID":legacy["Game ID"],"Bet Type":p.role,Selection:p.play,Grade:p.playType}));
+ const view=(rows, fullSlate, dated=legacy)=>require("linkedom").parseHTML(render(React.createElement(Ncaaf,{
+   sport:"NCAAF",fullSlate,rows,today:dated.Date,tracker:tracker.map(t=>({...t,Date:dated.Date})),
+   groups:[{game:dated.Game,row:dated,time:dated["Game Time"],plays}]
+ }))).document;
+ const grading=view([legacy],false);
+ assert.match(grading.querySelector(".nbaBoard").textContent,/No locked NCAAF spread grades/);
+ assert.equal(grading.querySelector("article"),null);
+ const fallback=view([legacy],true);
+ assert.ok(fallback.querySelector('[aria-label="Total forecast"]'));
+ assert.match(fallback.querySelector('[aria-label="Total forecast"]').textContent,/Under 50/);
+ assert.equal(fallback.querySelector(".nbaGrade,.projectionGradeBadge"),null);
+ const mixed=view([legacy,fresh],false);
+ assert.equal(mixed.querySelectorAll("article").length,1);
+ assert.match(mixed.querySelector(".nbaBoard").textContent,/Graded Play/);
+ assert.match(mixed.querySelector(".nbaBoard").textContent,/Cover Probability/);
+ assert.doesNotMatch(mixed.querySelector(".nbaBoard").textContent,/Under 50|Paper B|Grade B/);
+ const archive={...legacy,Date:"2026-12-15"};
+ assert.match(view([archive],false,archive).querySelector(".nbaBoard").textContent,/Under 50/);
+});
+
+test('NCAAF ordinary backup still renders on prospective slates and cannot create grades',t=>{
+ const fixture=require('./fixtures/ncaaf-progressive-example.json');
+ const tip=Date.parse(fixture.Date+'T20:00:00Z'), now=tip-25*60000;
+ t.mock.method(Date,'now',()=>now);
+ const base={...row('NCAAF',false),Date:fixture.Date,Status:'STATUS_SCHEDULED',Completed:'FALSE','Time Valid':'TRUE',
+   'Source Game Time':new Date(tip).toISOString(),'Game Time':new Date(tip).toISOString()};
+ const quote={id:base['Game ID'],date:base.Date,tip,observed:now-60000,away:'Away',home:'Home',spread:-4,providerId:'ordinary'};
+ const Board=component('app/NcaafModelBoard.tsx','',{'./useNcaafScoreboardLines':{useNcaafScoreboardLines:()=>[quote]}}).default;
+ const renderBoard=(r,fullSlate)=>require('linkedom').parseHTML(render(React.createElement(Board,
+   {sport:'NCAAF',fullSlate,rows:[r],groups:[],today:r.Date}))).document;
+ const projected=renderBoard(base,true);
+ assert.match(projected.querySelector('[aria-label="Spread projection"]').textContent,/Home -4.*8\.0 pt edge/i);
+ assert.match(projected.querySelector('[aria-label="Total forecast"]').textContent,/Under 50/);
+ assert.equal(projected.querySelector('.nbaGrade,.projectionGradeBadge'),null);
+ assert.doesNotMatch(projected.querySelector('.nbaBoard').textContent,/ScoresAndOdds|Cover Probability/);
+ assert.equal(renderBoard(base,false).querySelector('article'),null);
+ const invalid={...base,'Model Version':fixture['Model Version'],'Market Tracking JSON':'{}','Spread Pick':'Invented -13'};
+ const safe=renderBoard(invalid,true);
+ assert.match(safe.querySelector('[aria-label="Spread projection"]').textContent,/Home -4/);
+ assert.doesNotMatch(safe.querySelector('.nbaBoard').textContent,/Invented|pt edge|Cover Probability/);
 });

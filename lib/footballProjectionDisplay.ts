@@ -5,12 +5,14 @@ import { NCAAF_STANDALONE_TRACKING_MODEL, standaloneMarketDisplay } from "./ncaa
 
 type Row = Record<string, string>;
 
+import { NCAAF_PROGRESSIVE } from "./ncaafProgressive";
+
 const etClock = new Intl.DateTimeFormat("en-US", { timeZone:"America/New_York",hour:"numeric",minute:"2-digit" });
 const etDate = new Intl.DateTimeFormat("en-CA", { timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit" });
 
 /** Public Projections view only. Preserve the saved row if either market cannot be verified. */
 export function footballProjectionDisplay(row: Row, sport: "NFL" | "NCAAF"): Row {
-  const standalone = sport === "NCAAF" && row["Model Version"] === NCAAF_STANDALONE_TRACKING_MODEL;
+  const standalone = sport === "NCAAF" && [NCAAF_STANDALONE_TRACKING_MODEL,NCAAF_PROGRESSIVE].includes(row["Model Version"]);
   if (!standalone && row["Model Version"] !== trackingModelVersion(sport,true)) return row;
   let t;
   try { t = JSON.parse(row["Market Tracking JSON"]); } catch { return row; }

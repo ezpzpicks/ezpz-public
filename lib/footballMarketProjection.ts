@@ -1,3 +1,4 @@
+import { NCAAF_PROGRESSIVE, eligibleDay } from "./ncaafProgressive";
 import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import { readTursoDatasetByDateKeys, runTursoSql } from "./tursoStore";
 import { nflKickoffIso } from "./footballWeeklyMarket";
@@ -56,7 +57,8 @@ export async function applyFootballMarketProjections(sport: Sport, core: Row, no
   if (!dates.length) dates.push(day(now));
   const {activation,forecasts} = await readMarketProjectionBundle(sport,dates,now);
   const standaloneActive = sport === "NCAAF" && now >= Date.parse(NCAAF_STANDALONE_EFFECTIVE_AT);
-  const marketTracking = {modelVersion:standaloneActive ? NCAAF_STANDALONE_TRACKING_MODEL : trackingModelVersion(sport,reversedMarketForCapture(now)),
+  const marketTracking = {modelVersion:standaloneActive && process.env.EZPZ_NCAAF_PROGRESSIVE === "1" && eligibleDay(dates[0])
+    ? NCAAF_PROGRESSIVE : standaloneActive ? NCAAF_STANDALONE_TRACKING_MODEL : trackingModelVersion(sport,reversedMarketForCapture(now)),
     adjustmentPolicyEffectiveAt:standaloneActive ? NCAAF_STANDALONE_EFFECTIVE_AT : REVERSED_MARKET_FROM,
     profile:"balanced",activatedAt:activation?.activatedAt || null,gradingStatus:"ungraded",historicalRecordsRegraded:false};
   if (!activation) return {...core,marketTracking};

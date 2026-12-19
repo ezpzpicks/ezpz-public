@@ -92,8 +92,8 @@ test('NCAAF Full Slate keeps numerical grades and eligibility with cards directl
   vm.runInNewContext(source,{exports,Date,Intl,console,require:name=>['./CoverProbability','./ProjectionGradeBadge'].includes(name)?component(`app/${name.slice(2)}.tsx`)
    :['./useNflGradeDecisions','./usePendingGradeClock','./useNcaafScoreboardLines'].includes(name)?load(path.join(__dirname,'../app',name+'.ts'))
    :name==='./TeamLogoName'
-   ?{MatchupWithLogos:p=>p.game,SelectionWithTeamLogo:p=>p.selection}
-   :['./ProjectionAdjustment','./CompactMatchup','./SlateDisplayFinals','./NflAstraCard'].includes(name)?component(`app/${name.slice(2)}.tsx`)
+   ?{MatchupWithLogos:p=>p.game,SelectionWithTeamLogo:p=>p.selection,TeamLogoName:p=>p.team}
+   :['./ProjectionAdjustment','./CompactMatchup','./SlateDisplayFinals','./NflAstraCard','./NcaafProgressiveCard'].includes(name)?component(`app/${name.slice(2)}.tsx`)
    :name==='./FootballModelFormBadges'?{default:()=>null}:name==='./NcaafModelDetails'?component('app/NcaafModelDetails.tsx')
    :name.startsWith('../lib/')?load(path.join(__dirname,'../app',name+'.ts')):require(name)});
   return exports;
