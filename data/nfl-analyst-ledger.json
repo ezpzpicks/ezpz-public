@@ -342,5 +342,29 @@
       "observedAt": "2026-12-19T13:13:16.000Z",
       "sample": "2026 NFL regular season through Week 14; 13 team games unless noted."
     }
+  },
+  {
+    "kind": "result",
+    "id": "analyst_astra63_2026_14_BUF_GB_0037248",
+    "eventId": "2026_14_BUF_GB",
+    "playerId": "00-0037248",
+    "market": "Rushing Yards",
+    "final": true,
+    "actual": 96,
+    "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873122",
+    "recordedAt": "2026-12-19T21:28:49.279Z",
+    "reviewer": "EZPZ Editorial"
+  },
+  {
+    "kind": "result",
+    "id": "analyst_astra63_2026_15_SF_LAC_0033288",
+    "eventId": "2026_15_SF_LAC",
+    "playerId": "00-0033288",
+    "market": "Receiving Yards",
+    "final": true,
+    "actual": 38,
+    "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873124",
+    "recordedAt": "2026-12-19T21:28:49.295Z",
+    "reviewer": "EZPZ Editorial"
   }
 ]
