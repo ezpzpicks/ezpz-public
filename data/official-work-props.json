@@ -148,5 +148,25 @@
     "kind": "production-readback",
     "id": "work-prop/NBA/0022600395/1641705/Rebounds",
     "observedAt": "2026-12-19T00:55:34.042Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-19",
+    "eventId": "0022600396",
+    "away": "POR",
+    "home": "CHA",
+    "start": "2026-12-19T23:00:00.000Z",
+    "playerId": "1641739",
+    "player": "Toumani Camara",
+    "market": "Made threes",
+    "side": "Over",
+    "line": 2.5,
+    "receipt": "reported-toumani-camara-hardrockbet-2.5-20261219T131348000Z",
+    "book": "Hard Rock Bet",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/toumani-camara/",
+    "decidedAt": "2026-12-19T13:15:14.000Z",
+    "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=fd0b664f-ac99-5dcd-9900-4ac6c36de09a"
   }
 ]
