@@ -321,6 +321,7 @@ test('NCAAF total-only lock appears in Graded Plays without showing an ungraded 
  assert.match(full.querySelector('[aria-label="Total projection"]').textContent,/Graded Play.*Model 1: 59\.9%.*Model 2: 57\.0%/);
  const metadata = (label) => full.querySelector(`[aria-label="${label} projection"] > strong + div`);
  for(const market of ['Spread','Total']){
+  assert(metadata(market).classList.contains('ncaafAstraMarketMetrics'));
   const lines=[...metadata(market).children].map(el=>[el.tagName,el.getAttribute('style'),el.textContent.split(':')[0]]);
   assert.deepEqual(lines,[['SPAN','display:block','Model 1'],['SPAN','display:block','Model 2']]);
  }

@@ -24,7 +24,7 @@
 .nflAstraLabel { min-height:22px; }
 .nflAstraLabel span {color:#062442; background:#8ed6ff; border-radius:6px; padding:3px 8px; font-size:12px; font-weight:800; }
 .nflAstraMarkets strong { display:block; margin:5px 0; font-size:clamp(16px,2vw,20px); }
-.nflAstraMarkets section>div:last-child,.nflAstra details,.nflAstra p,
+.nflAstraMarkets section>div:last-child,.nflAstraMarkets section>.ncaafAstraMarketMetrics,.nflAstra details,.nflAstra p,
 .ncaamAstra > details, .astraSlateTile > details {font-size:13px; color:var(--muted-nfl); line-height:1.5;}
 .nflAstra summary,.ncaamAstra > details > summary, .astraSlateTile > details > summary {cursor:pointer; padding:9px 0 4px; color:#def0ff; font-weight:650;}
 .nflAstra summary:focus-visible,.ncaamAstra > details > summary:focus-visible {outline:2px solid #fff; outline-offset:3px;}
