@@ -168,5 +168,10 @@
     "source": "https://linesmart.app/nba/props/toumani-camara/",
     "decidedAt": "2026-12-19T13:15:14.000Z",
     "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=fd0b664f-ac99-5dcd-9900-4ac6c36de09a"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600396/1641739/Made%20threes",
+    "observedAt": "2026-12-19T13:39:24.440Z"
   }
 ]
