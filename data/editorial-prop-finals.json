@@ -922,5 +922,126 @@
     "source": "https://www.nfl.com/players/george-kittle/stats/logs/2026/",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873124",
     "checkedAt": "2026-12-18T12:19:30.616Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600388",
+    "playerId": "1630217",
+    "market": "Made threes",
+    "receipt": "reported-desmond-bane-dk-3.5-20261218T130828425Z",
+    "actual": 2,
+    "source": "https://www.nba.com/game/orl-vs-bkn-0022600388/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910137",
+    "checkedAt": "2026-12-19T12:16:44.606Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600394",
+    "playerId": "1629627",
+    "market": "Points",
+    "receipt": "reported-zion-williamson-draftkings-23.5-20261218T130828419Z",
+    "actual": 20,
+    "source": "https://www.nba.com/game/sac-vs-nop-0022600394/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910143",
+    "checkedAt": "2026-12-19T12:16:53.807Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600391",
+    "playerId": "1630578",
+    "market": "Assists",
+    "receipt": "reported-alperen-sengun-betrivers-6.5-20261218T130830241Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/hou-vs-mem-0022600391/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910140",
+    "checkedAt": "2026-12-19T12:17:00.655Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600387",
+    "playerId": "1628369",
+    "market": "Assists",
+    "receipt": "reported-jayson-tatum-fanduel-6.5-20261218T130828075Z",
+    "actual": 11,
+    "source": "https://www.nba.com/game/uta-vs-bos-0022600387/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910136",
+    "checkedAt": "2026-12-19T12:17:09.286Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600389",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "receipt": "reported-daniss-jenkins-fanduel-2.5-20261218T130828456Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/cle-vs-det-0022600389/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910138",
+    "checkedAt": "2026-12-19T12:17:16.893Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600390",
+    "playerId": "1641764",
+    "market": "Made threes",
+    "receipt": "reported-brandin-podziemski-fanduel-2.5-20261218T130828010Z",
+    "actual": 2,
+    "source": "https://www.nba.com/game/gsw-vs-tor-0022600390/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910139",
+    "checkedAt": "2026-12-19T12:17:25.420Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600386",
+    "playerId": "1629027",
+    "market": "Assists",
+    "receipt": "reported-trae-young-draftkings-8.5-20261218T130828075Z",
+    "actual": 10,
+    "source": "https://www.nba.com/game/nyk-vs-was-0022600386/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910135",
+    "checkedAt": "2026-12-19T12:17:32.023Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600392",
+    "playerId": "1628415",
+    "market": "Points",
+    "receipt": "reported-dillon-brooks-draftkings-19.5-20261218T130828959Z",
+    "actual": 6,
+    "source": "https://www.nba.com/game/phx-vs-mil-0022600392/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910141",
+    "checkedAt": "2026-12-19T12:17:41.413Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600384",
+    "playerId": "1628983",
+    "market": "Points",
+    "receipt": "reported-shai-gilgeous-alexander-draftkings-31.5-20261218T130827976Z",
+    "actual": 20,
+    "source": "https://www.nba.com/game/okc-vs-cha-0022600384/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910133",
+    "checkedAt": "2026-12-19T12:17:46.313Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600395",
+    "playerId": "1641705",
+    "market": "Rebounds",
+    "receipt": "reported-victor-wembanyama-fanduel-12.5-20261218T130828986Z",
+    "actual": 13,
+    "source": "https://www.nba.com/game/chi-vs-sas-0022600395/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910144",
+    "checkedAt": "2026-12-19T12:17:54.900Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600385",
+    "playerId": "1629636",
+    "market": "Assists",
+    "receipt": "reported-darius-garland-betrivers-6.5-20261218T224138520Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/lac-vs-mia-0022600385/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910134",
+    "checkedAt": "2026-12-19T12:18:02.837Z"
   }
 ]
