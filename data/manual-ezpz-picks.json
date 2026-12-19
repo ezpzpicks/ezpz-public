@@ -2502,6 +2502,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick made at 17:45:16Z. Exact Astra Primary sealed at 17:40:23.432Z; four ScoresAndOdds markets froze at 17:40:06.933Z. Exact spread only; price reported by Work."
+    },
+    {
+      "id": "manual_20261219_ncaam_401911826_spread_uncg_plus9_5",
+      "gameId": "401911826",
+      "sport": "NCAAM",
+      "game": "UNC Greensboro Spartans @ East Tennessee State Buccaneers",
+      "gameTime": "2026-12-19T21:00:00.000Z",
+      "market": "Spread",
+      "selection": "UNC Greensboro Spartans +9.5",
+      "line": 9.5,
+      "odds": "-115",
+      "date": "2026-12-19",
+      "approvedAt": "2026-12-19T20:45:27.000Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick at 20:45:27Z. Exact Astra Primary sealed at 20:40:23.415Z; all four ScoresAndOdds markets froze at 20:40:08.690Z. DraftKings -115 through ESPN, reported by Work. Exact +9.5 only; play to -124 given Model 1 break-even."
     }
   ]
 }
