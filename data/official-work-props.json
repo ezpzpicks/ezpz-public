@@ -143,5 +143,10 @@
     "source": "https://linesmart.app/nba/props/victor-wembanyama/",
     "decidedAt": "2026-12-19T00:40:36.000Z",
     "message": "https://chatgpt.com/c/6b1daebc-e1e8-83e9-aaae-d65df3156cde?messageId=045a87f9-ed09-512b-86df-0b12058d4bd3"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600395/1641705/Rebounds",
+    "observedAt": "2026-12-19T00:55:34.042Z"
   }
 ]
