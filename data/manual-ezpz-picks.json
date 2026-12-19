@@ -2464,6 +2464,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick and current NBA Progressive Primary. Exact ScoresAndOdds quartet froze 2026-12-19T00:40:08.912Z; quoted DraftKings price observed 2026-12-19T00:40:08.641Z. Play exact line only at -105 or better. Invalid if Josh Giddey or Norman Powell scratches or has a material minutes restriction."
+    },
+    {
+      "id": "manual_20261219_ncaam_401911058_spread_ball_state_plus13_5",
+      "gameId": "401911058",
+      "sport": "NCAAM",
+      "game": "Ball State Cardinals @ Miami (OH) RedHawks",
+      "gameTime": "2026-12-19T18:00:00.000Z",
+      "market": "Spread",
+      "selection": "Ball State Cardinals +13.5",
+      "line": 13.5,
+      "odds": "-110",
+      "date": "2026-12-19",
+      "approvedAt": "2026-12-19T17:45:16.000Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick made at 17:45:16Z. Exact Astra Primary sealed at 17:40:23.440Z; four ScoresAndOdds markets froze at 17:40:06.933Z. Exact spread only; price reported by Work."
+    },
+    {
+      "id": "manual_20261219_ncaam_401921189_spread_monmouth_plus7_5",
+      "gameId": "401921189",
+      "sport": "NCAAM",
+      "game": "Monmouth Hawks @ Pennsylvania Quakers",
+      "gameTime": "2026-12-19T18:00:00.000Z",
+      "market": "Spread",
+      "selection": "Monmouth Hawks +7.5",
+      "line": 7.5,
+      "odds": "-104",
+      "date": "2026-12-19",
+      "approvedAt": "2026-12-19T17:45:16.000Z",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Work Pick made at 17:45:16Z. Exact Astra Primary sealed at 17:40:23.432Z; four ScoresAndOdds markets froze at 17:40:06.933Z. Exact spread only; price reported by Work."
     }
   ]
 }
