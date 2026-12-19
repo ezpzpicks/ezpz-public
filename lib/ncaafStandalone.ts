@@ -2,7 +2,7 @@ const config: typeof import("./config/ncaaf_standalone_2026-12-07.json") = requi
 
 import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus, qualifiesSpread } from "./ncaafProgressive";
 
-import { NCAAF_COMBINED_CUTOVER, validConfirmationReceipt, validTotalProjection } from "./ncaafCombined";
+import { NCAAF_COMBINED_CUTOVER, validConfirmationReceipt, validDualTotalReceipt, validTotalProjection } from "./ncaafCombined";
 
 export const NCAAF_STANDALONE_MODEL = config.model_version;
 export const NCAAF_STANDALONE_TRACKING_MODEL = "ncaaf-market-tracking-2026-12-07-v3";
@@ -89,6 +89,10 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
   if (lineTotal != null && (!t.progressive?.confirmation || !validTotalProjection(lineTotal)
     || !close(lineTotal.line,totalLine) || !close(lineTotal.projection,total))) return null;
   if (t.progressive?.confirmation && lineTotal===undefined) return null;
+  const totalGradeReceipt = t.progressive?.totalGrade;
+  if (totalGradeReceipt !== undefined && (totalGradeReceipt === null ? lineTotal !== null
+    : !lineTotal || !validDualTotalReceipt(totalGradeReceipt,lineTotal,prices.Total,t.final_pregame,tip,observed,locked)
+      || ncaafAmericanPrice(row["Total Odds"]) !== (Math.abs(total-totalLine)<1e-9 ? null : totalGradeReceipt.odds))) return null;
   const nativeTotal = t.baseline_total, totalAdjustment = (lineTotal?.projection ?? nativeTotal)-nativeTotal;
   if (!Number.isFinite(homeLine) || !(totalLine > 0) || !(total > Math.abs(margin))
     || !close(spread.baseline, t.baseline_margin) || !close(spread.adjustment, t.spread_adjustment)

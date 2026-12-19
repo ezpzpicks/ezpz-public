@@ -594,3 +594,38 @@ test('NCAAF dual spread retains model 1, requires model 2 on the same exact side
  assert.equal(missing.market_tracking.progressive.lineTotal,null);
  assert.equal(missing.total,base.total);
 });
+
+test('dual NCAAF total: same line, same side, unrounded thresholds, paired time and unchanged spread',()=>{
+ const {base,a,input}=lineFixture(), c=require('../lib/ncaafCombined.ts');
+ const b={...base,original:{...base.original,'Neutral Site':'False','Conference Game':'True'}};
+ const model=(x,fields,matchup=false)=>c.parseCombinedModel(JSON.stringify({intercept:Math.log(x/(1-x)),
+   terms:Object.fromEntries(fields.map(k=>[k,[0,1,0]]))}),matchup?true:undefined);
+ const M=x=>model(x,c.TOTAL_MATCHUP_FEATURES,true), C=x=>model(x,c.NCAAF_COMBINED_FEATURES);
+ const models={spread:C(.60),total:C(.60),totalMatchup:M(.56)};
+ const now=Date.parse(input.observedAt);
+ const build=(m=models,i=input)=>core.buildMarketTrackedProjection(b,i,a,Date.parse(i.observedAt),
+  store.projectionDigest(core.projectionFingerprint(b,i,'uncapped-v1',true,true,!!m.totalMatchup)),'uncapped-v1',true,true,m);
+ const odds=(high,low)=>({...input,prices:{...input.prices,Total:{high,low}}});
+ const f=build(models,odds(-112,-105)),p=f.market_tracking.progressive;
+ assert.equal(p.totalGrade.status,'locked');assert.equal(p.totalGrade.side,'Over');assert.equal(p.totalGrade.odds,-112);
+ assert.equal(p.totalGrade.line,input.histories.Total.at(-1).line);
+ const historical=build({spread:models.spread,total:models.total},odds(-112,-105));
+ assert.equal(historical.market_tracking.progressive.totalGrade,undefined);
+ assert.notEqual(f.recordId,historical.recordId);
+ assert.equal(f.total,historical.total);
+ assert.equal(p.status,historical.market_tracking.progressive.status);
+ assert.equal(f.official_pick_eligible,false);
+ assert.equal(f.total_grade,'Ungraded','generic legacy grading does not change');
+ assert(core.validMarketTrackedProjection(historical,a,now,models));
+ assert(core.validMarketTrackedProjection(f,a,now,models));
+ const altered=structuredClone(f);altered.market_tracking.progressive.totalGrade.odds=-109;
+ assert(!core.validMarketTrackedProjection(altered,a,now,models));
+ assert.equal(build({...models,totalMatchup:M(.5499)}).market_tracking.progressive.totalGrade.status,'ungraded');
+ assert.equal(build({...models,totalMatchup:M(.42)}).market_tracking.progressive.totalGrade.status,'ungraded');
+ assert.equal(build(models,odds(-130,-105)).market_tracking.progressive.totalGrade.status,'ungraded');
+ assert.equal(build(models,odds(null,-105)).market_tracking.progressive.totalGrade.odds,null);
+ assert.equal(build({...models,total:C(.40),totalMatchup:M(.43)},odds(-140,-112)).market_tracking.progressive.totalGrade.status,'locked');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-899999,tip-899999).status,'ungraded');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1200001,tip-1200001).status,'ungraded');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},false,tip,tip-1000000,tip-1000000).status,'pending');
+});

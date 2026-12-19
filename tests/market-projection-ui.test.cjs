@@ -239,7 +239,7 @@ test("NCAAF forward fallback and mixed slates never surface legacy grades",()=>{
    groups:[{game:dated.Game,row:dated,time:dated["Game Time"],plays}]
  }))).document;
  const grading=view([legacy],false);
- assert.match(grading.querySelector(".nbaBoard").textContent,/No locked NCAAF spread grades/);
+ assert.match(grading.querySelector(".nbaBoard").textContent,/No locked NCAAF grades/);
  assert.equal(grading.querySelector("article"),null);
  const fallback=view([legacy],true);
  assert.ok(fallback.querySelector('[aria-label="Total forecast"]'));
@@ -297,4 +297,30 @@ test('NCAAF dual projections show the two same-side probabilities and line-based
  assert.match(show(true),/Model 2: 48\.0%/);
  assert.doesNotMatch(show(true),/>Graded Play</);
  assert.doesNotMatch(show(false),/>Graded Play</);
+});
+
+test('NCAAF total-only lock appears in Graded Plays without showing an ungraded spread',()=>{
+ const row={...require('./fixtures/ncaaf-progressive-example.json')};
+ const combo=require('../lib/ncaafCombined.ts'), c=JSON.parse(row['Market Tracking JSON']);
+ const p=c.progressive,line=Number(row['Market Total']);
+ const fixed=combo.parseCombinedModel(JSON.stringify({intercept:.4,terms:Object.fromEntries(combo.NCAAF_COMBINED_FEATURES.map(k=>[k,[0,1,0]]))}));
+ p.confirmation={policy:combo.NCAAF_COMBINED,hash:combo.NCAAF_COMBINED_HASH,homeCover:.49};
+ p.status='ungraded';p.lineTotal=combo.totalProjectionReceipt(Object.fromEntries(combo.NCAAF_COMBINED_FEATURES.map(k=>[k,0])),line,fixed);
+ const {projection:total}=p.lineTotal, tip=Number(c.baseline_forecast_record_id.split('|')[4]), locked=Date.parse(c.published_at), observed=Date.parse(c.decision_as_of);
+ p.totalGrade=combo.dualTotalReceipt(p.lineTotal,.57,c.paper_prices.Total,true,tip,observed,locked);
+ c.total_adjustment=total-c.baseline_total;c.market_models.total={...c.market_models.total,projection:total,adjustment:c.total_adjustment};
+ c.paper_grades.Total=null;row['Projected Total']=String(total);row['Total Edge']=String(total-line);
+ row['Total Pick']='Over '+line;row['Total Odds']=p.totalGrade.odds==null?'':String(p.totalGrade.odds);
+ row['Projected Home']=String((total+p.margin)/2);row['Projected Away']=String((total-p.margin)/2);
+ const show=(fullSlate)=>require('linkedom').parseHTML(render(React.createElement(Ncaaf,{sport:'NCAAF',fullSlate,
+  rows:[{...row,'Market Tracking JSON':JSON.stringify(c)}],groups:[],today:row.Date}))).document;
+ assert.equal(p.totalGrade.status,'locked');
+ const full=show(true), graded=show(false);
+ assert(full.querySelector('[aria-label="Spread projection"]'));
+ assert.match(full.querySelector('[aria-label="Total projection"]').textContent,/Graded Play.*Model 1: 59\.9%.*Model 2: 57\.0%/);
+ assert.match(graded.querySelector('[aria-label="Total projection"]').textContent,/Graded Play/);
+ assert(!graded.querySelector('[aria-label="Spread projection"]'));
+ const odds = p.totalGrade.odds;
+ p.totalGrade.odds=odds===-112?-111:-112;
+ assert(!show(false).querySelector('[aria-label="Total projection"]'),'a mismatched price receipt cannot display a grade');
 });

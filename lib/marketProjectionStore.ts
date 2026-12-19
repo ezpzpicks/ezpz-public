@@ -11,15 +11,18 @@ import { marketCapPolicyForNewCapture } from "./ncaamMarketFlow";
 
 import { NCAAF_PROGRESSIVE, eligibleDay } from "./ncaafProgressive";
 
-import { NCAAF_COMBINED_CUTOVER, NCAAF_COMBINED_HASH, NCAAF_COMBINED_TOTAL_HASH, parseCombinedModel } from "./ncaafCombined";
+import { NCAAF_COMBINED_CUTOVER, NCAAF_COMBINED_HASH, NCAAF_COMBINED_TOTAL_HASH, NCAAF_DUAL_TOTAL_CUTOVER, NCAAF_DUAL_TOTAL_HASH, parseCombinedModel } from "./ncaafCombined";
 
-function combinedParameters() {
+function combinedParameters(includeTotalMatchup = false) {
   const raw=process.env.EZPZ_NCAAF_COMBINED_V1, total=process.env.EZPZ_NCAAF_COMBINED_TOTAL_V1;
   if (!raw && !total) return undefined;
   const digest=(value:string)=>createHash("sha256").update(value).digest("hex");
   if (!raw || !total || digest(raw)!==NCAAF_COMBINED_HASH || digest(total)!==NCAAF_COMBINED_TOTAL_HASH)
     throw Error("NCAAF line-model parameters do not match the fixed replay.");
-  return {spread:parseCombinedModel(raw),total:parseCombinedModel(total)};
+  const matchup=includeTotalMatchup ? process.env.EZPZ_NCAAF_TOTAL_MATCHUP_V1 : undefined;
+  if (matchup && digest(matchup)!==NCAAF_DUAL_TOTAL_HASH)
+    throw Error("NCAAF totals matchup parameters do not match the fixed replay.");
+  return {spread:parseCombinedModel(raw),total:parseCombinedModel(total),...(matchup ? {totalMatchup:parseCombinedModel(matchup,true)} : {})};
 }
 
 type Row = Record<string, any>;
@@ -86,13 +89,13 @@ export function verifiedMarketProjections(rows: Row[], activation: MarketProject
   if (!activation) return [];
   return rows.filter(f => {
     let combined;
-    try { if (f.market_tracking?.progressive?.confirmation) combined=combinedParameters(); }
+    try { if (f.market_tracking?.progressive?.confirmation) combined=combinedParameters(f.market_tracking.progressive.totalGrade!==undefined); }
     catch { return false; }
     if (!validMarketTrackedProjection(f, activation, now, combined)) return false;
     const t = f.market_tracking;
     return t.input_digest === projectionDigest(projectionFingerprint(t.baseline, { histories: t.histories,
       observedAt: t.decision_as_of, finalPregame: t.final_pregame, source: t.source,
-      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}) }, t.adjustment_cap_policy, f.modelVersion === NCAAF_PROGRESSIVE, !!t.progressive?.confirmation));
+      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}) }, t.adjustment_cap_policy, f.modelVersion === NCAAF_PROGRESSIVE, !!t.progressive?.confirmation, t.progressive?.totalGrade!==undefined));
   });
 }
 export async function readMarketProjectionBundle(sport: TrackingSport, dates: string[], now = Date.now()) {
@@ -132,8 +135,8 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
       const progressive = standalone && process.env.EZPZ_NCAAF_PROGRESSIVE === "1" && eligibleDay(base.date)
         && base.sourceDataset === "daily_slate" && base.original["Build Phase"] !== "preview";
       const combined = progressive && now >= Date.parse(NCAAF_COMBINED_CUTOVER)
-        ? combinedParameters() : undefined;
-      const digest = projectionDigest(projectionFingerprint(base, inputs, capPolicy, progressive, !!combined));
+        ? combinedParameters(now >= Date.parse(NCAAF_DUAL_TOTAL_CUTOVER)) : undefined;
+      const digest = projectionDigest(projectionFingerprint(base, inputs, capPolicy, progressive, !!combined, !!combined?.totalMatchup));
       if (old?.market_tracking.input_digest === digest) continue;
       const f = buildMarketTrackedProjection(base, inputs, activation, now, digest, capPolicy, reversedMarketForCapture(projectionTime(inputs.observedAt)), progressive, combined);
       rows.push({ Date: base.date, "Game Key": key, "Game ID": base.gameId, Game: `${base.away_team} @ ${base.home_team}`,

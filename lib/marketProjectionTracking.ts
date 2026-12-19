@@ -9,7 +9,7 @@ import { NCAAF_STANDALONE_MODEL, NCAAF_STANDALONE_TRACKING_MODEL, NCAAF_STANDALO
 
 import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus, qualifiesSpread, spreadEvidence } from "./ncaafProgressive";
 
-import { NCAAF_COMBINED_HASH, NCAAF_COMBINED_TOTAL_HASH, NCAAF_COMBINED_CUTOVER, confirmationReceipt, spreadConfirmationFeatures, totalProjectionReceipt, validConfirmationReceipt, type CombinedModels } from "./ncaafCombined";
+import { NCAAF_COMBINED_HASH, NCAAF_COMBINED_TOTAL_HASH, NCAAF_COMBINED_CUTOVER, NCAAF_DUAL_TOTAL_CUTOVER, NCAAF_DUAL_TOTAL_HASH, TOTAL_MATCHUP_FEATURES, combinedSpreadHomeCover, dualTotalReceipt, confirmationReceipt, spreadConfirmationFeatures, totalProjectionReceipt, validConfirmationReceipt, type CombinedModels } from "./ncaafCombined";
 
 type Row = Record<string, any>;
 export type ProjectionBaseline = { sourceDataset?: "daily_slate" | "game_previews"; sport: TrackingSport; recordId: string; gameId: string; date: string; tipoff: string;
@@ -118,10 +118,10 @@ export function projectionTrackingInputs(base: ProjectionBaseline, rows: Row[], 
   if (finalPregame && (lead < 10 || lead > 20)) throw new Error("Final capture is outside the existing pregame window.");
   return { histories, observedAt, finalPregame, source: "ScoresAndOdds", ...(prices ? { prices } : {}) };
 }
-export function projectionFingerprint(base: ProjectionBaseline, inputs: ProjectionInputs, capPolicy?: MarketCapPolicy, progressive = false, combined = false) {
+export function projectionFingerprint(base: ProjectionBaseline, inputs: ProjectionInputs, capPolicy?: MarketCapPolicy, progressive = false, combined = false, dualTotal = false) {
   validateMarketCapPolicy(capPolicy);
   const material = (h: MarketPoint[]) => h.filter((p, i) => !i || JSON.stringify([p.line, p.betsPct, p.moneyPct]) !== JSON.stringify([h[i-1].line, h[i-1].betsPct, h[i-1].moneyPct]));
-  return { ...(progressive ? { progressive: NCAAF_PROGRESSIVE_HASH } : {}), ...(combined ? { confirmation: NCAAF_COMBINED_HASH, lineTotal: NCAAF_COMBINED_TOTAL_HASH } : {}), policy: MARKET_PROJECTION_POLICY, parameters: P, baseline: base, spread: material(inputs.histories.Spread),
+  return { ...(progressive ? { progressive: NCAAF_PROGRESSIVE_HASH } : {}), ...(combined ? { confirmation: NCAAF_COMBINED_HASH, lineTotal: NCAAF_COMBINED_TOTAL_HASH } : {}), ...(dualTotal ? {totalMatchup:NCAAF_DUAL_TOTAL_HASH} : {}), policy: MARKET_PROJECTION_POLICY, parameters: P, baseline: base, spread: material(inputs.histories.Spread),
     total: material(inputs.histories.Total), final: inputs.finalPregame, ...(capPolicy ? { adjustment_cap_policy: capPolicy } : {}),
     ...(inputs.prices ? { prices: inputs.prices } : {}) };
 }
@@ -173,9 +173,14 @@ export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: P
   const spread = lineModel ? { baseline: -base.fair_home_spread, projection: lineModel.margin,
     adjustment: lineModel.margin + base.fair_home_spread } : reverseMarket ? reverse(originalSpread) : originalSpread;
   const totalEvidence = combined ? spreadEvidence(inputs.histories.Total, 0) : undefined;
-  const lineTotal = combined && evidence && totalEvidence ? totalProjectionReceipt(
-    spreadConfirmationFeatures(base.original,-base.fair_home_spread,totalEvidence.last.line,evidence,{native:base.total,evidence:totalEvidence}),
-    totalEvidence.last.line,combined.total) : undefined;
+  const totalFeatures = evidence && totalEvidence ? spreadConfirmationFeatures(base.original,-base.fair_home_spread,
+    totalEvidence.last.line,evidence,{native:base.total,evidence:totalEvidence}) : null;
+  const lineTotal = combined && totalEvidence ? totalProjectionReceipt(totalFeatures,totalEvidence.last.line,combined.total) : undefined;
+  const totalGrade = combined?.totalMatchup && now >= Date.parse(NCAAF_DUAL_TOTAL_CUTOVER)
+    ? lineTotal && totalFeatures ? dualTotalReceipt(lineTotal,
+      combinedSpreadHomeCover(totalFeatures,combined.totalMatchup,TOTAL_MATCHUP_FEATURES),inputs.prices!.Total,
+      inputs.finalPregame,tip,observed,now) : null
+    : undefined;
   const totalProjection = lineTotal?.projection ?? base.total;
   const total = standalone ? { ...originalTotal, adjustment: totalProjection-base.total, projection: totalProjection }
     : reverseMarket ? reverse(originalTotal) : originalTotal;
@@ -201,7 +206,7 @@ export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: P
     ...(prices ? { adjustment_policy: progressive ? NCAAF_PROGRESSIVE : NCAAF_STANDALONE_MARKET_POLICY, adjustment_policy_effective_at: NCAAF_STANDALONE_EFFECTIVE_AT,
       paper_prices: prices, ...(lineModel ? {
         progressive: { policy: NCAAF_PROGRESSIVE, hash: NCAAF_PROGRESSIVE_HASH, gameId: base.gameId,
-          evidence, ...lineModel, ...(confirmation ? { confirmation, lineTotal } : {}), status: progressiveStatus(inputs.finalPregame, tip, observed, now, !!pairedGrade) },
+          evidence, ...lineModel, ...(confirmation ? { confirmation, lineTotal, ...(totalGrade !== undefined ? {totalGrade} : {}) } : {}), status: progressiveStatus(inputs.finalPregame, tip, observed, now, !!pairedGrade) },
         paper_grades: { Spread: null, Total: combined ? null : ncaafPaperGrades(spread.projection, base.total, homeLine, totalLine, prices, inputs.finalPregame).Total }
       } : { paper_grades: ncaafPaperGrades(spread.projection, total.projection, homeLine, totalLine, prices, inputs.finalPregame) }) } : {}),
     market_models: { spread, total }, ...sizing };
@@ -236,7 +241,7 @@ export function validMarketTrackedProjection(value: Row, activation: MarketProje
       || value.home_team !== base.home_team || value.away_team !== base.away_team) return false;
     const rebuilt = buildMarketTrackedProjection(base, { histories: info.histories, observedAt: info.decision_as_of,
       finalPregame: info.final_pregame, source: info.source, ...(standalone ? { prices: info.paper_prices } : {}) },
-      activation, projectionTime(value.lockedAt), info.input_digest, info.adjustment_cap_policy,reversed,progressive,confirmation ? combined : undefined);
+      activation, projectionTime(value.lockedAt), info.input_digest, info.adjustment_cap_policy,reversed,progressive,confirmation && combined ? {...combined, totalMatchup:info.progressive.totalGrade!==undefined ? combined.totalMatchup : undefined} : undefined);
     if ((reversed || standalone) && ["spread_pick","total_pick","home_margin","legacy_grade_eligible","eligible_for_posting"].some(k=>value[k]!==rebuilt[k])) return false;
     return ["total", "fair_home_spread", "home_score", "away_score", "home_spread_edge", "total_edge", "recordId", "market", "market_tracking"].every(k => JSON.stringify(value[k]) === JSON.stringify(rebuilt[k]));
   } catch { return false; }
