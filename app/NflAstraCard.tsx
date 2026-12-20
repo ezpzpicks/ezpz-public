@@ -1,4 +1,5 @@
 "use client";
+import type { ReactNode } from "react";
 import CoverProbability from "./CoverProbability";
 import { NFL_ASTRA, NFL_ASTRA_HASH, nflAstraContextHash, qualifies } from "../lib/nflAstraPolicy";
 import { TeamLogoName } from "./TeamLogoName";
@@ -39,17 +40,22 @@ export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
       && (!p.qualified || c.markets.some(m=>m.market===p.market&&m.grade==="Primary"&&m.side===p.side&&m.edge===p.edge&&m.line===p.line)));
 }
 
-export default function NflAstraCard({row,time,status,view,error,now,stale,unique}:{
-  row:Row;time:string;status:string;view:Result|null;error:boolean;now:number;stale:boolean;unique:boolean;
+export default function NflAstraCard({row,time,status,view,error,now,stale,unique,savedForecast}:{
+  row:Row;time:string;status:string;view:Result|null;error:boolean;now:number;stale:boolean;unique:boolean;savedForecast?:ReactNode;
 }){
   const final=displayFinalForRow(useSlateDisplayFinals(),row);
   const id=row["Game ID"],away=row["Away Team"],home=row["Home Team"];
-  const published=view?.decisions.filter(c=>c.gameId===id)||[];
+  // Dated archives use native IDs. The independent final can bind that exact row to ESPN.
+  // The normal receipt check still requires the original date, kickoff, ordered teams and evidence.
+  const receiptRow=final ? {...row,"Game ID":final.sourceGameId} : row;
+  const published=view?.decisions.filter(c=>c.gameId===receiptRow["Game ID"])||[];
   const pending=view?.enabled && !stale && !final && !status && row.Completed==="FALSE"
     && !/delay|cancel|postpon|live|suspend/i.test(row.Status||"")
     ?view.pendingAdjustedGrades?.filter(c=>c.gameId===id && c.expiresAt>now && now<Date.parse(c.tipoff)-900000)||[]:[];
   const choices=published.length?published:pending;
-  const c=unique && choices.length===1 && matchesAstra(choices[0],row,view?.contextReceipt) ? choices[0] : undefined;
+  const c=unique && choices.length===1 && matchesAstra(choices[0],receiptRow,view?.contextReceipt) ? choices[0] : undefined;
+  // Only completed games can use archived display data; it is never an Astra receipt.
+  if (!c && unique && (final || status==="Final") && savedForecast) return savedForecast;
   const [s,t]=c?.projections||[];
   const unavailable=error?"Projections temporarily unavailable":!view?"Checking pregame inputs…"
     :stale?"Waiting for fresh game data":view.unavailable?.find(r=>r.gameId===id)?.reason||"No verified pregame projection";
