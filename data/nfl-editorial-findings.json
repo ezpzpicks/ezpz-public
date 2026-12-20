@@ -1154,5 +1154,93 @@
         }
       ]
     }
+  },
+  {
+    "eventId": "2026_15_NO_TB",
+    "kickoff": "2026-12-20T18:00:00.000Z",
+    "playerId": "00-0038129",
+    "market": "Receptions",
+    "kind": "finding",
+    "id": "finding_astra63_2026_15_NO_TB_00_0038129",
+    "date": "2026-12-20",
+    "team": "TB",
+    "player": "Cade Otton",
+    "angle": "Work Pick · Over 3.5 receptions",
+    "grade": "A-",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "Saints allow 5.4 receptions and 62.5 yards per game to tight ends. Otton has 18 catches on 21 targets over three games; Work projects 4.4–5.6 receptions.",
+    "sample": "2026 regular season through Week 14, 13 team games",
+    "caveat": "Over 3.5 only. Recheck for material workload restrictions, a quarterback change or substantially more blocking.",
+    "source": "https://www.nfl.com/teams/new-orleans-saints/stats",
+    "observedAt": "2026-12-20T13:26:24.000Z",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/teams/new-orleans-saints/stats",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "TE receptions allowed",
+          "value": "5.4 per game",
+          "sample": "2026 regular season through Week 14, 13 team games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/cade-otton/stats/logs/2026/",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Otton receptions",
+          "value": "18 over his last 3 games",
+          "sample": "2026 regular season through Week 14"
+        }
+      ]
+    }
+  },
+  {
+    "eventId": "2026_15_NYJ_ARI",
+    "kickoff": "2026-12-20T21:05:00.000Z",
+    "playerId": "00-0037263",
+    "market": "Rushing Attempts",
+    "kind": "finding",
+    "id": "finding_astra63_2026_15_NYJ_ARI_00_0037263",
+    "date": "2026-12-20",
+    "team": "ARI",
+    "player": "Tyler Allgeier",
+    "angle": "Work Pick · Over 14.5 rushing attempts",
+    "grade": "A-",
+    "support": "Conditional",
+    "rank": 1,
+    "why": "New York allows 107.8 rushing yards per game to running backs. Allgeier had 21 and 29 carries in his two latest games; Work projects 20–25 carries with Jeremiyah Love still on IR.",
+    "sample": "2026 regular season through Week 14, 13 team games",
+    "caveat": "Over 14.5 only. Recheck for a material committee shift or limitation; trailing script can reduce attempts.",
+    "source": "https://www.nfl.com/teams/new-york-jets/stats",
+    "observedAt": "2026-12-20T13:26:24.000Z",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "reviewer": "EZPZ Editorial",
+    "defense": {
+      "source": "https://www.nfl.com/teams/new-york-jets/stats",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Opponent RB rushing yards",
+          "value": "107.8 per game",
+          "sample": "2026 regular season through Week 14, 13 team games"
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nfl.com/players/tyler-allgeier/stats/logs/2026/",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Allgeier rush attempts",
+          "value": "21 and 29 in his last 2 games",
+          "sample": "2026 regular season through Week 14"
+        }
+      ]
+    }
   }
 ]
