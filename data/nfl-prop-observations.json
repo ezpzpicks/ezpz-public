@@ -448,5 +448,37 @@
     "threshold": 252.5,
     "underOdds": -113,
     "thesis": "Under"
+  },
+  {
+    "eventId": "2026_15_NO_TB",
+    "kickoff": "2026-12-20T18:00:00.000Z",
+    "playerId": "00-0038129",
+    "market": "Receptions",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/cade-otton/",
+    "observedAt": "2026-12-20T13:26:31.000Z",
+    "receipt": "reported-cade-otton-fanduel-3.5-20261220T132631000Z",
+    "threshold": 3.5,
+    "overOdds": 112,
+    "thesis": "Over"
+  },
+  {
+    "eventId": "2026_15_NYJ_ARI",
+    "kickoff": "2026-12-20T21:05:00.000Z",
+    "playerId": "00-0037263",
+    "market": "Rushing Attempts",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "source": "https://linesmart.app/nfl/props/tyler-allgeier/",
+    "observedAt": "2026-12-20T13:26:31.000Z",
+    "receipt": "reported-tyler-allgeier-draftkings-14.5-20261220T132631000Z",
+    "threshold": 14.5,
+    "overOdds": -108,
+    "thesis": "Over"
   }
 ]
