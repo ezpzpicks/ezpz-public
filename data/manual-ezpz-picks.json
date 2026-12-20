@@ -2578,6 +2578,25 @@
       "line": 3.5,
       "odds": "+101",
       "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 12:48 p.m. ET; verified signed 1 p.m. exact-batch handoff. NFL Astra Primary at JAX +3.5, paired quote at 17:41:49Z, checked forecast receipt 17:43:00.082Z and database seal 17:46:22.301Z. Grade receipt has no actual price; DraftKings +101 as reported by ESPN in Work handoff. Work play-to +3.5 at -105."
+    },
+    {
+      "id": "manual_20261220_nba_401910151_total_under220_5",
+      "gameId": "401910151",
+      "sport": "NBA",
+      "game": "Phoenix Suns @ Memphis Grizzlies",
+      "gameTime": "2026-12-20T21:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 220.5",
+      "line": 220.5,
+      "odds": "-108",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T20:51:19.400Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 3:46 p.m. ET; verified exact 4 p.m. handoff. NBA Progressive v1 Primary for the same Under 220.5, DraftKings -108, frozen quote at 20:40:19.977Z and published at 20:45:20.239Z. Work play-to Under 220.5 at -115."
     }
   ]
 }
