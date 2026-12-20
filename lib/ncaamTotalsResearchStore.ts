@@ -51,7 +51,7 @@ function scheduleWhere(g:Row) {
 function scheduleMatches(g:Row) {
   return identityKeys.map(k=>`json_extract(payload_json,'$."${k}"')=${q(g[k])}`).join(" AND ");
 }
-type GuardProof = { quotePayloads: string[]; forecast: Forecast; baseline: Forecast };
+type GuardProof = { quotePayloads: string[]; forecast: Forecast; baseline: Forecast; baselineDetails: string };
 export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:string, proof?:GuardProof) {
   const date=q(g.Date), key=q(g["Game Key"]), gid=q(g["Game ID"]), tip=Date.parse(g["Game Time"]), event=scheduleWhere(g);
   if (!["pass","watch","track","unavailable"].includes(state) || (state!=="unavailable" && !proof)) throw Error("Missing totals proof");
@@ -68,12 +68,17 @@ export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:str
     guards.push(`(SELECT COUNT(*) FROM dataset_rows WHERE ${frozen})=4`,
       `(SELECT COUNT(DISTINCT payload_json) FROM dataset_rows WHERE ${frozen}
         AND payload_json IN (${proof.quotePayloads.map(q).join(",")}))=4`);
-    for (const [dataset, value] of [[NCAAM_TRACKING_FORECAST_TAB,proof.forecast],["ncaam_model_forecasts",proof.baseline]] as const) {
+    if (typeof proof.baselineDetails !== "string" ||
+        JSON.stringify(JSON.parse(proof.baselineDetails)) !== JSON.stringify(proof.baseline)) throw Error("Unmatched totals baseline proof");
+    for (const [dataset, value, details] of [
+      [NCAAM_TRACKING_FORECAST_TAB,proof.forecast,JSON.stringify(proof.forecast)],
+      ["ncaam_model_forecasts",proof.baseline,proof.baselineDetails],
+    ] as const) {
       const where=`${marketScope} AND dataset=${q(dataset)}`;
       // The baseline dataset is keyed by its JSON record ID rather than Selection.
       guards.push(`(SELECT COUNT(*) FROM dataset_rows WHERE ${where}
         AND json_extract(json_extract(payload_json,'$."Details JSON"'),'$.recordId')=${q(value.recordId)})=1`,
-        `EXISTS(SELECT 1 FROM dataset_rows WHERE ${where} AND json_extract(payload_json,'$."Details JSON"')=${q(JSON.stringify(value))})`);
+        `EXISTS(SELECT 1 FROM dataset_rows WHERE ${where} AND json_extract(payload_json,'$."Details JSON"')=${q(details)})`);
     }
   }
   return `INSERT INTO ${ledger}(version,game_id,slate_date,game_key,tip,sealed_at,state,payload_json)
@@ -128,7 +133,8 @@ async function settleAndCount() {
 }
 
 export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecasts:Forecast[],bases:Map<string,Forecast>,
-  activation:NcaamTrackingActivation,evidence:Map<string,ConferenceEvidence|undefined>, clock=Date.now()) {
+  activation:NcaamTrackingActivation,evidence:Map<string,ConferenceEvidence|undefined>, clock=Date.now(),
+  baselineDetails:ReadonlyMap<Forecast,string>=new Map()) {
   const from=process.env.NCAAM_TOTALS_FORWARD_FROM_ET;
   if (process.env.VERCEL_ENV!=="production" || !from || !/^20\d{2}-\d{2}-\d{2}$/.test(from) || date<from || ncaamDate(clock)!==date || date>="2027-07-01") return;
   const pack=loadFit(), scorer=createTotalsScorer(pack.weights);
@@ -173,7 +179,10 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
           forecast:x.forecast,baseline:x.baseline,historyDigest:x.historyDigest};
       });
       if (!v.recordId || !receipt) throw Error(v.reason || reason);
-      const result=receipt.decision, proof={quotePayloads:source.map(r=>r.payload_json),forecast:receipt.forecast,baseline:receipt.baseline};
+      const rawBaseline=baselineDetails.get(receipt.baseline);
+      if (!rawBaseline) throw Error("Missing original totals baseline proof");
+      const result=receipt.decision, proof={quotePayloads:source.map(r=>r.payload_json),forecast:receipt.forecast,
+        baseline:receipt.baseline,baselineDetails:rawBaseline};
       const offered=observedPrice(rows.find(r=>r.Market==="Total" && r.Side===result.pick));
       statements.push(totalsDecisionSql(g,{schedule,phase:phaseOf(date,evidence.get(id)),
         absSpread:Math.abs(Number(rows.find(r=>r.Market==="Spread")?.Line)), offered, source:"ScoresAndOdds", decision:result,

@@ -19,15 +19,18 @@ const tip='2026-12-20T17:00:00.000Z', quote='2026-12-20T16:42:00.000Z';
 const g={"Date":"2026-12-20","Game ID":"101","Game Key":"2026-12-20|ncaam|101","Game Time":tip,
   Source:"ESPN NCAAM schedule; ScoresAndOdds market lines",Status:"STATUS_SCHEDULED",Completed:"FALSE",
   "Away Team":"Away","Home Team":"Home","Away Team ID":"5","Home Team ID":"8","Neutral Site":"false"};
-const f={recordId:'final-101',lockedAt:'2026-12-20T16:43:00.000Z'}, b={recordId:'baseline-101'};
+const f={recordId:'final-101',lockedAt:'2026-12-20T16:43:00.000Z'}, b={recordId:'baseline-101',notes:'José',rating:0};
+const baselineDetails='{"recordId": "baseline-101", "notes": "Jos\\u00e9", "rating": 0.0}';
+assert.deepEqual(JSON.parse(baselineDetails),b);
+assert.notEqual(baselineDetails,JSON.stringify(b));
 const supply=(ds,value)=>db.prepare('INSERT INTO dataset_rows VALUES (?,?,?,?,?)').run('NCAAM',ds,g.Date,g['Game Key'],JSON.stringify(value));
 supply('schedule',g);
 const scope=require('../lib/ncaamMarketTrackingPolicy.ts').NCAAM_TRACKING_FORECAST_TAB;
 supply(scope,{'Details JSON':JSON.stringify(f)});
-supply('ncaam_model_forecasts',{'Details JSON':JSON.stringify(b)});
+supply('ncaam_model_forecasts',{'Details JSON':baselineDetails});
 const raw=[0,1,2,3].map(side=>({side}));
 for (const x of raw) supply('public_split_snapshots',x);
-const proof={quotePayloads:raw.map(x=>JSON.stringify(x)),forecast:f,baseline:b};
+const proof={quotePayloads:raw.map(x=>JSON.stringify(x)),forecast:f,baseline:b,baselineDetails};
 const write=(payload,state,clock,args=proof)=>db.exec(totalsDecisionSql(g,payload,state,args)
   .replaceAll("strftime('%Y-%m-%dT%H:%M:%fZ','now')", "'" + clock + "'"));
 const count=()=>db.prepare('SELECT count(*) AS n FROM ncaam_totals_forward_decisions').get().n;
@@ -42,6 +45,16 @@ write({id:3},'track','2026-12-20T16:45:00.000Z'); assert.equal(count(),0);
 db.exec("DELETE FROM dataset_rows WHERE dataset='schedule'"); supply('schedule',g);
 supply('public_split_snapshots',raw[0]);
 write({id:4},'track','2026-12-20T16:45:00.000Z'); assert.equal(count(),0);
+db.exec("DELETE FROM dataset_rows WHERE rowid=(SELECT MAX(rowid) FROM dataset_rows)");
+assert.throws(() => write({},'track','2026-12-20T16:45:01.000Z',{...proof,baselineDetails:baselineDetails.replace('0.0','9.0')}),/Unmatched totals baseline proof/);
+write({},'track','2026-12-20T16:45:01.000Z',{...proof,baselineDetails:JSON.stringify(b)}); assert.equal(count(),0);
+const swapBaseline=(raw)=>db.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='ncaam_model_forecasts'")
+  .run(JSON.stringify({'Details JSON':raw}));
+swapBaseline(baselineDetails.replace('0.0','9.0'));
+write({},'track','2026-12-20T16:45:01.000Z'); assert.equal(count(),0);
+swapBaseline(baselineDetails);
+supply('ncaam_model_forecasts',{'Details JSON':baselineDetails});
+write({},'track','2026-12-20T16:45:01.000Z'); assert.equal(count(),0);
 db.exec("DELETE FROM dataset_rows WHERE rowid=(SELECT MAX(rowid) FROM dataset_rows)");
 write({id:5},'track','2026-12-20T16:45:01.000Z'); assert.equal(count(),1);
 write({id:6},'pass','2026-12-20T16:46:00.000Z'); assert.equal(count(),1);
