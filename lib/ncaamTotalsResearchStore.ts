@@ -5,7 +5,7 @@ import { readNcaamVenueHistory } from "./ncaamVenueHistory";
 import type { VenueFinal } from "./ncaamProgressive";
 import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import { ncaamDate } from "./ncaamMarketCore";
-import { gradeWindow } from "./ncaamPublicGrades";
+import { primaryGradeWindow } from "./ncaamPublicGrades";
 import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
 import { ncaamTotalMatches, type NcaamTotalCard, type NcaamTotalGrade } from "./ncaamTotalsPublic";
 import { runTursoAtomicSql, runTursoSql, type TursoRow as Row } from "./tursoStore";
@@ -60,8 +60,9 @@ export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:str
     `EXISTS(SELECT 1 FROM dataset_rows WHERE ${event} AND ${scheduleMatches(g)}
        AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED' AND json_extract(payload_json,'$.Completed')='FALSE')`];
   if (proof) {
+    const { sealBy } = primaryGradeWindow(g.Date, g["Game Time"]);
     const marketScope=`sport='NCAAM' AND date_key=${date} AND game_key=${key}`;
-    guards.push(`${nowSql} >= ${q(proof.forecast.lockedAt)}`, `${q(proof.forecast.lockedAt)} <= ${q(iso(tip-900_000))}`);
+    guards.push(`${nowSql} >= ${q(proof.forecast.lockedAt)}`, `${nowSql} <= ${q(iso(sealBy))}`);
     const frozen=`${marketScope} AND dataset='public_split_snapshots'`;
     if (proof.quotePayloads.length!==4 || new Set(proof.quotePayloads).size!==4) throw Error("Missing totals quartet");
     guards.push(`(SELECT COUNT(*) FROM dataset_rows WHERE ${frozen})=4`,
@@ -147,7 +148,7 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
   const wanted:{id:string;state:string}[]=[];
   const waiting:Record<string,number>={};
   for (const g of open) {
-    const id=g["Game ID"], tip=g["Game Time"], { earliestFinal,decision }=gradeWindow(tip);
+    const id=g["Game ID"], tip=g["Game Time"], { earliestFinal,decision,sealBy }=primaryGradeWindow(date,tip);
     const schedule=Object.fromEntries(identityKeys.map(k=>[k,g[k]]));
     const source=archive.filter(r=>r.game_key===g["Game Key"]);
     let reason="Totals evidence unavailable";
@@ -159,8 +160,10 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
       });
       let receipt: { data: ReturnType<typeof scorer.fromVerified>["data"]; decision:TotalDecision;
         forecast:Forecast; baseline:Forecast; historyDigest:string } | undefined;
-      // Use the evidence cutoff for validation only, never as the actual DB write time.
-      const v=evaluatePrimary(g,rows,evidence.get(id),forecasts,bases,activation,decision,true,true,undefined,undefined,x=>{
+      // Exact quote, baseline and ratings are still frozen in the old window.
+      // The verification clock may follow the processing delay, not the quote cutoff.
+      if (clock>sealBy) throw Error("No paired totals decision saved within pregame grace");
+      const v=evaluatePrimary(g,rows,evidence.get(id),forecasts,bases,activation,clock,true,true,undefined,undefined,x=>{
         const frozen=Date.parse(x.quoteAt), neutral=g["Neutral Site"].toLowerCase()==="true";
         if (frozen<earliestFinal || frozen>decision) throw Error("No timely totals quote");
         const venue=venueFor({ id,home_id:g["Home Team ID"],away_id:g["Away Team ID"],neutral,frozen:x.quoteAt },
