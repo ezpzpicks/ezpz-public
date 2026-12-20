@@ -30,9 +30,9 @@ function cron(options = {}) {
   };
   vm.runInNewContext(source, { exports: api, Date, console: { error() {} }, process: { env: { CRON_SECRET: 'test', VERCEL_ENV: 'production' } },
     require: name => { assert(name in imports, name); return imports[name]; } });
-  const request = authorized => new NextRequest('https://example.test/api/cron/nba-market',
+  const request = (authorized, query = '') => new NextRequest('https://example.test/api/cron/nba-market' + query,
     authorized ? { headers: { authorization: 'Bearer test' } } : {});
-  return { get: authorized => api.GET(request(authorized)), calls, saved };
+  return { get: (authorized, query) => api.GET(request(authorized, query)), calls, saved };
 }
 
 test('the existing basketball cron collects and saves NCAAM without enabling official selections', async () => {
@@ -93,4 +93,25 @@ test('the NCAAM collector attempts archive and grade publication before ancillar
   vm.runInNewContext(source,{exports:api,Date,require:name=>imports[name]??{}});
   await assert.rejects(()=>api.collectNcaamMarket(),/Ancillary history timed out/);
   assert.deepEqual(calls,['schedule','posted_games','weekly_market_trends','archive','grade','odds_snapshot']);
+});
+
+test('scheduled NBA and NCAAM collections are independent and require authentication', async () => {
+  const crons=JSON.parse(fs.readFileSync(path.join(__dirname,'../vercel.json'),'utf8')).crons
+    .filter(c=>c.path.startsWith('/api/cron/nba-market'));
+  assert.deepEqual(crons.map(c=>c.path), ['/api/cron/nba-market?sport=NBA','/api/cron/nba-market?sport=NCAAM']);
+  assert.equal(crons[0].schedule,crons[1].schedule);
+  for (const [league,other] of [['NCAAM','NBA'],['NBA','NCAAM']]) {
+    const run=cron({[`${other}Error`]:true});
+    const query='?sport='+league;
+    assert.equal((await run.get(false,query)).status,401);
+    assert.deepEqual(run.calls,[]);
+    const response=await run.get(true,query);
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).sport,league);
+    assert.deepEqual(run.calls,[league]);
+    assert.deepEqual(run.saved,[league]);
+  }
+  const invalid=cron();
+  assert.equal((await invalid.get(true,'?sport=unknown')).status,400);
+  assert.deepEqual(invalid.calls,[]);
 });

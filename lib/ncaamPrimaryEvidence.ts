@@ -3,6 +3,7 @@ import {
   isConferenceHybridDisplay,
   type ConferenceEvidence,
 } from "./ncaamConferenceHybrid";
+import { primaryGradeWindow } from "./ncaamPublicGrades";
 import { verifiedNcaamFrozenMarket } from "./ncaamFrozenMarket";
 import { ncaamDate, NCAAM_MARKET_POLICY } from "./ncaamMarketCore";
 import { marketNumber, marketTime } from "./ncaamMarketFlow";
@@ -76,7 +77,9 @@ export function primaryInputs(
   const at = rows[0]["Updated At"],
     quoted = marketTime(at);
   const url = "https://www.scoresandodds.com/ncaab/consensus-picks?date=" + id.date;
-  check(quoted <= now && now <= tip - 15 * 60_000, "Outside T−15");
+  const { decision, sealBy } = primaryGradeWindow(id.date, id.tipoff);
+  check(quoted <= now && quoted <= decision, "Outside T−15 quote window");
+  check(now <= (frozen ? sealBy : decision), "Outside pregame decision window");
   if (frozen)
     check(
       verifiedNcaamFrozenMarket(g, rows) && (!archive || rows.every((r) => r["Snapshot Time ET"] === at)),

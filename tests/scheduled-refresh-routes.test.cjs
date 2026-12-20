@@ -96,7 +96,7 @@ test('a failed NBA source stays visibly unsuccessful while cold cron ticks obey 
   {exports:api,Date,Intl,console:{info(){}},require:id=>id==='./tursoStore'?storage:id==='./marketRefreshPolicy'?policy:id==='./footballWeeklyMarket'?{nflKickoffIso:(_,time)=>time}:id==='./mlbTrendV2'?{isoDate:x=>x}:{}});return api;};
  const invoke=async(time)=>{
   const h=harness('app/api/cron/nba-market/route.ts',{refresh:makeRefresh(),error:new Error('missing paired markets')});
-  h.setTime(time);const response=await h.get(marketRequest());return{h,response,body:await response.json()};
+  h.setTime(time);const response=await h.get(new NextRequest('https://example.test/api/cron/nba-market?sport=NBA',{headers:{authorization:'Bearer test'}}));return{h,response,body:await response.json()};
  };
  assert.equal((await invoke('2026-10-24T16:00:00Z')).response.status,500);
  assert.equal((await invoke('2026-10-24T16:05:00Z')).body.skipped,true);
