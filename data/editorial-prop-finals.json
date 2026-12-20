@@ -1043,5 +1043,82 @@
     "source": "https://www.nba.com/game/lac-vs-mia-0022600385/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910134",
     "checkedAt": "2026-12-19T12:18:02.837Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600396",
+    "playerId": "1641739",
+    "market": "Made threes",
+    "receipt": "reported-toumani-camara-hardrockbet-2.5-20261219T131348000Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/por-vs-cha-0022600396/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910145",
+    "checkedAt": "2026-12-20T12:49:53.362Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600397",
+    "playerId": "1629048",
+    "market": "Rebounds",
+    "receipt": "reported-goga-bitadze-draftkings-8.5-20261219T131326000Z",
+    "actual": 12,
+    "source": "https://www.nba.com/game/orl-vs-atl-0022600397/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910146",
+    "checkedAt": "2026-12-20T12:49:59.756Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600398",
+    "playerId": "1642843",
+    "market": "Assists",
+    "receipt": "reported-cooper-flagg-fanduel-8.5-20261219T131326000Z",
+    "actual": 8,
+    "source": "https://www.nba.com/game/chi-vs-dal-0022600398/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910147",
+    "checkedAt": "2026-12-20T12:50:06.679Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600399",
+    "playerId": "1627750",
+    "market": "Made threes",
+    "receipt": "reported-jamal-murray-hardrockbet-2.5-20261219T131326000Z",
+    "actual": 3,
+    "source": "https://www.nba.com/game/lal-vs-den-0022600399/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910148",
+    "checkedAt": "2026-12-20T12:50:13.125Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_15_SEA_PHI",
+    "playerId": "00-0038543",
+    "market": "Receiving Yards",
+    "receipt": "reported-jaxon-smith-njigba-fanduel-102.5-20261219T131325000Z",
+    "actual": 65,
+    "source": "https://www.nfl.com/players/jaxon-smith-njigba/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873125",
+    "checkedAt": "2026-12-20T12:50:18.949Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_15_CHI_BUF",
+    "playerId": "00-0037261",
+    "market": "Receptions",
+    "receipt": "reported-khalil-shakir-draftkings-4.5-20261219T131325000Z",
+    "actual": 5,
+    "source": "https://www.nfl.com/players/khalil-shakir/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873126",
+    "checkedAt": "2026-12-20T12:50:24.597Z"
+  },
+  {
+    "sport": "NFL",
+    "eventId": "2026_15_CHI_BUF",
+    "playerId": "00-0039918",
+    "market": "Passing Yards",
+    "receipt": "reported-caleb-williams-draftkings-252.5-20261219T131326000Z",
+    "actual": 391,
+    "source": "https://www.nfl.com/players/caleb-williams/stats/logs/2026/",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873126",
+    "checkedAt": "2026-12-20T12:50:31.532Z"
   }
 ]
