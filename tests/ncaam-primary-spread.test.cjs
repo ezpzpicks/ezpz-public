@@ -137,13 +137,13 @@ test('strict clocks, all four sides, source, ordered IDs and history contents', 
   }
 });
 
-function database(t, i = 0, upcoming = true) {
+function database(t, i = 0, upcoming = true, dateShift = 0) {
   // Keep the exact paired replays above intact. Advance the schedule, sources,
   // quote histories and team clocks together for a synthetic Dec 13 ET slate.
   const original = example(i);
   const data = upcoming
     ? JSON.parse(
-        JSON.stringify(original).replaceAll('2026-12-13', '2026-12-14').replaceAll('2026-12-12', '2026-12-13'),
+        JSON.stringify(original).replace(/2026-12-(1[0-3])/g, (_, d) => '2026-12-' + (Number(d) + 1 + dateShift)),
       )
     : original;
   const { g, ev, base, quotes, splits } = data;
@@ -205,11 +205,12 @@ function database(t, i = 0, upcoming = true) {
   seed('schedule', g);
   seed(policy.NCAAM_TRACKING_ACTIVATION_TAB, { Date: 'policy', 'Details JSON': JSON.stringify(activation) });
   const refresh = async () => refreshNcaamMarketTracking(g.Date, [g], now, new Map([[g['Game ID'], ev]]));
-  const freeze = async () => {
+  const freeze = async (forecastAt = at) => {
     now = at;
     seed('ncaam_model_forecasts', { 'Details JSON': JSON.stringify(base) });
     for (const r of splits) seed('weekly_market_trends', r);
     for (const r of quotes) seed('public_split_snapshots', r);
+    now = forecastAt;
     return refresh();
   };
   const read = async () => {
@@ -938,4 +939,43 @@ test('new totals flow locks from exact collector evidence, stays separate from s
   const [scored]=await research.readPublicNcaamTotals(g.Date,false);
   assert.equal(scored.result,"W"); assert.equal(scored.sealedAt,total.sealedAt);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ncaam_totals_forward_decisions').get().n,1);
+});
+
+for (const lateBy of [6589, 24427, 180000, 180001]) {
+  test('prospective pregame clock: '+lateBy+' ms after T−15', async t=>{
+    const {g,w,set,refresh,freeze,read,payloads}=database(t,0,true,7);
+    assert.equal(g.Date,'2026-12-20');
+    await refresh(); // enroll before the quote window
+    set(w.decision+1);
+    assert.equal((await read())[0].reason,'Awaiting final pregame lock');
+    assert.deepEqual(await store.primaryRecords(g.Date),[]);
+    await freeze(w.decision+lateBy);
+    const [view]=await read();
+    if (lateBy<=180000) {
+      assert.equal(view.state,'Locked');
+      assert.equal(view.sealedAt,iso(w.decision+lateBy));
+      assert.ok(Date.parse(view.evaluation.quoteAt)<=w.decision);
+      assert.equal((await store.primaryRecords(g.Date)).length,1);
+      // A later pass must not replace the already validated exact result.
+      set(w.decision+240000);
+      await refresh();
+      assert.equal(payloads(store.primaryDataset).length,2);
+      assert.equal((await read())[0].sealedAt,view.sealedAt);
+    } else {
+      assert.equal(view.reason,'No paired decision saved by T−12');
+      assert.equal(view.grade,null);
+      assert.equal(payloads(store.primaryDataset).length,1);
+    }
+  });
+}
+test('grace cannot create a grade from a post-T−15 quote, a live preview, or a tardy database commit',async t=>{
+  const {g,w,ev,quotes,refresh,freeze,read,skew}=database(t,0,true,7);
+  await refresh();
+  const late=quotes.map(q=>({...q,'Updated At':iso(w.decision+1)}));
+  assert.throws(()=>primaryInputs(g,late,ev,w.decision+1000,true),/Outside T−15 quote window/);
+  assert.throws(()=>primaryInputs(g,quotes,ev,w.decision+1000,false),/Outside pregame decision window/);
+  skew(1);
+  const outcome=await freeze(w.decision+180000);
+  assert.ok(outcome.spreadDiagnostics.some(e=>e.gameId===g['Game ID'] && /database clock/.test(e.reason)));
+  assert.equal((await read())[0].grade,null);
 });

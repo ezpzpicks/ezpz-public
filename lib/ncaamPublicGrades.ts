@@ -18,6 +18,13 @@ export function gradeWindow(tip: string) {
   const t = Date.parse(tip);
   return { earliestFinal: t - 20*minute, decision: t - 15*minute, deadline: t - 7*minute };
 }
+// Dec. 20 forward: freeze market evidence by T−15 as before. Only the
+// database seal gets a three-minute grace period; old slates stay strict.
+export function primaryGradeWindow(date: string, tip: string) {
+  const { earliestFinal, decision } = gradeWindow(tip);
+  const grace = /^20\d{2}-\d{2}-\d{2}$/.test(date) && date >= "2026-12-20";
+  return { earliestFinal, decision, sealBy: decision + (grace ? 3 * minute : 0) };
+}
 export function hybridGradeCard(game: TursoRow, f: Forecast, base: Forecast | undefined, finals: TursoRow[],
   activation: NcaamTrackingActivation, now: number, effectiveAt: string): HybridGradeCard | null {
   const t = f.market_tracking, { deadline } = gradeWindow(game["Game Time"]);

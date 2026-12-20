@@ -37,6 +37,14 @@ export async function GET(request: NextRequest) {
       return { ok: false, sport: "NCAAM", error: error instanceof Error ? error.message : String(error) };
     }
   });
+  // Scheduled jobs select one league each, so an NBA delay cannot consume
+  // NCAAM's lock window. Keep the legacy/manual response when no sport is sent.
+  const sport = request.nextUrl.searchParams.get("sport");
+  if (sport && sport !== "NBA" && sport !== "NCAAM") return NextResponse.json({ ok:false,error:"Choose NBA or NCAAM." },{ status:400 });
+  if (sport === "NCAAM") {
+    const ncaam = await collectCollege();
+    return NextResponse.json(ncaam, { status:ncaam.ok ? 200 : 500, headers:{"Cache-Control":"no-store"} });
+  }
   const nba = await withTursoReadCache(async () => {
     try {
       const startedAt = Date.now();
@@ -50,7 +58,7 @@ export async function GET(request: NextRequest) {
       return { ok: false, sport: "NBA", error: error instanceof Error ? error.message : String(error) };
     }
   });
-  // Existing NBA collection keeps priority; either failure remains isolated.
+  if (sport === "NBA") return NextResponse.json(nba, { status:nba.ok ? 200 : 500, headers:{"Cache-Control":"no-store"} });
   const ncaam = await collectCollege();
   const ok = nba.ok && ncaam.ok;
   return NextResponse.json({ ...nba, ok, ncaam }, { status: ok ? 200 : 500, headers: { "Cache-Control": "no-store" } });

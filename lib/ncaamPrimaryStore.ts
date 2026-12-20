@@ -1,5 +1,5 @@
 import { runTursoAtomicSql, runTursoSql, type TursoRow as Row } from "./tursoStore";
-import { gradeWindow, type PublishedHybridGrade } from "./ncaamPublicGrades";
+import { gradeWindow, primaryGradeWindow, type PublishedHybridGrade } from "./ncaamPublicGrades";
 import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
 import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import {
@@ -137,7 +137,7 @@ export async function advancePrimary(
       owned.has(g["Game Key"]) &&
       !rows.some((r) => r.game_key === g["Game Key"] && r.market === "Locked") &&
       now >= gradeWindow(g["Game Time"]).earliestFinal &&
-      now <= gradeWindow(g["Game Time"]).decision,
+      now <= primaryGradeWindow(date,g["Game Time"]).sealBy,
   );
   const [archive] = ready.length
     ? await runTursoSql([
@@ -153,7 +153,7 @@ export async function advancePrimary(
   for (const g of due) {
     const key = g["Game Key"],
       id = identity(g,policyForNewEnrollment(date,now)),
-      w = gradeWindow(id.tipoff),
+      w = primaryGradeWindow(id.date,id.tipoff),
       ev = evidence.get(id.gameId);
     try {
       if (enroll && cutover < w.earliestFinal && !owned.has(key) && now < w.earliestFinal && matches(g, id)) {
@@ -188,7 +188,7 @@ export async function advancePrimary(
         insert(
           g,
           v,
-          `${clock} BETWEEN ${q(v.lockedAt)} AND ${q(iso(w.decision))}
+          `${clock} BETWEEN ${q(v.lockedAt)} AND ${q(iso(w.sealBy))}
         AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND dataset='${primaryDataset}' AND market='Enrolled' AND payload_json=${q(binding.payload_json)})
         AND (SELECT COUNT(*) FROM dataset_rows WHERE ${stored})=1
         AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${stored} AND json_extract(payload_json,'$."Details JSON"')=${q(JSON.stringify(forecasts.find((f) => f.recordId === v.recordId)))})
@@ -204,15 +204,23 @@ export async function advancePrimary(
   for (let i = 0; i < statements.length; i += 8) await runTursoAtomicSql(statements.slice(i, i + 8));
   if (attempts.size) {
     const saved = await readDay(date);
-    for (const [key, gameId] of attempts)
-      if (!saved.some((r) => r.game_key === key && r.market === "Locked"))
-        errors.push({ gameId, reason: "Spread lock rejected by database clock or evidence guard" });
+    const timing: { gameId:string; quoteAt:string; forecastAt:string; sealedAt:string }[] = [];
+    for (const [key, gameId] of attempts) {
+      const row = saved.find((r) => r.game_key === key && r.market === "Locked");
+      if (!row) errors.push({ gameId, reason: "Spread lock rejected by database clock or evidence guard" });
+      else {
+        const v: Evaluation = JSON.parse(row.payload_json);
+        if (v.lockedAt && Date.parse(row.imported_at) > gradeWindow(v.tipoff).decision)
+          timing.push({ gameId, quoteAt:v.quoteAt, forecastAt:v.lockedAt, sealedAt:row.imported_at });
+      }
+    }
+    if (timing.length) console.info("[ncaam-primary-save-grace]", JSON.stringify({date,games:timing}));
   }
   return { owned, errors, cutover };
 }
 
 function validLock(v: Evaluation, sealed: string, now: number) {
-  const { earliestFinal, decision } = gradeWindow(v.tipoff),
+  const { earliestFinal, decision, sealBy } = primaryGradeWindow(v.date,v.tipoff),
     at = Date.parse(v.quoteAt),
     lock = Date.parse(v.lockedAt || "");
   const s = v.score,
@@ -223,9 +231,10 @@ function validLock(v: Evaluation, sealed: string, now: number) {
     v.baselineId &&
     v.historyDigest &&
     earliestFinal <= at &&
+    at <= decision &&
     at <= lock &&
     lock <= stamp &&
-    stamp <= decision &&
+    stamp <= sealBy &&
     stamp <= now &&
     Date.parse(v.baselineAt || "") <= at &&
     Date.parse(v.ratingsAt || "") <= at &&
@@ -314,7 +323,12 @@ export async function primaryBoard(
         });
         continue;
       }
-      if (now >= decision) throw Error("No paired decision saved by T−15");
+      if (now >= decision) {
+        const { sealBy } = primaryGradeWindow(id.date,id.tipoff);
+        const grace = sealBy > decision;
+        throw Error(grace && now <= sealBy ? "Awaiting final pregame lock"
+          : grace ? "No paired decision saved by T−12" : "No paired decision saved by T−15");
+      }
       const quotes = splits.filter((r) => r["Game ID"] === id.gameId);
       const frozen = quotes.some((r) => r["Snapshot Status"] === "FINAL_PREGAME");
       const evaluation = evaluatePrimary(
