@@ -83,7 +83,7 @@ function MatchupGrade({ context, market, row }: { context: NcaafMatchupContext; 
     </details>
   </div>;
 }
-function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gradeSources, now, scoreboard }: { scoreboard?:NcaafLine; gradeSources?:GradeSources; now:number; group: Group; sport: Sport; qualifiedOnly?: boolean; tracker: Row[]; today?: string }) {
+function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gradeSources, now, scoreboard, savedNflFallback = false }: { savedNflFallback?: boolean; scoreboard?:NcaafLine; gradeSources?:GradeSources; now:number; group: Group; sport: Sport; qualifiedOnly?: boolean; tracker: Row[]; today?: string }) {
   const saved = group.row || {};
   const finals = useSlateDisplayFinals();
   const final = sport === "NFL" ? displayFinalForRow(finals, saved) : undefined;
@@ -93,24 +93,27 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
   if (historical && saved["Completed Projection JSON"]) {
     try { source={...saved,...JSON.parse(saved["Completed Projection JSON"])}; } catch { /* Missing capture. */ }
   }
-  const row = qualifiedOnly ? saved : footballProjectionDisplay(source, sport), pair = teams(row, group.game);
-  const tracking = row !== source ? JSON.parse(row["Market Tracking JSON"]) : null;
+  const displayed = qualifiedOnly ? saved : footballProjectionDisplay(source, sport);
+  const tracking = displayed !== source ? JSON.parse(displayed["Market Tracking JSON"]) : null;
   const tip = Number(String(tracking?.baseline_forecast_record_id).split("|")[4]);
   const lead = tip - Date.parse(tracking?.decision_as_of);
   const verified = tracking && typeof tracking.final_pregame === "boolean"
     && (!tracking.final_pregame || (lead >= 600000 && lead <= 1200000));
-  const historyLabel = historical ? verified ? pregameAdjustmentLabel(tracking.final_pregame,tracking.published_at)
+  const archivedLabel = historical ? verified ? pregameAdjustmentLabel(tracking.final_pregame,tracking.published_at)
     : missingPregameAdjustment : undefined;
-  const hideOverlay = historical && Boolean(source["Market Tracking JSON"]) && !verified;
+  const useSavedBaseline = savedNflFallback && !verified;
+  const row = useSavedBaseline ? saved : displayed, pair = teams(row, group.game);
+  const historyLabel = savedNflFallback ? "Saved forecast · Not a verified Astra snapshot" : archivedLabel;
+  const hideOverlay = !useSavedBaseline && historical && Boolean(source["Market Tracking JSON"]) && !verified;
   const standalone = sport === "NCAAF" && (row["Projection Engine"] === NCAAF_STANDALONE_MODEL
     || row["Model Version"] === NCAAF_STANDALONE_TRACKING_MODEL);
   const preview = sport === "NCAAF" && row["Build Phase"] === "preview";
-  const pending = preview || marketProjectionPending(row), adjustments = projectionAdjustments(row);
+  const pending = preview || marketProjectionPending(row), adjustments = useSavedBaseline ? null : projectionAdjustments(row);
   const hasForecast = !hideOverlay && numeric(row["Projected Away"]) != null && numeric(row["Projected Home"]) != null;
   const context = pending || sport !== "NCAAF" ? null : ncaafMatchupContext(row);
   const matchupDriven = sport === "NCAAF" && row["Projection Engine"] === NCAAF_PROJECTION_MODEL;
   const eventDate=row.Date||row["Game Date"];
-  const showLegacyGrade = !usesProgressiveSlate(sport, eventDate || today);
+  const showLegacyGrade = !savedNflFallback && !usesProgressiveSlate(sport, eventDate || today);
   const nflReceipt=sport==="NFL" && gradeSources && today===eventDate && source!==row && hasForecast
     && saved["Game ID"]===row["Game ID"] && saved["Away Team"]===pair.away && saved["Home Team"]===pair.home
     ? projectionGradeDecision({sport,id:row["Game ID"],date:eventDate,away:pair.away,home:pair.home,
@@ -222,6 +225,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
 export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, groups, tracker = [], today, boardStale }: { boardStale?:boolean;
   sport?: Sport; fullSlate: boolean; rows: Row[]; groups: Group[]; tracker?: Row[]; today?: string;
 }) {
+  const displayFinals=useSlateDisplayFinals();
   const {view,error}=useNflGradeDecisions(fullSlate && sport==="NFL" ? today : undefined);
   const pending=view?.enabled && !boardStale ? view.pendingAdjustedGrades : undefined;
   const scoreboardLines=useNcaafScoreboardLines(fullSlate && sport==="NCAAF" ? today : undefined);
@@ -253,11 +257,18 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
     const line = group.row && lineRows.get(group.row);
     if (line?.decision) return <NcaafProgressiveCard key={line.row["Game ID"]} row={line.row} decision={line.decision}
       time={time(group.time)} status={status(line.row)} now={now} stale={!!boardStale} grades={!fullSlate}/>;
+    const nflFinal=fullSlate && sport==="NFL" && group.row ? displayFinalForRow(displayFinals,group.row) : undefined;
+    const receiptId=nflFinal?.sourceGameId || group.row?.["Game ID"];
     if(fullSlate && sport==="NFL" && (!!nflAstraContextHash(today) || (!!today && view?.contextReceipt?.date===today)) && group.row &&
-      (!view || view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&c.projections) || (view.policy===NFL_ASTRA && !view.decisions.some(c=>c.gameId===group.row?.["Game ID"]&&!c.projections)))) {
-      return <NflAstraCard key={group.row["Game ID"]||group.game} row={group.row} time={time(group.time)}
+      (!view || view.decisions.some(c=>c.gameId===receiptId&&c.projections) || (view.policy===NFL_ASTRA && !view.decisions.some(c=>c.gameId===receiptId&&!c.projections)))) {
+      const row=group.row;
+      const unique=rows.filter(r=>r["Game ID"]===row["Game ID"]).length===1;
+      const archived=unique && !!row["Game ID"] && !!today && (row.Date || row["Game Date"])===today
+        && [row["Projected Away"],row["Projected Home"]].every(score=>(numeric(score) ?? -1)>=0);
+      return <NflAstraCard key={row["Game ID"]||group.game} row={row} time={time(group.time)}
         status={status(group.row)} view={view} error={error} now={now} stale={!!boardStale}
-        unique={rows.filter(r=>r["Game ID"]===group.row?.["Game ID"]).length===1}/>;
+        unique={unique} savedForecast={archived ? <ForecastCard sport="NFL" group={group} tracker={[]}
+          today={today} now={now} savedNflFallback /> : undefined}/>;
     }
     const identity = group.row;
     const presentationGroup = line && identity ? {...group, plays:[], row:{
