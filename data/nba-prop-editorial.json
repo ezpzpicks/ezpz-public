@@ -6221,5 +6221,477 @@
     "observedAt": "2026-12-19T13:13:26.000Z",
     "receipt": "reported-jamal-murray-hardrockbet-2.5-20261219T131326000Z",
     "thesis": "Over"
+  },
+  {
+    "eventId": "0022600400",
+    "playerId": "1629027",
+    "market": "Assists",
+    "kind": "finding",
+    "espnEventId": "401910149",
+    "espnPlayerId": "4277905",
+    "date": "2026-12-20",
+    "tip": "2026-12-20T20:00:00.000Z",
+    "away": "WAS",
+    "home": "BKN",
+    "team": "WAS",
+    "player": "Trae Young",
+    "grade": "B",
+    "rank": 1,
+    "why": "Brooklyn allows 56.4% on two-pointers. Young averages 16.7 potential assists and 8.9 assists in 28 games.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Brooklyn allows only 7.9 PG assists and the pace is slow; revisit if Davis misses or Young is limited.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Brooklyn opponent two-point percentage",
+          "value": "56.4%",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1629027",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Young potential assists",
+          "value": "16.7 per game",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/was-vs-bkn-0022600400"
+  },
+  {
+    "eventId": "0022600400",
+    "playerId": "1629027",
+    "market": "Assists",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "source": "https://linesmart.app/nba/props/trae-young/",
+    "observedAt": "2026-12-20T13:26:32.000Z",
+    "receipt": "reported-trae-young-draftkings-8.5-20261220T132632000Z",
+    "thesis": "Over",
+    "overOdds": 107
+  },
+  {
+    "eventId": "0022600402",
+    "playerId": "1642285",
+    "market": "Made threes",
+    "kind": "finding",
+    "espnEventId": "401910151",
+    "espnPlayerId": "4433083",
+    "date": "2026-12-20",
+    "tip": "2026-12-20T21:00:00.000Z",
+    "away": "PHX",
+    "home": "MEM",
+    "team": "MEM",
+    "player": "Cam Spencer",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Phoenix allows 37.1% from three. Spencer made 14 of 30 attempts in five games; Work projects 2.9–3.5 makes with starter minutes.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Recheck starting role and minutes; the 11-of-29 full-season clearance is the main countercase.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Phoenix opponent three-point percentage",
+          "value": "37.1%",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1642285",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Spencer threes",
+          "value": "14 of 30 in the last five",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/phx-vs-mem-0022600402"
+  },
+  {
+    "eventId": "0022600402",
+    "playerId": "1642285",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "Hard Rock Bet",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/cam-spencer/",
+    "observedAt": "2026-12-20T13:26:32.000Z",
+    "receipt": "reported-cam-spencer-hardrockbet-2.5-20261220T132632000Z",
+    "thesis": "Over",
+    "overOdds": 100
+  },
+  {
+    "eventId": "0022600403",
+    "playerId": "1628374",
+    "market": "Made threes",
+    "kind": "finding",
+    "espnEventId": "401910152",
+    "espnPlayerId": "4066336",
+    "date": "2026-12-20",
+    "tip": "2026-12-20T23:00:00.000Z",
+    "away": "UTA",
+    "home": "CLE",
+    "team": "UTA",
+    "player": "Lauri Markkanen",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Cleveland allows 37.5% from three. Markkanen averaged 8.8 three-point attempts in 13 games and made 13 of 42 in his last five.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Pass if his minutes fall materially or the main line changes; the reported price needs strong conversion.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Cleveland opponent three-point percentage",
+          "value": "37.5%",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1628374",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Markkanen three-point attempts",
+          "value": "8.8 per game over 13 games",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/uta-vs-cle-0022600403"
+  },
+  {
+    "eventId": "0022600403",
+    "playerId": "1628374",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/lauri-markkanen/",
+    "observedAt": "2026-12-20T13:26:33.000Z",
+    "receipt": "reported-lauri-markkanen-draftkings-2.5-20261220T132633000Z",
+    "thesis": "Over",
+    "overOdds": -137
+  },
+  {
+    "eventId": "0022600404",
+    "playerId": "203897",
+    "market": "Made threes",
+    "kind": "finding",
+    "espnEventId": "401910153",
+    "espnPlayerId": "3064440",
+    "date": "2026-12-20",
+    "tip": "2026-12-20T23:00:00.000Z",
+    "away": "SAC",
+    "home": "MIA",
+    "team": "SAC",
+    "player": "Zach LaVine",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Miami allows 4.5 SG threes per game. LaVine has made 12 of 24 in his three games since returning.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Needs his usual 28–32 minutes; a shortened role or different main line invalidates the original pick.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Miami threes allowed to shooting guards",
+          "value": "4.5 per game",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/203897",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "LaVine threes since return",
+          "value": "12 of 24 across three games",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/sac-vs-mia-0022600404"
+  },
+  {
+    "eventId": "0022600404",
+    "playerId": "203897",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/zach-lavine/",
+    "observedAt": "2026-12-20T13:26:33.000Z",
+    "receipt": "reported-zach-lavine-draftkings-2.5-20261220T132633000Z",
+    "thesis": "Over",
+    "overOdds": 101
+  },
+  {
+    "eventId": "0022600405",
+    "playerId": "1630700",
+    "market": "Points",
+    "kind": "finding",
+    "espnEventId": "401910154",
+    "espnPlayerId": "4869342",
+    "date": "2026-12-20",
+    "tip": "2026-12-21T00:00:00.000Z",
+    "away": "OKC",
+    "home": "ATL",
+    "team": "ATL",
+    "player": "Dyson Daniels",
+    "grade": "B",
+    "rank": 1,
+    "why": "Oklahoma City allows 40.1 paint points per game. Daniels averages about 9.5 points, roughly seven in the paint. Work projects eight to ten.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "A larger shot role, unusual transition volume or a changed main line weakens the Under.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Oklahoma City paint points allowed",
+          "value": "40.1 per game",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1630700",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Daniels average points",
+          "value": "9.5 per game",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/okc-vs-atl-0022600405"
+  },
+  {
+    "eventId": "0022600405",
+    "playerId": "1630700",
+    "market": "Points",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 10.5,
+    "source": "https://linesmart.app/nba/props/dyson-daniels/",
+    "observedAt": "2026-12-20T13:26:33.000Z",
+    "receipt": "reported-dyson-daniels-draftkings-10.5-20261220T132633000Z",
+    "thesis": "Under",
+    "underOdds": -105
+  },
+  {
+    "eventId": "0022600406",
+    "playerId": "1641705",
+    "market": "Points",
+    "kind": "finding",
+    "espnEventId": "401910155",
+    "espnPlayerId": "5104157",
+    "date": "2026-12-20",
+    "tip": "2026-12-21T00:00:00.000Z",
+    "away": "SAS",
+    "home": "NOP",
+    "team": "SAS",
+    "player": "Victor Wembanyama",
+    "grade": "A-",
+    "rank": 1,
+    "why": "New Orleans allows 57.8% on twos. Wembanyama averaged 34.8 points on 25.2 shots in six documented starts without Fox.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Only three of those six games cleared 30.5; pass for a short role or changed main line.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "New Orleans opponent two-point percentage",
+          "value": "57.8%",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1641705",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Wembanyama scoring without Fox",
+          "value": "34.8 points per game in six starts",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/sas-vs-nop-0022600406"
+  },
+  {
+    "eventId": "0022600406",
+    "playerId": "1641705",
+    "market": "Points",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 30.5,
+    "source": "https://linesmart.app/nba/props/victor-wembanyama/",
+    "observedAt": "2026-12-20T13:26:34.000Z",
+    "receipt": "reported-victor-wembanyama-draftkings-30.5-20261220T132634000Z",
+    "thesis": "Over",
+    "overOdds": -122
+  },
+  {
+    "eventId": "0022600407",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "kind": "finding",
+    "espnEventId": "401910156",
+    "espnPlayerId": "5107199",
+    "date": "2026-12-20",
+    "tip": "2026-12-21T01:00:00.000Z",
+    "away": "DET",
+    "home": "BOS",
+    "team": "DET",
+    "player": "Daniss Jenkins",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Boston opponents take 48.1% of attempts as threes. Jenkins made 19 of 41 over five games and Cunningham is out.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Needs starting-level volume; Boston allows just 33.0% from three. No new threshold.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Boston opponent three-point attempt share",
+          "value": "48.1%",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1642450",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Jenkins threes",
+          "value": "19 of 41 over five games",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/det-vs-bos-0022600407"
+  },
+  {
+    "eventId": "0022600407",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/daniss-jenkins/",
+    "observedAt": "2026-12-20T13:26:34.000Z",
+    "receipt": "reported-daniss-jenkins-fanduel-2.5-20261220T132634000Z",
+    "thesis": "Over",
+    "overOdds": 114
+  },
+  {
+    "eventId": "0022600401",
+    "playerId": "1630578",
+    "market": "Assists",
+    "kind": "finding",
+    "espnEventId": "401910150",
+    "espnPlayerId": "4871144",
+    "date": "2026-12-20",
+    "tip": "2026-12-20T20:30:00.000Z",
+    "away": "HOU",
+    "home": "TOR",
+    "team": "HOU",
+    "player": "Alperen Sengun",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Toronto allows 60.3% opponent true shooting. Şengün averages 12.6 potential assists and 7.4 actual assists.",
+    "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample.",
+    "caveat": "Ordinary only at the reported price; Toronto forces 16.5 turnovers a game and a short role could undermine it.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Toronto opponent true shooting",
+          "value": "60.3%",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1630578",
+      "observedAt": "2026-12-20T13:26:24.000Z",
+      "metrics": [
+        {
+          "label": "Şengün potential assists",
+          "value": "12.6 per game",
+          "sample": "2026–27 NBA regular season through Dec. 19; Work pregame sample."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-20T13:26:24.000Z",
+    "source": "https://www.nba.com/game/hou-vs-tor-0022600401"
+  },
+  {
+    "eventId": "0022600401",
+    "playerId": "1630578",
+    "market": "Assists",
+    "kind": "market",
+    "book": "Hard Rock Bet",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "source": "https://linesmart.app/nba/props/alperen-sengun/",
+    "observedAt": "2026-12-20T13:26:32.000Z",
+    "receipt": "reported-alperen-sengun-hardrockbet-6.5-20261220T132632000Z",
+    "thesis": "Over",
+    "overOdds": -145
   }
 ]

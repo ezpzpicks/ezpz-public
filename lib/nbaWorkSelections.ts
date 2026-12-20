@@ -8,6 +8,14 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  "2026-12-20|0022600400|1629027|Assists|reported-trae-young-draftkings-8.5-20261220T132632000Z",
+  "2026-12-20|0022600402|1642285|Made threes|reported-cam-spencer-hardrockbet-2.5-20261220T132632000Z",
+  "2026-12-20|0022600403|1628374|Made threes|reported-lauri-markkanen-draftkings-2.5-20261220T132633000Z",
+  "2026-12-20|0022600404|203897|Made threes|reported-zach-lavine-draftkings-2.5-20261220T132633000Z",
+  "2026-12-20|0022600405|1630700|Points|reported-dyson-daniels-draftkings-10.5-20261220T132633000Z",
+  "2026-12-20|0022600406|1641705|Points|reported-victor-wembanyama-draftkings-30.5-20261220T132634000Z",
+  "2026-12-20|0022600407|1642450|Made threes|reported-daniss-jenkins-fanduel-2.5-20261220T132634000Z",
+  "2026-12-20|0022600401|1630578|Assists|reported-alperen-sengun-hardrockbet-6.5-20261220T132632000Z",
   "2026-12-19|0022600397|1629048|Rebounds|reported-goga-bitadze-draftkings-8.5-20261219T131326000Z",
   "2026-12-19|0022600398|1642843|Assists|reported-cooper-flagg-fanduel-8.5-20261219T131326000Z",
   "2026-12-19|0022600399|1627750|Made threes|reported-jamal-murray-hardrockbet-2.5-20261219T131326000Z",
