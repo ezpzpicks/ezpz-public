@@ -62,7 +62,13 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     readTursoDatasetByDateKeys("NCAAM","weekly_market_trends",[date]),
     readNcaamTrackingLatestRows(date),
   ]);
-  const baselines = parse(baseRows), saved = parse(savedRows), byId = new Map(baselines.map(f=>[f.recordId,f]));
+  // Keep the exact Python-written payload with the same parsed baseline used for scoring.
+  const baselineDetails = new Map(baseRows.flatMap(row => {
+    const details = row["Details JSON"];
+    return typeof details === "string" ? parse([row]).map(f => [f, details] as const) : [];
+  }));
+  const baselines = [...baselineDetails.keys()], saved = parse(savedRows),
+    byId = new Map(baselines.map(f=>[f.recordId,f]));
   const valid = saved.filter(f=>byId.has(f.market_tracking?.baseline_forecast_record_id)
     && validNcaamTrackingForecast(f,byId.get(f.market_tracking.baseline_forecast_record_id),activation,now));
   const identities = new Set(valid.map(f=>f.recordId)), newRows: TursoRow[] = [], errors: {gameId:string;reason:string}[] = [];
@@ -115,7 +121,7 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     }
   }
   try {
-    await advanceNcaamTotalsResearch(date,schedule,[...valid,...parse(newRows)],byId,activation,conferenceEvidence);
+    await advanceNcaamTotalsResearch(date,schedule,[...valid,...parse(newRows)],byId,activation,conferenceEvidence,Date.now(),baselineDetails);
   } catch {
     // Private research must never block public projections or spread grades.
     console.warn("[ncaam-totals-forward] Research capture deferred");

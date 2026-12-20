@@ -205,9 +205,9 @@ function database(t, i = 0, upcoming = true, dateShift = 0) {
   seed('schedule', g);
   seed(policy.NCAAM_TRACKING_ACTIVATION_TAB, { Date: 'policy', 'Details JSON': JSON.stringify(activation) });
   const refresh = async () => refreshNcaamMarketTracking(g.Date, [g], now, new Map([[g['Game ID'], ev]]));
-  const freeze = async (forecastAt = at) => {
+  const freeze = async (forecastAt = at, baselineDetails = JSON.stringify(base)) => {
     now = at;
-    seed('ncaam_model_forecasts', { 'Details JSON': JSON.stringify(base) });
+    seed('ncaam_model_forecasts', { 'Details JSON': baselineDetails });
     for (const r of splits) seed('weekly_market_trends', r);
     for (const r of quotes) seed('public_split_snapshots', r);
     now = forecastAt;
@@ -896,7 +896,7 @@ test('progressive policy is pinned at enrollment, then locks and settles only it
 });
 
 test('new totals flow locks from exact collector evidence, stays separate from spreads, then publishes and settles', async (t) => {
-  const { g, w, quotes, refresh, freeze, read, settle, set, db, skew }=database(t,0,true,7);
+  const { g, w, base, quotes, refresh, freeze, read, settle, set, db, skew }=database(t,0,true,7);
   const { gzipSync }=require('node:zlib');
   const env=["NCAAM_TOTALS_FORWARD_FROM_ET","NCAAM_TOTALS_FORWARD_V1_PACK"];
   const saved=env.map(k=>process.env[k]);
@@ -911,7 +911,10 @@ test('new totals flow locks from exact collector evidence, stays separate from s
   await refresh();
   assert.equal((await research.readPublicNcaamTotals(g.Date,true)).length,0);
   skew(6465); // noon: forecast +21.598s, atomic seal +28.063s
-  await freeze(w.decision+21598);
+  // The production writer is Python; the parsed forecast is identical but these bytes are not JSON.stringify output.
+  const renderBaseline = JSON.stringify({...base, proof_note:"José", proof_zero:0},null,2)
+    .replace("José","Jos\\u00e9").replace('"proof_zero": 0','"proof_zero": 0.0');
+  await freeze(w.decision+21598,renderBaseline);
   set(w.decision+28064);
   skew(0);
   const spreadBefore=await read();
