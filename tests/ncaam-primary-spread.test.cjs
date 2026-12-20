@@ -896,7 +896,7 @@ test('progressive policy is pinned at enrollment, then locks and settles only it
 });
 
 test('new totals flow locks from exact collector evidence, stays separate from spreads, then publishes and settles', async (t) => {
-  const { g, w, quotes, refresh, freeze, read, settle, set, db }=database(t);
+  const { g, w, quotes, refresh, freeze, read, settle, set, db, skew }=database(t,0,true,7);
   const { gzipSync }=require('node:zlib');
   const env=["NCAAM_TOTALS_FORWARD_FROM_ET","NCAAM_TOTALS_FORWARD_V1_PACK"];
   const saved=env.map(k=>process.env[k]);
@@ -909,15 +909,18 @@ test('new totals flow locks from exact collector evidence, stays separate from s
       available:Date.parse("2026-11-10T19:00:00Z"),spread:0,total:1}]})).toString('base64');
   const research=require('../lib/ncaamTotalsResearchStore.ts');
   await refresh();
-  await freeze();
-  const spreadBefore=await read();
   assert.equal((await research.readPublicNcaamTotals(g.Date,true)).length,0);
-  set(w.decision+1100);
-  await refresh();
+  skew(6465); // noon: forecast +21.598s, atomic seal +28.063s
+  await freeze(w.decision+21598);
+  set(w.decision+28064);
+  skew(0);
+  const spreadBefore=await read();
   const [total]=await research.readPublicNcaamTotals(g.Date,true);
   assert.equal(total.side,"Over"); assert.equal(total.grade,"A");
   assert.equal(total.line,Number(quotes.find(x=>x.Market==="Total").Line));
   assert.equal(total.result,"Pending");
+  assert.equal(total.sealedAt,iso(w.decision+28063));
+  assert.ok(Date.parse(total.quoteAt)<=w.decision);
   assert.ok(!Object.hasOwn(total,"data") && !Object.hasOwn(total,"historyDigest"));
   const spreadAfter=await read();
   assert.equal(spreadAfter[0].evaluation.recordId,spreadBefore[0].evaluation.recordId);

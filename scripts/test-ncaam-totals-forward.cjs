@@ -46,6 +46,21 @@ db.exec("DELETE FROM dataset_rows WHERE rowid=(SELECT MAX(rowid) FROM dataset_ro
 write({id:5},'track','2026-12-20T16:45:01.000Z'); assert.equal(count(),1);
 write({id:6},'pass','2026-12-20T16:46:00.000Z'); assert.equal(count(),1);
 assert.equal(db.prepare('SELECT state,payload_json FROM ncaam_totals_forward_decisions').get().payload_json,'{"id":5}');
+
+db.exec('DELETE FROM ncaam_totals_forward_decisions');
+const lateForecast={...f,lockedAt:'2026-12-20T16:45:21.598Z'};
+db.exec("DELETE FROM dataset_rows WHERE dataset='"+scope+"'");
+supply(scope,{'Details JSON':JSON.stringify(lateForecast)});
+const lateProof={...proof,forecast:lateForecast};
+write({id:8},'track','2026-12-20T16:45:21.597Z',lateProof); assert.equal(count(),0);
+write({id:9},'track','2026-12-20T16:48:00.001Z',lateProof); assert.equal(count(),0);
+write({id:10},'track','2026-12-20T16:48:00.000Z',lateProof); assert.equal(count(),1);
+db.exec('DELETE FROM ncaam_totals_forward_decisions');
+write({id:11},'unavailable','2026-12-20T16:55:00.000Z',null); assert.equal(count(),1);
+write({id:12},'track','2026-12-20T17:00:01.000Z',lateProof); assert.equal(count(),1);
+assert.equal(db.prepare('SELECT state FROM ncaam_totals_forward_decisions').get().state,'unavailable');
+db.exec("DELETE FROM dataset_rows WHERE dataset='"+scope+"'");
+supply(scope,{'Details JSON':JSON.stringify(f)});
 db.exec('DELETE FROM ncaam_totals_forward_decisions');
 for(let i=0;i<100;i++)db.prepare('INSERT INTO ncaam_totals_forward_decisions VALUES (?,?,?,?,?,?,?,?)')
   .run(VERSION,String(i),'2026-12-20','sample',tip,quote,'track','{}');
