@@ -2597,6 +2597,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 3:46 p.m. ET; verified exact 4 p.m. handoff. NBA Progressive v1 Primary for the same Under 220.5, DraftKings -108, frozen quote at 20:40:19.977Z and published at 20:45:20.239Z. Work play-to Under 220.5 at -115."
+    },
+    {
+      "id": "manual_20261220_nba_401910152_total_under236_5",
+      "gameId": "401910152",
+      "sport": "NBA",
+      "game": "Utah Jazz @ Cleveland Cavaliers",
+      "gameTime": "2026-12-20T23:00:00.000Z",
+      "market": "Total",
+      "selection": "Under 236.5",
+      "line": 236.5,
+      "odds": "-106",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T22:51:07.897Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 5:45:59 p.m. ET; verified exact 6 p.m. handoff. NBA Progressive v1 Primary for the same selection, DraftKings -106, book quote 22:40:19.602Z and public grade at 22:45:20.609Z. Work play-to same line through -120."
+    },
+    {
+      "id": "manual_20261220_nba_401910153_spread_sacramento_plus14_5",
+      "gameId": "401910153",
+      "sport": "NBA",
+      "game": "Sacramento Kings @ Miami Heat",
+      "gameTime": "2026-12-20T23:00:00.000Z",
+      "market": "Spread",
+      "selection": "Sacramento Kings +14.5",
+      "line": 14.5,
+      "odds": "-112",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T22:51:07.897Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 5:45:59 p.m. ET; verified exact 6 p.m. handoff. NBA Progressive v1 Primary for the same selection, DraftKings -112, book quote 22:40:19.602Z and public grade at 22:45:20.764Z. Work play-to same line through -120."
     }
   ]
 }
