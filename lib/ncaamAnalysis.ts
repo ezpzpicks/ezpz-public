@@ -87,13 +87,28 @@ export async function refreshNcaamAnalysis(date: string, currentSchedule: TursoR
   const signalDates = seedConsolidation || seedResearch || seedSelections ? [...new Set([...state.archiveDates, ...dates])].sort() : dates;
   const schedule = ncaamDivisionOneSchedule(currentSchedule);
   schedule.push(...previous.rows);
-  const [snapshots, existingRecords, storedSignals, splits, forecasts] = await Promise.all([
+  const [snapshots, existingRecords, storedSignals, splits, forecastReads] = await Promise.all([
     readTursoDatasetByDateKeys("NCAAM", "public_split_snapshots", dates),
     readTursoDatasetByDateKeys("NCAAM", NCAAM_TREND_RECORDS_TAB, dates),
     readTursoDatasetByDateKeys("NCAAM", NCAAM_SIGNALS_TAB, signalDates),
     readTursoDatasetByDateKeys("NCAAM", "weekly_market_trends", dates),
-    Promise.all(dates.map(async day => [day, await readNcaamForecasts(day)] as const)),
+    Promise.allSettled(dates.map(day => readNcaamForecasts(day))),
   ]);
+  // Old settlement data is not a prerequisite for processing today's board.
+  // A failed day is not an empty slate: preserve its rollups and retry it.
+  const forecastDates = new Map<string, Awaited<ReturnType<typeof readNcaamForecasts>>>();
+  const deferredForecastDays: string[] = [];
+  for (const [index, read] of forecastReads.entries()) {
+    const day = dates[index];
+    if (read.status === "fulfilled") forecastDates.set(day, read.value);
+    else if (day === date) throw read.reason;
+    else {
+      deferredForecastDays.push(day);
+      console.warn("[ncaam-analysis-forecast-deferred]", JSON.stringify({ date: day,
+        reason: read.reason instanceof Error ? read.reason.message : String(read.reason) }));
+    }
+  }
+  const analyzedDates = [...forecastDates.keys()];
   const prior = new Map(existingRecords.map(row => [ncaamRowKey(row), row]));
   const changedRecords = settleNcaamTrendRows(snapshots, schedule, now).filter(row => {
     const old = prior.get(ncaamRowKey(row));
@@ -110,7 +125,6 @@ export async function refreshNcaamAnalysis(date: string, currentSchedule: TursoR
     state.leaderboardAsOf = new Date(now).toISOString();
     state.teamHistory = mergeNcaamTeamHistory(state.teamHistory, records, schedule);
   } else state.teamHistory = mergeNcaamTeamHistory(state.teamHistory, existingRecords, schedule);
-  const forecastDates = new Map(forecasts);
   // Once per threshold change, rebuild only the compact test rollup from saved
   // observations. Do not rerank trends, run models or rewrite captured evidence.
   if (seedSelections) {
@@ -126,7 +140,7 @@ export async function refreshNcaamAnalysis(date: string, currentSchedule: TursoR
     const seedSchedule = [...new Map([...savedSchedule, ...schedule].map(row => [row["Game Key"], row])).values()];
     state.modelRecords = updateNcaamModelRecords(undefined, history, seedSchedule, now, undefined, true);
   }
-  state.modelRecords = updateNcaamModelRecords(state.modelRecords, forecasts.flatMap(([, rows]) => rows), schedule, now, dates, true);
+  state.modelRecords = updateNcaamModelRecords(state.modelRecords, [...forecastDates.values()].flat(), schedule, now, analyzedDates, true);
   if (seedResearch) state.signalResearch = { version: SIGNAL_RESEARCH_VERSION, days: buildSignalResearchDays(
     signalDates.flatMap(day => readSavedFootballSignalsForDate(storedSignals, day, now, NCAAM_SIGNALS_POLICY)), NCAAM_SIGNALS_POLICY.version, now) };
   if (consolidationRecords && now >= Date.parse(CONSOLIDATED_SPORT_EFFECTIVE_AT)) {
@@ -137,7 +151,7 @@ export async function refreshNcaamAnalysis(date: string, currentSchedule: TursoR
   let captured = 0, settled = 0;
   const trialSides: TrialSide[] = [];
   let currentSignals: ReturnType<typeof buildNcaamSignals> | undefined;
-  for (const day of dates) {
+  for (const day of analyzedDates) {
     const result = buildNcaamSignals({ date: day, games: schedule.filter(row => row.Date === day), splits: splits.filter(row => row.Date === day),
       forecasts: forecastDates.get(day) || [], storedRows: storedSignals.filter(row => row.Date === day), state, now, capture: true, sos });
     const changed: TursoRow[] = result.changedRows.map(row => ({ ...row, "Game Key": JSON.parse(row["Details JSON"]).gameKey }));
@@ -150,7 +164,7 @@ export async function refreshNcaamAnalysis(date: string, currentSchedule: TursoR
     state.legacySignalResearch = result.legacySignalResearch;
   }
   state.archiveDates = [...new Set([...state.archiveDates, ...schedule.map(row => row.Date)])].sort();
-  state.pendingDates = dates.filter(day => previous.deferred.includes(day) || schedule.some(row => row.Date === day && !/FINAL|CANCEL|POSTPON/i.test(row.Status)));
+  state.pendingDates = dates.filter(day => deferredForecastDays.includes(day) || previous.deferred.includes(day) || schedule.some(row => row.Date === day && !/FINAL|CANCEL|POSTPON/i.test(row.Status)));
   await saveNcaamMarketRows(NCAAM_ANALYSIS_TAB, [{ Date: `season-${state.season}`, "Game Key": `ncaam-analysis|${state.season}`,
     Market: "State", Selection: "NCAAM", "Details JSON": JSON.stringify(state) }]);
   // Reuse the just-saved signal board; no extra collection, model run, history
@@ -169,8 +183,8 @@ export async function refreshNcaamAnalysis(date: string, currentSchedule: TursoR
       Date.now(), !currentSignals.board.captureAvailable);
   } catch (error) { console.error("NCAAM matchup context capture deferred", error); }
   console.info("[ncaam-analysis]", JSON.stringify({ date, gradedSides: changedRecords.length, capturedSides: captured, settledSides: settled,
-    rankedTrends: state.leaderboard.length, pendingDates: state.pendingDates.length }));
-  return { gradedSides: changedRecords.length, capturedSides: captured, settledSides: settled, rankedTrends: state.leaderboard.length };
+    rankedTrends: state.leaderboard.length, pendingDates: state.pendingDates.length, deferredForecastDays }));
+  return { gradedSides: changedRecords.length, capturedSides: captured, settledSides: settled, rankedTrends: state.leaderboard.length, deferredForecastDays };
 }
 
 export async function migrateNcaamConsolidation(date: string, now = Date.now()) {
