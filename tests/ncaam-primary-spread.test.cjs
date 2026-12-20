@@ -893,3 +893,49 @@ test('progressive policy is pinned at enrollment, then locks and settles only it
   assert.deepEqual(b.ezpzSelections,[]);
   assert.equal(b.primarySpreads[0].evaluation.score.totalGrade,undefined);
 });
+
+test('new totals flow locks from exact collector evidence, stays separate from spreads, then publishes and settles', async (t) => {
+  const { g, w, quotes, refresh, freeze, read, settle, set, db }=database(t);
+  const { gzipSync }=require('node:zlib');
+  const env=["NCAAM_TOTALS_FORWARD_FROM_ET","NCAAM_TOTALS_FORWARD_V1_PACK"];
+  const saved=env.map(k=>process.env[k]);
+  t.after(()=>env.forEach((k,i)=>{ if(saved[i]==null) delete process.env[k]; else process.env[k]=saved[i]; }));
+  // Synthetic weights deliberately qualify the Over for the existing paired quote fixture.
+  process.env.NCAAM_TOTALS_FORWARD_FROM_ET=g.Date;
+  process.env.NCAAM_TOTALS_FORWARD_V1_PACK=gzipSync(JSON.stringify({version:"ncaam-totals-1.0.0",seedThrough:"2026-12-19",
+    weights:{beta:[2,0,0,0,0,0],market:[0,1,0,0],shift:0,sigma:10},
+    finals:[{id:"101",homeId:"8",awayId:"9",tip:Date.parse("2026-11-10T17:00:00Z"),
+      available:Date.parse("2026-11-10T19:00:00Z"),spread:0,total:1}]})).toString('base64');
+  const research=require('../lib/ncaamTotalsResearchStore.ts');
+  await refresh();
+  await freeze();
+  const spreadBefore=await read();
+  assert.equal((await research.readPublicNcaamTotals(g.Date,true)).length,0);
+  set(w.decision+1100);
+  await refresh();
+  const [total]=await research.readPublicNcaamTotals(g.Date,true);
+  assert.equal(total.side,"Over"); assert.equal(total.grade,"A");
+  assert.equal(total.line,Number(quotes.find(x=>x.Market==="Total").Line));
+  assert.equal(total.result,"Pending");
+  assert.ok(!Object.hasOwn(total,"data") && !Object.hasOwn(total,"historyDigest"));
+  const spreadAfter=await read();
+  assert.equal(spreadAfter[0].evaluation.recordId,spreadBefore[0].evaluation.recordId);
+  assert.equal(spreadAfter[0].evaluation.score.line,spreadBefore[0].evaluation.score.line);
+  stubOtherSurfaces(t);
+  const board=await request('sport-public-data',g.Date);
+  assert.deepEqual(board.ncaamMarket.totalGrades,[total]);
+  const Board=require('../app/NbaBoard.tsx').default;
+  const html=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Board,{tab:"Today’s Model Plays",data:board.ncaamMarket}));
+  assert.match(html,/aria-label="Total grade"/);
+  assert.match(html,/Cover Probability: 57\.9%/);
+  assert.match(html,/Graded Play · A/);
+  const projections=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Board,{tab:"Full Slate",data:board.ncaamMarket}));
+  assert.match(projections,/aria-label="Total projection"/);
+  assert.match(projections,/Graded Play · A/);
+  assert.match(projections,/Cover Probability: 57\.9%/);
+  settle(89,111);
+  await research.advanceNcaamTotalsResearch(require('../lib/ncaamMarketCore.ts').ncaamDate(Date.now()),[],[],new Map(),activation,new Map());
+  const [scored]=await research.readPublicNcaamTotals(g.Date,false);
+  assert.equal(scored.result,"W"); assert.equal(scored.sealedAt,total.sealedAt);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ncaam_totals_forward_decisions').get().n,1);
+});

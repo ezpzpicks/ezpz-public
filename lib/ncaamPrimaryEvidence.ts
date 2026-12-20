@@ -165,6 +165,7 @@ export function evaluatePrimary(
   archive = true,
   policy: string = PRIMARY_POLICY,
   venueFinals?: VenueFinal[],
+  onVerifiedTotal?: (value: { history: SpreadInputs["history"]; raw: number; baseTotal: number; quoteAt: string; baseAt: string; ratingsAt: string; forecast: Forecast; baseline: Forecast; historyDigest: string }) => void,
 ) {
   const id = identity(g, policy);
   const { x, input, home, away } = primaryInputs(g, rows, evidence, now, frozen, archive);
@@ -266,6 +267,12 @@ export function evaluatePrimary(
     };
     if (policy === NCAAM_PROGRESSIVE) check(venueFinals, "Verified venue history unavailable");
     const sameQuote = t.decision_as_of === x.quoteAt && ncaamTrackingDigest(t.histories) === fallback.historyDigest;
+    // Research receives only the same final evidence; no output enters a spread or public receipt.
+    if (onVerifiedTotal && frozen && sameQuote) onVerifiedTotal({
+      history: input.histories.Total, raw: t.market_models.total.raw_adjustment, baseTotal: t.baseline_total,
+      quoteAt: x.quoteAt, baseAt: base.lockedAt, ratingsAt: f.ratings_observed_at, forecast: f, baseline: base,
+      historyDigest: fallback.historyDigest,
+    });
     // Raw signals must be from the current paired quote, not a stale preview.
     if (policy === NCAAM_PROGRESSIVE) check(sameQuote, "Waiting for a forecast matched to the progressive quote");
     const score = policy === NCAAM_PROGRESSIVE ? scoreNcaamProgressive({
