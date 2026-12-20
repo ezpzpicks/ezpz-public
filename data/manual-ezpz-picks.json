@@ -2635,6 +2635,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 5:45:59 p.m. ET; verified exact 6 p.m. handoff. NBA Progressive v1 Primary for the same selection, DraftKings -112, book quote 22:40:19.602Z and public grade at 22:45:20.764Z. Work play-to same line through -120."
+    },
+    {
+      "id": "manual_20261220_nba_401910155_spread_pelicans_plus10_5",
+      "gameId": "401910155",
+      "sport": "NBA",
+      "game": "San Antonio Spurs @ New Orleans Pelicans",
+      "selection": "New Orleans Pelicans +10.5",
+      "line": 10.5,
+      "odds": "-112",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 6:46:38 p.m. ET, 7 p.m. exact review. NBA Progressive v1 Primary same side and line, 55.3367%, DraftKings quote 23:40:19.511Z and published 23:45:20.445Z. Work play-to same line through -120.",
+      "gameTime": "2026-12-21T00:00:00.000Z",
+      "market": "Spread",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T23:51:29.320Z",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
+    },
+    {
+      "id": "manual_20261220_ncaam_401917582_spread_san_diego_plus13_5",
+      "gameId": "401917582",
+      "sport": "NCAAM",
+      "game": "San Diego Toreros @ Arizona State Sun Devils",
+      "selection": "San Diego Toreros +13.5",
+      "line": 13.5,
+      "odds": "-108",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 6:46:38 p.m. ET, 7 p.m. exact review. Verified NCAAM v2 Locked Primary B, exact +13.5, Model 1 53.18149%, 51% money vs 36% bets, quote 23:40:24.238Z and seal 23:40:27.371Z. DraftKings -108 reported and verified by Work; board price was assumed. Work play-to same line through -113.",
+      "gameTime": "2026-12-21T00:00:00.000Z",
+      "market": "Spread",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T23:51:29.320Z",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING"
     }
   ]
 }
