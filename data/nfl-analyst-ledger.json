@@ -366,5 +366,41 @@
     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873124",
     "recordedAt": "2026-12-19T21:28:49.295Z",
     "reviewer": "EZPZ Editorial"
+  },
+  {
+    "eventId": "2026_15_SEA_PHI",
+    "playerId": "00-0038543",
+    "market": "Receiving Yards",
+    "actual": 65,
+    "source": "https://www.nfl.com/players/jaxon-smith-njigba/stats/logs/2026/",
+    "kind": "result",
+    "id": "analyst_astra63_2026_15_SEA_PHI_0038543",
+    "final": true,
+    "recordedAt": "2026-12-20T12:50:18.949Z",
+    "reviewer": "EZPZ Editorial"
+  },
+  {
+    "eventId": "2026_15_CHI_BUF",
+    "playerId": "00-0037261",
+    "market": "Receptions",
+    "actual": 5,
+    "source": "https://www.nfl.com/players/khalil-shakir/stats/logs/2026/",
+    "kind": "result",
+    "id": "analyst_astra63_2026_15_CHI_BUF_0037261",
+    "final": true,
+    "recordedAt": "2026-12-20T12:50:24.597Z",
+    "reviewer": "EZPZ Editorial"
+  },
+  {
+    "eventId": "2026_15_CHI_BUF",
+    "playerId": "00-0039918",
+    "market": "Passing Yards",
+    "actual": 391,
+    "source": "https://www.nfl.com/players/caleb-williams/stats/logs/2026/",
+    "kind": "result",
+    "id": "analyst_astra63_2026_15_CHI_BUF_0039918",
+    "final": true,
+    "recordedAt": "2026-12-20T12:50:31.532Z",
+    "reviewer": "EZPZ Editorial"
   }
 ]
