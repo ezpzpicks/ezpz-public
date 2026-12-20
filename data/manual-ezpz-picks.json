@@ -2540,6 +2540,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Work Pick at 21:15:23Z. Exact Astra Primary sealed at 21:10:12.600Z; paired ScoresAndOdds quote frozen at 21:10:07.453Z. Price reported by Work. Exact +7.5 only; Work play-to -122."
+    },
+    {
+      "sport": "NFL",
+      "gameTime": "2026-12-20T18:00:00.000Z",
+      "market": "Spread",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T17:51:57.505Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "id": "manual_20261220_nfl_401873129_spread_cincinnati_minus3_5",
+      "gameId": "401873129",
+      "game": "Cincinnati Bengals @ Carolina Panthers",
+      "selection": "Cincinnati Bengals -3.5",
+      "line": -3.5,
+      "odds": "-105",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 12:48 p.m. ET; verified signed 1 p.m. exact-batch handoff. NFL Astra Primary at CIN -3.5, paired quote at 17:41:49Z, checked forecast receipt 17:42:59.946Z and database seal 17:46:22.209Z. ScoresAndOdds -105. Work play-to -3.5 at -115."
+    },
+    {
+      "sport": "NFL",
+      "gameTime": "2026-12-20T18:00:00.000Z",
+      "market": "Spread",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-20T17:51:57.505Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "id": "manual_20261220_nfl_401873132_spread_jacksonville_plus3_5",
+      "gameId": "401873132",
+      "game": "Jacksonville Jaguars @ Houston Texans",
+      "selection": "Jacksonville Jaguars +3.5",
+      "line": 3.5,
+      "odds": "+101",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 12:48 p.m. ET; verified signed 1 p.m. exact-batch handoff. NFL Astra Primary at JAX +3.5, paired quote at 17:41:49Z, checked forecast receipt 17:43:00.082Z and database seal 17:46:22.301Z. Grade receipt has no actual price; DraftKings +101 as reported by ESPN in Work handoff. Work play-to +3.5 at -105."
     }
   ]
 }
