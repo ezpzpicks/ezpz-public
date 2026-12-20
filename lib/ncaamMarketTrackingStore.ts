@@ -1,3 +1,4 @@
+import { advanceNcaamTotalsResearch } from "./ncaamTotalsResearchStore";
 import { advancePublicGrades } from "./ncaamPublicGradeStore";
 import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL, NCAAM_CONFERENCE_HYBRID_FROM, NCAAM_CONFERENCE_HYBRID_FROM_ET, type ConferenceEvidence } from "./ncaamConferenceHybrid";
 import { readTursoDatasetByDateKeys, runTursoSql, runTursoAtomicSql, invalidateTursoDatasetReadCache, type TursoRow } from "./tursoStore";
@@ -112,6 +113,12 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
     } catch (error) {
       console.error("[ncaam-public-hybrid-grades] Publication deferred", error);
     }
+  }
+  try {
+    await advanceNcaamTotalsResearch(date,schedule,[...valid,...parse(newRows)],byId,activation,conferenceEvidence);
+  } catch {
+    // Private research must never block public projections or spread grades.
+    console.warn("[ncaam-totals-forward] Research capture deferred");
   }
   // A missing probability input is visible without changing refresh cadence.
   if (spreadDiagnostics.length) console.warn("[ncaam-primary-spread-v1]",JSON.stringify(spreadDiagnostics));

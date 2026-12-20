@@ -8,10 +8,10 @@ const sql = (s:string) => "'" + s.replaceAll("'","''") + "'";
 const seasonStart = (day:string) => (Number(day.slice(0,4)) - Number(day.slice(5,7)<"07")) + "-07-01";
 
 /** Read verified finals for today's participants once per collector or board read. */
-export async function readNcaamVenueHistory(date:string, games:TursoRow[], now:number):Promise<VenueFinal[]> {
+export async function readNcaamVenueHistory(date:string, games:TursoRow[], now:number, totalsSeed?: {seedThrough:string; finals:VenueFinal[]}):Promise<VenueFinal[]> {
   const ids = [...new Set(games.flatMap(g=>[g["Home Team ID"],g["Away Team ID"]]).filter(id=>/^\d+$/.test(id)))];
   if (!ids.length) return [];
-  const pack=readNcaamProgressivePack();
+  const pack=totalsSeed ?? readNcaamProgressivePack();
   const sameSeason = seasonStart(date)===seasonStart(pack.seedThrough);
   const historyFrom = sameSeason ? pack.seedThrough : seasonStart(date);
   const teamIds=ids.map(sql).join(",");
@@ -45,7 +45,7 @@ export async function readNcaamVenueHistory(date:string, games:TursoRow[], now:n
   const live = [...grouped.values()].flatMap(({game:g,rows}) => {
     const q=verifiedNcaamFrozenMarket(g,rows);
     const tip=Date.parse(g["Game Time"]),available=Date.parse(g["Result Updated"]);
-    if (!q || g.Date!==ncaamDate(tip) || q.quoted>tip-900_000 || q.homeSpread===0 ||
+    if (!q || g.Date!==ncaamDate(tip) || q.quoted>tip-900_000 || (!totalsSeed && q.homeSpread===0) ||
         !(tip<available && available<=now) || g["Home Score"]===g["Away Score"] ||
         ![g["Home Score"],g["Away Score"]].every(v=>/^\d+$/.test(v) && +v>0)) return [];
     return [{id:g["Game ID"],tip,available,homeId:g["Home Team ID"],awayId:g["Away Team ID"],

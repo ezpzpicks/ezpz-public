@@ -1,3 +1,4 @@
+import { ncaamTotalsPublicActive, readPublicNcaamTotals } from "./ncaamTotalsResearchStore";
 import { fetchNcaamScoreboardLines } from "./ncaamScoreboardLines";
 import { NCAAM_SCOREBOARD_LINES } from "./ncaamLineFallbackView";
 import { primaryBoard, primaryRecords } from "./ncaamPrimaryStore";
@@ -101,10 +102,11 @@ export async function readNcaamPublicData(date = ncaamDate()) {
   const games = ncaamDivisionOneSchedule(savedGames);
   const now = Date.now();
   const publications = readPublicHybridGrades(date,games);
-  const [publicHybridGrades, primarySpreads, primarySpreadRecords] = await Promise.all([
+  const [publicHybridGrades, primarySpreads, primarySpreadRecords, totalGrades] = await Promise.all([
     publications,
     primaryBoard(date,games,savedSplits,forecastBundle.forecasts,forecastBundle.baseline,forecastBundle.activation,now,publications),
     primaryRecords(date),
+    readPublicNcaamTotals(date,true,now),
   ]);
   const owned = new Set(primarySpreads.map(r=>r.gameId));
   const gameKeys = new Set(games.map(game => game["Game Key"]));
@@ -155,14 +157,16 @@ export async function readNcaamPublicData(date = ncaamDate()) {
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       scoreboardLines: scoreboardLines.filter(row => gameKeys.has(row["Game Key"])),
-      forecasts: publicForecasts, primarySpreads, primarySpreadRecords, publicHybridGrades, restoredHybridGrades, flipRecords:await readFlipRecords(date),
+      forecasts: publicForecasts, primarySpreads, primarySpreadRecords, totalGrades, totalsProgressiveActive:ncaamTotalsPublicActive(date), publicHybridGrades, restoredHybridGrades, flipRecords:await readFlipRecords(date),
       pendingAdjustedGrades:checkedGrades.filter(card => now < card.expiresAt),
       lastCheckedPendingGrades:checkedGrades.filter(card => now >= card.expiresAt),
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,
       marketTracking: { modelVersion:NCAAM_MARKET_TRACKING.model_version, profile:NCAAM_MARKET_TRACKING.profile,
         activatedAt:forecastBundle.activation?.activatedAt || null, gradingStatus:"ungraded", historicalRecordsRegraded:false },
-      modelStatus: primarySpreads.length
-        ? "Primary spread grades use paired pregame cover probabilities. Total grades retain the conference hybrid."
+      modelStatus: ncaamTotalsPublicActive(date)
+        ? "Totals v1 publishes locked B-or-higher plays with market confirmation. Spread grades retain their existing policy."
+        : primarySpreads.length
+        ? "Primary spread grades use paired pregame cover probabilities. Totals are ungraded."
         : date >= "2026-12-01" && forecastBundle.activation
         ? "Published conference hybrid grades are available in Graded Plays. Projections show the saved model."
         : forecastBundle.activation ? "Market-tracked projections active. New grades pending; earlier recorded plays retain their original grades." : "Market tracking will activate on the next scheduled collection. New grades pending.",

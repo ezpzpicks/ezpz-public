@@ -1,3 +1,5 @@
+import {readPublicNcaamTotals} from "../../../lib/ncaamTotalsResearchStore";
+import {ncaamTotalLabel} from "../../../lib/ncaamTotalsPublic";
 import {NextRequest,NextResponse} from "next/server";
 import {MCP_SPORTS,type McpSport} from "../../../lib/ezpzMcpPicks";
 import {primaryRecords} from "../../../lib/ncaamPrimaryStore";
@@ -69,14 +71,23 @@ async function nflRecords(today:string,now:number) {
   });
 }
 
+async function collegeRecords(date:string,now:number) {
+  const [spreads,totals]=await Promise.all([primaryRecords(date),readPublicNcaamTotals(date,false,now)]);
+  return [
+    ...spreads.filter(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && r.date>="2026-12-13")
+      .map(r=>({id:`${r.date}|${r.gameId}|Spread`,date:r.date,market:"Spread",grade:r.grade,selection:`${r.selection} ${r.line>0?"+":""}${r.line}`,result:r.result})),
+    ...totals.map(r=>({id:`${r.date}|${r.gameId}|Total`,date:r.date,game:`${r.away} @ ${r.home}`,market:"Total",grade:r.grade,
+      selection:ncaamTotalLabel(r),result:r.result})),
+  ];
+}
+
 export async function GET(req:NextRequest) {
   const sport=req.nextUrl.searchParams.get("sport") as McpSport;
   if(!MCP_SPORTS.includes(sport))return NextResponse.json({ok:false},{status:400,headers});
   const now=Date.now(),date=etDate(now);
   try {
     const rows=sport==="NBA" ? await readNbaProgressiveRecords(date,now) : sport==="NFL" ? await nflRecords(date,now)
-      : sport==="NCAAM" ? (await primaryRecords(date)).filter(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && r.date>="2026-12-13")
-        .map(r=>({id:`${r.date}|${r.gameId}|Spread`,date:r.date,market:"Spread",grade:r.grade,selection:`${r.selection} ${r.line>0?"+":""}${r.line}`,result:r.result}))
+      : sport==="NCAAM" ? await collegeRecords(date,now)
       : [];
     return NextResponse.json({ok:true,sport,rows},{headers});
   } catch {
