@@ -506,3 +506,28 @@ test('latest-snapshot read never treats repeated timeout or invalid data as an e
   assert.equal(attempts,1);
  }finally{db.runTursoSql=original;}
 });
+
+test('collector reads only active game keys and retries only the imminent group without touching later games', async () => {
+ const original={sql:db.runTursoSql,read:db.readTursoDatasetByDateKeys};
+ const date='2026-12-20', now=Date.parse('2026-12-20T19:45:00.000Z'), calls=[];
+ const make=(id,time,status='STATUS_SCHEDULED')=>({Date:date,Status:status,'Game Time':new Date(now+time*60_000).toISOString(),'Game ID':id});
+ db.readTursoDatasetByDateKeys=async (_sport,dataset)=>dataset===policy.NCAAM_TRACKING_ACTIVATION_TAB
+  ? [{"Details JSON":JSON.stringify({policy:policy.NCAAM_MARKET_TRACKING.flow_policy,
+    modelVersion:policy.NCAAM_MARKET_TRACKING.model_version,activatedAt:new Date(now-3600000).toISOString()})}] : [];
+ db.runTursoSql=async ([sql])=>{
+  calls.push(sql);
+  if(calls.length===1) throw new DOMException('initial request stalled','TimeoutError');
+  return [[]];
+ };
+ try{
+  const result=await store.refreshNcaamMarketTracking(date,[make('401920433',15),make('401918062',15),
+    make('401911259',45),make('ended',-1),make('cancelled',10,'STATUS_CANCELED')],now);
+  assert.equal(calls.length,2);
+  assert.match(calls[0],/401920433.*401918062.*401911259/);
+  assert.match(calls[1],/401920433.*401918062/);
+  assert.doesNotMatch(calls[1],/401911259/);
+  for(const sql of calls) assert.doesNotMatch(sql,/ended|cancelled/);
+  assert.equal(result.waitingForBaseline,2,'the later game is deferred, not counted as missing data');
+  assert.equal(result.captured,0);
+ }finally{db.runTursoSql=original.sql;db.readTursoDatasetByDateKeys=original.read;}
+});
