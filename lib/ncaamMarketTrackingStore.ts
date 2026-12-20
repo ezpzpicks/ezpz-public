@@ -16,17 +16,24 @@ const parse = (rows: TursoRow[]) => rows.flatMap(row => { try { return [JSON.par
 /** Read only the latest payload per game; all earlier audit snapshots stay saved.
  * A slow first connection cannot consume the database client's full 30s timeout.
  * This query is read-only, so a single timeout retry does not replay any writes. */
+type TrackingReadScope = { all: string[]; urgent: string[] };
 export async function readNcaamTrackingLatestRows(date: string): Promise<TursoRow[]> {
+  return (await readTrackingRows(date)).rows;
+}
+
+async function readTrackingRows(date: string, scope?: TrackingReadScope) {
+  if (scope && !scope.all.length) return { rows: [] as TursoRow[], scope: scope.all };
   const selector = `sport='NCAAM' AND dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND date_key=${q(date)}`;
-  const sql = `WITH ranked AS (SELECT row_index,ROW_NUMBER() OVER (PARTITION BY game_key ORDER BY snapshot_time DESC,row_index DESC) AS rank FROM dataset_rows WHERE ${selector}) SELECT d.payload_json FROM ranked r JOIN dataset_rows d ON d.sport='NCAAM' AND d.dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND d.row_index=r.row_index WHERE r.rank=1`;
+  const sqlFor = (keys?: string[]) => `WITH ranked AS (SELECT row_index,ROW_NUMBER() OVER (PARTITION BY game_key ORDER BY snapshot_time DESC,row_index DESC) AS rank FROM dataset_rows WHERE ${selector}${keys ? ` AND game_key IN (${keys.map(q).join(",")})` : ""}) SELECT d.payload_json FROM ranked r JOIN dataset_rows d ON d.sport='NCAAM' AND d.dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND d.row_index=r.row_index WHERE r.rank=1`;
   const started = Date.now();
   const budgets = [8_000, 12_000] as const;
   for (const [attempt, timeoutMs] of budgets.entries()) {
+    const keys = attempt && scope?.urgent.length ? scope.urgent : scope?.all;
     try {
-      const [rows] = await runTursoSql([sql], AbortSignal.timeout(timeoutMs));
+      const [rows] = await runTursoSql([sqlFor(keys)], AbortSignal.timeout(timeoutMs));
       const result = rows.map(row => JSON.parse(row.payload_json));
-      if (attempt) console.info("[ncaam-tracking-latest-read]", JSON.stringify({ date, status:"recovered", elapsedMs:Date.now()-started, rows:result.length }));
-      return result;
+      if (attempt) console.info("[ncaam-tracking-latest-read]", JSON.stringify({ date, status:"recovered", elapsedMs:Date.now()-started, rows:result.length, requestedGames:keys?.length }));
+      return { rows: result as TursoRow[], scope: keys };
     } catch (error) {
       const timeout = error instanceof Error && error.name === "TimeoutError";
       const retry = timeout && attempt === 0;
@@ -74,23 +81,30 @@ export function reversedSpreadForNewCapture(observed: number) {
 export async function refreshNcaamMarketTracking(date: string, schedule: TursoRow[], now: number, conferenceEvidence = new Map<string, ConferenceEvidence | undefined>()) {
   const capPolicy = marketCapPolicyForNewCapture();
   const activation = await activate(now);
+  const scheduled = schedule.filter(g=>g.Date===date && g.Status==="STATUS_SCHEDULED" &&
+    Date.parse(g["Game Time"])>now);
+  const key = (game: TursoRow) => `${date}|ncaam|${game["Game ID"]}`;
+  const all = [...new Set(scheduled.map(key))];
+  const urgent = [...new Set(scheduled.filter(g=>Date.parse(g["Game Time"])-now<=30*60_000).map(key))];
   const [baseRows, splits, savedRows] = await Promise.all([
     readTursoDatasetByDateKeys("NCAAM","ncaam_model_forecasts",[date]),
     readTursoDatasetByDateKeys("NCAAM","weekly_market_trends",[date]),
-    readNcaamTrackingLatestRows(date),
+    readTrackingRows(date,{all,urgent}),
   ]);
   // Keep the exact Python-written payload with the same parsed baseline used for scoring.
   const baselineDetails = new Map(baseRows.flatMap(row => {
     const details = row["Details JSON"];
     return typeof details === "string" ? parse([row]).map(f => [f, details] as const) : [];
   }));
-  const baselines = [...baselineDetails.keys()], saved = parse(savedRows),
+  const baselines = [...baselineDetails.keys()], saved = parse(savedRows.rows),
     byId = new Map(baselines.map(f=>[f.recordId,f]));
   const valid = saved.filter(f=>byId.has(f.market_tracking?.baseline_forecast_record_id)
     && validNcaamTrackingForecast(f,byId.get(f.market_tracking.baseline_forecast_record_id),activation,now));
   const identities = new Set(valid.map(f=>f.recordId)), newRows: TursoRow[] = [], errors: {gameId:string;reason:string}[] = [];
   let waitingForBaseline = 0, waitingForFreshMarket = 0;
-  for (const game of schedule.filter(g=>g.Date===date && g.Status==="STATUS_SCHEDULED" && Date.parse(g["Game Time"])>now)) {
+  // Defer non-urgent games after a narrowed retry; their archived state is unknown, not empty.
+  const covered = new Set(savedRows.scope);
+  for (const game of scheduled.filter(g=>covered.has(key(g)))) {
     const gid = String(game["Game ID"]);
     if (valid.some(f=>f.gameId===gid && f.market_tracking.final_pregame)) continue;
     try {
