@@ -67,12 +67,18 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
       return [];
     }) : Promise.resolve([]);
   let analysis, lineups, marketTracking;
+  let analysisError = "";
   if (persist) {
     await saveNcaamMarketRows("weekly_market_trends", advanced.latest);
     await archiveNcaamFinalMarkets(date, schedule);
     marketTracking = await refreshNcaamMarketTracking(date, schedule, capturedAt, new Map(games.map(g => [g.gameId, g.conferenceEvidence])));
     await saveNcaamMarketRows("odds_snapshot", advanced.history, true);
-    analysis = await refreshNcaamAnalysis(date, schedule, capturedAt, refresh, readSchedule);
+    try {
+      analysis = await refreshNcaamAnalysis(date, schedule, capturedAt, refresh, readSchedule);
+    } catch (error) {
+      analysisError = error instanceof Error ? error.message : String(error);
+      console.warn("[ncaam-analysis-deferred]", JSON.stringify({ date, reason: analysisError }));
+    }
     lineups = await refreshNcaamLineups(date, games, persist, capturedAt);
   }
   const fallbackLines = await fallbackRead;
@@ -84,8 +90,10 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     policy: NCAAM_MARKET_POLICY, capturedAt: new Date(capturedAt).toISOString(), dryRun: !persist,
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
-    missingMarkets: bound.missing, errors: [...bound.errors, ...(warning ? [warning] : []), ...(sourceError ? [sourceError] : []), ...(marketTracking?.errors.map(e=>`Projection ${e.gameId}: ${e.reason}`) || [])], partial: Boolean(sourceError || warning) || bound.missing.length > 0 || Boolean(marketTracking?.errors.length),
-    refreshCompleted: !sourceError && !warning && bound.missing.length === 0 && !marketTracking?.errors.length, analysis, lineups, marketTracking };
+    missingMarkets: bound.missing, errors: [...bound.errors, ...(warning ? [warning] : []), ...(sourceError ? [sourceError] : []), ...(analysisError ? [`Analysis deferred: ${analysisError}`] : []), ...(marketTracking?.errors.map(e=>`Projection ${e.gameId}: ${e.reason}`) || [])], partial: Boolean(sourceError || warning) || bound.missing.length > 0 || Boolean(marketTracking?.errors.length || analysisError || analysis?.deferredForecastDays.length),
+    // Source freshness records the committed live phase, not later settlement.
+    refreshCompleted: !sourceError && !warning && bound.missing.length === 0 && !marketTracking?.errors.length, analysis, analysisStatus: !persist ? "not-run" : analysisError ? "deferred"
+      : analysis?.deferredForecastDays.length ? "partial" : "saved", lineups, marketTracking };
 }
 
 export async function readNcaamPublicData(date = ncaamDate()) {

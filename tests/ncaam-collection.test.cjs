@@ -115,3 +115,69 @@ test('scheduled NBA and NCAAM collections are independent and require authentica
   assert.equal((await invalid.get(true,'?sport=unknown')).status,400);
   assert.deepEqual(invalid.calls,[]);
 });
+
+test('a post-grade analysis timeout is explicit and does not erase successful current market collection', async () => {
+  const source = ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/ncaamMarket.ts'),'utf8'), {
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText;
+  const api={}, calls=[];
+  const deps={
+    './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
+    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>({splits:[]})},
+    './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
+    './ncaamMarketCore':{ncaamDate:()=> '2026-12-20',ncaamRowKey:r=>r['Game Key'],bindNcaamSplits:()=>({rows:[],missing:[],errors:[]}),
+      advanceNcaamMarkets:()=>({latest:[],history:[],finals:[]})},
+    './ncaamAnalysis':{ncaamScheduleRows:()=>[],refreshNcaamAnalysis:async()=>{calls.push('analysis');throw new Error('old slate timed out');}},
+    './ncaamMarketStore':{archiveNcaamFinalMarkets:async()=>calls.push('archive'),saveNcaamMarketRows:async()=>{}},
+    './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async()=>{calls.push('grade');return {errors:[], captured:2};}},
+    './ncaamLineups':{refreshNcaamLineups:async()=>calls.push('lineups')},
+  };
+  vm.runInNewContext(source,{exports:api,Date,Error,console:{warn(){}},require:name=>deps[name]??{}});
+  const result=await api.collectNcaamMarket();
+  assert.deepEqual(calls,['archive','grade','analysis','lineups']);
+  assert.equal(result.refreshCompleted,true);
+  assert.equal(result.marketTracking.captured,2);
+  assert.equal(result.partial,true);
+  assert.equal(result.analysisStatus,'deferred');
+  assert.match(result.errors.join(' '),/Analysis deferred: old slate timed out/);
+});
+
+test('failed older forecast reads retain pending dates and prior results while current analysis saves', async () => {
+  const source = ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/ncaamAnalysis.ts'),'utf8'), {
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText;
+  const date='2026-12-20', old='2026-11-24', done='2026-11-25';
+  const api={}, emitted=[], updates=[], stored=[];
+  const mockState={version:'v',season:'2026',teamHistory:[],leaderboard:[],pendingDates:[old,done],archiveDates:[old,done],
+    tests:{},modelRecords:{version:'m',days:{[old]:{wins:3}}},selectionThreshold:2,signalResearch:{version:'r'}};
+  let currentFails=false;
+  const deps={
+    './ncaamAnalysisCore':{ncaamSeason:()=> '2026',NCAAM_ANALYSIS_VERSION:'v',settleNcaamTrendRows:()=>[],
+      mergeNcaamTeamHistory:()=>[],buildNcaamSignals:({date})=>{emitted.push(date);return {changedRows:[],board:{sides:[]}};}},
+    './ncaamTrendLeaderboard':{NCAAM_ANALYSIS_TAB:'analysis',NCAAM_SIGNALS_TAB:'signals',NCAAM_SIGNALS_POLICY:{version:'s'}},
+    './ncaamForecasts':{readNcaamForecasts:async day=>{if(day===old || (day===date && currentFails))throw Error('snapshot timeout');return [{day}];}},
+    './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
+    './ncaamDivisionOne':{ncaamDivisionOneSchedule:rows=>[...rows]},
+    './tursoStore':{readTursoDatasetByDateKeys:async(_sport,key)=>key==='analysis'?[{'Details JSON':JSON.stringify(mockState)}]:[]},
+    './ncaamMarketStore':{saveNcaamMarketRows:async(key,rows)=>{if(key==='analysis')stored.push(JSON.parse(rows[0]['Details JSON']));}},
+    './ncaamSos':{loadNcaamSos:async()=>[]},
+    './ncaamRecords':{NCAAM_POINT_MODEL_RECORD_POLICY:'m', updateNcaamModelRecords:(state,rows,_schedule,_now,days)=>{updates.push({rows,days});return state;}},
+    './signalPicks':{signalPickThreshold:()=>2,signalEzpzPayload:()=>({}),selectSignalEzpzPicks:()=>[]},
+    './signalCombinationResearch':{SIGNAL_RESEARCH_VERSION:'r'},
+    './situationStore':{attachSituationBoard:async board=>board},
+    './ezpzCurrentPicks':{persistEzpzCurrentPicks:async()=>{}},
+    './selectionTrialStore':{captureSelectionTrial:async()=>{}},
+    './matchupContextStore':{captureMatchupContext:async()=>{}},
+  };
+  vm.runInNewContext(source,{exports:api,Date,Error,console:{warn(){},info(){},error(){}},require:name=>deps[name]??{}});
+  const result=await api.refreshNcaamAnalysis(date,[],Date.parse(date+'T20:00:00Z'));
+  assert.equal(Array.from(result.deferredForecastDays).join(),old);
+  assert.equal(Array.from(updates[0].days).join(),[done,date].join());
+  assert.equal(Array.from(updates[0].rows, row=>row.day).join(),[done,date].join());
+  assert.deepEqual(emitted,[done,date]);
+  assert.deepEqual(stored[0].pendingDates,[old]);
+  assert.deepEqual(stored[0].modelRecords.days[old],{wins:3});
+  currentFails=true;
+  await assert.rejects(()=>api.refreshNcaamAnalysis(date,[],Date.parse(date+'T20:05:00Z')),/snapshot timeout/);
+  assert.equal(stored.length,1,'no current analysis replaces saved results for a failed current read');
+});
