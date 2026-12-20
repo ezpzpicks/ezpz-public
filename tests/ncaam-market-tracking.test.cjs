@@ -475,3 +475,34 @@ test('the tracker publishes a committed final and exact quartet through the preg
   sqlite.close();
  }
 });
+
+test('slow latest-snapshot read retries once and preserves the exact returned proof', async () => {
+ const original=db.runTursoSql, statements=[];
+ const text=JSON.stringify({"Details JSON":'{"home_score": 0.0, "team": "\\u00e9"}'});
+ db.runTursoSql=async (sql,signal)=>{
+  statements.push(sql);
+  assert.ok(signal instanceof AbortSignal);
+  if(statements.length===1) throw new DOMException('initial request stalled','TimeoutError');
+  return [[{payload_json:text}]];
+ };
+ try{
+  assert.deepEqual(await store.readNcaamTrackingLatestRows('2026-12-20'),[JSON.parse(text)]);
+  assert.equal(statements.length,2);
+  assert.deepEqual(statements[0],statements[1]);
+  assert.match(statements[0][0],/date_key='2026-12-20'/);
+ }finally{db.runTursoSql=original;}
+});
+
+test('latest-snapshot read never treats repeated timeout or invalid data as an empty archive', async () => {
+ const original=db.runTursoSql;
+ let attempts=0;
+ try{
+  db.runTursoSql=async ()=>{attempts++;throw new DOMException('request stalled','TimeoutError');};
+  await assert.rejects(store.readNcaamTrackingLatestRows('2026-12-20'),{name:'TimeoutError'});
+  assert.equal(attempts,2);
+  attempts=0;
+  db.runTursoSql=async ()=>{attempts++;return [[{payload_json:'{invalid'}]];};
+  await assert.rejects(store.readNcaamTrackingLatestRows('2026-12-20'),SyntaxError);
+  assert.equal(attempts,1);
+ }finally{db.runTursoSql=original;}
+});

@@ -13,11 +13,28 @@ export { ncaamTrackingDigest } from "./ncaamMarketTracking";
 type Row = Record<string, any>;
 const q = (value: unknown) => `'${String(value ?? "").replaceAll("'", "''")}'`;
 const parse = (rows: TursoRow[]) => rows.flatMap(row => { try { return [JSON.parse(row["Details JSON"])]; } catch { return []; } });
-/** Read only the latest payload per game; all earlier audit snapshots stay saved. */
+/** Read only the latest payload per game; all earlier audit snapshots stay saved.
+ * A slow first connection cannot consume the database client's full 30s timeout.
+ * This query is read-only, so a single timeout retry does not replay any writes. */
 export async function readNcaamTrackingLatestRows(date: string): Promise<TursoRow[]> {
   const selector = `sport='NCAAM' AND dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND date_key=${q(date)}`;
-  const result = await runTursoSql([`WITH ranked AS (SELECT row_index,ROW_NUMBER() OVER (PARTITION BY game_key ORDER BY snapshot_time DESC,row_index DESC) AS rank FROM dataset_rows WHERE ${selector}) SELECT d.payload_json FROM ranked r JOIN dataset_rows d ON d.sport='NCAAM' AND d.dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND d.row_index=r.row_index WHERE r.rank=1`]);
-  return result[0].map(row=>JSON.parse(row.payload_json));
+  const sql = `WITH ranked AS (SELECT row_index,ROW_NUMBER() OVER (PARTITION BY game_key ORDER BY snapshot_time DESC,row_index DESC) AS rank FROM dataset_rows WHERE ${selector}) SELECT d.payload_json FROM ranked r JOIN dataset_rows d ON d.sport='NCAAM' AND d.dataset=${q(NCAAM_TRACKING_FORECAST_TAB)} AND d.row_index=r.row_index WHERE r.rank=1`;
+  const started = Date.now();
+  const budgets = [8_000, 12_000] as const;
+  for (const [attempt, timeoutMs] of budgets.entries()) {
+    try {
+      const [rows] = await runTursoSql([sql], AbortSignal.timeout(timeoutMs));
+      const result = rows.map(row => JSON.parse(row.payload_json));
+      if (attempt) console.info("[ncaam-tracking-latest-read]", JSON.stringify({ date, status:"recovered", elapsedMs:Date.now()-started, rows:result.length }));
+      return result;
+    } catch (error) {
+      const timeout = error instanceof Error && error.name === "TimeoutError";
+      const retry = timeout && attempt === 0;
+      console.warn("[ncaam-tracking-latest-read]", JSON.stringify({ date, status:retry ? "retrying" : "failed", attempt:attempt+1, timeout, elapsedMs:Date.now()-started }));
+      if (!retry) throw error;
+    }
+  }
+  throw new Error("NCAAM tracking read exhausted its fixed retry budget.");
 }
 export async function readNcaamTrackingActivation(): Promise<NcaamTrackingActivation | null> {
   const rows = parse(await readTursoDatasetByDateKeys("NCAAM", NCAAM_TRACKING_ACTIVATION_TAB, ["policy"]));
