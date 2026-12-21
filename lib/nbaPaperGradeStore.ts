@@ -36,7 +36,13 @@ async function combinedBundles(date: string, ids: string[]) {
   const matches = `date_key=${quoted(date)} AND game_id IN (${[...new Set(ids)].map(quoted).join(",")})`;
   const read = async (table: string) => {
     try { const [rows] = await runTursoSql([`SELECT game_id,payload_json FROM ${table} WHERE ${matches} ORDER BY game_id`],AbortSignal.timeout(2500)); return rows; }
-    catch (e) { if (!String(e).includes("no such table")) console.warn("[NBA v2] spread inputs unavailable", table); return null; }
+    catch (e) {
+      // New collectors have no table until their first valid report.
+      // That specific state is a missing report pair, not a failed lookup.
+      if (table==="nba_spread_report_receipts" && /no such table.*nba_spread_report_receipts/i.test(String(e))) return [];
+      if (!String(e).includes("no such table")) console.warn("[NBA v2] spread inputs unavailable", table);
+      return null;
+    }
   };
   const [predictions,reports] = await Promise.all([read("nba_combined_spread_history"),read("nba_spread_report_receipts")]);
   const goodHistory = new Map<string,NbaCombinedBundle["history"]>(), duplicate = new Set<string>();
