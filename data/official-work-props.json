@@ -248,5 +248,25 @@
     "kind": "production-readback",
     "id": "work-prop/NFL/2026_15_NYJ_ARI/00-0037263/Rushing%20Attempts",
     "observedAt": "2026-12-20T13:43:26.453Z"
+  },
+  {
+    "kind": "final-work-ezpz-prop",
+    "sport": "NBA",
+    "date": "2026-12-21",
+    "eventId": "0022600412",
+    "away": "SAC",
+    "home": "ORL",
+    "start": "2026-12-22T00:00:00.000Z",
+    "playerId": "1630591",
+    "player": "Jalen Suggs",
+    "market": "Points",
+    "side": "Over",
+    "line": 16.5,
+    "receipt": "reported-jalen-suggs-hardrockbet-16.5-20261221T131957000Z",
+    "book": "Hard Rock Bet",
+    "basis": "Reported",
+    "source": "https://linesmart.app/nba/props/jalen-suggs/",
+    "decidedAt": "2026-12-21T13:20:26.000Z",
+    "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=5c42338e-221e-553c-b3ac-74e46a752e69"
   }
 ]
