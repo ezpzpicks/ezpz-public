@@ -15,7 +15,7 @@ const forecast=(spread=2,total=-4)=>({gameId:'one',modelVersion,lockedAt:'2026-1
 
 function loadUi(file) {
  const api={},empty=()=>null;
- const imports={'next/dynamic':()=>empty,'./TeamLogoName':{MatchupWithLogos:p=>p.game},
+ const imports={'next/dynamic':()=>empty,'./TeamLogoName':{MatchupWithLogos:p=>p.game,TeamLogoName:p=>p.team,NcaamSpreadLabel:p=>p.selection},
   './NbaEzpzPicks':{__esModule:true,default:empty},'./NbaGameLineups':{__esModule:true,default:empty,NbaLineupProvider:p=>p.children},
   './NcaamModelDetails':{__esModule:true,default:empty},'./NcaamMatchupGrade':{__esModule:true,default:empty},'./NcaamSpreadGrade':{__esModule:true,default:empty}};
  vm.runInNewContext(ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,
@@ -265,4 +265,64 @@ test('missing, inconsistent and waiting evidence leave valid scores visible with
    assert.equal(savedNcaamTeamScore({...f,...update},game),null);
  for (const update of [{Date:'2026-12-12'},{'Game Time':f.lockedAt},{Completed:'TRUE'}])
    assert.equal(savedNcaamTeamScore(f,{...game,...update}),null);
+});
+
+const { savedNcaamNeutralTeamScore } = require('../lib/ncaamProjectionAdjustments.ts');
+
+function swappedNeutral({gameId, tipoff, away, home, awayId, homeId, awayPoints, homePoints, completed}) {
+ const lockedAt=new Date(Date.parse(tipoff)-1_200_000).toISOString();
+ const input_digest='f'.repeat(64);
+ const game={Date:'2026-12-20','Game Key':'2026-12-20|ncaam|'+gameId,
+  'Game ID':gameId,'Game Time':tipoff,'Neutral Site':'true','Away Team':away,'Home Team':home,
+  'Away Team ID':awayId,'Home Team ID':homeId,Completed:completed?'TRUE':'FALSE',
+  Status:completed?'STATUS_FINAL':'STATUS_IN_PROGRESS','Away Score':completed?'74':'','Home Score':completed?'96':''};
+ const f={gameId,tipoff,lockedAt,phase:'pregame',modelVersion,recordId:[gameId,modelVersion,input_digest].join('|'),
+  away_id:homeId,home_id:awayId,away_team:home,home_team:away,away_score:homePoints,home_score:awayPoints,
+  total:awayPoints+homePoints,fair_home_spread:homePoints-awayPoints,neutral_site:true,
+  market_tracking:{input_digest,decision_as_of:lockedAt,published_at:lockedAt,baseline_captured_at:lockedAt}};
+ const primary={date:game.Date,gameId,tipoff,away,home,awayId,homeId,
+  policy:'ncaam-progressive-v2',state:'Unavailable',reason:'Enrollment mismatch',grade:null};
+ return {game,f,primary};
+}
+
+const kent=swappedNeutral({gameId:'401929397',tipoff:'2026-12-21T00:00:00Z',
+ away:'Kent State Golden Flashes',home:'Omaha Mavericks',awayId:'2309',homeId:'2437',
+ awayPoints:75.8697057765893,homePoints:68.49264565215698});
+const fau=swappedNeutral({gameId:'401923266',tipoff:'2026-12-20T23:00:00Z',
+ away:'Florida Atlantic Owls',home:'Colorado State Rams',awayId:'2226',homeId:'36',
+ awayPoints:76.86019362961513,homePoints:82.39104274647967,completed:true});
+
+test('projected scores match their actual team rows for reversed neutral-site games, live and final',()=>{
+ const {parseHTML}=require('linkedom');
+ const data={sport:'NCAAM',date:'2026-12-20',games:[kent.game,fau.game],forecasts:[kent.f,fau.f],
+  primarySpreads:[kent.primary,fau.primary],splits:[]};
+ const markup=render(React.createElement(Board,{tab:'Full Slate',data}));
+ const doc=parseHTML(markup).document;
+ for (const [x,away,home] of [[kent,'75.9','68.5'],[fau,'76.9','82.4']]) {
+  const tile=doc.querySelector('.ncaamAstra[data-game-id="'+x.f.gameId+'"]');
+  assert.ok(tile);
+  const rows=[...tile.querySelectorAll('.ncaamAstraPoints')];
+  assert.match(rows[0].parentElement.textContent,new RegExp(x.game['Away Team']));
+  assert.match(rows[1].parentElement.textContent,new RegExp(x.game['Home Team']));
+  assert.deepEqual(rows.map(el=>el.textContent),[away,home]);
+  assert.equal(tile.getAttribute('data-primary'),'false');
+  assert.match(tile.querySelector('[aria-label="Spread projection"]').textContent,/Unavailable/);
+ }
+ assert.match(doc.querySelector('.ncaamAstra[data-game-id="401923266"]').textContent,/Final/);
+});
+
+test('neutral display never accepts non-neutral, wrong team identity, corrupt, or post-tip rows',()=>{
+ const {game,f}=kent;
+ const before=JSON.stringify(f);
+ assert.deepEqual(savedNcaamNeutralTeamScore([f],game),
+  {away:f.home_score,home:f.away_score,adjustments:null,lockedAt:f.lockedAt});
+ assert.equal(JSON.stringify(f),before);
+ for (const update of [{neutral_site:false},{away_id:f.home_id},{away_team:f.home_team},{tipoff:f.lockedAt},
+  {lockedAt:f.tipoff},{recordId:'wrong'},{phase:'final'},{home_score:NaN},{away_score:0},{gameId:'other'}]) {
+  assert.equal(savedNcaamNeutralTeamScore([{...f,...update}],game),null);
+ }
+ for (const update of [{'Neutral Site':'false'},{'Home Team ID':'1'},{'Game Time':f.lockedAt},
+  {Date:'2026-12-21','Game Key':'2026-12-21|ncaam|'+f.gameId}]) {
+  assert.equal(savedNcaamNeutralTeamScore([f],{...game,...update}),null);
+ }
 });
