@@ -46,3 +46,35 @@ export function savedNcaamTeamScore(f: Record<string, any>, game: Record<string,
     matches(-f.fair_home_spread, t.baseline_margin, delta.homeSpread);
   return { ...score, adjustments: verified ? delta : null };
 }
+
+/**
+ * Team-score display only. On a neutral court, ESPN can reverse its nominal
+ * away/home order after a forecast is saved. Never remap market evidence.
+ */
+export function savedNcaamNeutralTeamScore(rows: Record<string, any>[], game: Record<string, string>) {
+  const id = game["Game ID"], tip = Date.parse(game["Game Time"]);
+  const away = game["Away Team ID"], home = game["Home Team ID"];
+  if (game["Neutral Site"] !== "true" || !id || !away || !home || away === home
+    || !Number.isFinite(tip) || game["Game Key"] !== [game.Date, "ncaam", id].join("|")
+    || new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric",
+      month: "2-digit", day: "2-digit"}).format(tip) !== game.Date) return null;
+
+  let best: {away: number; home: number; adjustments: null; lockedAt: string} | null = null;
+  let newest = -Infinity;
+  for (const f of rows) {
+    if (f.gameId !== id || f.neutral_site !== true || Date.parse(f.tipoff) !== tip
+      || f.away_id !== home || f.home_id !== away || !f.away_team || !f.home_team
+      || f.away_team !== game["Home Team"] || f.home_team !== game["Away Team"]
+      || (f.phase !== "early" && f.phase !== "pregame")
+      || ![f.away_score, f.home_score].every(n => Number.isFinite(n) && n > 0)) continue;
+    const saved = Date.parse(f.lockedAt), t = f.market_tracking;
+    if (!(saved < tip && saved > newest) || !t || !f.modelVersion
+      || !/^[a-f0-9]{64}$/.test(t.input_digest)
+      || f.recordId !== [id, f.modelVersion, t.input_digest].join("|")
+      || Date.parse(t.published_at) !== saved || !(Date.parse(t.decision_as_of) <= saved)
+      || !(Date.parse(t.baseline_captured_at) <= saved)) continue;
+    newest = saved;
+    best = {away: f.home_score, home: f.away_score, adjustments: null, lockedAt: f.lockedAt};
+  }
+  return best;
+}

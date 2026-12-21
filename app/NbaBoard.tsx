@@ -23,7 +23,7 @@ import { ncaamPointProjection, isNcaamPointModel } from "../lib/ncaamPointEdges"
 import { ncaamTrackingGradesPending } from "../lib/ncaamMarketTrackingPolicy";
 import { nbaNormalDisplay } from "../lib/normalMarketDisplay";
 import { ncaamNormalDisplay, ncaamReversedTotalView } from "../lib/ncaamTotalDisplay";
-import { ncaamProjectionAdjustments, savedNcaamTeamScore } from "../lib/ncaamProjectionAdjustments";
+import { ncaamProjectionAdjustments, savedNcaamNeutralTeamScore, savedNcaamTeamScore } from "../lib/ncaamProjectionAdjustments";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import { ncaamTotalLabel, ncaamTotalMatches, type NcaamTotalCard } from "../lib/ncaamTotalsPublic";
 import type { SpreadView } from "../lib/ncaamPrimaryStore";
@@ -123,7 +123,7 @@ function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boo
   </section>;
 }
 
-function ForecastCard({ forecast: saved, primary, totalGrade, game, historyLabel, gradeSources, restored, splits, scoreboardLines, now, qualifiedOnly = false, sport = "NBA" }: { primary?: ProjectionSpread; totalGrade?:NcaamTotalCard; gradeSources?:GradeSources; restored?:RestoredHybridGrade; splits?:Row[]; scoreboardLines?:Row[]; now?:number; historyLabel?:string; forecast: Forecast; game?: Row; qualifiedOnly?: boolean; sport?: "NBA" | "NCAAM" }) {
+function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, game, historyLabel, gradeSources, restored, splits, scoreboardLines, now, qualifiedOnly = false, sport = "NBA" }: { neutralTeamScore?: ReturnType<typeof savedNcaamNeutralTeamScore>; primary?: ProjectionSpread; totalGrade?:NcaamTotalCard; gradeSources?:GradeSources; restored?:RestoredHybridGrade; splits?:Row[]; scoreboardLines?:Row[]; now?:number; historyLabel?:string; forecast: Forecast; game?: Row; qualifiedOnly?: boolean; sport?: "NBA" | "NCAAM" }) {
   const display = sport === "NCAAM" && !qualifiedOnly ? ncaamNormalDisplay(saved, game) : null;
   const forecast = display?.forecast ?? (sport === "NBA" && !qualifiedOnly ? nbaNormalDisplay(saved, game) : saved);
   const rolling = sport === "NBA" && forecast.modelVersion === NBA_ROLLING_VERSION;
@@ -135,7 +135,7 @@ function ForecastCard({ forecast: saved, primary, totalGrade, game, historyLabel
       forecast, primary?.state === "Unavailable") : undefined;
   const liveAstra = ncaamProjections && primary && primary.state !== "Replay"
     && game && gameStatus(game) !== "Final";
-  const teamScore = liveAstra && game ? savedNcaamTeamScore(saved, game) : null;
+  const teamScore = (liveAstra && game ? savedNcaamTeamScore(saved, game) : null) ?? neutralTeamScore;
   const injury = rolling ? forecast.rollingAdjustment : undefined;
   const adjustments = ncaamProjections ? null : injury ? {homeSpread:injury.margin,awaySpread:-injury.margin,total:injury.total,
     homeScore:(injury.total+injury.margin)/2,awayScore:(injury.total-injury.margin)/2}
@@ -440,7 +440,13 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
       : v?.expiresAt && (v.expiresAt<=now || data.pendingRefreshFailed)
         ? {...v, state:"Unavailable",grade:null,evaluation:undefined,reason:"Awaiting verified spread update"} : v;
     const totalGrade=sport==="NCAAM" && datedGame && !replay ? data.totalGrades?.find(r=>ncaamTotalMatches(r,game)) : undefined;
-    const card = forecast ? <ForecastCard primary={primary} totalGrade={totalGrade} key={game["Game ID"]} forecast={forecast} game={game} sport={sport} historyLabel={historyLabel} now={now} splits={data.splits}
+    // Recover only saved team points when the neutral game's feed roles flipped.
+    // Keep all existing market, grade and historical forecast selection logic intact.
+    const neutralTeamScore = datedGame && sport === "NCAAM" && !replay && primary && !primary.evaluation?.score
+      && (!historical || !forecast) ? savedNcaamNeutralTeamScore(data.forecasts,game) : null;
+    const scoreHistoryLabel = historical && neutralTeamScore
+      ? pregameAdjustmentLabel(false,neutralTeamScore.lockedAt) : historyLabel;
+    const card = forecast ? <ForecastCard neutralTeamScore={neutralTeamScore} primary={primary} totalGrade={totalGrade} key={game["Game ID"]} forecast={forecast} game={game} sport={sport} historyLabel={scoreHistoryLabel} now={now} splits={data.splits}
       scoreboardLines={datedGame && !replay ? data.scoreboardLines : undefined}
       gradeSources={datedGame ? gradeSources : undefined}
       restored={datedGame ? restorations.find(c => c.gameId === game["Game ID"] && Date.parse(c.tipoff) === Date.parse(game["Game Time"])
@@ -449,7 +455,7 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
     const fallback = sport==="NCAAM" && datedGame && !replay
       ? ncaamLineFallbackView(game,data.scoreboardLines || [],data.splits,now,undefined,
         primary?.state === "Unavailable") : undefined;
-    return !forecast ? <NcaamMobileMatchup fallback={fallback} primary={primary} totalGrade={totalGrade} historyLabel={historyLabel} key={game["Game ID"]} sport={sport} game={game}>{historyLabel && <p className="nbaSmall">{historyLabel}</p>}{card}</NcaamMobileMatchup> : card;
+    return !forecast ? <NcaamMobileMatchup fallback={fallback} teamScore={neutralTeamScore} primary={primary} totalGrade={totalGrade} historyLabel={scoreHistoryLabel} key={game["Game ID"]} sport={sport} game={game}>{scoreHistoryLabel && <p className="nbaSmall">{scoreHistoryLabel}</p>}{card}</NcaamMobileMatchup> : card;
   };
   const timedCards = (items: Row[]) => items.map((game, index) => <Fragment key={game["Game ID"]}>
     {sport === "NCAAM" && (index === 0 || time(items[index - 1]["Game Time"]) !== time(game["Game Time"])) && <h3 className="ncaamStartTime"><time dateTime={game["Game Time"]}>{time(game["Game Time"])}</time></h3>}
