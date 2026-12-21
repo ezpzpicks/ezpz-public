@@ -58,7 +58,7 @@ type Forecast = NcaamModelContext & {
   availability_source?: string; availability_as_of?: string; starters_confirmed?: boolean;
   market?: { home_spread: number; total: number; source: string; as_of: string } | null;
   grading_status?: string; market_tracking_effective_at?: string;
-  lineModelExpiresAt?: number; lineModel?: NbaLineScore; independent?: { margin: number; total: number };
+  lineModelExpiresAt?: number; lineModel?: NbaLineScore; combinedSpread?: import("../lib/nbaPaperGrades").CombinedSpreadView; independent?: { margin: number; total: number };
   rollingAdjustment?: {margin:number;total:number}; rollingFinal?: boolean;
 };
 export type NbaMarketPayload = {
@@ -220,8 +220,10 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
         <div><dt>{market.name === "Total" && matchupGrade && !point ? "Point-model lean" : "Edge"}</dt><dd>{market.name === "Total" && matchupGrade && !point
           ? forecast.numeric_total_pick || "—" : market.edge == null ? "—" : `${Math.abs(market.edge).toFixed(forecast.lineModel ? 2 : 1)} pts`}</dd></div>
       </dl>
-      {rolling && forecast.lineModel && <p className="nbaSmall">Estimated win probability {((market.name === "Total"
-        ? forecast.lineModel.total : forecast.lineModel.spread).probability * 100).toFixed(1)}% excluding pushes</p>}
+      {rolling && forecast.lineModel && (market.name!=="Spread" || !forecast.combinedSpread || forecast.combinedSpread.probability!==null) &&
+        <p className="nbaSmall">Estimated win probability {((market.name === "Total"
+          ? forecast.lineModel.total.probability : forecast.combinedSpread?.probability ?? forecast.lineModel.spread.probability) * 100).toFixed(1)}% excluding pushes</p>}
+      {market.name==="Spread" && forecast.combinedSpread?.branch && <p className="nbaSmall">{forecast.combinedSpread.branch==="Availability"?"Player availability":"Team margin"}{forecast.combinedSpread.state==="Ungraded"?" · Ungraded":""}</p>}
       {market.name === "Total" && matchupGrade && <NcaamMatchupGrade grade={matchupGrade} away={forecast.away_team} home={forecast.home_team} />}
       {market.name === "Spread" && spreadGrade && <NcaamSpreadGrade grade={spreadGrade} away={forecast.away_team} home={forecast.home_team} />}
       {!market.hideGrade && newPointModel && (market.name === "Spread" ? spreadGrade : matchupGrade)?.eligible === false
@@ -271,7 +273,7 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
         <strong className="ncaamAstraPoints">{projected[i].toFixed(1)}</strong>{showActual && <strong>{actual[i]}</strong>}</div>)}
       <div className="nflAstraMarkets">{markets.map(m => <section key={m.name} aria-label={m.name+" projection"}>
         <div className="nflAstraLabel">{m.name}<ProjectionGradeBadge badge={m.badge}/></div>
-        <strong>{m.pick || "No market line"}</strong><div>{m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+" pt edge"}<CoverProbability value={probabilityFor(m)}/></div>
+        <strong>{m.pick || "No market line"}</strong><div>{m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+(m.name==="Spread"&&forecast.combinedSpread?" pt equivalent":" pt edge")}<CoverProbability value={probabilityFor(m)}/></div>
       </section>)}</div>
       <details><summary>Matchup details</summary>{details}</details>
     </article>;
@@ -380,7 +382,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
             {m.grade === "Primary" ? !pending && <span className="projectionGradeBadge astraPrimaryBadge">Graded Play</span>
               : <span className="nbaGrade" data-grade={m.grade}>{pending ? "Provisional" : "Model grade"} {m.grade}</span>}</div>
           <strong className="nbaSelection">{m.pick}</strong>
-          {sport === "NBA" && "policy" in card && card.policy === "nba-progressive-lines-v1" && !pending && <p className="nbaSmall">Progressive v1 · {("outcomes" in card && card.outcomes?.[m.market]) || "Awaiting final"}</p>}
+          {sport === "NBA" && "policy" in card && (card.policy === "nba-progressive-lines-v1" || card.policy === "nba-combined-spread-grade-v2") && !pending && <p className="nbaSmall">{card.policy==="nba-combined-spread-grade-v2"&&m.market==="Spread"?"Combined spread":"Progressive v1"} · {("outcomes" in card && card.outcomes?.[m.market]) || "Awaiting final"}</p>}
           {m.grade === "Primary" && m.probability != null && <p className="nbaSmall">{(100 * m.probability).toFixed(1)}% estimated win probability excluding pushes</p>}
           {"rules" in m && <p className="nbaSmall">{m.rules.join(" · ")} · {m.book ? `${m.book} ${signed(m.odds)}` : "Assumed −110"}</p>}
           <p className="nbaSmall">{sport === "NCAAM" && "change" in m && typeof m.change === "number" ? `${m.change.toFixed(2)} pt change · Final edge ` : ""}{(pending && m.grade !== "Primary") || sport === "NCAAM" ? Math.abs(m.edge) : Math.abs(m.edge).toFixed(2)} pt edge</p>

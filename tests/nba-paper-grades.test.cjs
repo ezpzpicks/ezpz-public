@@ -100,10 +100,17 @@ test('New decisions require an earlier paired first quote and complementary tota
   assert.ok(none.lineModel.total.edge<0);
 });
 
-for (const progressive of [false,true]) test('SQLite publishes once and replays by saved policy after flag change, progressive='+progressive,async()=>{
+for (const policy of ["paper","progressive","combined"]) test('SQLite publishes once and replays by saved policy after flag change, policy='+policy,async()=>{
+  const progressive=policy!=="paper", combined=policy==="combined";
   const sqlite=new DatabaseSync(':memory:');
   sqlite.exec(`CREATE TABLE dataset_rows(sport,dataset,row_index INTEGER,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at,PRIMARY KEY(sport,dataset,row_index));
-    CREATE TABLE nba_rolling_forecasts(record_id,date_key,game_id,saved_at,payload_json);`);
+    CREATE TABLE nba_rolling_forecasts(record_id,date_key,game_id,saved_at,payload_json);
+    CREATE TABLE nba_combined_spread_history(date_key,game_id,payload_json);
+    CREATE TABLE nba_spread_report_receipts(date_key,game_id,payload_json);`);
+  if(combined) sqlite.prepare('INSERT INTO nba_combined_spread_history VALUES (?,?,?)').run(identity.date,identity.gameId,JSON.stringify({
+    schema:"nba-combined-history-v1",date:identity.date,gameId:identity.gameId,tipoff:identity.tipoff,homeId:identity.homeId,awayId:identity.awayId,
+    venue:"home",season:2036,rating:{margin:12.25,homeGames:6,awayGames:6},observedAt:iso(near(120)),through:"2035-12-06",
+    history:null,players:null,roster:null}));
   let now=near(17), dbNow=now;
   sqlite.function('strftime',{varargs:true},()=>iso(dbNow));
   const quartet=withHistory(fixture()), insert=sqlite.prepare('INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,selection,payload_json) VALUES (?,?,?,?,?,?,?,?)');
@@ -118,7 +125,9 @@ for (const progressive of [false,true]) test('SQLite publishes once and replays 
   db.readTursoDatasetByDateKeys=async(_sport,dataset)=>dataset==='schedule' ? sqlite.prepare("SELECT payload_json FROM dataset_rows WHERE dataset='schedule'").all().map(r=>JSON.parse(r.payload_json)) : quartet;
   Date.now=()=>now;
   delete process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED;
-  const priorDate=process.env.EZPZ_NBA_LINE_FROM;
+  const priorDate=process.env.EZPZ_NBA_LINE_FROM, priorCombined=process.env.EZPZ_NBA_COMBINED_SPREAD_FROM;
+  if(combined) process.env.EZPZ_NBA_COMBINED_SPREAD_FROM=identity.date;
+  else delete process.env.EZPZ_NBA_COMBINED_SPREAD_FROM;
   const expected=progressive?'Primary':'A';
   if (progressive) process.env.EZPZ_NBA_LINE_FROM=identity.date;
   else delete process.env.EZPZ_NBA_LINE_FROM;
@@ -158,6 +167,11 @@ for (const progressive of [false,true]) test('SQLite publishes once and replays 
     assert.equal(sqlite.prepare("SELECT count(*) n FROM dataset_rows WHERE market='Published'").get().n,1);
     assert.equal(state.finals.length,1);
     assert.equal(state.finals[0].publishedAt,iso(now));
+    if(combined){
+      assert.equal(state.finals[0].policy,"nba-combined-spread-grade-v2");
+      assert.equal(state.finals[0].markets[0].pick,"Chicago Bulls -1.5");
+      assert.equal(state.forecasts[0].combinedSpread.branch,"Margin");
+    }
     assert.equal(state.forecasts[0].total_pick,'Under 226.5');
     now=dbNow=tip+3*3600000;
     const settled=await read([{...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'118','Home Score':'91','Result Updated':iso(now-1000)}]);
@@ -180,6 +194,8 @@ for (const progressive of [false,true]) test('SQLite publishes once and replays 
     Object.assign(db,{runTursoSql:previous.sql,runTursoAtomicSql:previous.atomic,readTursoDatasetByDateKeys:previous.rows});
     Date.now=previous.now;
     for(const [k,v] of [['VERCEL_ENV',previous.env],['EZPZ_NBA_PUBLIC_GRADES_ENABLED',previous.flag]]) v===undefined?delete process.env[k]:process.env[k]=v;
+    if(priorCombined===undefined) delete process.env.EZPZ_NBA_COMBINED_SPREAD_FROM;
+    else process.env.EZPZ_NBA_COMBINED_SPREAD_FROM=priorCombined;
     if(priorDate===undefined) delete process.env.EZPZ_NBA_LINE_FROM;
     else process.env.EZPZ_NBA_LINE_FROM=priorDate;
     sqlite.close();

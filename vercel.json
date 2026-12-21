@@ -48,6 +48,10 @@
     {
       "path": "/api/cron/manual-ezpz-events",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/nba-spread-reports",
+      "schedule": "1,16,31,46 * * * *"
     }
   ]
 }
