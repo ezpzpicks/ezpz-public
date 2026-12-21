@@ -1,4 +1,6 @@
 import { NBA_LINE_MIN, NBA_LINE_POLICY, nbaLineMovement, scoreNbaLines, type NbaLineScore } from "./nbaLineModel";
+import { NBA_COMBINED_SPREAD_POLICY } from "./nbaCombinedSpreadGrade";
+import { evaluateNbaCombinedSpread } from "./nbaCombinedSpreadDecision";
 import { NBA_MARKET_POLICY, nbaDate, settleNbaForecast } from "./nbaMarketCore";
 import type { TursoRow } from "./tursoStore";
 
@@ -28,7 +30,7 @@ export type NbaPaperMarket = Price & {
   direction: number; probability?: number;
 };
 export type NbaPaperGrade = Pick<RollingForecast,"date"|"gameId"|"tipoff"|"away"|"home"|"awayId"|"homeId"|"lockedAt"|"recordId"> & {
-  policy: typeof NBA_PAPER_POLICY | typeof NBA_LINE_POLICY; lineModel?: NbaLineScore; quoteAt: string; markets: NbaPaperMarket[];
+  policy: typeof NBA_PAPER_POLICY | typeof NBA_LINE_POLICY | typeof NBA_COMBINED_SPREAD_POLICY; lineModel?: NbaLineScore; combinedSpread?: CombinedSpreadView; quoteAt: string; markets: NbaPaperMarket[];
 };
 export type PublishedNbaPaperGrade = NbaPaperGrade & { publishedAt: string; outcomes?: Partial<Record<"Spread"|"Total",string>> };
 
@@ -164,19 +166,55 @@ export function nbaLineDecision(f: RollingForecast, q: PaperQuote, rows: TursoRo
     quoteAt: q.at, lineModel, markets };
 }
 
+export type CombinedEvidence = Omit<Parameters<typeof evaluateNbaCombinedSpread>[0],
+  "quoteValid" | "homeHandicap" | "firstHomeHandicap">;
+export type CombinedSpreadView = {
+  state: string; reason: string; branch: "Availability" | "Margin" | null;
+  direction: 1 | -1 | null; pick: string | null; probability: number | null; logit: number | null; breakEven: number | null;
+};
+
+export function nbaCombinedLineDecision(f: RollingForecast, q: PaperQuote, rows: TursoRow[], evidence: CombinedEvidence): NbaPaperGrade | null {
+  const legacy = nbaLineDecision(f, q, rows);
+  if (!legacy?.lineModel) return null;
+  const convert = (price: Price) => ({
+    odds: price.odds, priceSource: price.book === "DraftKings" ? "DraftKings" as const : "assumed" as const,
+  });
+  const result = evaluateNbaCombinedSpread({ ...evidence, quoteValid: true, homeHandicap: q.homeSpread,
+    firstHomeHandicap: q.openingHomeSpread }, {home: convert(q.prices.home), away: convert(q.prices.away)});
+  const scored = result.grading;
+  const p = scored?.probability ?? null;
+  const direction = scored?.direction ?? null;
+  const displayEdge = p !== null && direction !== null && scored?.logit != null
+    ? direction * 7.5784996747156566 * scored.logit : 0;
+  const spread = direction === null ? null : spreadPick(f,q,direction);
+  const markets: NbaPaperMarket[] = legacy.markets.filter(m=>m.market==="Total");
+  if (scored?.grade === "Primary" && spread && direction !== null && p !== null) {
+    markets.unshift({market:"Spread",grade:"Primary",...spread,edge:Math.abs(displayEdge),probability:p,
+      direction,rules:["Spread model"],...(direction>0?q.prices.home:q.prices.away)});
+  }
+  const branch = result.selection.branch;
+  return {...legacy, policy:NBA_COMBINED_SPREAD_POLICY, markets,
+    lineModel:{...legacy.lineModel,fade:0,spread:{edge:displayEdge,probability:p ?? 0.5}},
+    combinedSpread:{state:result.state,reason:result.reason,branch:branch==="Availability"||branch==="Margin"?branch:null,
+      direction,pick:spread?.pick ?? null,probability:p,logit:scored?.logit??null,breakEven:scored?.breakEven??null}};
+}
+
 export function projectRollingNba(f: RollingForecast, game: TursoRow, quote: PaperQuote | null, card: NbaPaperGrade | undefined, now: number) {
   const quoteClock = quote ? Date.parse(quote.at) : now;
   const injury = verifiedInjury(f,quoteClock), change = injury?.weighted ?? {margin:0,total:0};
   const model = quote && card?.lineModel;
   const total = model && quote ? quote.total + model.total.edge : f.baseline.total + change.total;
-  const margin = model && quote ? -quote.homeSpread + model.spread.edge : f.baseline.margin + change.margin;
+  const combined = card?.combinedSpread;
+  const margin = model && quote && (!combined || combined.direction !== null)
+    ? -quote.homeSpread + model.spread.edge : f.baseline.margin + change.margin;
   const spread = card?.markets.find(m=>m.market==="Spread"), totals = card?.markets.find(m=>m.market==="Total");
   const rawSpread = quote ? margin+quote.homeSpread : null, rawTotal = quote ? total-quote.total : null;
   const edge = (m: NbaPaperMarket | undefined, raw: number | null) => m ? m.direction*m.edge : raw;
   const view = {gameId:f.gameId,modelVersion:f.version,lockedAt:f.lockedAt,tipoff:f.tipoff,recordId:f.recordId,phase:"pregame",
     home_team:f.home,away_team:f.away,home_score:(total+margin)/2,away_score:(total-margin)/2,fair_home_spread:-margin,total,
-    home_spread_edge:edge(spread,rawSpread),total_edge:edge(totals,rawTotal),spread_grade:"Ungraded",total_grade:"Ungraded",
-    spread_pick:spread?.pick ?? (quote && rawSpread ? spreadPick(f,quote,Math.sign(rawSpread)).pick : undefined),
+    home_spread_edge:combined && combined.direction===null ? null : edge(spread,rawSpread),total_edge:edge(totals,rawTotal),spread_grade:"Ungraded",total_grade:"Ungraded",
+    spread_pick:combined ? combined.pick ?? undefined : spread?.pick ?? (quote && rawSpread ? spreadPick(f,quote,Math.sign(rawSpread)).pick : undefined),
+    ...(combined ? {combinedSpread:combined} : {}),
     total_pick:totals?.pick ?? (quote && rawTotal ? `${rawTotal>0 ? "Over" : "Under"} ${quote.total}` : undefined),
     ...(model ? { lineModel: model, independent: { margin: f.baseline.margin + change.margin, total: f.baseline.total + change.total } }
       : { rollingAdjustment: change }),
