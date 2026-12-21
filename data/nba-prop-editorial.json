@@ -6752,5 +6752,64 @@
     "receipt": "reported-jalen-suggs-hardrockbet-16.5-20261221T131957000Z",
     "thesis": "Over",
     "overOdds": -120
+  },
+  {
+    "kind": "finding",
+    "eventId": "0022600413",
+    "playerId": "1641739",
+    "market": "Made threes",
+    "espnEventId": "401910162",
+    "espnPlayerId": "4431736",
+    "date": "2026-12-21",
+    "tip": "2026-12-22T00:30:00.000Z",
+    "away": "POR",
+    "home": "BKN",
+    "team": "POR",
+    "player": "Toumani Camara",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Brooklyn allows the sixth-most threes to opposing small forwards and 44.7% of opponents’ shot attempts come from three. Camara attempted 55 threes across his last five games. Work projects 3.5–4.1 makes on 9–11 attempts.",
+    "sample": "Work pregame review; 2026–27 regular season through Dec. 20.",
+    "caveat": "Over 2.5 only. Work would invalidate below 32 projected minutes or eight projected attempts, or at 3.5. Ordinary pick only.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-21T13:19:50.000Z",
+      "metrics": [
+        {
+          "label": "Brooklyn opponents’ three-point attempt rate",
+          "value": "44.7%",
+          "sample": "Work pregame review through Dec. 20."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1641739",
+      "observedAt": "2026-12-21T13:19:50.000Z",
+      "metrics": [
+        {
+          "label": "Camara three-point attempts",
+          "value": "55 over his last five games",
+          "sample": "Work pregame review through Dec. 20."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-21T13:19:50.000Z",
+    "source": "https://www.nba.com/game/por-vs-bkn-0022600413"
+  },
+  {
+    "eventId": "0022600413",
+    "playerId": "1641739",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "Hard Rock Bet",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "overOdds": -150,
+    "source": "https://linesmart.app/nba/props/toumani-camara/",
+    "observedAt": "2026-12-21T13:19:57.000Z",
+    "receipt": "reported-toumani-camara-hardrockbet-2.5-20261221T131957000Z",
+    "thesis": "Over"
   }
 ]

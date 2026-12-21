@@ -8,6 +8,7 @@ function receiptKey(row: Pinned) {
 }
 
 const selected = new Set([
+  "2026-12-21|0022600413|1641739|Made threes|reported-toumani-camara-hardrockbet-2.5-20261221T131957000Z",
   "2026-12-21|0022600412|1630591|Points|reported-jalen-suggs-hardrockbet-16.5-20261221T131957000Z",
   "2026-12-20|0022600400|1629027|Assists|reported-trae-young-draftkings-8.5-20261220T132632000Z",
   "2026-12-20|0022600402|1642285|Made threes|reported-cam-spencer-hardrockbet-2.5-20261220T132632000Z",
