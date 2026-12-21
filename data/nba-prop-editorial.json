@@ -6693,5 +6693,64 @@
     "receipt": "reported-alperen-sengun-hardrockbet-6.5-20261220T132632000Z",
     "thesis": "Over",
     "overOdds": -145
+  },
+  {
+    "eventId": "0022600412",
+    "playerId": "1630591",
+    "market": "Points",
+    "kind": "finding",
+    "espnEventId": "401910161",
+    "espnPlayerId": "4432165",
+    "date": "2026-12-21",
+    "tip": "2026-12-22T00:00:00.000Z",
+    "away": "SAC",
+    "home": "ORL",
+    "team": "ORL",
+    "player": "Jalen Suggs",
+    "grade": "B",
+    "rank": 1,
+    "why": "Sacramento allows 57.7% inside the arc and 50.5 paint points per game. Suggs attempted 74 shots in four games without Franz Wagner; Work projects 19–23 points with Wagner and Paolo Banchero out.",
+    "sample": "Work pregame report: 2026–27 regular season through Dec. 19.",
+    "caveat": "Blowout risk; pass below 29 expected minutes, if scoring duties fall, if Wagner or Banchero unexpectedly plays, or if the original main 16.5 changes.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-21T13:19:50.000Z",
+      "metrics": [
+        {
+          "label": "Sacramento opponent 2-point percentage",
+          "value": "57.7%",
+          "sample": "Work pregame report: 2026–27 regular season through Dec. 19."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1630591",
+      "observedAt": "2026-12-21T13:19:50.000Z",
+      "metrics": [
+        {
+          "label": "Suggs shot attempts without Wagner",
+          "value": "74 in the latest four appearances",
+          "sample": "Work pregame report: 2026–27 regular season through Dec. 19."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-21T13:19:50.000Z",
+    "source": "https://www.nba.com/game/sac-vs-orl-0022600412"
+  },
+  {
+    "eventId": "0022600412",
+    "playerId": "1630591",
+    "market": "Points",
+    "kind": "market",
+    "book": "Hard Rock Bet",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 16.5,
+    "source": "https://linesmart.app/nba/props/jalen-suggs/",
+    "observedAt": "2026-12-21T13:19:57.000Z",
+    "receipt": "reported-jalen-suggs-hardrockbet-16.5-20261221T131957000Z",
+    "thesis": "Over",
+    "overOdds": -120
   }
 ]
