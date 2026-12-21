@@ -268,5 +268,10 @@
     "source": "https://linesmart.app/nba/props/jalen-suggs/",
     "decidedAt": "2026-12-21T13:20:26.000Z",
     "message": "https://chatgpt.com/c/6b1fe81d-6a3c-83ea-ace1-02c3d22f1513?messageId=5c42338e-221e-553c-b3ac-74e46a752e69"
+  },
+  {
+    "kind": "production-readback",
+    "id": "work-prop/NBA/0022600412/1630591/Points",
+    "observedAt": "2026-12-21T13:46:48.833Z"
   }
 ]
