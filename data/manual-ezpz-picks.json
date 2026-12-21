@@ -2692,6 +2692,25 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 7:46:05 p.m. ET from the exact 8 p.m. handoff. NBA Progressive v1 Primary, 60.7518% and 3.31 point edge, DraftKings -117 checked 00:40:19.570Z, published 00:45:19.967Z. Work play-to same line at -117 for the narrower independent advantage."
+    },
+    {
+      "id": "manual_20261221_ncaam_401920408_spread_vt_minus27_5",
+      "gameId": "401920408",
+      "sport": "NCAAM",
+      "game": "VMI Keydets @ Virginia Tech Hokies",
+      "selection": "Virginia Tech Hokies -27.5",
+      "line": -27.5,
+      "odds": "-106",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "gameTime": "2026-12-21T23:00:00.000Z",
+      "market": "Spread",
+      "date": "2026-12-21",
+      "approvedAt": "2026-12-21T22:51:32.681Z",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 5:46:17 p.m. ET in the exact 6 p.m. review. Verified NCAAM v2 Locked Primary B, Model 1 53.6437%, 21% money vs 15% bets; quote 22:40:28.812Z and seal 22:40:42.880Z. DraftKings -106 verified by Work and ESPN pickcenter for this exact line. Exact spread only."
     }
   ]
 }
