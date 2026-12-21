@@ -2673,6 +2673,25 @@
       "selectedBy": "ChatGPT",
       "status": "approved",
       "result": "PENDING"
+    },
+    {
+      "id": "manual_20261220_nba_401910157_spread_milwaukee_plus8_5",
+      "gameId": "401910157",
+      "sport": "NBA",
+      "game": "Golden State Warriors @ Milwaukee Bucks",
+      "gameTime": "2026-12-21T01:00:00.000Z",
+      "market": "Spread",
+      "selection": "Milwaukee Bucks +8.5",
+      "line": 8.5,
+      "odds": "-117",
+      "date": "2026-12-20",
+      "approvedAt": "2026-12-21T00:51:31.765Z",
+      "delegation": "ezpz-nba-nfl-ncaaf-2026-11-28",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 7:46:05 p.m. ET from the exact 8 p.m. handoff. NBA Progressive v1 Primary, 60.7518% and 3.31 point edge, DraftKings -117 checked 00:40:19.570Z, published 00:45:19.967Z. Work play-to same line at -117 for the narrower independent advantage."
     }
   ]
 }
