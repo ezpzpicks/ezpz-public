@@ -18,6 +18,9 @@ const parse = (rows: TursoRow[]) => rows.flatMap(row => { try { return [JSON.par
  * This query is read-only, so a single timeout retry does not replay any writes. */
 type TrackingReadScope = { all: string[]; urgent: string[] };
 export async function readNcaamTrackingLatestRows(date: string): Promise<TursoRow[]> {
+  // Public readers never need to rerun the entire large joined payload query
+  // after a timeout. Freeze the exact row IDs first, then retrieve immutable
+  // payloads in small batches. Do not return a partial slate on read failure.
   return (await readTrackingRows(date)).rows;
 }
 
@@ -30,7 +33,9 @@ async function readTrackingRows(date: string, scope?: TrackingReadScope) {
   for (const [attempt, timeoutMs] of budgets.entries()) {
     const keys = attempt && scope?.urgent.length ? scope.urgent : scope?.all;
     try {
-      const [rows] = await runTursoSql([sqlFor(keys)], AbortSignal.timeout(timeoutMs));
+      const rows = attempt && !scope
+        ? await readPublicTrackingRetry(date, selector)
+        : (await runTursoSql([sqlFor(keys)], AbortSignal.timeout(timeoutMs)))[0];
       const result = rows.map(row => JSON.parse(row.payload_json));
       if (attempt) console.info("[ncaam-tracking-latest-read]", JSON.stringify({ date, status:"recovered", elapsedMs:Date.now()-started, rows:result.length, requestedGames:keys?.length }));
       return { rows: result as TursoRow[], scope: keys };
@@ -42,6 +47,36 @@ async function readTrackingRows(date: string, scope?: TrackingReadScope) {
     }
   }
   throw new Error("NCAAM tracking read exhausted its fixed retry budget.");
+}
+// Identical latest-row selection to the normal ranked query. The tracking
+// archive is insert-only; a later capture cannot change these selected IDs.
+// Force the existing date index and keep the ranking query metadata-only.
+async function readPublicTrackingRetry(date: string, selector: string): Promise<TursoRow[]> {
+  const [ids] = await runTursoSql([`WITH ranked AS (
+    SELECT game_key, row_index, ROW_NUMBER() OVER (PARTITION BY game_key ORDER BY snapshot_time DESC,row_index DESC) AS rank
+    FROM dataset_rows INDEXED BY idx_dataset_rows_date WHERE ${selector}
+  ) SELECT row_index FROM ranked WHERE rank=1 ORDER BY game_key`], AbortSignal.timeout(12_000));
+  const indices = ids.map(row => row.row_index);
+  if (indices.some(index => !/^\d+$/.test(index)) || new Set(indices).size !== indices.length)
+    throw Error("Invalid NCAAM tracking row identities");
+  const batches: string[][] = [];
+  for (let offset = 0; offset < indices.length; offset += 12) batches.push(indices.slice(offset, offset + 12));
+  // Share an absolute read budget across payload batches. Do not overload the
+  // database with unbounded concurrent connections on a large college slate.
+  const signal = AbortSignal.timeout(15_000), results = new Map<string, TursoRow>();
+  for (let offset = 0; offset < batches.length; offset += 3) {
+    const group = await Promise.all(batches.slice(offset, offset + 3).map(async batch => {
+      const [rows] = await runTursoSql([`SELECT row_index,payload_json FROM dataset_rows WHERE ${selector}
+        AND row_index IN (${batch.join(",")}) ORDER BY row_index`], signal);
+      const received = new Set(rows.map(row => row.row_index));
+      if (rows.length !== batch.length || batch.some(index => !received.has(index)))
+        throw Error(`Incomplete NCAAM tracking retry for ${date}`);
+      return rows;
+    }));
+    for (const row of group.flat()) results.set(row.row_index, row);
+  }
+  // Maintain game-key order even when row IDs are out of order by game.
+  return indices.map(index => results.get(index)!);
 }
 export async function readNcaamTrackingActivation(): Promise<NcaamTrackingActivation | null> {
   const rows = parse(await readTursoDatasetByDateKeys("NCAAM", NCAAM_TRACKING_ACTIVATION_TAB, ["policy"]));
