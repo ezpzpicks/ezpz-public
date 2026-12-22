@@ -32,6 +32,33 @@ const empty = (status:"Pass"|"Invalid", reason:string) => ({
   logit:null, breakEven:null, direction:null, line:null
 } as const);
 
+/** Shared margin logit, also usable as a display-only extrapolation below the selection gate. */
+function marginLogit(gap: number, line: number) {
+  const strength=Math.min(2,gap/6), role=clamp(line/3,-1,1);
+  const logit=(B.base+B.role*role)*Math.min(strength,1)+B.margin*Math.max(0,strength-1);
+  return {strength,role,logit};
+}
+
+export type CombinedMarginPreview = {
+  direction: 1 | -1; line: number; edge: number; probability: number;
+  qualificationScore: number; quoteAt: string;
+};
+
+/** Not a selection or a grade. The fitted margin formula is extrapolated to
+ * an otherwise valid full-line lean that failed the 75%-line selection gate. */
+export function combinedMarginPreview(margin: number, homeHandicap: number, quoteAt: string): CombinedMarginPreview | null {
+  if (![margin,homeHandicap].every(Number.isFinite) || Math.abs(margin)>60 || !homeHandicap || Math.abs(homeHandicap)>38
+      || !Number.isFinite(Date.parse(quoteAt))) return null;
+  const signedGap=margin+homeHandicap;
+  const direction:1|-1=signedGap>=0?1:-1;
+  const qualificationScore=direction*(margin+0.75*homeHandicap);
+  // Called only for genuine Pass; independently preserve the selection gate.
+  if (signedGap!==0 && qualificationScore>=6) return null;
+  const line=direction*homeHandicap, edge=Math.abs(signedGap);
+  const {logit}=marginLogit(edge,line);
+  return {direction,line,edge,probability:1/(1+Math.exp(-logit)),qualificationScore,quoteAt};
+}
+
 export function gradeCombinedSpread(s: CombinedSpreadSelection | null) {
   if (s===null) return empty("Pass","No spread selected");
   if (!s || s.verified!==true) return empty("Invalid","Unverified selection or quote");
@@ -55,9 +82,7 @@ export function gradeCombinedSpread(s: CombinedSpreadSelection | null) {
     const gap=d*(s.projectedHomeMargin+h);
     if (gap<=0 || d*(s.projectedHomeMargin+0.75*h)<6)
       return empty("Invalid","Inconsistent margin selection");
-    strength=Math.min(2,gap/6);
-    role=clamp(line/3,-1,1);
-    logit=(B.base+B.role*role)*Math.min(strength,1)+B.margin*Math.max(0,strength-1);
+    ({strength,role,logit}=marginLogit(gap,line));
   } else return empty("Invalid","Unknown branch");
   const probability=1/(1+Math.exp(-logit));
   const primary=passesCombinedGrade(probability,odds);

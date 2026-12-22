@@ -417,3 +417,24 @@ test('a dated NCAAM projection without an Astra evaluation uses the slate tile w
   assert.equal(tile.querySelector('.projectionAdjustment'),null);
   assert.equal(tile.querySelectorAll('details > summary').length,1);
 });
+
+test('NBA model pass preview displays actual margin lean and estimated probability without a badge', () => {
+  const { testForecastCard } = component('app/NbaBoard.tsx', nbaBoardImports, '\nexport const testForecastCard = ForecastCard;');
+  const f = {...pregame,modelVersion:'nba-rolling-ratings-v1',spread_pick:undefined,home_spread_edge:null,
+    combinedSpread:{state:'Pass',reason:'Pass',branch:null,direction:null,pick:null,probability:null},
+    market:{...pregame.market,source:'ScoresAndOdds',home_spread:1.5},
+    lineModel:{spread:{probability:.5,edge:0},total:{probability:.575,edge:-3}},
+    total_pick:'Under 236.5',spreadPreview:{direction:-1,line:-1.5,edge:2.25,probability:.541,qualificationScore:2.625,quoteAt:pregame.market.as_of}};
+  const g={...slate[1],Date:date};
+  const renderCard=(forecast,game=g)=>render(React.createElement(testForecastCard,{forecast,game,now:Date.parse(f.tipoff)-1000}));
+  const section=html=>require('linkedom').parseHTML(html).document.querySelector('[aria-label="Spread projection"]');
+  const spread=section(renderCard(f));
+  assert.match(spread.textContent,/Denver Nuggets -1.5/);
+  assert.match(spread.textContent,/2.25 pt edge/);
+  assert.match(spread.textContent,/Cover Probability: 54.1% \(est.\)/);
+  assert.match(spread.textContent,/Margin score: 2.63\/6 · No grade/);
+  assert.doesNotMatch(spread.innerHTML,/Graded Play|Pending|Market line only/);
+  for(const patch of [{lineModelExpiresAt:1},{spreadPreview:{...f.spreadPreview,quoteAt:"bad"}},{spreadPreview:{...f.spreadPreview,line:1.5}}])
+    assert.match(section(renderCard({...f,...patch})).textContent,/Market line only/);
+  assert.match(section(renderCard(f,{...g,'Game ID':'wrong'})).textContent,/No market line/);
+});

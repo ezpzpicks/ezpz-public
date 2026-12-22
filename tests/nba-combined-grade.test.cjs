@@ -34,3 +34,23 @@ test("fail closed for missing or invalid sealed evidence and keep strict break-e
   assert.equal(passesCombinedGrade(.55 - 1e-10,-110),false);
   assert.equal(passesCombinedGrade(.6,-150),false);
 });
+
+test("pass preview extrapolates margin math without changing grade eligibility", () => {
+  const {combinedMarginPreview} = load(path.join(__dirname,"../lib/nbaCombinedSpreadGrade.ts"));
+  const at="2035-12-07T23:45:00Z";
+  const pass={...base,reportsPaired:false,homeHandicap:-3.5,firstHomeHandicap:-3.5,rating:{margin:5,homeGames:6,awayGames:6}};
+  const out=evaluate(pass,prices(-110,-110));
+  assert.equal(out.state,"Pass");
+  assert.equal(out.grading.probability,null);
+  const preview=combinedMarginPreview(5,-3.5,at);
+  assert.equal(preview.direction,1);
+  assert.equal(preview.edge,1.5);
+  assert.equal(preview.qualificationScore,2.375);
+  assert.equal(preview.line,-3.5);
+  assert.ok(Math.abs(preview.probability-1/(1+Math.exp(-(.5787965091-.2590996082)*.25)))<1e-12);
+  const away=combinedMarginPreview(-5,3.5,at);
+  assert.deepEqual({...away},{...preview,direction:-1});
+  assert.equal(combinedMarginPreview(12,-3.5,at),null);
+  assert.equal(combinedMarginPreview(1,0,at),null);
+  assert.equal(combinedMarginPreview(NaN,-3.5,at),null);
+});
