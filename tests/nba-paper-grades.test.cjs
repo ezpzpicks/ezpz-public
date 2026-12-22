@@ -142,6 +142,24 @@ for (const policy of ["paper","progressive","combined"]) test('SQLite publishes 
   };
   try {
     process.env.VERCEL_ENV='production';
+    if (combined) {
+      const original=sqlite.prepare('SELECT payload_json FROM nba_combined_spread_history').get().payload_json;
+      const change=(value)=>sqlite.prepare('UPDATE nba_combined_spread_history SET payload_json=?').run(JSON.stringify(value));
+      const history=JSON.parse(original);
+      change({...history,rating:{margin:3,homeGames:6,awayGames:6}});
+      const noSelection=await read(), preview=noSelection.forecasts[0].spreadPreview;
+      assert.equal(noSelection.forecasts[0].combinedSpread.state,'Pass');
+      assert.equal(noSelection.forecasts[0].spread_pick,undefined);
+      assert.equal(preview.edge,1.5);
+      assert.equal(preview.qualificationScore,1.875);
+      assert.equal(preview.quoteAt,iso(near(19)));
+      assert.ok(preview.probability>.5);
+      assert.ok(!noSelection.pending.some(c=>c.markets.some(m=>m.market==='Spread')));
+      assert.ok(!noSelection.finals.length);
+      change({...history,observedAt:iso(near(18))});
+      assert.equal((await read()).forecasts[0].spreadPreview,undefined);
+      change(history);
+    }
     await advance();
     assert.deepEqual(badge(await read()),{grade:expected,pending:true});
     now=dbNow=win.target+11_946;

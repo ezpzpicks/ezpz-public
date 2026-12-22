@@ -1,4 +1,4 @@
-import { NBA_COMBINED_SPREAD_POLICY } from "./nbaCombinedSpreadGrade";
+import { NBA_COMBINED_SPREAD_POLICY, combinedMarginPreview, type CombinedMarginPreview } from "./nbaCombinedSpreadGrade";
 import { verifiedNbaCombinedInputs, type NbaCombinedBundle } from "./nbaCombinedSpreadInputs";
 import { NBA_LINE_POLICY } from "./nbaLineModel";
 import { NBA_PAPER_POLICY, nbaCombinedLineDecision, nbaLineDecision, nbaPaperDecision, nbaPaperQuote, nbaPaperWindow, projectRollingNba, rollingGameMatches, validRollingForecast,
@@ -140,7 +140,7 @@ function issuedCard(raw: string, publishedAt: string, games: TursoRow[], now: nu
     const reproduced = card.policy===NBA_COMBINED_SPREAD_POLICY
       ? combined&&scoreCombined(forecast.forecast,quote,quartet,combined) : score(forecast.forecast, quote, quartet);
     if (JSON.stringify(reproduced) !== JSON.stringify(card)) return;
-    return {card:{...card,publishedAt},forecast:forecast.forecast,quote};
+    return {card:{...card,publishedAt},forecast:forecast.forecast,quote,combined};
   } catch { return; }
 }
 
@@ -152,7 +152,14 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
   const bundles=combinedActive(date)?await combinedBundles(date,games.filter(g=>g.Status==="STATUS_SCHEDULED"&&g.Completed==="FALSE")
     .map(g=>g["Game ID"])):null;
   const finals: PublishedNbaPaperGrade[] = [], pending: Array<NbaPaperGrade & {expiresAt:number}> = [];
-  const forecasts: ReturnType<typeof projectRollingNba>[] = [];
+  const forecasts: (ReturnType<typeof projectRollingNba> & {spreadPreview?: CombinedMarginPreview})[] = [];
+  const preview = (f:SavedRollingForecast["forecast"], q:PaperQuote, card:NbaPaperGrade | undefined, bundle:NbaCombinedBundle | undefined) => {
+    if (card?.policy!==NBA_COMBINED_SPREAD_POLICY || card.combinedSpread?.state!=="Pass"
+      || card.combinedSpread.reason!=="Pass" || !bundle) return undefined;
+    const evidence=verifiedNbaCombinedInputs(f,q,bundle);
+    if (!evidence?.rating || Math.min(evidence.rating.homeGames,evidence.rating.awayGames)<5) return undefined;
+    return combinedMarginPreview(evidence.rating.margin,q.homeSpread,q.at) ?? undefined;
+  };
   const posted = issued.flatMap(row=>{ const found=issuedCard(row.payload_json,row.imported_at,games,now); return found ? [found] : []; });
   const group = new Map<string,TursoRow[]>();
   for (const row of splits) {
@@ -171,7 +178,8 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
           ? {Spread: view.spreadResult, Total: view.totalResult} : undefined;
         finals.push(outcomes ? {...p.card, outcomes} : p.card);
       }
-      forecasts.push(view);
+      const spreadPreview=preview(p.forecast,p.quote,p.card,p.combined);
+      forecasts.push({...view,...(spreadPreview?{spreadPreview}:{})});
       continue;
     }
     const quote: PaperQuote | null = nbaPaperQuote(game,group.get(id) || [],now);
@@ -194,7 +202,8 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
         }
       }
     }
-    forecasts.push({...projectRollingNba(row.forecast,game,quote,candidate,now),
+    const spreadPreview=quote&&preview(row.forecast,quote,candidate,bundles?.get(id));
+    forecasts.push({...projectRollingNba(row.forecast,game,quote,candidate,now),...(spreadPreview?{spreadPreview}:{}),
       ...(lineModelExpiresAt === undefined ? {} : {lineModelExpiresAt})});
   }
   return {forecasts,pending,finals, progressiveActive: process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && decisionForDate(date) === nbaLineDecision};
