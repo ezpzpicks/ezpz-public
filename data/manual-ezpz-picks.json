@@ -2844,6 +2844,44 @@
       "status": "approved",
       "result": "PENDING",
       "notes": "Explicit GPT-6.3 Astra Extra High Work Pick at 9:49:39 p.m. ET for this exact game and frozen line only. Canonical NBA Primary total, 59.066%, 3.63-point edge, DraftKings -107 checked 02:40:19.351Z, exact quote 02:40:19.617Z and grade published 02:45:20.605Z."
+    },
+    {
+      "id": "manual_20261222_ncaam_401911064_spread_wright_state_plus4_5",
+      "gameId": "401911064",
+      "game": "Wright State Raiders @ Miami (OH) RedHawks",
+      "market": "Spread",
+      "selection": "Wright State Raiders +4.5",
+      "line": 4.5,
+      "sport": "NCAAM",
+      "gameTime": "2026-12-23T00:00:00.000Z",
+      "odds": null,
+      "date": "2026-12-22",
+      "approvedAt": "2026-12-22T23:51:59.307Z",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit exact-batch GPT-6.3 Astra Extra High Work Pick at 6:50:41 p.m. ET, confirmed pregame. NCAAM v2 Locked Primary B, Model 1 53.5489%, 62% money vs 39% bets; quote 23:40:22.794Z, seal 23:40:52.765Z. Reported ScoresAndOdds aggregate -113, no named-book verification, play-to -115; default tracking price -110 assumed. Exact line; no material late scratches."
+    },
+    {
+      "id": "manual_20261222_ncaam_401922519_total_over148_5",
+      "gameId": "401922519",
+      "game": "Southern Illinois Salukis @ Drake Bulldogs",
+      "market": "Total",
+      "selection": "Over 148.5",
+      "line": 148.5,
+      "sport": "NCAAM",
+      "gameTime": "2026-12-23T00:00:00.000Z",
+      "odds": null,
+      "date": "2026-12-22",
+      "approvedAt": "2026-12-22T23:51:59.307Z",
+      "approvedBy": "Ryan",
+      "selectedBy": "ChatGPT",
+      "delegation": "ncaam-private-qualifiers-2026-11-27",
+      "status": "approved",
+      "result": "PENDING",
+      "notes": "Explicit exact-batch GPT-6.3 Astra Extra High Work Pick at 6:50:41 p.m. ET, confirmed pregame. NCAAM totals 1.0.0 B, 53.4859% probability, quote 23:40:22.794Z, seal 23:45:29.151Z. Reported ScoresAndOdds aggregate +104, no named-book verification, play-to -110; default tracking price -110 assumed. Exact line; no material late scratches."
     }
   ]
 }
