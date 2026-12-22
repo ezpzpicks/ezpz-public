@@ -74,6 +74,7 @@ test('persisted entry point recovers prior pending schedule even if current prov
   });
   const market = readModule('lib/ncaamMarket.ts',{
     './ncaamMarketCore':core,'./ncaamAnalysis':analysis,
+    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>({splits:[]})},
     './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>reader},
   });
   await assert.rejects(()=>market.collectNcaamMarket({persist:false,now}), /2026-11-24: 503/);

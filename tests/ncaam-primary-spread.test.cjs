@@ -985,3 +985,39 @@ test('grace cannot create a grade from a post-T−15 quote, a live preview, or a
   assert.ok(outcome.spreadDiagnostics.some(e=>e.gameId===g['Game ID'] && /database clock/.test(e.reason)));
   assert.equal((await read())[0].grade,null);
 });
+
+for (const offset of [180001, 300321, 480000, 480001]) {
+  test('Dec 22 freeze keeps the original data cutoff with a later seal: '+offset, async t=>{
+    const {g,w,set,refresh,freeze,read,payloads}=database(t,0,true,9);
+    assert.equal(g.Date,'2026-12-22');
+    await refresh();
+    set(w.decision+300000); // Replicate the 7:20 retry for a 7:30 tip.
+    assert.equal((await read())[0].reason,'Awaiting final pregame lock');
+    await freeze(w.decision+offset);
+    const [view]=await read();
+    if (offset<=480000) {
+      assert.equal(view.state,'Locked');
+      assert.equal(view.sealedAt,iso(w.decision+offset));
+      assert.ok(Date.parse(view.evaluation.quoteAt)<=w.decision);
+      assert.equal(payloads(store.primaryDataset).length,2);
+    } else {
+      assert.equal(view.reason,'No paired decision saved by T−7');
+      assert.equal(view.grade,null);
+      assert.equal(payloads(store.primaryDataset).length,1);
+    }
+  });
+}
+
+test('the extended seal cannot admit a newer quote or change the prior slate cutoff', async t=>{
+  const {primaryGradeWindow}=require('../lib/ncaamPublicGrades.ts');
+  const {g,w,ev,quotes,refresh,read,seed,set,payloads}=database(t,0,true,9);
+  assert.equal(primaryGradeWindow('2026-12-21',g['Game Time']).sealBy,w.decision+180000);
+  assert.equal(primaryGradeWindow('2026-12-19',g['Game Time']).sealBy,w.decision);
+  await refresh();
+  const late=quotes.map(q=>({...q,'Updated At':iso(w.decision+1)}));
+  assert.throws(()=>primaryInputs(g,late,ev,w.decision+240000,true,true),/Outside T−15 quote window/);
+  set(w.deadline+1);
+  await refresh();
+  assert.equal((await read())[0].grade,null);
+  assert.equal(payloads(store.primaryDataset).length,1);
+});

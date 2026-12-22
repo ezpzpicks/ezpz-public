@@ -325,9 +325,9 @@ export async function primaryBoard(
       }
       if (now >= decision) {
         const { sealBy } = primaryGradeWindow(id.date,id.tipoff);
-        const grace = sealBy > decision;
-        throw Error(grace && now <= sealBy ? "Awaiting final pregame lock"
-          : grace ? "No paired decision saved by T−12" : "No paired decision saved by T−15");
+        const minutes = (Date.parse(id.tipoff)-sealBy)/60_000;
+        throw Error(sealBy > decision && now <= sealBy ? "Awaiting final pregame lock"
+          : `No paired decision saved by T−${minutes}`);
       }
       const quotes = splits.filter((r) => r["Game ID"] === id.gameId);
       const frozen = quotes.some((r) => r["Snapshot Status"] === "FINAL_PREGAME");
