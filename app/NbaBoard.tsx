@@ -144,7 +144,16 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
   const spreadGrade = sport === "NCAAM" && !gradingPending ? ncaamSpreadGrade(forecast) : null;
   const newPointModel = sport === "NCAAM" && isNcaamPointModel(forecast.modelVersion);
   const point = newPointModel ? ncaamPointProjection(forecast) : null;
-  const awaySpread = selectedSpreadSide(sport, forecast.spread_pick, forecast.away_team, forecast.home_team,
+  // A model pass can leave its selection empty even when a valid pregame spread exists.
+  // Show that quote as market reference only; it is never supplied to the badge or probability checks.
+  const quote = forecast.market, tip = Date.parse(forecast.tipoff);
+  const spreadQuoteAt = Date.parse(quote?.as_of ?? "");
+  const spreadQuoteOnly = rolling && !qualifiedOnly && !forecast.spread_pick && quote?.source === "ScoresAndOdds"
+    && Number.isFinite(quote.home_spread) && spreadQuoteAt < tip && spreadQuoteAt <= (now ?? Date.now())
+    && game?.["Game ID"] === forecast.gameId && game["Away Team"] === forecast.away_team
+    && game["Home Team"] === forecast.home_team && Date.parse(game["Game Time"]) === tip
+    ? forecast.home_team + " " + (quote.home_spread === 0 ? "PK" : signed(quote.home_spread)) : undefined;
+  const awaySpread = !spreadQuoteOnly && selectedSpreadSide(sport, forecast.spread_pick, forecast.away_team, forecast.home_team,
     -forecast.fair_home_spread, forecast.market?.home_spread ?? null) === "away";
   const spreadSign = awaySpread ? -1 : 1;
   const spreadTeam = awaySpread ? forecast.away_team : forecast.home_team;
@@ -192,8 +201,8 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
   }
   // Keep the total receipt for change/edge evidence. Only omit its grade on NCAAM Projections.
   const markets = [
-    { name: "Spread", pick: forecast.spread_pick, badge:badges.Spread, grade: forecast.spread_grade, model: signed(spreadSign * forecast.fair_home_spread),
-      line: forecast.market ? signed(spreadSign * forecast.market.home_spread) : "—", edge: forecast.home_spread_edge, result: forecast.spreadResult },
+    { name: "Spread", pick: forecast.spread_pick, quoteOnly:spreadQuoteOnly, badge:badges.Spread, grade: forecast.spread_grade, model: signed(spreadSign * forecast.fair_home_spread),
+      line: forecast.market ? signed(spreadSign * forecast.market.home_spread) : "—", edge: spreadQuoteOnly ? null : forecast.home_spread_edge, result: forecast.spreadResult },
     { name: "Total", hideGrade: ncaamProjections, pick: totalView?.pick ?? forecast.total_pick, badge:badges.Total, grade: forecast.total_grade, model: (totalView?.total ?? forecast.total).toFixed(1),
       line: forecast.market ? String(forecast.market.total) : "—", edge: totalView?.edge ?? forecast.total_edge, result: totalView ? undefined : forecast.totalResult },
   ];
@@ -211,16 +220,16 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
       {markets.filter(market => (!primary || market.name!=="Spread") && (!qualifiedOnly || ["A", "B"].includes(market.grade || ""))).map(market => <section className="nbaMarketCard" key={market.name} aria-label={`${market.name} forecast`}>
       <div className="nbaMarketHeading"><h4>{primary && primary.state!=="Replay" && market.name==="Total" ? "Independent total" : market.name}</h4>{!market.hideGrade && !market.badge && (sport !== "NCAAM" || qualifiedOnly || !["A","B"].includes(market.grade || "")) && <span className="nbaGrade" data-grade={market.grade}>{gradingPending ? "Ungraded" : `Grade ${market.grade || "—"}`}</span>}</div>
       {sport === "NCAAM" && qualifiedOnly && market.badge && !market.badge.awaitingUpdate && receipt?.markets.map(m => m.market === market.name && "change" in m && typeof m.change === "number" ? <small key={m.market}>{m.change.toFixed(2)} pt change · Final edge {Math.abs(market.edge ?? 0)} pts</small> : null)}
-      <strong className="nbaSelection">{market.pick || "No market line"}{!market.hideGrade && <ProjectionGradeBadge badge={market.badge} />}</strong>
+      <strong className="nbaSelection">{market.pick || market.quoteOnly || "No market line"}{!market.hideGrade && <ProjectionGradeBadge badge={market.badge} />}</strong>
       <dl className="nbaMetrics">
         <div><dt>{market.name === "Spread" ? "Model spread" : "Model total"}</dt><dd title={market.name === "Spread" ? spreadTeam : undefined}>{market.model}
           <ProjectionAdjustment points={market.name === "Spread" ? awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread : adjustments?.total}
             label={market.name === "Spread" ? `${spreadTeam} strength` : "total"} /></dd></div>
         <div><dt>{market.name === "Spread" ? "Market spread" : "Market total"}</dt><dd>{market.line}</dd></div>
-        <div><dt>{market.name === "Total" && matchupGrade && !point ? "Point-model lean" : "Edge"}</dt><dd>{market.name === "Total" && matchupGrade && !point
-          ? forecast.numeric_total_pick || "—" : market.edge == null ? "—" : `${Math.abs(market.edge).toFixed(forecast.lineModel ? 2 : 1)} pts`}</dd></div>
+        <div><dt>{market.quoteOnly ? "Model decision" : market.name === "Total" && matchupGrade && !point ? "Point-model lean" : "Edge"}</dt><dd>{market.name === "Total" && matchupGrade && !point
+          ? forecast.numeric_total_pick || "—" : market.quoteOnly ? "No model side" : market.edge == null ? "—" : `${Math.abs(market.edge).toFixed(forecast.lineModel ? 2 : 1)} pts`}</dd></div>
       </dl>
-      {rolling && forecast.lineModel && (market.name!=="Spread" || !forecast.combinedSpread || forecast.combinedSpread.probability!==null) &&
+      {rolling && !market.quoteOnly && forecast.lineModel && (market.name!=="Spread" || !forecast.combinedSpread || forecast.combinedSpread.probability!==null) &&
         <p className="nbaSmall">Estimated win probability {((market.name === "Total"
           ? forecast.lineModel.total.probability : forecast.combinedSpread?.probability ?? forecast.lineModel.spread.probability) * 100).toFixed(1)}% excluding pushes</p>}
       {market.name==="Spread" && forecast.combinedSpread?.branch && <p className="nbaSmall">{forecast.combinedSpread.branch==="Availability"?"Player availability":"Team margin"}{forecast.combinedSpread.state==="Ungraded"?" · Ungraded":""}</p>}
@@ -273,7 +282,7 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
         <strong className="ncaamAstraPoints">{projected[i].toFixed(1)}</strong>{showActual && <strong>{actual[i]}</strong>}</div>)}
       <div className="nflAstraMarkets">{markets.map(m => <section key={m.name} aria-label={m.name+" projection"}>
         <div className="nflAstraLabel">{m.name}<ProjectionGradeBadge badge={m.badge}/></div>
-        <strong>{m.pick || "No market line"}</strong><div>{m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+(m.name==="Spread"&&forecast.combinedSpread?" pt equivalent":" pt edge")}<CoverProbability value={probabilityFor(m)}/></div>
+        <strong>{m.pick || m.quoteOnly || "No market line"}</strong><div>{m.quoteOnly ? "Market line only" : m.edge == null ? "Edge unavailable" : Math.abs(m.edge).toFixed(2)+(m.name==="Spread"&&forecast.combinedSpread?" pt equivalent":" pt edge")}<CoverProbability value={probabilityFor(m)}/></div>
       </section>)}</div>
       <details><summary>Matchup details</summary>{details}</details>
     </article>;
@@ -289,9 +298,9 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
   return <NcaamMobileMatchup fallback={fallback} teamScore={teamScore} primary={primary} totalGrade={totalGrade} historyLabel={workloadNote || historyLabel} badges={ncaamProjections ? { Spread: badges.Spread } : badges} sport={sport} forecast={forecast} totalView={totalView}
     spreadProjection={totalView && Number.isFinite(forecast.market_tracking?.baseline_margin) ? { projection: markets[0].model, adjustment: awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread } : undefined} game={game || {"Game ID": forecast.gameId, "Away Team":forecast.away_team, "Home Team":forecast.home_team, "Game Time":forecast.tipoff}} modelPlays={qualifiedOnly}
     markets={qualifiedOnly ? markets.filter(market => ["A", "B"].includes(market.grade || "")).map(market => ({name:market.name, selection:market.pick || "No market line", detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(forecast.lineModel ? 2 : 1)} pt edge`, grade:`Grade ${market.grade}`, result:gradingPending ? undefined : market.result})) : sport==="NBA" && (rolling || forecast.modelVersion===trackingModelVersion("NBA",true))
-      ? markets.map(market=>({name:market.name,selection:market.pick || "No market line",projection:market.model,
+      ? markets.map(market=>({name:market.name,selection:market.pick || market.quoteOnly || "No market line",projection:market.model,
         adjustment:market.name==="Total" ? adjustments?.total : awaySpread ? adjustments?.awaySpread : adjustments?.homeSpread,
-        detail:market.edge==null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(forecast.lineModel ? 2 : 1)} pt edge`})) : undefined}>{card}</NcaamMobileMatchup>;
+        detail:market.quoteOnly ? "Market line only" : market.edge==null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(forecast.lineModel ? 2 : 1)} pt edge`})) : undefined}>{card}</NcaamMobileMatchup>;
 }
 
 function MissingForecastCard({ game, splits, primary, sport = "NBA" }: { primary?:ProjectionSpread; game: Row; splits: Row[]; sport?: "NBA" | "NCAAM" }) {
