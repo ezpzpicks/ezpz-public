@@ -76,7 +76,7 @@ test('the NCAAM collector attempts archive and grade publication before ancillar
   const calls=[], api={};
   const imports={
     './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
-    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>{throw new Error('Provider unavailable');}},
+    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>{calls.push('odds-fetch');throw new Error('Provider unavailable');}},
     './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
     './ncaamMarketCore':{ncaamDate:()=> '2026-12-08',bindNcaamSplits:()=>({rows:[],missing:[]}),ncaamRowKey:r=>r['Game Key'],
       advanceNcaamMarkets:()=>({latest:[],history:[{}],finals:[]})},
@@ -92,7 +92,7 @@ test('the NCAAM collector attempts archive and grade publication before ancillar
   };
   vm.runInNewContext(source,{exports:api,Date,require:name=>imports[name]??{}});
   await assert.rejects(()=>api.collectNcaamMarket(),/Ancillary history timed out/);
-  assert.deepEqual(calls,['schedule','posted_games','weekly_market_trends','archive','grade','odds_snapshot']);
+  assert.deepEqual(calls,['odds-fetch','schedule','weekly_market_trends','archive','grade','posted_games','odds_snapshot']);
 });
 
 test('scheduled NBA and NCAAM collections are independent and require authentication', async () => {
@@ -180,4 +180,39 @@ test('failed older forecast reads retain pending dates and prior results while c
   currentFails=true;
   await assert.rejects(()=>api.refreshNcaamAnalysis(date,[],Date.parse(date+'T20:05:00Z')),/snapshot timeout/);
   assert.equal(stored.length,1,'no current analysis replaces saved results for a failed current read');
+});
+
+test('NCAAM overlaps book and schedule reads and preserves the actual quote clock across slow writes', async()=>{
+  const code=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/ncaamMarket.ts'),'utf8'),{
+    compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
+  }).outputText;
+  const date='2026-12-22', calls=[], api={};
+  const quote=Date.parse(date+'T23:43:30Z');
+  let clock=quote-200, finishSchedule;
+  const deps={
+    './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>()=>new Promise(resolve=>{
+      calls.push('schedule-read'); finishSchedule=()=>resolve({games:[],following:[]});
+    })},
+    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>{
+      calls.push('book-read'); clock=quote; return {splits:[]};
+    }},
+    './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
+    './ncaamMarketCore':{ncaamDate:()=>date,ncaamRowKey:r=>r['Game Key'],
+      bindNcaamSplits:(_rows,_games,at)=>{assert.equal(at,quote);return {rows:[],missing:[],errors:[]};},
+      advanceNcaamMarkets:(_rows,_prior,at)=>{assert.equal(at,quote);return {latest:[],history:[],finals:[]};}},
+    './ncaamAnalysis':{ncaamScheduleRows:()=>[],refreshNcaamAnalysis:async()=>{}},
+    './ncaamMarketStore':{
+      saveNcaamMarketRows:async dataset=>{calls.push(dataset); if (dataset==='schedule') clock=quote+140_000;},
+      archiveNcaamFinalMarkets:async()=>{calls.push('archive');},
+    },
+    './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async()=>{calls.push('grade');return {errors:[]};}},
+    './ncaamLineups':{refreshNcaamLineups:async()=>{}},
+  };
+  vm.runInNewContext(code,{exports:api,Date:class extends Date{static now(){return clock;}},require:name=>deps[name]??{}});
+  const collection=api.collectNcaamMarket();
+  assert.deepEqual(calls,['schedule-read','book-read']);
+  await Promise.resolve();
+  finishSchedule();
+  assert.equal((await collection).capturedAt,new Date(quote).toISOString());
+  assert.deepEqual(calls,['schedule-read','book-read','schedule','weekly_market_trends','archive','grade','posted_games','odds_snapshot']);
 });

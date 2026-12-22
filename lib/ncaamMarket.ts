@@ -32,7 +32,18 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
 } = {}) {
   const date = ncaamDate(now);
   const readSchedule = createNcaamEspnScheduleReader();
-  const slate = await readSchedule(date).catch(async error => {
+  // Start the odds request immediately alongside the schedule fetch. Its
+  // receipt clock is when the actual response is read, not when unrelated
+  // schedule writes finish. The freeze still requires matching ESPN identity.
+  const scheduleRead = readSchedule(date);
+  const marketRead = loadScoresAndOddsConsensus("NCAAB", { date }).then(
+    loaded => ({ loaded, capturedAt: Date.now(), sourceError: "" }),
+    (error: unknown) => ({
+      loaded: { splits: [], url: "https://www.scoresandodds.com/ncaab/consensus-picks" },
+      capturedAt: Date.now(), sourceError: error instanceof Error ? error.message : String(error),
+    }),
+  );
+  const slate = await scheduleRead.catch(async error => {
     if (persist) {
       try { await refreshNcaamPendingSchedules(date, Date.now(), readSchedule); }
       catch (recoveryError) { console.error("NCAAM pending result recovery deferred", recoveryError); }
@@ -41,20 +52,11 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
   });
   const { games, following, warning } = slate;
   const schedule = ncaamScheduleRows(games, now);
-  // Persist verified next-day rollover events on their own Eastern date, but
-  // only today's rows can enter today's markets/forecast processing.
-  if (persist) {
-    const records = [...schedule, ...ncaamScheduleRows(following, now)];
-    await saveNcaamMarketRows("schedule", records);
-    await saveNcaamMarketRows("posted_games", records);
-  }
-  // A split-provider outage must not prevent schedule/result/SOS updates.
-  let sourceError = "";
-  const loaded = await loadScoresAndOddsConsensus("NCAAB", { date }).catch(error => {
-    sourceError = error instanceof Error ? error.message : String(error);
-    return { splits: [], url: "https://www.scoresandodds.com/ncaab/consensus-picks" };
-  });
-  const capturedAt = Date.now();
+  const records = [...schedule, ...ncaamScheduleRows(following, now)];
+  // The canonical schedule is required by the atomic grade identity guard.
+  // The posted-games mirror is not and waits until after the grade attempt.
+  if (persist) await saveNcaamMarketRows("schedule", records);
+  const { loaded, capturedAt, sourceError } = await marketRead;
   const bound = bindNcaamSplits(loaded.splits, games, capturedAt);
   const upcoming = games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > capturedAt);
 
@@ -72,6 +74,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     await saveNcaamMarketRows("weekly_market_trends", advanced.latest);
     await archiveNcaamFinalMarkets(date, schedule);
     marketTracking = await refreshNcaamMarketTracking(date, schedule, capturedAt, new Map(games.map(g => [g.gameId, g.conferenceEvidence])));
+    await saveNcaamMarketRows("posted_games", records);
     await saveNcaamMarketRows("odds_snapshot", advanced.history, true);
     try {
       analysis = await refreshNcaamAnalysis(date, schedule, capturedAt, refresh, readSchedule);
