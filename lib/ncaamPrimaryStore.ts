@@ -59,11 +59,11 @@ export type SpreadView = Identity & {
   sealedAt?: string;
 };
 
-async function readDay(date: string) {
+async function readDay(date: string, gameKeys?: string[]) {
   const [rows] = await runTursoSql([
     `SELECT market,game_key,imported_at,payload_json,snapshot_time FROM dataset_rows
-    WHERE ${scope} AND (date_key=${q(date)} OR row_index=0) ORDER BY row_index`,
-  ]);
+    WHERE ${scope} AND ${gameKeys ? `(row_index=0 OR (date_key=${q(date)} AND game_key IN (${gameKeys.map(q).join(",")})))` : `(date_key=${q(date)} OR row_index=0)`} ORDER BY row_index`,
+  ], gameKeys ? AbortSignal.timeout(10_000) : undefined);
   return rows;
 }
 
@@ -267,13 +267,16 @@ export async function primaryBoard(
   activation: NcaamTrackingActivation | null,
   now: number,
   publications: Promise<PublishedHybridGrade[]> = Promise.resolve([]),
+  locksOnly = false,
 ): Promise<SpreadView[]> {
-  const [rows, published] = await Promise.all([readDay(date), publications]);
+  if (locksOnly && !games.length) return [];
+  const [rows, published] = await Promise.all([readDay(date, locksOnly ? games.map(g => g["Game Key"]) : undefined), publications]);
+  if (locksOnly) now = Math.max(now,Date.now());
   // While waiting for the first collector tick, suppress provisional flip
   // badges only for upcoming decisions. A read can never activate a policy.
   const cutover = cutoverTime(rows) ?? (enabled() ? Math.max(now, Date.parse(earliestCutover)) : Infinity);
   const byId = new Map(bases.map((f) => [f.recordId, f]));
-  const progressivePreviews = games.filter(g=>g.Status==="STATUS_SCHEDULED" && rows.some(r=>
+  const progressivePreviews = locksOnly ? [] : games.filter(g=>g.Status==="STATUS_SCHEDULED" && rows.some(r=>
     r.game_key===g["Game Key"] && r.market==="Enrolled" && JSON.parse(r.payload_json).policy===NCAAM_PROGRESSIVE) &&
     !rows.some(r=>r.game_key===g["Game Key"] && r.market==="Locked") && now < gradeWindow(g["Game Time"]).decision);
   const venueFinals = await venueFor(date,progressivePreviews,now,progressivePreviews.length>0);
@@ -329,6 +332,7 @@ export async function primaryBoard(
         throw Error(sealBy > decision && now <= sealBy ? "Awaiting final pregame lock"
           : `No paired decision saved by T−${minutes}`);
       }
+      if (locksOnly) throw Error("Awaiting final pregame lock");
       const quotes = splits.filter((r) => r["Game ID"] === id.gameId);
       const frozen = quotes.some((r) => r["Snapshot Status"] === "FINAL_PREGAME");
       const evaluation = evaluatePrimary(

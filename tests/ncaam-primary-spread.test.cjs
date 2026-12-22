@@ -294,6 +294,12 @@ async function request(name, date) {
   assert.equal(res.status, 200, data.error);
   return data;
 }
+async function workRequest(name,date,ids) {
+  const {GET}=require('../app/api/'+name+'/route.ts');
+  const res=await GET(new NextRequest('https://example.test/api/'+name+'?sport=NCAAM&view=work&date='+date+'&gameIds='+ids.join(',')));
+  return {status:res.status,headers:res.headers,data:await res.json()};
+}
+
 test('production collector through both board routes, pregame release, rollback and immutable settlement', async (t) => {
   const { w, g, db, set, refresh, freeze, read, payloads, settle } = database(t);
   await refresh();
@@ -857,7 +863,7 @@ test('college display labels come only from unambiguous provider codes and leave
 });
 
 test('progressive policy is pinned at enrollment, then locks and settles only its spread', async (t) => {
-  const { g,w,set,refresh,freeze,read,settle,payloads } = database(t);
+  const { g,w,set,refresh,freeze,read,settle,payloads,db } = database(t);
   const envKeys=['NCAAM_PROGRESSIVE_FROM_ET','NCAAM_PROGRESSIVE_V2_PACK'];
   const previous=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
   t.after(()=>{for(const [k,v] of Object.entries(previous)) if(v==null) delete process.env[k]; else process.env[k]=v;});
@@ -871,6 +877,9 @@ test('progressive policy is pinned at enrollment, then locks and settles only it
   })).toString('base64');
   await refresh();
   assert.equal(payloads(store.primaryDataset)[0].policy,'ncaam-progressive-v2');
+  const waiting=await workRequest('sport-public-data',g.Date,[g["Game ID"]]);
+  assert.equal(waiting.data.games[0].spread.state,'awaiting_lock');
+  assert.equal(waiting.data.games[0].spread.receipt,null);
   delete process.env.NCAAM_PROGRESSIVE_FROM_ET;
   assert.deepEqual((await freeze()).errors,[]);
   assert.equal(payloads(store.primaryDataset).length,2);
@@ -883,6 +892,48 @@ test('progressive policy is pinned at enrollment, then locks and settles only it
   assert.equal(locked.evaluation.score.line,-33.5);
   assert.ok(locked.evaluation.score.venueSpread>0);
   assert.equal((await store.primaryRecords(g.Date))[0].grade,'A+');
+  // The exact Work read needs no assembler or model preview and never turns
+  // an unverified market into a Pass. A missing requested ID stays explicit.
+  for(const name of ['sport-public-data','ncaam-public-data']){
+    const work=await workRequest(name,g.Date,[g["Game ID"],"401999999"]);
+    assert.equal(work.status,200);
+    assert.equal(work.headers.get('cache-control'),'no-store');
+    assert.equal(work.data.games[0].spread.state,'qualified');
+    assert.deepEqual(JSON.parse(JSON.stringify(locked)),work.data.games[0].spread.receipt);
+    assert.equal(work.data.games[1].spread.state,'unavailable');
+    assert.equal(work.data.coverageComplete,false);
+  }
+  // A verified, locked below-threshold evaluation is a checked non-qualifier
+  // rather than an unavailable or missing result.
+  const lockRow=db.prepare("SELECT payload_json FROM dataset_rows WHERE dataset=? AND market='Locked'").get(store.primaryDataset);
+  const below=JSON.parse(lockRow.payload_json);
+  below.score.tickets=below.score.money;below.score.letter=null;below.score.classification="Below threshold";
+  const replace=db.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset=? AND market='Locked'");
+  replace.run(JSON.stringify(below),store.primaryDataset);
+  assert.equal((await workRequest('sport-public-data',g.Date,[g["Game ID"]])).data.games[0].spread.state,'not_qualified');
+  replace.run(lockRow.payload_json,store.primaryDataset);
+  // The grade-only response does not touch forecast/history/other datasets.
+  const actualSql=turso.runTursoSql, actualRead=turso.readTursoDatasetByDateKeys;
+  turso.runTursoSql=async (sql,...args)=>{
+    assert.ok(sql.every(q=>q.includes(store.primaryDataset)));
+    return actualSql(sql,...args);
+  };
+  turso.readTursoDatasetByDateKeys=async (sport,dataset,dates)=>{
+    assert.equal(dataset,"schedule");
+    return actualRead(sport,dataset,dates);
+  };
+  try{
+    assert.equal((await workRequest('sport-public-data',g.Date,[g["Game ID"]])).data.games[0].spread.state,'qualified');
+  }finally{turso.runTursoSql=actualSql;turso.readTursoDatasetByDateKeys=actualRead;}
+  // Exact requested IDs are mandatory; duplicates/invalid date cannot become
+  // successful empty lists.
+  assert.equal((await workRequest('sport-public-data',g.Date,[g["Game ID"],g["Game ID"]])).status,400);
+  assert.equal((await workRequest('sport-public-data','2026-10-01',[g["Game ID"]])).status,400);
+  // Even a verified receipt is not actionable once tip has passed.
+  set(Date.parse(g["Game Time"]));
+  const ended=await workRequest('sport-public-data',g.Date,[g["Game ID"]]);
+  assert.equal(ended.data.games[0].spread.state,'unavailable');
+  assert.equal(ended.data.games[0].spread.receipt,null);
   settle(70,105);
   const [record]=await store.primaryRecords(g.Date);
   assert.equal(record.result,'W');
@@ -931,6 +982,45 @@ test('new totals flow locks from exact collector evidence, stays separate from s
   stubOtherSurfaces(t);
   const board=await request('sport-public-data',g.Date);
   assert.deepEqual(board.ncaamMarket.totalGrades,[total]);
+  const compact=await workRequest('sport-public-data',g.Date,[g["Game ID"]]);
+  assert.equal(compact.status,200);
+  assert.equal(compact.data.games[0].total.state,'qualified');
+  assert.deepEqual(compact.data.games[0].total.receipt,total);
+  // A saved Pass/watch has a distinct state from unavailable evidence.
+  const originalTotalRow=db.prepare("SELECT state,payload_json FROM ncaam_totals_forward_decisions").get();
+  const update=db.prepare("UPDATE ncaam_totals_forward_decisions SET state=?,payload_json=?");
+  const pass=JSON.parse(originalTotalRow.payload_json);
+  Object.assign(pass.decision,{status:"pass",grade:"Pass",pick:"Pass",agrees:false,support:-Math.abs(pass.decision.support),reason:"Market unconfirmed"});
+  update.run("pass",JSON.stringify(pass));
+  assert.equal((await workRequest('sport-public-data',g.Date,[g["Game ID"]])).data.games[0].total.state,'not_qualified');
+  const watch=JSON.parse(originalTotalRow.payload_json);
+  Object.assign(watch.decision,{status:"watch",grade:"B−",prob:.525,reason:"Watch only"});
+  update.run("watch",JSON.stringify(watch));
+  assert.equal((await workRequest('sport-public-data',g.Date,[g["Game ID"]])).data.games[0].total.state,'not_qualified');
+  // Incoherent seal proof cannot pass as either a grade or checked non-qualifier.
+  watch.schedule["Home Team ID"]="999";
+  update.run("watch",JSON.stringify(watch));
+  assert.equal((await workRequest('sport-public-data',g.Date,[g["Game ID"]])).data.games[0].total.state,'unavailable');
+  update.run(originalTotalRow.state,originalTotalRow.payload_json);
+  // Fail a strict total read. It should not silently become an empty list,
+  // and the independent receipt surface should have explicit availability.
+  const actualSql=turso.runTursoSql;
+  turso.runTursoSql=async (sql,...args)=>{
+    if(sql.some(q=>q.includes("SELECT d.* FROM ncaam_totals_forward_decisions"))) throw new DOMException("unavailable","TimeoutError");
+    return actualSql(sql,...args);
+  };
+  try{
+    const failed=await workRequest('sport-public-data',g.Date,[g["Game ID"]]);
+    assert.equal(failed.status,200);
+    assert.equal(failed.data.dataAvailability.total,false);
+    assert.equal(failed.data.games[0].total.state,'unavailable');
+    assert.equal(failed.data.coverageComplete,false);
+    turso.runTursoSql=async ()=>{throw new DOMException("unavailable","TimeoutError");};
+    const allFailed=await workRequest('sport-public-data',g.Date,[g["Game ID"]]);
+    assert.equal(allFailed.status,503);
+    assert.equal(allFailed.headers.get('retry-after'),'5');
+    assert.equal(allFailed.data.games,undefined);
+  }finally{turso.runTursoSql=actualSql;}
   const Board=require('../app/NbaBoard.tsx').default;
   const html=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Board,{tab:"Today’s Model Plays",data:board.ncaamMarket}));
   assert.match(html,/aria-label="Total grade"/);
