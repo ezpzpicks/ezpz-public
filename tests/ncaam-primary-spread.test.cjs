@@ -1021,3 +1021,18 @@ test('the extended seal cannot admit a newer quote or change the prior slate cut
   assert.equal((await read())[0].grade,null);
   assert.equal(payloads(store.primaryDataset).length,1);
 });
+
+test('projection badges honor the dated seal grace without moving the market cutoff',()=>{
+  for (const [date,tipoff,grace] of [
+    ['2026-12-19','2026-12-20T00:00Z',0],
+    ['2026-12-21','2026-12-22T00:00Z',3],
+    ['2026-12-22','2026-12-23T00:00Z',8],
+  ]) {
+    const tip=Date.parse(tipoff), quote=iso(tip-20*60_000+32_797), decision=tip-15*60_000;
+    const v={date,tipoff,policy:'ncaam-progressive-v2',state:'Locked',grade:'Primary',away:'A',home:'H',
+      sealedAt:iso(decision+grace*60_000),evaluation:{quoteAt:quote,lockedAt:quote,score:{classification:'Primary',combinedHome:.56,side:'Home',line:-3.5,edge:2,letter:'B'}}};
+    assert.equal(primaryCompact(v).astraPrimary,true);
+    assert.equal(primaryCompact({...v,sealedAt:iso(decision+grace*60_000+1)}).astraPrimary,false);
+    assert.equal(primaryCompact({...v,evaluation:{...v.evaluation,quoteAt:iso(decision+1),lockedAt:iso(decision+1)}}).astraPrimary,false);
+  }
+});
