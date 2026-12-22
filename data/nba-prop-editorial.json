@@ -6811,5 +6811,300 @@
     "observedAt": "2026-12-21T13:19:57.000Z",
     "receipt": "reported-toumani-camara-hardrockbet-2.5-20261221T131957000Z",
     "thesis": "Over"
+  },
+  {
+    "eventId": "0022600421",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "kind": "finding",
+    "espnEventId": "401910170",
+    "espnPlayerId": "5107199",
+    "date": "2026-12-22",
+    "tip": "2026-12-23T01:00:00.000Z",
+    "away": "DET",
+    "home": "OKC",
+    "team": "DET",
+    "player": "Daniss Jenkins",
+    "grade": "B+",
+    "rank": 1,
+    "why": "OKC allows 47.6% three-point attempt share (second highest). Jenkins attempted 40 threes in his last five; Work projects 2.9–3.4 makes.",
+    "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report.",
+    "caveat": "Over 2.5, +110 or better, starting role, credible 31+ minutes and seven or more attempts. Withdraw on material guard rotation change.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "OKC opponent three-point attempt share",
+          "value": "47.6%",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1642450",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Jenkins three-point attempts",
+          "value": "40 in last five",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-22T13:12:40.000Z",
+    "source": "https://www.nba.com/game/det-vs-okc-0022600421"
+  },
+  {
+    "eventId": "0022600421",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 2.5,
+    "source": "https://linesmart.app/nba/props/daniss-jenkins/",
+    "observedAt": "2026-12-22T13:12:53.000Z",
+    "receipt": "reported-daniss-jenkins-draftkings-2.5-20261222T131253000Z",
+    "thesis": "Over",
+    "overOdds": 127
+  },
+  {
+    "eventId": "0022600420",
+    "playerId": "1629628",
+    "market": "Rebounds",
+    "kind": "finding",
+    "espnEventId": "401910169",
+    "espnPlayerId": "4395625",
+    "date": "2026-12-22",
+    "tip": "2026-12-23T00:00:00.000Z",
+    "away": "TOR",
+    "home": "WAS",
+    "team": "TOR",
+    "player": "RJ Barrett",
+    "grade": "B+",
+    "rank": 1,
+    "why": "Washington allows 10.7 small-forward rebounds per game, third most. Without Barnes, Barrett averaged 8.2 rebounds across six games; Work projects 7.2–8.4.",
+    "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report.",
+    "caveat": "6.5 only. Starting wing, 34+ projected minutes; invalidate reduced frontcourt workload or minutes restriction.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Washington opposing small-forward rebounds",
+          "value": "10.7 per game",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1629628",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Barrett rebounds without Barnes",
+          "value": "8.2 across six appearances",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-22T13:12:40.000Z",
+    "source": "https://www.nba.com/game/tor-vs-was-0022600420"
+  },
+  {
+    "eventId": "0022600420",
+    "playerId": "1629628",
+    "market": "Rebounds",
+    "kind": "market",
+    "book": "Hard Rock Bet",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 6.5,
+    "source": "https://linesmart.app/nba/props/rj-barrett/",
+    "observedAt": "2026-12-22T13:12:54.000Z",
+    "receipt": "reported-rj-barrett-hardrockbet-6.5-20261222T131254000Z",
+    "thesis": "Over",
+    "overOdds": -110
+  },
+  {
+    "eventId": "0022600420",
+    "playerId": "203076",
+    "market": "Rebounds",
+    "kind": "finding",
+    "espnEventId": "401910169",
+    "espnPlayerId": "6583",
+    "date": "2026-12-22",
+    "tip": "2026-12-23T00:00:00.000Z",
+    "away": "TOR",
+    "home": "WAS",
+    "team": "WAS",
+    "player": "Anthony Davis",
+    "grade": "B",
+    "rank": 2,
+    "why": "Toronto defensive rebounding rate 67.1%. Davis averaged 11.6 boards in 20 shared games with projected starters; Work projects 11.3–13.1.",
+    "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report.",
+    "caveat": "10.5 only. 33+ minutes; withdraw for renewed back limitation or materially reduced interior assignment.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Toronto defensive rebounding rate",
+          "value": "67.1%",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/203076",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Davis boards with projected lineup",
+          "value": "11.6 over 20 shared games",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-22T13:12:40.000Z",
+    "source": "https://www.nba.com/game/tor-vs-was-0022600420"
+  },
+  {
+    "eventId": "0022600420",
+    "playerId": "203076",
+    "market": "Rebounds",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 10.5,
+    "source": "https://linesmart.app/nba/props/anthony-davis/",
+    "observedAt": "2026-12-22T13:12:54.000Z",
+    "receipt": "reported-anthony-davis-fanduel-10.5-20261222T131254000Z",
+    "thesis": "Over",
+    "overOdds": -130
+  },
+  {
+    "eventId": "0022600421",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "kind": "finding",
+    "espnEventId": "401910170",
+    "espnPlayerId": "4222252",
+    "date": "2026-12-22",
+    "tip": "2026-12-23T01:00:00.000Z",
+    "away": "DET",
+    "home": "OKC",
+    "team": "OKC",
+    "player": "Isaiah Hartenstein",
+    "grade": "B+",
+    "rank": 2,
+    "why": "Detroit allows 14.2 center rebounds per game, most, and Duren is out. Hartenstein averages 20 rebound chances; Work projects 11.7–13.6.",
+    "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report.",
+    "caveat": "11.5 only. 28+ projected minutes; withdraw for back limitations or redistributed center minutes. Jaylin Williams availability needs rotation check.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Detroit opposing center rebounds",
+          "value": "14.2 per game",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1628392",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Hartenstein rebound chances",
+          "value": "approximately 20 per game",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-22T13:12:40.000Z",
+    "source": "https://www.nba.com/game/det-vs-okc-0022600421"
+  },
+  {
+    "eventId": "0022600421",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "kind": "market",
+    "book": "DraftKings",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 11.5,
+    "source": "https://linesmart.app/nba/props/isaiah-hartenstein/",
+    "observedAt": "2026-12-22T13:12:55.000Z",
+    "receipt": "reported-isaiah-hartenstein-draftkings-11.5-20261222T131255000Z",
+    "thesis": "Over",
+    "overOdds": -106
+  },
+  {
+    "eventId": "0022600422",
+    "playerId": "1642843",
+    "market": "Assists",
+    "kind": "finding",
+    "espnEventId": "401910171",
+    "espnPlayerId": "5041939",
+    "date": "2026-12-22",
+    "tip": "2026-12-23T03:30:00.000Z",
+    "away": "DAL",
+    "home": "GSW",
+    "team": "DAL",
+    "player": "Cooper Flagg",
+    "grade": "A-",
+    "rank": 1,
+    "why": "Golden State allows 9.2 opposing PG assists. Flagg generated 91 potential assists in last five; Work projects 9.1–10.5.",
+    "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report.",
+    "caveat": "8.5 only; 35+ credible minutes, primary creator and healthy finishers. Reconsider material Dallas shooting losses, lineup or blowout risk.",
+    "defense": {
+      "source": "https://www.nba.com/stats/teams/opponent",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Golden State opposing point guard assists",
+          "value": "9.2 per game",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "usage": {
+      "source": "https://www.nba.com/stats/player/1642843",
+      "observedAt": "2026-12-22T13:12:40.000Z",
+      "metrics": [
+        {
+          "label": "Flagg potential assists",
+          "value": "91 in last five",
+          "sample": "Work pregame report, 2026–27 regular season through Dec. 21; NBA 8:00 AM ET injury report."
+        }
+      ]
+    },
+    "reviewer": "ChatGPT Work",
+    "reviewedAt": "2026-12-22T13:12:40.000Z",
+    "source": "https://www.nba.com/game/dal-vs-gsw-0022600422"
+  },
+  {
+    "eventId": "0022600422",
+    "playerId": "1642843",
+    "market": "Assists",
+    "kind": "market",
+    "book": "FanDuel",
+    "designation": "main",
+    "status": "reported-main",
+    "threshold": 8.5,
+    "source": "https://betsharp.com/nba/player/cooper-flagg",
+    "observedAt": "2026-12-22T13:12:55.000Z",
+    "receipt": "reported-cooper-flagg-fanduel-8.5-20261222T131255000Z",
+    "thesis": "Over",
+    "overOdds": -125
   }
 ]
