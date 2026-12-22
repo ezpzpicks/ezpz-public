@@ -367,6 +367,52 @@ test('NCAAF stale previews cannot reschedule, resurrect, or overlay trusted sche
  assert.deepEqual(adapter.mergeNcaafPreviews([shell],[rebound],now),[shell]);
 });
 
+test('NCAAF bowl schedule display clock joins only when its verified source instant agrees',()=>{
+ const adapter=require('../lib/footballMarketProjection.ts');
+ const date='2026-12-22',now=Date.parse(date+'T14:10:00Z'),captured='2026-12-22T13:00:00Z';
+ // Exact public schedule shape and three observed event identities. Native
+ // model values below are synthetic test fixtures, not historical forecasts.
+ for(const [id,away,home,nativeAway,nativeHome,wall,source] of [
+   ['401874409','Delaware','Miami OH','Delaware','Miami (OH)','1:30 PM','2026-12-22T18:30Z'],
+   ['401874410','Toledo','GA Southern','Toledo','Georgia Southern','5:00 PM','2026-12-22T22:00Z'],
+   ['401874411','Arizona St','Washington','Arizona State','Washington','8:30 PM','2026-12-23T01:30Z']
+ ]){
+   const shell={Date:date,'Game Date':date,'Game ID':id,'Game Time':wall,'Source Game Time':source,
+     'Time Valid':'TRUE',Status:'STATUS_SCHEDULED',Completed:'FALSE','Away Team':away,'Home Team':home,'Away Score':'','Home Score':''};
+   const row=standaloneBaseline().original;
+   const proof=JSON.parse(row['Matchup Projection JSON']);
+   Object.assign(proof,{game_id:id,away_team:nativeAway,home_team:nativeHome,kickoff:source,
+     data_as_of:captured,feature_cutoff:captured,latest_history_tip:'2026-12-21T13:00:00Z'});
+   const preview={...row,Date:date,'Game ID':id,'Game Time':source,'Away Team':nativeAway,'Home Team':nativeHome,
+     'Build Phase':'preview','Build At':captured,'Build Captured At':captured,'Matchup Projection JSON':JSON.stringify(proof)};
+   assert(core.normalizeProjectionBaseline('NCAAF',preview,date,source),'fixture has valid standalone projection proof');
+   assert(adapter.currentNcaafPreview(preview,[shell],now),id);
+   const merged=adapter.mergeNcaafPreviews([shell],[preview],now);
+   assert.equal(merged[0]['Projected Home'],preview['Projected Home'],id);
+   assert.equal(merged[0]['Projected Away'],preview['Projected Away'],id);
+   assert.equal(merged[0]['Game Time'],wall);
+   assert.equal(merged[0]['Source Game Time'],source);
+   assert.equal(merged[0]['Time Valid'],'TRUE');
+   assert.equal(merged[0]['Away Team'],away);
+   assert.equal(merged[0]['Home Team'],home);
+   assert.equal(merged[0]['Spread Grade'],'Ungraded preview');
+   assert.equal(merged[0]['Total Grade'],'Ungraded preview');
+   assert(adapter.currentNcaafPreview(preview,merged,now));
+   for(const wrong of [
+     {...shell,'Time Valid':'FALSE'}, {...shell,'Source Game Time':''},
+     {...shell,'Source Game Time':iso(Date.parse(source)+3600000)},
+     {...shell,'Source Game Time':iso(Date.parse(source)-86400000)},
+     {...shell,'Game Time':'12:30 PM'}, {...shell,Status:'STATUS_IN_PROGRESS'},
+     {...shell,'Away Score':'0'}, {...shell,Completed:'TRUE'},
+     {...shell,'Away Team':home,'Home Team':away}
+   ]) assert.deepEqual(adapter.mergeNcaafPreviews([wrong],[preview],now),[wrong]);
+   for(const wrong of [{...preview,'Game Time':wall},{...preview,'Matchup Projection JSON':'{}'}])
+     assert.deepEqual(adapter.mergeNcaafPreviews([shell],[wrong],now),[shell]);
+   assert.deepEqual(adapter.mergeNcaafPreviews([shell,shell],[preview],now),[shell,shell]);
+   assert.deepEqual(adapter.mergeNcaafPreviews([shell],[preview],Date.parse(source)),[shell]);
+ }
+});
+
 test('uncapped edits change only new NBA/NFL/NCAAF game sizing and old capped rows still validate',()=>{
  for(const sport of ['NBA','NFL','NCAAF']){
   const total=sport==='NBA'?210:50;

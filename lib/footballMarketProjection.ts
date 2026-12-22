@@ -96,6 +96,7 @@ export function mergeNcaafPreviews(slate: Row[], previews: Row[], now: number): 
       Date: trusted.Date, "Game Date": trusted["Game Date"],
       "Away Team": trusted["Away Team"], "Home Team": trusted["Home Team"],
       Status: trusted.Status, Completed: trusted.Completed,
+      ...(trusted["Source Game Time"] ? {"Source Game Time": trusted["Source Game Time"], "Time Valid": trusted["Time Valid"]} : {}),
       "Spread Grade": "Ungraded preview", "Total Grade": "Ungraded preview", "ML Grade": "Ungraded preview"};
     result[index] = preview;
   }
@@ -116,6 +117,23 @@ export function withNcaafScheduleClock(row: Row, schedule: Row[]): Row {
   return local === "00:00" ? row : {...row,"Game Time":times[0]};
 }
 
+/** A trusted posted schedule shell can use an ET display clock alongside
+ * the exact ESPN source instant. Require both representations to agree. Never
+ * derive an authoritative kickoff from a display clock alone. */
+function ncaafPreviewScheduleTip(row: Row): number {
+  const raw = String(row["Game Time"] || row.Time || "").trim();
+  const literal = projectionTime(raw);
+  if (Number.isFinite(literal)) return literal;
+  const source = String(row["Source Game Time"] || "");
+  const date = isoDay(row.Date || row["Game Date"]);
+  if (row["Time Valid"] !== "TRUE" || row.Status !== "STATUS_SCHEDULED"
+      || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?Z$/.test(source)
+      || !/^(?:[1-9]|1[0-2]):[0-5]\d (?:AM|PM)$/.test(raw)) return NaN;
+  const tip = projectionTime(source);
+  return Number.isFinite(tip) && day(tip) === date
+    && projectionTime(nflKickoffIso(date, raw)) === tip ? tip : NaN;
+}
+
 /** A preview may enrich a current scheduled game, never resurrect or reschedule it. */
 export function currentNcaafPreview(preview: Row, schedule: Row[], now: number): boolean {
   const id = String(preview?.["Game ID"] || "");
@@ -123,8 +141,9 @@ export function currentNcaafPreview(preview: Row, schedule: Row[], now: number):
   const matches = schedule.filter(r => String(r["Game ID"] || "") === id);
   if (matches.length !== 1) return false;
   const row = matches[0];
-  // Use literal ISO instants, not the display helper's date-rebinding fallback.
-  const tip = projectionTime(row["Game Time"] || row.Time), previewTip = projectionTime(preview["Game Time"] || preview.Time);
+  // The preview must carry its own literal ISO instant; only the trusted
+  // schedule may resolve a corroborated display clock.
+  const tip = ncaafPreviewScheduleTip(row), previewTip = projectionTime(preview["Game Time"] || preview.Time);
   const hasScore = ["Away Score","Home Score","Actual Away","Actual Home"].some(field =>
     row[field] != null && String(row[field]).trim() !== "" && Number.isFinite(Number(row[field])));
   return Number.isFinite(tip) && tip > now && previewTip === tip && !hasScore
