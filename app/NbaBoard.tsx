@@ -451,8 +451,8 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
       : v?.expiresAt && (v.expiresAt<=now || data.pendingRefreshFailed)
         ? {...v, state:"Unavailable",grade:null,evaluation:undefined,reason:"Awaiting verified spread update"} : v;
     const totalGrade=sport==="NCAAM" && datedGame && !replay ? data.totalGrades?.find(r=>ncaamTotalMatches(r,game)) : undefined;
-    // Recover only saved team points when the neutral game's feed roles flipped.
-    // Keep all existing market, grade and historical forecast selection logic intact.
+    // Recover saved team points and the order-independent pregame total for
+    // neutral feed reversals without admitting the forecast as grade evidence.
     const neutralTeamScore = datedGame && sport === "NCAAM" && !replay && primary && !primary.evaluation?.score
       && (!historical || !forecast) ? savedNcaamNeutralTeamScore(data.forecasts,game) : null;
     const scoreHistoryLabel = historical && neutralTeamScore
@@ -466,7 +466,8 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
     const fallback = sport==="NCAAM" && datedGame && !replay
       ? ncaamLineFallbackView(game,data.scoreboardLines || [],data.splits,now,undefined,
         primary?.state === "Unavailable") : undefined;
-    return !forecast ? <NcaamMobileMatchup fallback={fallback} teamScore={neutralTeamScore} primary={primary} totalGrade={totalGrade} historyLabel={scoreHistoryLabel} key={game["Game ID"]} sport={sport} game={game}>{scoreHistoryLabel && <p className="nbaSmall">{scoreHistoryLabel}</p>}{card}</NcaamMobileMatchup> : card;
+    const displayFallback = neutralTeamScore?.totalDisplay ? {...fallback,Total:neutralTeamScore.totalDisplay} : fallback;
+    return !forecast ? <NcaamMobileMatchup fallback={displayFallback} teamScore={neutralTeamScore} primary={primary} totalGrade={totalGrade} historyLabel={scoreHistoryLabel} key={game["Game ID"]} sport={sport} game={game}>{scoreHistoryLabel && <p className="nbaSmall">{scoreHistoryLabel}</p>}{card}</NcaamMobileMatchup> : card;
   };
   const timedCards = (items: Row[]) => items.map((game, index) => <Fragment key={game["Game ID"]}>
     {sport === "NCAAM" && (index === 0 || time(items[index - 1]["Game Time"]) !== time(game["Game Time"])) && <h3 className="ncaamStartTime"><time dateTime={game["Game Time"]}>{time(game["Game Time"])}</time></h3>}
