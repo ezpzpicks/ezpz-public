@@ -370,6 +370,31 @@ test('NBA line grades show Graded Play on both views and keep the independent to
   assert.doesNotMatch(renderNba('Full Slate',{...data,publicTrialGrades:[{...card,recordId:'different'}]}),/astraPrimaryBadge/);
 });
 
+test('NBA model pass keeps the exact pregame spread as a quote, not a selection or grade', () => {
+  const { testForecastCard } = component('app/NbaBoard.tsx', nbaBoardImports, '\nexport const testForecastCard = ForecastCard;');
+  const f = {...pregame, modelVersion:'nba-rolling-ratings-v1', spread_pick:undefined, home_spread_edge:null,
+    combinedSpread:{state:'Pass', reason:'Pass', branch:null, direction:null, pick:null, probability:null},
+    market:{...pregame.market, source:'ScoresAndOdds', home_spread:1.5},
+    lineModel:{spread:{probability:.5,edge:0},total:{probability:.575,edge:-3}},
+    total_pick:'Under 236.5'};
+  const g = {...slate[1], Date:date};
+  const renderCard = (forecast, game = g) => render(React.createElement(testForecastCard,{forecast,game,now:Date.parse(f.tipoff)+1000}));
+  const section = (html, label) => require('linkedom').parseHTML(html).document.querySelector(`[aria-label="${label}"]`);
+  const html = renderCard(f);
+  const spread = section(html, 'Spread projection');
+  assert.match(spread.textContent,/Oklahoma City Thunder \+1.5/);
+  assert.match(spread.textContent,/Market line only/);
+  assert.doesNotMatch(spread.innerHTML,/Graded Play|Pending|Cover Probability:|pt edge/);
+  assert.match(section(html,'Spread forecast').textContent,/Market spread\+1.5Model decisionNo model side/);
+  assert.match(section(html,'Total projection').textContent,/Under 236.5/);
+  const neutral = renderCard({...f,market:{...f.market,home_spread:0}});
+  assert.match(section(neutral,'Spread projection').textContent,/Oklahoma City Thunder PK/);
+  for (const patch of [{market:null}, {market:{...f.market,as_of:f.tipoff}}, {market:{...f.market,source:'unknown'}}])
+    assert.match(section(renderCard({...f,...patch}),'Spread projection').textContent,/No market line/);
+  assert.match(section(renderCard(f,{...g,'Game ID':'wrong'}),'Spread projection').textContent,/No market line/);
+  assert.doesNotMatch(section(renderCard({...f,spread_pick:'Denver Nuggets -1.5'}),'Spread projection').textContent,/Market line only/);
+});
+
 test('NBA progressive empty slate and settled frozen total use the active label',()=>{
  const empty=renderNba('Today’s Model Plays',{...forecastData,progressiveActive:true});
  assert.match(empty,/No progressive NBA Graded Plays/);assert.doesNotMatch(empty,/trial model grades/);
