@@ -123,3 +123,20 @@ test('recover the frozen spread when the Astra receipt is missing without making
     assert.deepEqual(ncaamLineFallbackView(inProgress,[],bad,tip+60_000,forecast,true),{});
   }
 });
+
+test('neutral-site role reversal retains the exact named pregame spread, not a new grade',()=>{
+  const tip=Date.parse(tipoff), observed=new Date(tip-20*60_000).toISOString();
+  const actual={...saved,'Neutral Site':'true',Status:'STATUS_IN_PROGRESS',
+    'Away Team':game.home,'Home Team':game.away,'Away Team ID':game.homeId,'Home Team ID':game.awayId};
+  const pair=[row('Spread',game.away,'3.5'),row('Spread',game.home,'-3.5')].map(r=>({...r,
+    'Updated At':observed,'Frozen At':observed,'Snapshot Status':'FINAL_PREGAME',
+    'Source URL':'https://www.scoresandodds.com/ncaab/consensus-picks?date=2026-12-16'}));
+  const fallback=ncaamLineFallbackView(actual,[],pair,tip+60_000,forecast,true);
+  assert.equal(fallback.Spread.selection,'Georgia Bulldogs -3.5');
+  assert.equal(fallback.Spread.detail,'Market line only');
+  const board=parseNcaamScoreboardLines(html(),[game],[],now,now);
+  assert.equal(ncaamLineFallbackView(actual,board,[],tip+60_000,forecast,true).Spread.selection,'Georgia Bulldogs -29.5');
+  assert.deepEqual(ncaamLineFallbackView({...actual,'Neutral Site':'false'},board,pair,tip+60_000,forecast,true),{});
+  for(const bad of [[pair[0],{...pair[1],'Home Team ID':'999'}],pair.map(x=>({...x,'Updated At':tipoff,'Frozen At':tipoff}))])
+    assert.deepEqual(ncaamLineFallbackView(actual,[],bad,tip+60_000,forecast,true),{});
+});

@@ -2,6 +2,7 @@
 import { ncaamTotalLabel, ncaamTotalMatches, type NcaamTotalCard } from "../lib/ncaamTotalsPublic";
 import type { ncaamLineFallbackView } from "../lib/ncaamLineFallbackView";
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
+import { primaryGradeWindow } from "../lib/ncaamGradeWindow";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
 import type { ReactNode } from "react";
 import { NcaamSpreadLabel, TeamLogoName } from "./TeamLogoName";
@@ -141,8 +142,10 @@ function isPrimaryTile(v:ProjectionSpread) {
   if (v.state==="Replay") return v.replayPrimary===true;
   if (v.state!=="Locked" || v.grade!=="Primary" || v.evaluation.score.classification!=="Primary" || !v.sealedAt)
     return false;
-  const seal=Date.parse(v.sealedAt), tip=Date.parse(v.tipoff);
-  return (v.policy==="ncaam-primary-spread-v1" || v.policy==="ncaam-progressive-v2") && seal>=tip-20*60_000 && seal<=tip-15*60_000;
+  const { earliestFinal, decision, sealBy } = primaryGradeWindow(v.date,v.tipoff);
+  const quote=Date.parse(v.evaluation.quoteAt), lock=Date.parse(v.evaluation.lockedAt ?? ""), seal=Date.parse(v.sealedAt);
+  return (v.policy==="ncaam-primary-spread-v1" || v.policy==="ncaam-progressive-v2")
+    && earliestFinal <= quote && quote <= decision && quote <= lock && lock <= seal && seal <= sealBy;
 }
 
 const primaryStatus = (v:ProjectionSpread) => !v.evaluation || v.state==="Unavailable" ? "Unavailable"
