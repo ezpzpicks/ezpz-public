@@ -48,8 +48,8 @@ export function savedNcaamTeamScore(f: Record<string, any>, game: Record<string,
 }
 
 /**
- * Team-score display only. On a neutral court, ESPN can reverse its nominal
- * away/home order after a forecast is saved. Never remap market evidence.
+ * Projection display only. ESPN can swap nominal home/away at neutral sites.
+ * A verified game total is order-independent; spread and grade evidence are not.
  */
 export function savedNcaamNeutralTeamScore(rows: Record<string, any>[], game: Record<string, string>) {
   const id = game["Game ID"], tip = Date.parse(game["Game Time"]);
@@ -59,7 +59,8 @@ export function savedNcaamNeutralTeamScore(rows: Record<string, any>[], game: Re
     || new Intl.DateTimeFormat("en-CA", {timeZone: "America/New_York", year: "numeric",
       month: "2-digit", day: "2-digit"}).format(tip) !== game.Date) return null;
 
-  let best: {away: number; home: number; adjustments: null; lockedAt: string} | null = null;
+  let best: {away: number; home: number; adjustments: null; lockedAt: string;
+    totalDisplay?: {selection: string; detail: string; sourceUrl: string}} | null = null;
   let newest = -Infinity;
   for (const f of rows) {
     if (f.gameId !== id || f.neutral_site !== true || Date.parse(f.tipoff) !== tip
@@ -75,6 +76,18 @@ export function savedNcaamNeutralTeamScore(rows: Record<string, any>[], game: Re
       || !(Date.parse(t.baseline_captured_at) <= saved)) continue;
     newest = saved;
     best = {away: f.home_score, home: f.away_score, adjustments: null, lockedAt: f.lockedAt};
+    const market = f.market, line = market?.total, observed = Date.parse(market?.as_of);
+    if (t.status === "applied" && t.source === "ScoresAndOdds" && market?.source === t.source
+      && typeof market.source_url === "string" && market.source_url.startsWith("https://www.scoresandodds.com/ncaab/")
+      && observed === Date.parse(t.decision_as_of) && observed <= saved
+      && saved - observed <= NCAAM_MARKET_TRACKING.maximum_market_age_minutes * 60_000
+      && typeof line === "number" && line > 0 && line < 300 && Number.isFinite(f.total)
+      && Math.abs(f.total - f.away_score - f.home_score) < 1e-6) {
+      const edge = f.total - line;
+      const selection = Math.abs(edge) < 1e-9 ? `Even ${line}` : `${edge > 0 ? "Over" : "Under"} ${line}`;
+      if (f.total_pick === selection && Number.isFinite(f.total_edge) && Math.abs(f.total_edge - edge) < 1e-6)
+        best.totalDisplay = {selection, detail: `${Math.abs(edge).toFixed(1)} pt edge`, sourceUrl: market.source_url};
+    }
   }
   return best;
 }

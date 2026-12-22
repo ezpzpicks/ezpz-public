@@ -326,3 +326,36 @@ test('neutral display never accepts non-neutral, wrong team identity, corrupt, o
   assert.equal(savedNcaamNeutralTeamScore([f],{...game,...update}),null);
  }
 });
+test('Duke neutral reversal keeps the exact saved spread and total without a grade',()=>{
+ const {parseHTML}=require('linkedom');
+ const {game,f,primary}=swappedNeutral({gameId:'401909692',tipoff:'2026-12-21T00:00:00Z',
+  away:'Duke Blue Devils',home:'Texas Tech Red Raiders',awayId:'150',homeId:'2641',
+  awayPoints:72.4,homePoints:63.24304324295708,completed:true});
+ const sourceUrl='https://www.scoresandodds.com/ncaab/duke-vs-texas-tech';
+ const score={...f,total_pick:'Under 138.5',total_edge:f.total-138.5,market:{source:'ScoresAndOdds',source_url:sourceUrl,as_of:f.lockedAt,total:138.5},
+  market_tracking:{...f.market_tracking,status:'applied',source:'ScoresAndOdds'}};
+ const spread={'Game ID':f.gameId,'Game Key':game['Game Key'],'Game Time':f.tipoff,Date:game.Date,
+  'Away Team':f.away_team,'Home Team':f.home_team,'Away Team ID':f.away_id,'Home Team ID':f.home_id,
+  Selection:f.home_team,Market:'Spread',Line:'-3.5','Provider Event ID':'236937930',
+  'Source URL':sourceUrl,Source:'ScoresAndOdds scoreboard (lines only)','Updated At':f.lockedAt};
+ const board=(forecast)=>parseHTML(render(React.createElement(Board,{tab:'Full Slate',data:{
+  sport:'NCAAM',date:game.Date,games:[game],forecasts:[forecast],primarySpreads:[primary],
+  splits:[],scoreboardLines:[spread,{...spread,Market:'Total',Selection:'O/U',Line:'140.5'}],
+ }}))).document.querySelector('.ncaamAstra');
+ const tile=board(score);
+ assert.match(tile.querySelector('[aria-label="Spread projection"]').textContent,/Duke Blue Devils -3.5/);
+ const total=tile.querySelector('[aria-label="Total projection"]');
+ assert.match(total.textContent,/Under 138.5/);
+ assert.match(total.textContent,/2.9 pt edge/);
+ assert.doesNotMatch(total.textContent,/Graded Play|Pending|140.5/);
+ assert.equal(tile.getAttribute('data-primary'),'false');
+ for (const suspect of [
+  {...score,market:{...score.market,as_of:f.tipoff}},
+  {...score,market:{...score.market,total:'138.5'}},
+  {...score,market_tracking:{...score.market_tracking,source:'ESPN'}},
+  {...score,total:180},
+  {...score,total_pick:'Over 138.5'},
+ ]) {
+  assert.doesNotMatch(board(suspect).querySelector('[aria-label="Total projection"]').textContent,/Under 138.5/);
+ }
+});
