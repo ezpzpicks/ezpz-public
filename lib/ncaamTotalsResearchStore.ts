@@ -248,3 +248,55 @@ export async function readPublicNcaamTotals(date:string, onlyDate:boolean, now=D
     return [];
   }
 }
+
+// Work needs a decision status, not a silent empty grades list. This reader is
+// limited to requested current games and deliberately propagates DB failures.
+// Qualifying cards still use the exact public receipt validator above.
+export type NcaamWorkTotalState = {
+  gameId:string; state:"qualified"|"not_qualified"|"awaiting_lock"|"unavailable";
+  receipt:NcaamTotalCard|null; reason:string;
+};
+export async function readNcaamWorkTotals(date:string,games:Row[],now=Date.now()):Promise<NcaamWorkTotalState[]> {
+  if (!games.length) return [];
+  const unavailable=(id:string,reason:string):NcaamWorkTotalState=>({gameId:id,state:"unavailable",receipt:null,reason});
+  if (!ncaamTotalsPublicActive(date)) return games.map(g=>unavailable(g["Game ID"],"Current totals policy not active"));
+  const [rows]=await runTursoSql([`SELECT d.* FROM ${ledger} d WHERE d.version=${q(VERSION)}
+    AND d.slate_date=${q(date)} AND d.game_id IN (${games.map(g=>q(g["Game ID"])).join(",")})`],
+    AbortSignal.timeout(10_000));
+  now=Math.max(now,Date.now());
+  return games.map(g=>{
+    const id=g["Game ID"], tip=Date.parse(g["Game Time"]), {earliestFinal,decision,sealBy}=primaryGradeWindow(date,g["Game Time"]);
+    const saved=rows.filter(r=>r.game_id===id);
+    if (!saved.length) return now<=sealBy
+      ? {gameId:id,state:"awaiting_lock",receipt:null,reason:"No final totals decision saved yet"}
+      : unavailable(id,"No totals decision saved within the pregame cutoff");
+    if (saved.length!==1) return unavailable(id,"Ambiguous totals receipt");
+    const row=saved[0];
+    try {
+      const {schedule,decision:d,data,reason}=JSON.parse(row.payload_json);
+      const seal=Date.parse(row.sealed_at);
+      if (row.version!==VERSION || row.slate_date!==date || row.game_key!==g["Game Key"] ||
+          Date.parse(row.tip)!==tip || !(decision<=seal && seal<=now && seal<tip) ||
+          !identityKeys.every(k=>schedule[k]===g[k])) throw Error("Totals receipt identity or clock mismatch");
+      if (row.state==="unavailable") return unavailable(id,typeof reason==="string"?reason:"Totals evidence unavailable");
+      const quote=Date.parse(data.frozen);
+      if (!(earliestFinal<=quote && quote<=decision && seal<=sealBy) ||
+          row.state!==d.status || d.version!==VERSION || String(d.id)!==id || String(data.id)!==id ||
+          String(data.home_id)!==g["Home Team ID"] || String(data.away_id)!==g["Away Team ID"] ||
+          Date.parse(data.tip)!==tip || Date.parse(data.cut)!==decision ||
+          !(Date.parse(data.base_at)<=quote && Date.parse(data.ratings_at)<=quote) ||
+          ![d.line,d.edge,d.support,d.prob].every(Number.isFinite) || d.line<=0 || data.C!==d.line || d.prob<.5 || d.prob>1 ||
+          typeof d.agrees!=="boolean" || d.agrees!==(d.edge*d.support>0) || d.grade!==(d.agrees?grade(d.prob):"Pass"))
+        throw Error("Invalid saved totals decision proof");
+      if (row.state==="track") {
+        const [receipt]=publicTotalsReceipt(row,g,now);
+        if (!receipt) throw Error("Invalid saved public totals grade");
+        return {gameId:id,state:"qualified",receipt,reason:""};
+      }
+      if ((row.state==="pass" && d.grade==="Pass" && d.pick==="Pass") ||
+          (row.state==="watch" && d.grade==="B−" && d.pick===(d.edge>0?"Over":"Under")))
+        return {gameId:id,state:"not_qualified",receipt:null,reason:row.state==="watch"?"Watch only · below B":String(d.reason || "No qualifying grade")};
+      throw Error("Invalid saved totals state");
+    } catch(e) { return unavailable(id,e instanceof Error?e.message:"Invalid totals receipt"); }
+  });
+}

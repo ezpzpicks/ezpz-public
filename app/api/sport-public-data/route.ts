@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { ncaamWorkGradeResponse } from "../../../lib/ncaamWorkGradeView";
 import { savedPublicBoardResponse } from "../../../lib/publicBoardSnapshot";
 import { readNcaamPublicData } from "../../../lib/ncaamMarket";
 import { readNbaPublicData } from "../../../lib/nbaMarket";
@@ -21,6 +22,7 @@ export async function GET(request: NextRequest) {
     }
   }
   if (sport === "NCAAM") {
+    if (request.nextUrl.searchParams.get("view") === "work") return ncaamWorkGradeResponse(request);
     try {
       const data = await withTursoReadCache(() => readNcaamPublicData(request.nextUrl.searchParams.get("date") || nbaDate()));
       return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
