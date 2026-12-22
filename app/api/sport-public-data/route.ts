@@ -7,7 +7,7 @@ import { withTursoReadCache } from "../../../lib/tursoStore";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const sport = String(request.nextUrl.searchParams.get("sport") || "MLB").trim().toUpperCase();
@@ -24,8 +24,10 @@ export async function GET(request: NextRequest) {
     try {
       const data = await withTursoReadCache(() => readNcaamPublicData(request.nextUrl.searchParams.get("date") || nbaDate()));
       return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
-    } catch {
-      return NextResponse.json({ ok: false, sport, error: "The saved NCAAM board is temporarily unavailable." }, { status: 503 });
+    } catch (error) {
+      console.warn("[ncaam-saved-board-unavailable]", error instanceof Error ? error.name : "UnknownError");
+      return NextResponse.json({ ok: false, sport, error: "The saved NCAAM board is temporarily unavailable." },
+        { status: 503, headers: { "Cache-Control": "no-store", "Retry-After": "5" } });
     }
   }
   return NextResponse.json({ ok: false, error: "Choose MLB, NFL, NCAAF, NBA, or NCAAM." }, { status: 400 });

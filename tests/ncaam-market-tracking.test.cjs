@@ -476,20 +476,84 @@ test('the tracker publishes a committed final and exact quartet through the preg
  }
 });
 
-test('slow latest-snapshot read retries once and preserves the exact returned proof', async () => {
- const original=db.runTursoSql, statements=[];
- const text=JSON.stringify({"Details JSON":'{"home_score": 0.0, "team": "\\u00e9"}'});
+test('slow latest-snapshot read retries with metadata and bounded payload batches without changing the exact selected rows', async () => {
+ const {DatabaseSync}=require('node:sqlite');
+ const sqlite=new DatabaseSync(':memory:');
+ sqlite.exec('CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,payload_json TEXT,date_key TEXT,game_key TEXT,snapshot_time TEXT,PRIMARY KEY(sport,dataset,row_index)); CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key)');
+ const put=sqlite.prepare('INSERT INTO dataset_rows VALUES(?,?,?,?,?,?,?)');
+ const day='2026-12-20', tab=policy.NCAAM_TRACKING_FORECAST_TAB;
+ let row=0;
+ const insert=(sport,dataset,date,key,time,body)=>put.run(sport,dataset,++row,body,date,key,time);
+ // Reverse game order, same timestamp ties, and a later row index that
+ // is older rather than newer. Exact Details JSON bytes must survive.
+ for(let i=30;i>=1;i--){
+  const key='game-'+String(i).padStart(2,'0');
+  const raw=JSON.stringify({'Details JSON':'{ "game": '+i+', "home_score": 0.0, "team": "\\u00e9" }'});
+  insert('NCAAM',tab,day,key,'2026-12-20T10:00:00Z','{"old":true}');
+  insert('NCAAM',tab,day,key,'2026-12-20T11:00:00Z','{"earlierTie":true}');
+  insert('NCAAM',tab,day,key,'2026-12-20T11:00:00Z',raw);
+  insert('NCAAM',tab,day,key,'2026-12-20T09:00:00Z','{"wrongLaterIndex":true}');
+ }
+ insert('NCAAM',tab,'2026-12-21','game-01','2026-12-21T09:00:00Z','{"wrongDate":true}');
+ insert('NBA',tab,day,'game-01','2026-12-20T20:00:00Z','{"wrongSport":true}');
+ insert('NCAAM','other',day,'game-01','2026-12-20T20:00:00Z','{"wrongDataset":true}');
+ const original=db.runTursoSql, calls=[];
+ const dbRead=sql=>sql.map(q=>sqlite.prepare(q).all().map(r=>Object.fromEntries(Object.entries(r).map(([key,value])=>[key,String(value)]))));
  db.runTursoSql=async (sql,signal)=>{
-  statements.push(sql);
+  calls.push({sql:sql[0],signal});
   assert.ok(signal instanceof AbortSignal);
-  if(statements.length===1) throw new DOMException('initial request stalled','TimeoutError');
-  return [[{payload_json:text}]];
+  return dbRead(sql);
  };
  try{
-  assert.deepEqual(await store.readNcaamTrackingLatestRows('2026-12-20'),[JSON.parse(text)]);
-  assert.equal(statements.length,2);
-  assert.deepEqual(statements[0],statements[1]);
-  assert.match(statements[0][0],/date_key='2026-12-20'/);
+  const normal=await store.readNcaamTrackingLatestRows(day);
+  assert.equal(normal.length,30);
+  assert.ok(normal.every(r=>r['Details JSON'].includes('0.0')));
+  assert.ok(normal.every(r=>r['Details JSON'].includes('\\u00e9')));
+  calls.length=0;
+  let insertedAfterFreeze=false;
+  db.runTursoSql=async (sql,signal)=>{
+   calls.push({sql:sql[0],signal});
+   if(calls.length===1) throw new DOMException('initial request stalled','TimeoutError');
+   const result=dbRead(sql);
+   if(calls.length===2){
+    // A fresh capture arriving between the metadata and payload reads
+    // must not silently replace the chosen immutable receipt.
+    insert('NCAAM',tab,day,'game-01','2026-12-20T12:00:00Z','{"newAfterFreeze":true}');
+    insertedAfterFreeze=true;
+   }
+   return result;
+  };
+  const recovered=await store.readNcaamTrackingLatestRows(day);
+  assert.equal(insertedAfterFreeze,true);
+  assert.deepEqual(recovered,normal);
+  assert.equal(calls.length,5);
+  assert.match(calls[1].sql,/INDEXED BY idx_dataset_rows_date/);
+  assert.doesNotMatch(calls[1].sql,/payload_json/);
+  for(const call of calls.slice(2)){
+   assert.match(call.sql,/row_index IN \(/);
+   assert.match(call.sql,/date_key='2026-12-20'/);
+   assert.equal(call.signal,calls[2].signal,'all payload batches use a single deadline');
+   assert.ok(call.sql.match(/row_index IN \(([^)]+)\)/)[1].split(',').length<=12);
+  }
+ }finally{db.runTursoSql=original;sqlite.close();}
+});
+
+test('latest-snapshot retry fails closed when a selected immutable payload is missing or duplicated',async()=>{
+ const original=db.runTursoSql;
+ try{
+  for(const payloads of [[{row_index:'3',payload_json:'{}'}],[
+    {row_index:'3',payload_json:'{}'},{row_index:'3',payload_json:'{}'}
+  ]]){
+   let attempts=0;
+   db.runTursoSql=async ()=>{
+    attempts++;
+    if(attempts===1) throw new DOMException('initial request stalled','TimeoutError');
+    if(attempts===2) return [[{row_index:'3'},{row_index:'9'}]];
+    return [payloads];
+   };
+   await assert.rejects(store.readNcaamTrackingLatestRows('2026-12-20'),/Incomplete NCAAM tracking retry/);
+   assert.equal(attempts,3);
+  }
  }finally{db.runTursoSql=original;}
 });
 
