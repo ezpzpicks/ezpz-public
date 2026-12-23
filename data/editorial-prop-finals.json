@@ -1373,5 +1373,60 @@
     "source": "https://www.nba.com/game/por-vs-bkn-0022600413/box-score",
     "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910162",
     "checkedAt": "2026-12-22T12:49:29.952Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600421",
+    "playerId": "1642450",
+    "market": "Made threes",
+    "receipt": "reported-daniss-jenkins-draftkings-2.5-20261222T131253000Z",
+    "actual": 5,
+    "source": "https://www.nba.com/game/det-vs-okc-0022600421/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910170",
+    "checkedAt": "2026-12-23T12:52:56.193Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600420",
+    "playerId": "1629628",
+    "market": "Rebounds",
+    "receipt": "reported-rj-barrett-hardrockbet-6.5-20261222T131254000Z",
+    "actual": 5,
+    "source": "https://www.nba.com/game/tor-vs-was-0022600420/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910169",
+    "checkedAt": "2026-12-23T12:53:02.665Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600420",
+    "playerId": "203076",
+    "market": "Rebounds",
+    "receipt": "reported-anthony-davis-fanduel-10.5-20261222T131254000Z",
+    "actual": 16,
+    "source": "https://www.nba.com/game/tor-vs-was-0022600420/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910169",
+    "checkedAt": "2026-12-23T12:53:08.581Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600421",
+    "playerId": "1628392",
+    "market": "Rebounds",
+    "receipt": "reported-isaiah-hartenstein-draftkings-11.5-20261222T131255000Z",
+    "actual": 12,
+    "source": "https://www.nba.com/game/det-vs-okc-0022600421/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910170",
+    "checkedAt": "2026-12-23T12:53:15.768Z"
+  },
+  {
+    "sport": "NBA",
+    "eventId": "0022600422",
+    "playerId": "1642843",
+    "market": "Assists",
+    "receipt": "reported-cooper-flagg-fanduel-8.5-20261222T131255000Z",
+    "actual": 7,
+    "source": "https://www.nba.com/game/dal-vs-gsw-0022600422/box-score",
+    "gameSource": "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/summary?event=401910171",
+    "checkedAt": "2026-12-23T12:53:23.250Z"
   }
 ]
