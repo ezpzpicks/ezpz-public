@@ -9,7 +9,7 @@ const ddl = `CREATE TABLE IF NOT EXISTS ${TABLE} (
  sport TEXT NOT NULL, revision INTEGER NOT NULL, request_id TEXT NOT NULL,
  payload_json TEXT NOT NULL, payload_hash TEXT NOT NULL, committed_at TEXT NOT NULL,
  PRIMARY KEY(sport,revision), UNIQUE(sport,request_id))`;
-export const publishingEnabled = () => process.env.EZPZ_DB_PUBLISHING_ENABLED === "1";
+export const publishingEnabled = () => typeof process !== "undefined" && process.env.EZPZ_DB_PUBLISHING_ENABLED === "1";
 export function payloadDigest(payload:Record<string,unknown>) {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }

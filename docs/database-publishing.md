@@ -12,7 +12,7 @@ New entries are merged with exact original records on every public read.
 - A dedicated, randomly generated 32+ character server-only
   `EZPZ_PUBLISH_TOKEN` is required; never reuse a cron key or put this value in
   Git, publicly visible URLs, test logs, chat, or client-side code. Provision in
-  production Vercel Secrets and an authorized publisher's secret manager only.
+  production Vercel Secrets and an authorized publisher's protected credential store only. A mode-0600 credential file in the publisher's isolated private execution environment is acceptable when no secret manager is available; never place it in the repository or shared workspace.
   The API is disabled unless the production deployment has
   `EZPZ_DB_PUBLISHING_ENABLED=1`. No preview can write.
 - Before enabling, confirm the intended production database and commit; keep
@@ -79,4 +79,4 @@ database, never a live pick. Verify exact historical Dec. 22 Jenkins receipt,
 settlement and official record count preserved. Do not create a fictitious
 production test pick; the first genuine independently approved Work pick
 is the end-to-end live test. Test unauthorized/disabled responses and read
-parity first.
+parity first. Authenticated GET of the publishing endpoint reports readiness, write state and committed revisions without creating picks.

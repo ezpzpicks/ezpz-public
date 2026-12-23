@@ -82,3 +82,15 @@ export async function POST(request:NextRequest) {
     return json({ok:false,error:"Publication failed validation, conflicted, or persistence unavailable. Check readback before retrying."},409);
   }
 }
+
+/** Authenticated readiness check: no synthetic picks or settlements. */
+export async function GET(request:NextRequest){
+  if(!authorized(request))return json({ok:false,error:"Unauthorized"},401);
+  if(!publishingEnabled()||process.env.VERCEL_ENV!=="production")return json({ok:false,error:"Production publishing is disabled."},503);
+  try{
+    const sports=["NBA","NFL","NCAAM","NCAAF"] as const;
+    const rows=await Promise.all(sports.map(readJournal));
+    return json({ok:true,readReady:true,writeEnabled:process.env.EZPZ_PUBLISH_WRITES_DISABLED!=="1",
+      revisions:Object.fromEntries(sports.map((s,i)=>[s,rows[i].length]))});
+  }catch{return json({ok:false,error:"Publication journal unavailable"},503);}
+}
