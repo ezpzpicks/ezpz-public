@@ -1,4 +1,5 @@
-import { getApprovedManualPicks, manualPickForMcp } from "./manualEzpzPicks";
+import {readPublishedManualPicks} from "./readPublishedManualPicks";
+import { manualPickForMcp } from "./manualEzpzPicks";
 import { FINAL_PICK_EVENT, subscribeFinalPicks, unsubscribeFinalPicks, McpEventError, subscriptionSports } from "./ezpzMcpEvents";
 import { MCP_SPORTS, normalizeMcpPick, type McpPick, type McpSport } from "./ezpzMcpPicks";
 import { McpCallbackError } from "./ezpzMcpWebhook";
@@ -56,7 +57,7 @@ export async function readMcpPicks(sports: McpSport[], finalOnly = true, now = D
   // Auto-qualified signals, model plays, play-type rules and research shortlists
   // are deliberately absent from this feed, even when their snapshots are FINAL.
   const allowed = new Set(sports);
-  const picks: McpPick[] = getApprovedManualPicks(undefined, undefined, now)
+  const picks: McpPick[] = (await readPublishedManualPicks(undefined, undefined, now))
     .filter(row => allowed.has(row.sport))
     .map(row => normalizeMcpPick(row.sport, manualPickForMcp(row), now))
     .filter((pick): pick is McpPick => Boolean(pick && (!finalOnly || pick.eligibleForPosting)));

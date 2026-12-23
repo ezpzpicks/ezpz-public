@@ -11,6 +11,11 @@ on:
       - 'tests/official-work-props.test.mjs'
       - 'app/api/ezpz-picks/route.ts'
       - 'app/api/ezpz-results/route.ts'
+      - 'app/api/internal/publish-work-pick/**'
+      - 'lib/*Publishing*.ts'
+      - 'lib/publishingJournal.ts'
+      - 'lib/readPublishedManualPicks.ts'
+      - 'tests/database-publishing.test.cjs'
       - '.github/workflows/official-work-props.yml'
 permissions:
   contents: read
@@ -26,7 +31,8 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --no-audit --no-fund
-      - run: node --test tests/official-work-props.test.mjs tests/manual-ezpz-settlement.test.cjs tests/manual-ezpz-approval.test.cjs
+      - run: node --test tests/database-publishing.test.cjs tests/official-work-props.test.mjs tests/manual-ezpz-settlement.test.cjs tests/manual-ezpz-approval.test.cjs
+      - run: npx tsc --noEmit --incremental false
       - name: Verify exact append and pregame publication
         env:
           GITHUB_TOKEN: ${{ github.token }}

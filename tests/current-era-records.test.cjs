@@ -30,7 +30,7 @@ test('records split settled W/L/P from pending and void',()=>{
 test('Records Work-only prop endpoint omits unsigned scouting without changing standard endpoint',async()=>{
  const {GET}=require('../app/api/editorial-prop-records/route.ts');
  for(const sport of ['NBA','NFL']){
-  const read=scope=>GET(new NextRequest('https://example.com/api/editorial-prop-records?sport='+sport+scope)).json();
+  const read=async scope=>(await GET(new NextRequest('https://example.com/api/editorial-prop-records?sport='+sport+scope))).json();
   const full=await read(''),work=await read('&scope=work');
   assert(full.ok&&work.ok);assert(work.rows.length>0&&work.rows.length<full.rows.length);
   assert(work.rows.every(r=>r.date>='2026-12-13'&&/ (Over|Under) [0-9]/.test(r.selection)&&r.id));

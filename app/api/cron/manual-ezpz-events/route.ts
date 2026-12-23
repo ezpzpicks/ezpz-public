@@ -1,6 +1,7 @@
+import {readPublishedManualPicks} from "../../../../lib/readPublishedManualPicks";
 import { NextRequest, NextResponse } from "next/server";
 import { MCP_SPORTS } from "../../../../lib/ezpzMcpPicks";
-import { getApprovedManualPicks, manualPickForMcp } from "../../../../lib/manualEzpzPicks";
+import { manualPickForMcp } from "../../../../lib/manualEzpzPicks";
 import { captureEzpzFinalPickEvents } from "../../../../lib/ezpzMcpEvents";
 
 export const runtime = "nodejs";
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401, headers });
   }
   const now = Date.now();
-  const due = getApprovedManualPicks(undefined, undefined, now).filter(row => {
+  const due = (await readPublishedManualPicks(undefined, undefined, now)).filter(row => {
     const remaining = Date.parse(row.gameTime) - now;
     return remaining > 0 && remaining <= PUBLISH_LEAD_MS;
   });

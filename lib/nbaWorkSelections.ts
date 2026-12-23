@@ -67,7 +67,7 @@ const selected = new Set([
   "2026-12-13|0022600354|1643411|Assists|reported-astra63-dec13-1643411-7.5",
 ]);
 
-export const isNbaWorkSelection = (row: Pinned) => selected.has(receiptKey(row));
+export const isNbaWorkSelection = (row: Pinned, additionalPins: readonly string[] = []) => selected.has(receiptKey(row)) || (Array.isArray(additionalPins) && additionalPins.includes(receiptKey(row)));
 
 // Owner-approved editorial replacement, Work review 1adf9e71-b9ca-5a47-8f19-f1fbdc601765.
 // Both pinned contracts stay in Records. This decision affects the active board only.

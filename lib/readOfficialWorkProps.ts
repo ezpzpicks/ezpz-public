@@ -1,3 +1,4 @@
+import {publishingEnabled} from "./publishingJournal";
 import events from "../data/official-work-props.json";
 import nba from "../data/nba-prop-editorial.json";
 import nbaOut from "../data/nba-prop-withdrawals.json";
@@ -23,4 +24,14 @@ export function readOfficialWorkProps(sport:string,date?:string,now=Date.now()) 
     ? editorialRecords(sport,board.findings.map(f=>({...f,start:f.tip})),board.quotes,nbaOut,finals as Final[])
     : editorialRecords(sport,findings.map(f=>({...f,start:f.kickoff})),readObservations(observations,focusRows(findings,readLedger(analyst))).filter(q=>q.kind==="market"),nflOut,finals as Final[]);
   return officialWorkProps(scoped,records,now).filter(p=>!date || p.date===date);
+}
+
+// Production reader overlays only committed publication entries on immutable history.
+export async function readPublishedOfficialWorkProps(sport:string,date?:string,now=Date.now()) {
+  if(sport!=="NBA"&&sport!=="NFL") return [];
+  if(!publishingEnabled()) return readOfficialWorkProps(sport,date,now);
+  const {readPropState,propRecords}=await import("./propPublishingState");
+  const state=await readPropState(sport);
+  const scoped=state.events.filter(e=>e.kind==="production-readback"?e.id.startsWith("work-prop/"+sport+"/"):e.sport===sport);
+  return officialWorkProps(scoped,propRecords(sport,state,now),now).filter(p=>!date||p.date===date);
 }

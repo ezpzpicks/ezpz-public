@@ -1,5 +1,6 @@
+import {readPublishedManualPicks} from "./readPublishedManualPicks";
 import { standardOfficialTracking } from "./officialTracking";
-import { getApprovedManualPicks, type ManualApprovedPick } from "./manualEzpzPicks";
+import { type ManualApprovedPick } from "./manualEzpzPicks";
 import { settleApprovedManualPick, type ManualFinal } from "./manualEzpzSettlement";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import type { McpSport } from "./ezpzMcpPicks";
@@ -47,7 +48,7 @@ async function savedFinals(sport: McpSport, dates: string[], now: number): Promi
 
 /** Public reads use already captured scores; they never collect games or change approval records. */
 export async function readApprovedManualPickResults(sport: McpSport, date?: string, now = Date.now()): Promise<ManualApprovedPick[]> {
-  const picks = getApprovedManualPicks(sport, date, now);
+  const picks = (await readPublishedManualPicks(sport, date, now));
   const dates = [...new Set(picks.filter(pick => (!pick.result || pick.result === "PENDING")
     && Date.parse(pick.gameTime) < now).map(pick => pick.date))].sort();
   if (!dates.length) return picks.map(standardOfficialTracking);

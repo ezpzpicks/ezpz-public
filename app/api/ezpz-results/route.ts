@@ -1,4 +1,4 @@
-import { readOfficialWorkProps } from "../../../lib/readOfficialWorkProps";
+import { readPublishedOfficialWorkProps } from "../../../lib/readOfficialWorkProps";
 import { standardOfficialTracking } from "../../../lib/officialTracking";
 import { NextRequest, NextResponse } from "next/server";
 import { EZPZ_RESULT_SPORTS, readSavedEzpzResults } from "../../../lib/ezpzSavedResults";
@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
           finalizedAt: pick.approvedAt, snapshotStatus: "FINAL_PREGAME",
         }))
       : (await readSavedEzpzResults(sport as typeof EZPZ_RESULT_SPORTS[number], date)).map(standardOfficialTracking);
-    const picks = [...teamPicks, ...readOfficialWorkProps(sport,date)];
+    const picks = [...teamPicks, ...await readPublishedOfficialWorkProps(sport,date)];
     return NextResponse.json({ ok: true, sport, date, timezone: "America/New_York",
       generatedAt: new Date().toISOString(), source: date >= MANUAL_EZPZ_EFFECTIVE_DATE ? "reviewed-manual-approval-ledger" : "legacy-saved-result-ledgers",
       selectionPolicy: date >= MANUAL_EZPZ_EFFECTIVE_DATE ? "manually-approved-only" : "historical-automatic",

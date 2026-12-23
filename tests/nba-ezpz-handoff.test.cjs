@@ -22,7 +22,7 @@ function loader(stubs, clock = now) {
     const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
     }).outputText;
-    vm.runInNewContext(source, { exports, Date: Clock, Intl, URL, console: { info() {}, warn() {}, error() {} },
+    vm.runInNewContext(source, { exports, process:{env:{}}, Date: Clock, Intl, URL, console: { info() {}, warn() {}, error() {} },
       require: name => stubs[name] || (name.startsWith('.')
         ? load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts'))) : require(name)) }, { filename });
     return exports;
@@ -77,7 +77,7 @@ test('NBA official-picks API reads only approved manual decisions and cannot pri
   const load = loader({
     '../data/manual-ezpz-picks.json':{default:manifest},
     '../data/nfl-approved-game-finals.json':{default:[]},  // This NBA-only fixture has no approved NFL finals.
-    '../../../lib/readOfficialWorkProps': { readOfficialWorkProps: () => [] }, // No official props in the Nov 14 game fixture.
+    '../../../lib/readOfficialWorkProps': { readPublishedOfficialWorkProps: async () => [] }, // No official props in the Nov 14 game fixture.
     '../../../lib/ezpzCurrentPicks': { readEzpzCurrentPicks: async () => {throw new Error('automatic signals are not official picks');},
       persistEzpzCurrentPicks: async () => { writes++; } },
     '../public-data-v2/route': { GET: async () => { throw new Error('reader must not collect'); } },
