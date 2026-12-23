@@ -54,8 +54,8 @@ function easternDate(value: number) {
   return `${get("year")}-${get("month")}-${get("day")}`;
 }
 
-export function getApprovedManualPicks(sport?: McpSport, date?: string, now = Date.now()): ManualApprovedPick[] {
-  const input: unknown[] = Array.isArray(manifest.picks) ? manifest.picks : [];
+export function getApprovedManualPicks(sport?: McpSport, date?: string, now = Date.now(), appended: unknown[] = []): ManualApprovedPick[] {
+  const input: unknown[] = [...(Array.isArray(manifest.picks) ? manifest.picks : []), ...appended];
   const used = new Set<string>();
   const output: ManualApprovedPick[] = [];
   for (const value of input) {

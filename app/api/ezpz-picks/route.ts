@@ -1,4 +1,4 @@
-import { readOfficialWorkProps } from "../../../lib/readOfficialWorkProps";
+import { readPublishedOfficialWorkProps } from "../../../lib/readOfficialWorkProps";
 import { NextRequest, NextResponse } from "next/server";
 import { MCP_SPORTS, normalizeMcpPick, type McpSport } from "../../../lib/ezpzMcpPicks";
 import { manualPickForMcp, MANUAL_EZPZ_EFFECTIVE_DATE } from "../../../lib/manualEzpzPicks";
@@ -24,6 +24,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ ok: false, error: "Invalid game date." }, { status: 400, headers });
   }
   const now = Date.now();
+  try {
   const [approved, lateTrackedPicks] = await Promise.all([
     readApprovedManualPickResults(sport, date || undefined, now),
     readLateTrackedEzpzPickResults(sport, date || undefined, now),
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
   const teamPicks = approved.map(row => ({
     ...row, ...normalizeMcpPick(sport, manualPickForMcp(row), now),
   }));
-  const picks = [...teamPicks, ...readOfficialWorkProps(sport,date,now)];
+  const picks = [...teamPicks, ...await readPublishedOfficialWorkProps(sport,date,now)];
   return NextResponse.json({
     ok: true, sport, date: date || null, generatedAt: new Date(now).toISOString(),
     effectiveDate: MANUAL_EZPZ_EFFECTIVE_DATE,
@@ -42,4 +43,5 @@ export async function GET(request: NextRequest) {
     picks,
     lateTrackedPicks,
   }, { headers });
+  } catch {return NextResponse.json({ok:false,sport,date,error:"Saved approved picks unavailable; do not treat this as zero picks."},{status:503,headers});}
 }

@@ -1,3 +1,4 @@
+import {readPublishedManualPicks} from "./readPublishedManualPicks";
 import {
   readTursoDataset,
   replaceTursoDataset,
@@ -10,7 +11,7 @@ import { NFL_EZPZ_POLICY_VERSION } from "./nflEzpzPolicy";
 import { NCAAF_EZPZ_POLICY_VERSION } from "./ncaafEzpzPolicy";
 import { captureEzpzFinalPickEvents } from "./ezpzMcpEvents";
 import { isSelectedTeamTrendPick } from "./ezpzMcpPicks";
-import { getApprovedManualPicks, manualPickForMcp } from "./manualEzpzPicks";
+import { manualPickForMcp } from "./manualEzpzPicks";
 
 export type EzpzCurrentSport = Extract<TursoSport, "MLB" | "NFL" | "NCAAF" | "NBA" | "NCAAM">;
 
@@ -129,7 +130,7 @@ export async function persistEzpzCurrentPicks(
   try {
     // Do not emit finalized events for automatic signals or trend selections.
     // Only an explicitly ChatGPT-approved manifest row can trigger Buffer.
-    const eventPicks = getApprovedManualPicks(sport, undefined, now).map(manualPickForMcp);
+    const eventPicks = (await readPublishedManualPicks(sport, undefined, now)).map(manualPickForMcp);
     const capture = await captureEzpzFinalPickEvents(sport, eventPicks, now);
     console.info("[ezpz-mcp] final-pick capture", { sport, sourceStale, ...capture });
   } catch {
