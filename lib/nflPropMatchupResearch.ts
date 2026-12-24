@@ -31,22 +31,66 @@ function sourceUrl(value: unknown) {
   } catch { return ""; }
 }
 
-/** Old plays retain their saved reasoning; never invent a report after kickoff. */
+const DECISION_FIELDS = ["Game ID", "Game Time", "Market Line", "Pick", "Pick Odds",
+  "Projection", "Build Phase", "Build At", "Quote Observed At"] as const;
+type DecisionField = typeof DECISION_FIELDS[number];
+
+function decisionValue(field: DecisionField, value: unknown): string | number | null | undefined {
+  if (value == null || (typeof value === "string" && !value.trim())) return null;
+  if (field === "Market Line" || field === "Pick Odds" || field === "Projection") {
+    if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
+    if (typeof value !== "string" || !/^[+−-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(value.trim())) return undefined;
+    const number = Number(value.trim().replace(/−/g, "-"));
+    return Number.isFinite(number) ? number : undefined;
+  }
+  if (typeof value !== "string") return undefined;
+  const raw = value.trim();
+  if (field === "Game Time" || field === "Build At" || field === "Quote Observed At") {
+    // Date.parse truncates subseconds to milliseconds; the producer's build
+    // and quote timestamps can distinguish decisions at microsecond precision.
+    const parts = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}:\d{2})(?:\.(\d{1,9}))?(Z|[+-]\d{2}:\d{2})$/.exec(raw);
+    if (!parts) return undefined;
+    const [, date, time, fraction = "", zone] = parts;
+    const localSecond = Date.parse(`${date}T${time}Z`);
+    const instantSecond = Date.parse(`${date}T${time}${zone}`);
+    if (!Number.isFinite(localSecond) || !Number.isFinite(instantSecond)
+      || new Date(localSecond).toISOString().slice(0, 19) !== `${date}T${time}`) return undefined;
+    return `${instantSecond}:${fraction.replace(/0+$/, "")}`;
+  }
+  return field === "Game ID" ? raw : raw.toLowerCase().replace(/−/g, "-").replace(/\s+/g, " ");
+}
+
+function matchesDecision(decision: unknown, row: Record<string, string>) {
+  if (!decision || typeof decision !== "object" || Array.isArray(decision)) return false;
+  const saved = decision as Record<string, unknown>;
+  for (const field of DECISION_FIELDS) {
+    if (!Object.prototype.hasOwnProperty.call(saved, field)) return false;
+    const bound = decisionValue(field, saved[field]);
+    const current = decisionValue(field, row[field]);
+    if (bound === undefined || current === undefined || bound !== current) return false;
+    if ((field === "Game ID" || field === "Game Time" || field === "Projection") && bound === null) return false;
+  }
+  const phase = decisionValue("Build Phase", row["Build Phase"]);
+  if ((phase === "early" || phase === "pregame") && decisionValue("Build At", row["Build At"]) === null) return false;
+  return true;
+}
+
+/** Unbound older reports fall back to saved reasoning. Never invent a report after kickoff. */
 export function parseNflPropResearch(row: Record<string, string>): NflPropResearch | null {
   const raw = row["Matchup Research"];
   if (!raw || raw.length > 100_000) return null;
   try {
     const value = JSON.parse(raw);
     if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-    if (value.version !== "nfl-prop-matchup-research-v1") return null;
+    if (value.version !== "nfl-prop-matchup-research-v2" || !matchesDecision(value.decision, row)) return null;
     for (const [key, column] of [["player", "Player"], ["team", "Team"], ["opponent", "Opponent"], ["market", "Market"]]) {
-      if (string(value[key]).toLowerCase() !== (row[column] || "").trim().toLowerCase()) return null;
+      const identity = string(value[key]).toLowerCase();
+      if (!identity || identity !== (row[column] || "").trim().toLowerCase()) return null;
     }
     const season = finite(value.season), throughWeek = finite(value.throughWeek);
     if (season == null || !Number.isInteger(season) || throughWeek == null
       || !Number.isInteger(throughWeek) || throughWeek < 0 || throughWeek > 21) return null;
-    if (row.Season && season !== finite(row.Season)) return null;
-    if (row.Week && throughWeek !== Number(row.Week) - 1) return null;
+    if (season !== finite(row.Season) || throughWeek !== Number(row.Week) - 1) return null;
     const verdicts = ["supports", "mixed", "opposes", "neutral", "limited", "unpriced"];
     const verdict = verdicts.includes(value.verdict) ? value.verdict : "limited";
     const matchups: NflPropMatchup[] = Array.isArray(value.matchups) ? value.matchups.slice(0, 60).map((item: any) => ({
