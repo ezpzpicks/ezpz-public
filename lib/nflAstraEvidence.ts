@@ -28,9 +28,9 @@ const iso=(n:number)=>new Date(n).toISOString();
 const close=(a:number,b:number)=>Number.isFinite(a)&&Math.abs(a-b)<1e-8;
 const numeric=(x:unknown)=> (typeof x==="number"||typeof x==="string"&&x.trim()) && Number.isFinite(Number(x)) ? Number(x):NaN;
 export function check(valid:unknown,reason:string):asserts valid {if(!valid)throw Error(reason);}
-export const same=(g:Fixture,a:string,h:string)=>team(g.home)===team(h)&&team(g.away)===team(a);
+export const same=(g:Pick<Fixture,"away"|"home">,a:string,h:string)=>team(g.home)===team(h)&&team(g.away)===team(a);
 export const one=<T>(rows:T[],error:string)=>{check(rows.length===1,error);return rows[0];};
-export function eventMatches(g:Fixture,event:Row,week=pilot) {
+export function eventMatches(g:Pick<Fixture,"id"|"away"|"home"|"tip"|"neutral">,event:Row,week:Pick<typeof pilot,"date">=pilot) {
   return event["Game ID"]===g.id && event.Date===week.date && same(g,event["Away Team"],event["Home Team"])
     && event["Time Valid"]==="TRUE" && clock(event["Source Game Time"])===clock(g.tip)
     && event["Neutral Site"]===(g.neutral?"TRUE":"FALSE") && event.Status==="STATUS_SCHEDULED"

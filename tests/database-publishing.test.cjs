@@ -140,3 +140,59 @@ test("official upgrade of an ordinary prop requires a fresh exact Work price and
  assert.equal(propRecords("NBA",upgraded,now).filter(r=>r.quote?.receipt===p.quote.receipt).length,1);
  assert.throws(()=>validatePropDesignation("NBA",upgraded,decision,now));
 });
+
+test("NFL full-game exactGrade uses strict current ESPN identity and absolute kickoff, not builder display time",async()=>{
+ const store=require("../lib/nflAstraStore.ts"),{exactGrade}=require("../lib/manualPublishing.ts");
+ const policy=require("../lib/nflAstraPolicy.ts").NFL_ASTRA;
+ const originalRead=store.readPublishedAstraDate,originalFetch=global.fetch,originalNow=Date.now;
+ const oldMode=process.env.EZPZ_NFL_ASTRA_MODE,oldDisabled=process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;
+ const date="2026-12-24",id="499999999",tipoff="2026-12-25T01:15:00.000Z";
+ const frozen={"Game ID":id,Date:date,"Away Team":"Houston Texans","Home Team":"Philadelphia Eagles","Game Time":"8:15 PM",
+  "Source Game Time":"2026-12-25T01:15Z","Time Valid":"TRUE","Neutral Site":"FALSE",Status:"STATUS_SCHEDULED",Completed:"FALSE","Away Score":"","Home Score":""};
+ const decision={gameId:id,nativeId:"test-native-only",date,away:"HOU",home:"PHI",tipoff,policy,confirmedAt:"2026-12-25T00:56:00Z",
+  publishedAt:"2026-12-25T01:01:00Z",evidence:{event:frozen},markets:[
+   {market:"Spread",grade:"Primary",side:"PHI",line:6},{market:"Total",grade:"Primary",side:"Under",line:45.5}]};
+ const event={id,date:tipoff,competitions:[{id,date:tipoff,timeValid:true,neutralSite:false,
+  status:{type:{name:"STATUS_SCHEDULED",completed:false}},competitors:[
+   {homeAway:"away",team:{displayName:"Houston Texans"},score:"0"},
+   {homeAway:"home",team:{displayName:"Philadelphia Eagles"},score:"0"}]}]};
+ let events=[event],status=200,receipt=decision,at=Date.parse("2026-12-25T01:08:00Z"),expireDuringRead=false;
+ process.env.EZPZ_NFL_ASTRA_MODE="live";delete process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;
+ Date.now=()=>at;
+ store.readPublishedAstraDate=async(d)=>{assert.equal(d,date);return [receipt];};
+ global.fetch=async(url,options)=>{
+  const u=new URL(url);
+  assert.equal(u.hostname,"site.api.espn.com");assert.equal(u.pathname,"/apis/site/v2/sports/football/nfl/scoreboard");
+  assert.equal(u.searchParams.get("dates"),"20261224");assert.equal(options.cache,"no-store");
+  if(expireDuringRead)at=Date.parse(tipoff);
+  return new Response(JSON.stringify({events}),{status});
+ };
+ try{
+  assert.deepEqual(await exactGrade("NFL",date,id,"Spread"),{away:"HOU",home:"PHI",start:tipoff,side:"PHI",line:6,quoteAt:decision.confirmedAt,sealedAt:decision.publishedAt,policy});
+  assert.equal((await exactGrade("NFL",date,id,"Total")).line,45.5);
+  for(const mutate of [
+   e=>e.competitions[0].date="2026-12-25T01:25:00Z",
+   e=>e.competitions[0].timeValid=false,
+   e=>e.competitions[0].status.type.name="STATUS_IN_PROGRESS",
+   e=>e.competitions[0].status.type.completed=true,
+   e=>e.competitions[0].neutralSite=true,
+   e=>e.competitions[0].competitors[0].team.displayName="Dallas Cowboys",
+   e=>e.competitions[0].competitors[0].score="7",
+   e=>{e.id=e.competitions[0].id="499999998";},
+  ]){
+   const changed=structuredClone(event);mutate(changed);events=[changed];
+   await assert.rejects(exactGrade("NFL",date,id,"Spread"));
+  }
+  const duplicate=structuredClone(event);duplicate.id=duplicate.competitions[0].id="499999998";
+  for(const rows of [[],[event,event],[event,duplicate]]){events=rows;await assert.rejects(exactGrade("NFL",date,id,"Spread"));}
+  events=[event];status=503;await assert.rejects(exactGrade("NFL",date,id,"Spread"));status=200;
+  receipt={...decision,evidence:{event:{...frozen,"Neutral Site":""}}};await assert.rejects(exactGrade("NFL",date,id,"Spread"));
+  receipt={...decision,markets:[]};await assert.rejects(exactGrade("NFL",date,id,"Spread"));
+  receipt=decision;expireDuringRead=true;await assert.rejects(exactGrade("NFL",date,id,"Spread"));
+  expireDuringRead=false;await assert.rejects(exactGrade("NFL",date,id,"Spread"));
+ }finally{
+  Date.now=originalNow;global.fetch=originalFetch;store.readPublishedAstraDate=originalRead;
+  if(oldMode===undefined)delete process.env.EZPZ_NFL_ASTRA_MODE;else process.env.EZPZ_NFL_ASTRA_MODE=oldMode;
+  if(oldDisabled===undefined)delete process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;else process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED=oldDisabled;
+ }
+});
