@@ -182,6 +182,15 @@ test("qualifying display-only preview shows Pending until kickoff, final/nonqual
     markets:[{...spread,grade:"Primary"}],projections:[spread,total]};
   const opts={date,contextReceipt,display:[preview]};
   try {
+    // The same API payload may straddle the strict cutoff before the next fetch.
+    // The display-only sibling survives locally without promoting its badge.
+    const {displayOnly:_,...strict}=preview;
+    strict.confirmedAt="2026-12-25T17:42:00Z";
+    strict.expiresAt=Date.parse(tip)-900000;
+    now=Date.parse(tip)-900001;
+    assert.doesNotMatch(show([row],{...opts,pending:[strict]}),/Pending preview/);
+    now=Date.parse(tip)-899999;
+    assert.match(show([row],{...opts,pending:[strict]}),/Pending preview/);
     now=Date.parse(tip)-1000;
     const s=show([row],opts);
     assert.match(s,/Pending preview/);

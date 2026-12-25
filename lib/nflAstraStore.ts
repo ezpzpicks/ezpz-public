@@ -246,7 +246,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     });
     const displayPendingPreviews=prepared.flatMap(c=>{
       const proof=c.displayProof || c.proof;
-      if(!proof || pending.some(p=>p.gameId===c.id))return [];
+      if(!proof)return [];
       const card=proof.card,expiresAt=displayPreviewExpiry(Date.parse(card.tipoff),Date.parse(card.confirmedAt));
       if(expiresAt<=Date.now() || (checkpoint && Date.parse(card.confirmedAt)<from) || (live && activatedAt && card.confirmedAt<activatedAt))return [];
       return [{...publicCard(card),expiresAt,proof:proof.hash,displayOnly:true as const}];

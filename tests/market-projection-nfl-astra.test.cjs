@@ -172,6 +172,8 @@ for (const date of [evidence.week.date,"2026-12-14","2026-12-17"]) test("real pr
     process.env.VERCEL_ENV="preview";process.env.EZPZ_NFL_ASTRA_MODE="preview";
     await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Activation"),0);
     const preview=await read();assert.equal(preview.pendingAdjustedGrades.length,1);assert.equal(preview.preview,true);
+    assert.equal(preview.displayPendingPreviews.length,1);
+    assert.equal(preview.displayPendingPreviews[0].expiresAt,tip);
     assert.equal(preview.pendingAdjustedGrades[0].evidence.market.current[0].odds,null);
     if (date==="2026-12-14" && process.env.NFL_ASTRA_MONDAY_FIXTURE)
       fs.writeFileSync(process.env.NFL_ASTRA_MONDAY_FIXTURE,JSON.stringify({row:x.board.slateToday[0],view:preview,now}));
