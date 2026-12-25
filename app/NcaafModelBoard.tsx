@@ -238,7 +238,7 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
   const expiry = [...lineRows.values()].flatMap(({decision:d}) => d && (d.p.status === "pending" || d.p.totalGrade?.status === "pending")
     ? [{expiresAt:Math.min(d.tip-900000, Date.parse(d.info.decision_as_of)+5400000)}] : []);
   const now=usePendingGradeClock([
-    ...(pending || []), ...expiry,
+    ...(pending || []), ...(view?.enabled && !boardStale ? view.displayPendingPreviews || [] : []), ...expiry,
     ...scoreboardLines.map(line => ({expiresAt:Math.min(line.tip,line.observed+ncaafLineAge)})),
   ]);
   const graded = [...lineRows.entries()].flatMap(([row,{decision}]) => (decision?.p.status === "locked" || decision?.p.totalGrade?.status === "locked")

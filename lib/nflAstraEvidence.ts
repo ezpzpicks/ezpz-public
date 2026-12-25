@@ -158,7 +158,17 @@ function verifyDisplay(row:Row,latest:Tick) {
     && last.odds===latest.odds,"Market display history conflict");
   check(latest.odds==="" ? row.odds==="-110" : row.odds===latest.odds,"Market display price conflict");
 }
-export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot) {
+// A display-only preview can use a fresh raw quartet while the public board
+// catches up, but both board copies must match one exact historical quartet.
+// This never changes the stricter writer/decision proof.
+export function displayPreviewExpiry(tip:number,observed:number) {
+  // A genuine quote captured near the normal lock remains a timestamped,
+  // provisional display through kickoff, regardless of publication status.
+  if(observed>=tip-20*minute && observed<tip) return tip;
+  return Math.min(tip,observed+35*minute,Math.max(tip-90*minute,observed+10*minute));
+}
+export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot,displayOnly=false) {
+  check(!displayOnly || !final,"Display preview cannot seal a grade");
   const filter=(r:Row)=>r.date===week.date && same(g,r.awayTeam,r.homeTeam)&&["Spread","Total"].includes(r.market);
   const pub=publicRows.filter(filter),display=weekly.filter(filter);
   const tip=clock(g.tip),w=gradeWindow(g.tip);
@@ -180,8 +190,9 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
         && x.snapshotStatus===p.snapshotStatus
         && (x.snapshotStatus==="LIVE"?!x.frozenAt:x.snapshotStatus==="FINAL_PREGAME"&&clock(x.frozenAt)===latest.at)),
       "Market identity, kickoff or lock conflict");
-    check(valid(latest)&&clock(p.updatedAt)===latest.at&&latest.at<=Math.min(now,w.decision)&&now<w.decision+1
-      && (final?now>=w.earliest&&latest.at>=w.earliest:now<pendingGradeExpiry(tip,latest.at)),
+    check(valid(latest)&&clock(p.updatedAt)===latest.at&&latest.at<=Math.min(now,displayOnly?tip-1:w.decision)
+      && (displayOnly ? now<displayPreviewExpiry(tip,latest.at) : now<w.decision+1
+        && (final?now>=w.earliest&&latest.at>=w.earliest:now<pendingGradeExpiry(tip,latest.at))),
       "Quote outside the pregame window");
     const ticks=new Map<number,Tick>();
     check(Array.isArray(p.movementHistory),"Market path unavailable");
@@ -193,13 +204,18 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
     }
     const observed=ticks.get(latest.at);
     check(observed && sameQuote(observed,latest),"Latest quote missing from history");
-    verifyDisplay(visible,observed);
-    verifyDisplay(shown,observed);
-    return {k,latest:observed,displayOdds:visible.odds,ticks,status:p.snapshotStatus};
+    const displayAt=displayOnly ? clock(visible.updatedAt) : latest.at;
+    const displayed=ticks.get(displayAt);
+    check(displayed && displayAt<=latest.at && (!displayOnly || clock(shown.updatedAt)===displayAt),"Market display clock, line or split conflict");
+    verifyDisplay(visible,displayed);
+    verifyDisplay(shown,displayed);
+    return {k,latest:observed,displayed,displayOdds:displayOnly ? observed.odds||"-110" : visible.odds,ticks,status:p.snapshotStatus};
   });
   const [home,away,over,under]=[team(g.home),team(g.away),"Over","Under"].map(key=>one(sides.filter(v=>v.k===key),"Missing side"));
   check(new Set(sides.map(p=>p.status)).size===1 && new Set(sides.map(p=>p.latest.at)).size===1
     && agrees(home.latest,away.latest,false)&&agrees(over.latest,under.latest,true),"Unpaired current quote");
+  if(displayOnly)check(new Set(sides.map(p=>p.displayed.at)).size===1
+    && agrees(home.displayed,away.displayed,false)&&agrees(over.displayed,under.displayed,true),"Unpaired display quote");
   const totals=[...over.ticks.values()].filter(t=>{
     const u=under.ticks.get(t.at);
     // prepare.marketdata traces the total back to its own first paired quote.
@@ -224,7 +240,7 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
 export function primaryMarkets(projections:ReturnType<typeof scoreNflAstra>){
   return projections.filter(v=>v.qualified).map(({market,side,line,edge})=>({market,side,line,edge,grade:"Primary" as const}));
 }
-export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot,contextHash=nflAstraContextHash(week.date)){
+export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot,contextHash=nflAstraContextHash(week.date),displayOnly=false){
   check(contextHash && /^[a-f0-9]{64}$/.test(contextHash),"Missing frozen context hash");
   check(eventMatches(g,event,week),"ESPN kickoff or game status unverified");
   check(board?.ok && board.today===week.date && board.sport==="NFL" && !board.stale && !board.publicBoard?.sourceStale
@@ -234,7 +250,7 @@ export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,n
   check(b["Game ID"]===g.id && b.Date===week.date && b.Completed==="FALSE" && isPregame(b)
     && same(g,b["Away Team"],b["Home Team"]) && clock(nflKickoffIso(week.date,b["Game Time"]))===clock(g.tip)
     && ["Build At","Spread Model JSON","Total Model JSON"].every(k=>b[k]===n[k]),"Board and native build disagree");
-  const q=marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,final,week);
+  const q=marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,final,week,displayOnly);
   const builder=buildProof(g,n,run,q.at,final,week);
   const x={...reprice(g,n,q.mm,q.t,week),...q.flow};
   const projections=scoreNflAstra(x,n["Away Team"],n["Home Team"]);
