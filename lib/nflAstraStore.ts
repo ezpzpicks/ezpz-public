@@ -6,7 +6,7 @@ import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { etDate, gradeWindow, type EvidenceRow as Row } from "./nflPublicGrades";
 import { NFL_ASTRA, NFL_ASTRA_HASH, scoreNflAstra } from "./nflAstra";
-import { assemble, BUILDER, check, eventMatches, one, same, contextForDate, week as pilot, nflTotalFlow, primaryMarkets, type Fixture, type Packet } from "./nflAstraEvidence";
+import { assemble, BUILDER, check, displayPreviewExpiry, eventMatches, one, same, contextForDate, week as pilot, nflTotalFlow, primaryMarkets, type Fixture, type Packet } from "./nflAstraEvidence";
 
 import {readCheckpoint,type DatedCheckpoint} from "./nflAstraCheckpoints";
 import { nflAstraContextHash } from "./nflAstraPolicy";
@@ -71,21 +71,31 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     check(eventMatches(g,e,week),"Schedule or kickoff conflict");
     return e;
   }
-  type Evaluated={id:string;reason:string;proof?:undefined}|{id:string;proof:Proof;witness:Witness;reason?:undefined};
-  async function evaluate(gs:Fixture[],now:number,board:Row|null,seal:boolean):Promise<Evaluated[]> {
+  type Evaluated={id:string;reason:string;proof?:undefined;displayProof?:Proof}|{id:string;proof:Proof;witness:Witness;reason?:undefined;displayProof?:undefined};
+  async function evaluate(gs:Fixture[],now:number,board:Row|null,seal:boolean,allowDisplay=false):Promise<Evaluated[]> {
     if(!gs.length)return [];
     if(!board)return gs.map(g=>({id:g.id,reason:"Waiting for a fresh NFL board"}));
     const [source,events]=await Promise.all([loadSources(gs),schedule()]);
     return gs.map(g=>{
-      try{
-        const witness=source(g),{rows,run}=witness;
+      let witness:Witness|undefined;
+      const prove=(displayOnly:boolean)=>{
+        const {rows,run}=witness!;
         const card=assemble(g,rows.find(r=>r.dataset==="daily_slate")!.row,run,
-          rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),board,exactEvent(g,events),now,seal,week,WEEK_HASH);
-        const body={card,refs:refs(witness)};
-        return {id:g.id,proof:{...body,hash:digest(body)},witness};
+          rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),board,exactEvent(g,events),now,seal,week,WEEK_HASH,displayOnly);
+        const body={card,refs:refs(witness!)};
+        return {...body,hash:digest(body)};
+      };
+      try{
+        witness=source(g);
+        return {id:g.id,proof:prove(false),witness};
       }catch(error){
         const reason=error instanceof Error && /^(Native|Builder|Market|Missing|Incomplete|Board|Waiting|Schedule|Stale|Quote|Insufficient|Unpaired|Latest|Conflicting|Slate|ESPN)/.test(error.message)
           ? error.message : "Unverified NFL inputs";
+        // Only the reader can produce this separate display object. Do not
+        // replace operational pending receipts or use it for a seal.
+        if(allowDisplay && !seal && witness && now<Date.parse(g.tip)) {
+          try {return {id:g.id,reason,displayProof:prove(true)};} catch { /* Preserve original failure. */ }
+        }
         return {id:g.id,reason};
       }
     });
@@ -206,7 +216,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     if(archiveOnly&&!finals.length)return null;
     const closed=new Set([...finals,...legacy].map(c=>c.gameId));
     const gs=week.games.filter(g=>!closed.has(g.id));
-    const open=gs.filter(g=>now<gradeWindow(g.tip).decision);
+    const open=gs.filter(g=>now<Date.parse(g.tip));
     const live=enabled()&&active()&&!!activatedAt;
     const current=!archiveOnly && etDate(now)===date && (preview()||live) && open.length>0;
     let prepared:Evaluated[]=[];
@@ -218,7 +228,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
         // references in two independent dictionaries on the saved board.
         const board=saved && restoreFootballPublicDisplay(saved);
         stage="pregame evidence";
-        prepared=await evaluate(open,now,board,false);
+        prepared=await evaluate(open,now,board,false,true);
       } catch(error) {
         // Keep failures visible without exposing SQL, receipts or provider errors.
         const timeout=error instanceof Error && error.name==="TimeoutError";
@@ -234,12 +244,19 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
       if(expiresAt<=Date.now() || (checkpoint && Date.parse(card.confirmedAt)<from) || (live && activatedAt && card.confirmedAt<activatedAt))return [];
       return [{...publicCard(card),expiresAt,proof:c.proof.hash}];
     });
+    const displayPendingPreviews=prepared.flatMap(c=>{
+      const proof=c.displayProof || c.proof;
+      if(!proof || pending.some(p=>p.gameId===c.id))return [];
+      const card=proof.card,expiresAt=displayPreviewExpiry(Date.parse(card.tipoff),Date.parse(card.confirmedAt));
+      if(expiresAt<=Date.now() || (checkpoint && Date.parse(card.confirmedAt)<from) || (live && activatedAt && card.confirmedAt<activatedAt))return [];
+      return [{...publicCard(card),expiresAt,proof:proof.hash,displayOnly:true as const}];
+    });
     const unavailable=gs.filter(g=>!pending.some(p=>p.gameId===g.id)).map(g=>({gameId:g.id,
       reason:now>gradeWindow(g.tip).deadline?"No verified pregame lock":now>=gradeWindow(g.tip).decision?"No verified decision yet":prepared.find(c=>c.id===g.id)?.reason
         || (!live&&!preview()?"Awaiting activation":"Waiting for fresh pregame inputs")}));
     return {...(checkpoint ? {contextReceipt:{date:week.date,hash:WEEK_HASH,frozenAt:checkpoint.frozenAt,
         games:week.games.map(({id,tip,away,home})=>({id,tip,away,home}))}} : {}),policy:NFL_ASTRA,earliestEffectiveAt:iso(from),activatedAt,preview:preview(),hash:NFL_ASTRA_HASH,contextHash:WEEK_HASH,
-      archiveOnly,enabled:!archiveOnly&&(live||preview()),decisions:finals,pendingAdjustedGrades:pending,unavailable};
+      archiveOnly,enabled:!archiveOnly&&(live||preview()),decisions:finals,pendingAdjustedGrades:pending,displayPendingPreviews,unavailable};
   }
 
 

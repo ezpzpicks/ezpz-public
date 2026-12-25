@@ -115,6 +115,28 @@ test("no proxy, stale depth, team, conflicting history, unmatched public quote, 
   assert.throws(()=>evidence.reprice({...v.g,home_rest:11},v.native,3,45));
   assert.throws(()=>evidence.reprice(v.g,{...v.native,"Total Model JSON":"{}"},3,45));
 });
+function laggedBoard(x){
+  const board=structuredClone(x.board);
+  for(const rows of [board.trendPlays,board.footballWeeklyMarket.trendPlays])for(const r of rows){
+    const first=r.movementHistory[0];
+    Object.assign(r,{updatedAt:first.snapshotTime,line:first.line,betsPct:first.betsPct,moneyPct:first.moneyPct,odds:first.odds,movementHistory:[first]});
+  }
+  return board;
+}
+test("display-only NFL preview reprices a lagging board from the actual paired raw quote, never creates a lock",()=>{
+  const x=fixture(), board=laggedBoard(x), now=x.obs+1000;
+  const preview=(b=board,clock=now)=>evidence.assemble(x.g,x.native,x.run,x.raw,b,x.event,clock,false,evidence.week,model.WEEK_HASH,true);
+  assert.throws(()=>evidence.assemble(x.g,x.native,x.run,x.raw,board,x.event,now,false),/Market display clock/);
+  const result=preview();
+  assert.deepEqual(result.projections,packet(x,false).projections);
+  assert.equal(result.confirmedAt,iso(x.obs));
+  assert.throws(()=>evidence.assemble(x.g,x.native,x.run,x.raw,board,x.event,now,true,evidence.week,model.WEEK_HASH,true),/cannot seal/);
+  assert.throws(()=>preview(board,Date.parse(x.g.tip)),/outside the pregame window/);
+  const bad=structuredClone(board);bad.trendPlays[0].betsPct=49;
+  assert.throws(()=>preview(bad),/Market display clock/);
+  const mixed=structuredClone(board);mixed.trendPlays[0]=x.board.trendPlays[0];
+  assert.throws(()=>preview(mixed),/Market display clock/);
+});
 for (const date of [evidence.week.date,"2026-12-14","2026-12-17"]) test("real producer, preview, activation, atomic seals, immutable publication and no replay "+date,async()=>{
   const dynamic=date==="2026-12-17";
   const day=evidence.contextForDate(date)??{...evidence.week,date,week:15,cutoff:date,priorThrough:"2026-12-14",
@@ -161,6 +183,23 @@ for (const date of [evidence.week.date,"2026-12-14","2026-12-17"]) test("real pr
     assert.equal(conflict.pendingAdjustedGrades.length,0);
     assert.equal(conflict.unavailable.find(r=>r.gameId===x.g.id).reason,"Market display history conflict");
     chart.at(-1)[2]="";
+    pending.readNflBoardForPending=async()=>laggedBoard(x);
+    const lag=await read();
+    assert.equal(lag.pendingAdjustedGrades.length,0);
+    assert.equal(lag.displayPendingPreviews.length,1);
+    assert.equal(lag.displayPendingPreviews[0].displayOnly,true);
+    assert.deepEqual(lag.displayPendingPreviews[0].projections,preview.pendingAdjustedGrades[0].projections);
+    now=cut+1000;
+    const afterCutoff=await read();
+    assert.equal(afterCutoff.pendingAdjustedGrades.length,0);
+    assert.equal(afterCutoff.displayPendingPreviews.length,1);
+    assert.equal(afterCutoff.decisions.length,0);
+    now=tip-1;
+    assert.equal((await read()).displayPendingPreviews.length,1);
+    now=tip;
+    assert.equal((await read()).displayPendingPreviews.length,0);
+    now=at+1000;
+    pending.readNflBoardForPending=async()=>saved;
     assert.equal(count("Sealed"),0);
     process.env.VERCEL_ENV="production";process.env.EZPZ_NFL_ASTRA_MODE="live";
     now=build-1000;await store.publishAstra();await store.publishAstra();assert.equal(count("Activation"),1);

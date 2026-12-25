@@ -4,9 +4,18 @@ import type { NflGradeMarket } from "../lib/nflPublicGrades";
 import type { NflAstraProjection } from "../lib/nflAstra";
 type ReceiptMarket=Omit<NflGradeMarket,"grade"> & {grade:"A"|"B"|"Primary"};
 export type Card={gameId:string;away:string;home:string;date:string;tipoff:string;source:string;publishedAt:string;confirmedAt:string;markets:ReceiptMarket[];policy?:string;proof?:string;hash?:string;contextHash?:string;projections?:NflAstraProjection[];evidence?:{builder:{build:string;phase:string};market:{source:string;paired:number};cutoff:string;homeLine:number;total:number}};
-export type PendingCard=Omit<Card,"publishedAt"|"source"> & {expiresAt:number};
+export type PendingCard=Omit<Card,"publishedAt"|"source"> & {expiresAt:number;displayOnly?:true};
 export type ContextReceipt={date:string;hash:string;frozenAt:string;games:Array<{id:string;tip:string;away:string;home:string}>};
-export type Result={contextReceipt?:ContextReceipt;policy?:string;preview?:boolean;unavailable?:{gameId:string;reason:string}[];date:string;decisions:Card[];pendingAdjustedGrades?:PendingCard[];enabled:boolean};
+export type Result={contextReceipt?:ContextReceipt;policy?:string;preview?:boolean;unavailable?:{gameId:string;reason:string}[];date:string;decisions:Card[];pendingAdjustedGrades?:PendingCard[];displayPendingPreviews?:PendingCard[];enabled:boolean};
+// UI only. The Work/publisher API continues to use pendingAdjustedGrades and
+// decisions exclusively; displayPendingPreviews cannot imply a locked grade.
+export function nflPendingForDisplay(view:Result|null|undefined,now:number) {
+  if(!view?.enabled)return [];
+  const verified=(view.pendingAdjustedGrades||[]).filter(c=>!c.displayOnly && c.expiresAt>now && now<Date.parse(c.tipoff));
+  const preview=(view.displayPendingPreviews||[]).filter(c=>c.displayOnly===true && c.expiresAt>now && now<Date.parse(c.tipoff)
+    && !verified.some(p=>p.gameId===c.gameId));
+  return [...verified,...preview];
+}
 export function useNflGradeDecisions(date?:string) {
   const [result,setResult]=useState<Result|null>(null),[error,setError]=useState(false);
   useEffect(()=>{

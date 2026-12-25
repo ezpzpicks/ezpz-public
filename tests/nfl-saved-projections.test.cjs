@@ -12,7 +12,8 @@ let displayFinals=[];
 require("../app/SlateDisplayFinals.tsx").useSlateDisplayFinals=()=>displayFinals;
 const Board=require("../app/NcaafModelBoard.tsx").default;
 const day="2026-12-19";
-require("../app/usePendingGradeClock.ts").usePendingGradeClock=()=>Date.parse("2026-12-25T15:28:00Z");
+let now=Date.parse("2026-12-25T15:28:00Z");
+require("../app/usePendingGradeClock.ts").usePendingGradeClock=()=>now;
 const game=(id,away,home,a,h,overrides={})=>({
   "Game ID":id,Date:day,"Away Team":away,"Home Team":home,"Game Time":"2026-12-20T01:20:00Z",
   "Projected Away":a,"Projected Home":h,"Spread Pick":away+" +3","Total Pick":"Under 56.5",
@@ -23,10 +24,10 @@ const dec19=[
   game("2026_15_CHI_BUF","CHI","BUF","27.2","29.5"),
   game("2026_15_SEA_PHI","SEA","PHI","26.0","17.3")
 ];
-const show=(rows,{date=day,decisions=[],error=false,stale=false,finals=[],contextReceipt,pending=[],unavailable=[]}={})=>{
+const show=(rows,{date=day,decisions=[],error=false,stale=false,finals=[],contextReceipt,pending=[],display=[],unavailable=[]}={})=>{
   displayFinals=finals;
   gradeView={error,view:error?null:{date,policy:NFL_ASTRA,contextReceipt:contextReceipt||{date,games:[]},enabled:true,
-    decisions,pendingAdjustedGrades:pending,unavailable}};
+    decisions,pendingAdjustedGrades:pending,displayPendingPreviews:display,unavailable}};
   return renderToStaticMarkup(React.createElement(Board,{sport:"NFL",fullSlate:true,rows,groups:[],today:date,boardStale:stale}));
 };
 test("dated completed Bears–Bills and Seahawks–Eagles regain archived scores and lines without grades",()=>{
@@ -166,4 +167,40 @@ test("live Christmas production fixture retains all three actual saved forecasts
     assert.ok(card.textContent.includes(row["Total Pick"]));
     assert.doesNotMatch(card.textContent,/Graded Play|Grade A|Market display clock/);
   }
+});
+
+test("qualifying display-only preview shows Pending until kickoff, final/nonqualifier takes precedence",()=>{
+  const date="2026-12-25", tip="2026-12-25T18:00:00Z", id="401873141", original=now;
+  const row=game(id,"GB","CHI","22.5","26.6",{Date:date,"Game Time":"1:00 PM",Completed:"FALSE",Status:"STATUS_SCHEDULED",
+    "Build At":"2026-12-25T13:08:31Z","Build Phase":"early","Build Policy":"nfl-auto-rotowire-v1"});
+  const contextReceipt={date,hash:"a".repeat(64),frozenAt:"2026-12-25T05:27:02Z",games:[{id,tip,away:"GB",home:"CHI"}]};
+  const spread={market:"Spread",side:"CHI",line:-3.5,edge:2,projection:5.5,probability:0.56,qualified:true,push:0},
+    total={market:"Total",side:"Over",line:47.5,edge:0.5,projection:48,probability:0.51,qualified:false,push:0};
+  const preview={gameId:id,date,away:"GB",home:"CHI",tipoff:tip,expiresAt:Date.parse(tip),displayOnly:true,
+    confirmedAt:"2026-12-25T17:45:00Z",policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:contextReceipt.hash,
+    proof:"1".repeat(64),evidence:{market:{source:"ScoresAndOdds",paired:4},homeLine:-3.5,total:47.5,builder:{phase:"pregame"}},
+    markets:[{...spread,grade:"Primary"}],projections:[spread,total]};
+  const opts={date,contextReceipt,display:[preview]};
+  try {
+    now=Date.parse(tip)-1000;
+    const s=show([row],opts);
+    assert.match(s,/Pending preview/);
+    assert.match(s,/CHI -3\.5/);
+    assert.doesNotMatch(s,/Graded Play/);
+    const GradeBoard=require("../app/NflGradedPlays.tsx").default;
+    const grades=()=>renderToStaticMarkup(React.createElement(GradeBoard,{date,slate:[row],boardStale:false}));
+    assert.match(grades(),/Pending Grade/);assert.doesNotMatch(grades(),/Graded Play ·/);
+    const nonqualifying={...preview,markets:[],projections:[{...spread,qualified:false,edge:0.5,projection:4},total]};
+    assert.doesNotMatch(show([row],{...opts,display:[nonqualifying]}),/class="nflAstraLabel">Spread<span>Pending/);
+    assert.doesNotMatch(grades(),/Pending Grade/);
+    const {displayOnly,expiresAt,...base}=preview;
+    const final={...base,confirmedAt:"2026-12-25T17:44:00Z",publishedAt:"2026-12-25T17:46:00Z"};
+    assert.match(show([row],{...opts,decisions:[final]}),/Graded Play/);
+    assert.doesNotMatch(show([row],{...opts,decisions:[final]}),/Pending preview/);
+    assert.doesNotMatch(show([row],{...opts,display:[{...preview,expiresAt:Date.parse(tip)+1}]}),/Pending preview/);
+    assert.doesNotMatch(show([{...row,Status:"STATUS_IN_PROGRESS"}],opts),/Pending preview/);
+    now=Date.parse(tip);
+    assert.doesNotMatch(show([row],opts),/Pending preview|Graded Play/);
+    assert.doesNotMatch(grades(),/Pending Grade/);
+  } finally {now=original;}
 });

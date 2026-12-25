@@ -6,7 +6,7 @@ import { TeamLogoName } from "./TeamLogoName";
 import { displayFinalForRow } from "../lib/slateDisplayFinals";
 import { useSlateDisplayFinals } from "./SlateDisplayFinals";
 import { nflTrendTeamKey as team } from "../lib/nflTrendIdentity";
-import type { Card, PendingCard, Result, ContextReceipt } from "./useNflGradeDecisions";
+import { nflPendingForDisplay, type Card, type PendingCard, type Result, type ContextReceipt } from "./useNflGradeDecisions";
 
 type Row=Record<string,string>;
 const signed=(line:number)=>line>0?"+"+line:String(line);
@@ -27,7 +27,7 @@ export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
     && (/(?:Z|[+-]\d\d:\d\d)$/.test(time)?Date.parse(time)===Date.parse(c.tipoff):eastern(c.tipoff).toLowerCase()===time.toLowerCase())
     && /^[a-f0-9]{64}$/.test(c.proof||"") && c.evidence?.market?.source==="ScoresAndOdds"
     && c.evidence.market.paired>=2 && c.projections?.length===2
-    && ("expiresAt" in c ? c.expiresAt<=Date.parse(c.tipoff)-900000 && c.expiresAt>Date.parse(c.confirmedAt)
+    && ("expiresAt" in c ? c.expiresAt<=Date.parse(c.tipoff)-(c.displayOnly===true?0:900000) && c.expiresAt>Date.parse(c.confirmedAt)
       : Date.parse(c.publishedAt)>=Date.parse(c.tipoff)-900000 && Date.parse(c.publishedAt)<=Date.parse(c.tipoff)-720000)
     && c.projections[0].market==="Spread" && c.projections[1].market==="Total"
     && c.markets.length===c.projections.filter(p=>p.qualified).length && c.projections.every(p=>
@@ -67,7 +67,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
   const published=view?.decisions.filter(c=>c.gameId===receiptRow["Game ID"])||[];
   const pending=view?.enabled && !stale && !final && !status && row.Completed==="FALSE"
     && !/delay|cancel|postpon|live|suspend/i.test(row.Status||"")
-    ?view.pendingAdjustedGrades?.filter(c=>c.gameId===id && c.expiresAt>now && now<Date.parse(c.tipoff)-900000)||[]:[];
+    ?nflPendingForDisplay(view,now).filter(c=>c.gameId===id):[];
   const choices=published.length?published:pending;
   const c=unique && choices.length===1 && matchesAstra(choices[0],receiptRow,view?.contextReceipt) ? choices[0] : undefined;
   // A validated saved forecast can remain visible while the Astra receipt is unavailable.
@@ -87,6 +87,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
       {hasFinal&&<strong>{i?finalHome:finalAway}</strong>}
     </div>)}
     {c && c.evidence ? <>
+      {"expiresAt" in c && c.displayOnly===true && <p className="nbaSmall">Pending preview · Quote {eastern(c.confirmedAt)} ET · Not locked</p>}
       <div className="nflAstraMarkets">{c.projections!.map(p=><section key={p.market} aria-label={p.market+" projection"}>
         <div className="nflAstraLabel">{p.market}{p.qualified&&<span>{published.length ? "Graded Play" : "Pending"}</span>}</div>
         <strong>{p.side==="Pass"?"No side":p.side+" "+(p.market==="Spread"?signed(p.line):p.line)}</strong>
