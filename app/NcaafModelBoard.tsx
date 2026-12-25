@@ -3,7 +3,7 @@ import { ncaafDisplayLine,ncaafLineAge,ncaafLineMarket,type NcaafLine } from "..
 import NcaafProgressiveCard, { progressiveRow, checkedSpread } from "./NcaafProgressiveCard";
 import { eligibleDay } from "../lib/ncaafProgressive";
 import { NFL_ASTRA, nflAstraContextHash } from "../lib/nflAstraPolicy";
-import NflAstraCard from "./NflAstraCard";
+import NflAstraCard, { savedNflProjectionReady } from "./NflAstraCard";
 import { projectionGradeDecision,projectionMarketBadge,type GradeSources,type GradeBadge } from "../lib/projectionGradeBadge";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import { usePendingGradeClock } from "./usePendingGradeClock";
@@ -83,7 +83,7 @@ function MatchupGrade({ context, market, row }: { context: NcaafMatchupContext; 
     </details>
   </div>;
 }
-function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gradeSources, now, scoreboard, savedNflFallback = false }: { savedNflFallback?: boolean; scoreboard?:NcaafLine; gradeSources?:GradeSources; now:number; group: Group; sport: Sport; qualifiedOnly?: boolean; tracker: Row[]; today?: string }) {
+function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gradeSources, now, scoreboard, savedNflFallback = false, savedNflLiveFallback = false }: { savedNflFallback?: boolean; savedNflLiveFallback?: boolean; scoreboard?:NcaafLine; gradeSources?:GradeSources; now:number; group: Group; sport: Sport; qualifiedOnly?: boolean; tracker: Row[]; today?: string }) {
   const saved = group.row || {};
   const finals = useSlateDisplayFinals();
   const final = sport === "NFL" ? displayFinalForRow(finals, saved) : undefined;
@@ -101,9 +101,9 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     && (!tracking.final_pregame || (lead >= 600000 && lead <= 1200000));
   const archivedLabel = historical ? verified ? pregameAdjustmentLabel(tracking.final_pregame,tracking.published_at)
     : missingPregameAdjustment : undefined;
-  const useSavedBaseline = savedNflFallback && !verified;
+  const useSavedBaseline = savedNflLiveFallback || (savedNflFallback && !verified);
   const row = useSavedBaseline ? saved : displayed, pair = teams(row, group.game);
-  const historyLabel = savedNflFallback ? "Saved forecast · Not a verified Astra snapshot" : archivedLabel;
+  const historyLabel = savedNflLiveFallback ? "Saved projection · Astra update pending" : savedNflFallback ? "Saved forecast · Not a verified Astra snapshot" : archivedLabel;
   const hideOverlay = !useSavedBaseline && historical && Boolean(source["Market Tracking JSON"]) && !verified;
   const standalone = sport === "NCAAF" && (row["Projection Engine"] === NCAAF_STANDALONE_MODEL
     || row["Model Version"] === NCAAF_STANDALONE_TRACKING_MODEL);
@@ -213,7 +213,7 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     {context ? <p className="nbaSmall">SP+ inputs captured {time(context.factors.observed_at)}</p> : null}
   </article>;
   return <CompactMatchup astra={sport==="NFL" && !qualifiedOnly && row.Date >= "2026-12-13"} historyLabel={historyLabel} id={row["Game ID"] || group.game} sport={sport} away={pair.away} home={pair.home} awayScore={hideOverlay ? null : savedNumber(row["Projected Away"])} homeScore={hideOverlay ? null : savedNumber(row["Projected Home"])} awayAdjustment={hideOverlay ? undefined : adjustments?.awayScore} homeAdjustment={hideOverlay ? undefined : adjustments?.homeScore}
-    time={time(group.time)} status={gameStatus || (scoreboard && !hasForecast ? "Projection only" : hasForecast ? "Preview" : "Pending")}
+    time={time(group.time)} status={gameStatus || (scoreboard && !hasForecast ? "Projection only" : hasForecast ? savedNflLiveFallback ? "Saved projection" : "Preview" : "Pending")}
     markets={hasForecast || qualifiedOnly ? markets.map(market => fallback(market.name) ?? ({name:market.name, badge:market.badge, selection:market.selection || "No market line",
       ...(!qualifiedOnly && (standalone || row["Model Version"]===trackingModelVersion(sport,true)) ? {projection:market.model,adjustment:market.adjustment} : {}),
       detail:market.edge == null ? "Edge unavailable" : `${Math.abs(market.edge).toFixed(1)} pt edge`,
@@ -263,12 +263,13 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
       (!view || view.decisions.some(c=>c.gameId===receiptId&&c.projections) || (view.policy===NFL_ASTRA && !view.decisions.some(c=>c.gameId===receiptId&&!c.projections)))) {
       const row=group.row;
       const unique=rows.filter(r=>r["Game ID"]===row["Game ID"]).length===1;
-      const archived=unique && !!row["Game ID"] && !!today && (row.Date || row["Game Date"])===today
+      const archived=unique && (nflFinal || status(row)==="Final") && !!row["Game ID"] && !!today && (row.Date || row["Game Date"])===today
         && [row["Projected Away"],row["Projected Home"]].every(score=>(numeric(score) ?? -1)>=0);
+      const liveFallback=unique && !nflFinal && status(row)!=="Final" && savedNflProjectionReady(row,today,view?.contextReceipt,now);
       return <NflAstraCard key={row["Game ID"]||group.game} row={row} time={time(group.time)}
         status={status(group.row)} view={view} error={error} now={now} stale={!!boardStale}
-        unique={unique} savedForecast={archived ? <ForecastCard sport="NFL" group={group} tracker={[]}
-          today={today} now={now} savedNflFallback /> : undefined}/>;
+        unique={unique} savedForecast={archived || liveFallback ? <ForecastCard sport="NFL" group={group} tracker={[]}
+          today={today} now={now} savedNflFallback savedNflLiveFallback={liveFallback} /> : undefined}/>;
     }
     const identity = group.row;
     const presentationGroup = line && identity ? {...group, plays:[], row:{

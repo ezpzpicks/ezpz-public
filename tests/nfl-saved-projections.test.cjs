@@ -12,6 +12,7 @@ let displayFinals=[];
 require("../app/SlateDisplayFinals.tsx").useSlateDisplayFinals=()=>displayFinals;
 const Board=require("../app/NcaafModelBoard.tsx").default;
 const day="2026-12-19";
+require("../app/usePendingGradeClock.ts").usePendingGradeClock=()=>Date.parse("2026-12-25T15:28:00Z");
 const game=(id,away,home,a,h,overrides={})=>({
   "Game ID":id,Date:day,"Away Team":away,"Home Team":home,"Game Time":"2026-12-20T01:20:00Z",
   "Projected Away":a,"Projected Home":h,"Spread Pick":away+" +3","Total Pick":"Under 56.5",
@@ -22,10 +23,10 @@ const dec19=[
   game("2026_15_CHI_BUF","CHI","BUF","27.2","29.5"),
   game("2026_15_SEA_PHI","SEA","PHI","26.0","17.3")
 ];
-const show=(rows,{date=day,decisions=[],error=false,stale=false,finals=[]}={})=>{
+const show=(rows,{date=day,decisions=[],error=false,stale=false,finals=[],contextReceipt,pending=[],unavailable=[]}={})=>{
   displayFinals=finals;
-  gradeView={error,view:error?null:{date,policy:NFL_ASTRA,contextReceipt:{date,games:[]},enabled:true,
-    decisions,pendingAdjustedGrades:[]}};
+  gradeView={error,view:error?null:{date,policy:NFL_ASTRA,contextReceipt:contextReceipt||{date,games:[]},enabled:true,
+    decisions,pendingAdjustedGrades:pending,unavailable}};
   return renderToStaticMarkup(React.createElement(Board,{sport:"NFL",fullSlate:true,rows,groups:[],today:date,boardStale:stale}));
 };
 test("dated completed Bears–Bills and Seahawks–Eagles regain archived scores and lines without grades",()=>{
@@ -43,7 +44,7 @@ test("a completed archived row with an unverified overlay shows the saved baseli
   assert.match(s,/24\.3/);
   assert.doesNotMatch(s,/>99(?:\.0)?<|Graded Play|Grade A/);
 });
-test("unstarted, in-progress, duplicate, misdated and scoreless rows cannot use the fallback",()=>{
+test("unverified unstarted, in-progress, duplicate, misdated and scoreless rows cannot use the fallback",()=>{
   for(const rows of [
     [{...dec19[0],Completed:"FALSE",Status:"STATUS_SCHEDULED"}],
     [{...dec19[0],Completed:"FALSE",Status:"STATUS_IN_PROGRESS"}],
@@ -112,4 +113,57 @@ test("read-only public replay shows all 15 archived Astra projections with uncha
     }
   }
   assert.equal(hashes.size,1);
+});
+
+const christmasFile=process.env.NFL_DISPLAY_PRODUCTION_FIXTURE;
+test("saved native pregame forecast stays visible on a market clock conflict, never a grade",()=>{
+  const date="2026-12-25", tip="2026-12-25T18:00:00Z", id="401873141";
+  const row=game(id,"Green Bay Packers","Chicago Bears","22.5","26.6",{
+    Date:date,"Game Time":"1:00 PM",Completed:"FALSE",Status:"STATUS_SCHEDULED",
+    "Build At":"2026-12-25T13:08:31Z","Build Phase":"early","Build Policy":"nfl-auto-rotowire-v1",
+    "Spread Pick":"CHI -3.5","Total Pick":"Over 47.5","Spread Edge":"0.56","Total Edge":"1.56",
+    "Market Home Spread":"-3.5","Market Total":"47.5"});
+  const contextReceipt={date,hash:"a".repeat(64),frozenAt:"2026-12-25T05:27:02Z",
+    games:[{id,tip,away:"GB",home:"CHI"}]};
+  const opts={date,contextReceipt,unavailable:[{gameId:id,reason:"Market display clock, line or split conflict"}]};
+  const s=show([row],opts);
+  assert.match(s,/Saved projection · Astra update pending/);
+  assert.match(s,/>22\.5</); assert.match(s,/>26\.6</);
+  assert.match(s,/CHI -3\.5/); assert.match(s,/Over 47\.5/);
+  assert.match(s,/data-primary="false"/);
+  assert.doesNotMatch(s,/Graded Play|Grade A|Model probability|Awaiting inputs/);
+  assert.match(show([{...row,Status:"STATUS_IN_PROGRESS"}],opts),/Saved projection · Astra update pending/);
+  for(const rows of [
+    [row,row], [{...row,Date:"2026-12-24"}], [{...row,"Home Team":"NYG"}],
+    [{...row,"Game Time":"2:00 PM"}], [{...row,"Build At":tip}],
+    [{...row,"Build At":"invalid"}], [{...row,"Build Policy":"unknown"}],
+    [{...row,"Projected Away":""}], [{...row,Status:"STATUS_POSTPONED"}]
+  ]) assert.doesNotMatch(show(rows,opts),/Saved projection · Astra update pending/);
+  assert.doesNotMatch(show([row],{...opts,contextReceipt:{...contextReceipt,games:[...contextReceipt.games,...contextReceipt.games]}}),/Saved projection · Astra update pending/);
+  const receipt={gameId:id,date,away:"GB",home:"CHI",tipoff:tip,expiresAt:Date.parse(tip)-900000,
+    confirmedAt:"2026-12-25T15:00:00Z",policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:contextReceipt.hash,
+    proof:"1".repeat(64),evidence:{market:{source:"ScoresAndOdds",paired:4},homeLine:-3.5,total:47.5,builder:{phase:"early"}},
+    markets:[],projections:[{market:"Spread",side:"CHI",line:-3.5,edge:0.5,projection:4,probability:0.51,qualified:false},
+      {market:"Total",side:"Over",line:47.5,edge:0.5,projection:48,probability:0.51,qualified:false}]};
+  const current=show([row],{...opts,pending:[receipt]});
+  assert.match(current,/class="nflAstra"/);
+  assert.doesNotMatch(current,/Saved projection · Astra update pending/);
+});
+test("live Christmas production fixture retains all three actual saved forecasts", {skip:!christmasFile},()=>{
+  const {rows,view}=JSON.parse(fs.readFileSync(christmasFile,"utf8"));
+  const s=show(rows,{date:view.date,contextReceipt:view.contextReceipt,unavailable:view.unavailable});
+  const {document}=require("linkedom").parseHTML(s);
+  const cards=[...document.querySelectorAll(".astraSlateTile")];
+  assert.equal(cards.length,3);
+  for(const row of rows){
+    const card=cards.find(c=>c.getAttribute("data-game-id")===row["Game ID"]);
+    assert.ok(card);
+    assert.equal(card.getAttribute("data-primary"),"false");
+    assert.ok(card.textContent.includes("Saved projection · Astra update pending"));
+    assert.ok(card.textContent.includes(Number(row["Projected Away"]).toFixed(1)));
+    assert.ok(card.textContent.includes(Number(row["Projected Home"]).toFixed(1)));
+    assert.ok(card.textContent.includes(row["Spread Pick"]));
+    assert.ok(card.textContent.includes(row["Total Pick"]));
+    assert.doesNotMatch(card.textContent,/Graded Play|Grade A|Market display clock/);
+  }
 });
