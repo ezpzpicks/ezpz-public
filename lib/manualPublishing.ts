@@ -4,6 +4,9 @@ import type { McpSport } from "./ezpzMcpPicks";
 import { readNcaamWorkGradeView } from "./ncaamWorkGradeView";
 import { readNbaPaperSlate } from "./nbaPaperGradeStore";
 import { readPublishedAstraDate } from "./nflAstraStore";
+import { eventMatches, same as sameNflTeams } from "./nflAstraEvidence";
+import { etDate } from "./nflPublicGrades";
+import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import { NBA_COMBINED_SPREAD_POLICY } from "./nbaCombinedSpreadGrade";
 import { NFL_ASTRA } from "./nflAstraPolicy";
@@ -45,9 +48,19 @@ export async function exactGrade(sport:PublicationSport,date:string,id:string,ma
     if(process.env.EZPZ_NFL_ASTRA_MODE!=="live"||process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED==="1")fail("NFL grades disabled");
     const r=one((await readPublishedAstraDate(date)).filter(r=>r.gameId===id&&r.policy===NFL_ASTRA));
     const m=one(r.markets.filter(m=>m.market===market&&m.grade==="Primary"));
-    const games=await readTursoDatasetByDateKeys("NFL","schedule",[date]);
-    const g=one(games.filter(g=>g["Game ID"]===id||g["Game ID"]===r.nativeId));
-    if(!scheduled(g,r.tipoff))fail("NFL game identity or pregame status unavailable");
+    // The native NFL schedule is a time-only builder input, not current game
+    // status evidence. Reuse the same strict ESPN schedule and identity check
+    // as the verified Astra lock, then separately require actual pregame time.
+    const frozen=r.evidence.event, neutral=frozen?.["Neutral Site"];
+    if(!frozen||!["TRUE","FALSE"].includes(neutral)||r.date!==date||etDate(Date.now())!==date||
+      !Number.isFinite(Date.parse(r.tipoff))||Date.now()>=Date.parse(r.tipoff))
+      fail("NFL game identity or pregame status unavailable");
+    const fixture={id:r.gameId,away:r.away,home:r.home,tip:r.tipoff,neutral:neutral==="TRUE"?1:0};
+    if(!eventMatches(fixture,frozen,{date}))fail("NFL frozen game identity unavailable");
+    const games=await loadFootballWeekSchedule("NFL",date,date,true);
+    const g=one(games.filter(g=>g["Game ID"]===id||sameNflTeams(fixture,g["Away Team"],g["Home Team"])));
+    if(!eventMatches(fixture,g,{date})||Date.now()>=Date.parse(r.tipoff))
+      fail("NFL game identity or pregame status unavailable");
     return {away:r.away,home:r.home,start:r.tipoff,side:m.side,line:m.line,quoteAt:r.confirmedAt,sealedAt:r.publishedAt,policy:r.policy};
   }
   // Read the same saved, verified stand-alone receipt used by the public NCAAF tile.
