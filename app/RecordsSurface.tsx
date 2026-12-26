@@ -1,30 +1,33 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
+import { summarizePerformance, performanceUnit } from "../lib/recordPerformance";
 import { recordResult } from "../lib/currentRecordEra";
 import { lateWorkDate, lateWorkRecordRows, type LateResult } from "../lib/nflLateWorkProps";
 
-type ResultRow = {id:string;date:string;game?:string;selection:string;market:string;grade?:string;result:string;basis?:string};
+type ResultRow = {id:string;date:string;game?:string;selection:string;market:string;grade?:string;result:string;basis?:string;odds?:number|null;netUnits?:number|null};
 
-export function LeagueResults({rows,empty}:{rows:ResultRow[];empty:string}) {
+export function LeagueResults({rows,empty,standard=false}:{rows:ResultRow[];empty:string;standard?:boolean}) {
   const results=rows.map(row=>({...row,outcome:recordResult(row.result)}));
-  const count=(result:ReturnType<typeof recordResult>)=>results.filter(r=>r.outcome===result).length;
-  const w=count("W"),l=count("L"),p=count("P"),pending=count("Pending"),voids=count("VOID");
+  const {wins:w,losses:l,pushes:p,pending,voids,units,roi,winPct,estimated}=summarizePerformance(results,standard);
   const label={W:"Win",L:"Loss",P:"Push",VOID:"Void",Pending:"Pending"} as const;
-  if(!rows.length)return <p className="currentRecordNote">{empty}</p>;
+
   return <>
     <div className="officialRecordSummary" aria-label="Results summary">
       <div><span>Record</span><strong>{w}–{l}–{p}</strong></div>
-      <div><span>Win rate</span><strong>{w+l ? (100*w/(w+l)).toFixed(1)+"%" : "—"}</strong></div>
+      <div><span>Win rate</span><strong>{winPct===null ? "N/A" : winPct.toFixed(1)+"%"}</strong></div>
+      <div><span>{estimated?"Est. units":"Units"}</span><strong>{units>=0?"+":""}{units.toFixed(2)}u</strong></div>
+      <div><span>{estimated?"Est. ROI":"ROI"}</span><strong>{roi===null?"N/A":(roi>=0?"+":"")+roi.toFixed(1)+"%"}</strong></div>
       <div><span>Pending</span><strong>{pending}</strong></div>
       {voids>0 && <div><span>Void</span><strong>{voids}</strong></div>}
     </div>
-    <details className="officialHistory"><summary>Results ({results.length})</summary>
+    <p className="currentRecordNote">1 unit risk per pick. {standard?"Graded plays use simulated -110.":"Recorded prop prices used where available."}{estimated? ` Estimated at -110 for ${estimated} winning pick(s) with no recorded price.`:""}</p>
+    {!rows.length ? <p className="currentRecordNote">{empty}</p> : <details className="officialHistory"><summary>Results ({results.length})</summary>
       {[...results].sort((a,b)=>b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map(r=>
         <article className="officialRecordCard" key={r.id}>
           <div><strong>{r.selection}</strong><p>{r.date} · {[r.game,r.market,r.grade,r.basis].filter(Boolean).join(" · ")}</p></div>
-          <div className="officialRecordOutcome"><span className="officialResult" data-result={r.outcome==="Pending"?"PENDING":r.outcome}>{label[r.outcome]}</span></div>
+          <div className="officialRecordOutcome"><span className="officialResult" data-result={r.outcome==="Pending"?"PENDING":r.outcome}>{label[r.outcome]}</span>{(() => {const v=performanceUnit(r,standard);return v.units===null?null:<small>{v.estimated?"Est. ":""}{v.units>0?"+":""}{v.units.toFixed(2)}u</small>})()}</div>
         </article>)}
-    </details>
+    </details>}
   </>;
 }
 
@@ -46,7 +49,7 @@ function RecordsList({sport,type,empty}:{sport:string;type:"grades"|"props";empt
   if(!supported)return <p className="currentRecordNote">No Work player props for {sport}.</p>;
   if(error)return <p className="currentRecordNote" role="alert">Results unavailable. <button type="button" onClick={()=>retry(n=>n+1)}>Try again</button></p>;
   if(!rows)return <p className="currentRecordNote" role="status">Loading results…</p>;
-  return <LeagueResults rows={rows} empty={empty}/>;
+  return <LeagueResults rows={rows} empty={empty} standard={type==="grades"}/>;
 }
 
 function LateWorkPropRecords() {

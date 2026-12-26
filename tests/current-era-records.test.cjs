@@ -52,3 +52,29 @@ test('NFL late-tracked props are shown separately without blending the signed re
  assert.match(render(LeagueResults,{rows,empty:'No results'}),/7–1–0/);
  assert.match(render(LeagueResults,{rows:lateWorkRecordRows({}),empty:'No results'}),/Pending<\/span><strong>8/);
 });
+
+test('current record panels show complete metrics and honest empty states',()=>{
+ const row={date:'2026-12-22',selection:'Player over 5.5',market:'Rebounds'};
+ const mixed=render(LeagueResults,{rows:[{...row,id:'1',result:'W',odds:125},{...row,id:'2',result:'L'},{...row,id:'3',result:'Pending'}],empty:'None'});
+ assert.match(mixed,/\+0\.25u/);assert.match(mixed,/\+12\.5%/);
+ const empty=render(LeagueResults,{rows:[],empty:'None'});
+ assert.match(empty,/0–0–0/);assert.match(empty,/N\/A/);assert.match(empty,/\+0\.00u/);
+ const {OfficialRecordView}=require('../app/ManualEzpzRecords.tsx');
+ const official=render(OfficialRecordView,{sport:'NBA',picks:[{...row,id:'1',result:'W',odds:125},{...row,id:'2',result:'W',odds:null},{...row,id:'3',result:'L'}]});
+ assert.match(official,/Est\. units/);assert.match(official,/Est\. ROI/);assert.match(official,/\+1\.16u/);assert.match(official,/1 winning pick/);
+});
+
+test('NCAAF current records use only validated final locks; missing or conflicting finals stay pending',()=>{
+ const {ncaafCurrentRecords}=require('../lib/ncaafCurrentRecords.ts');
+ const {NCAAF_PROGRESSIVE}=require('../lib/ncaafProgressive.ts');
+ const date='2026-12-19',tipoff=date+'T20:30:00Z',now=Date.parse(date+'T23:45:00Z');
+ const f={gameId:'123',tipoff,modelVersion:NCAAF_PROGRESSIVE,away_team:'Boise State',home_team:'Texas',
+  spread_pick:'Boise State +18.5',market_tracking:{final_pregame:true,published_at:date+'T20:15:00Z',
+  baseline:{date},progressive:{gameId:'123',status:'locked',side:'away',line:18.5,totalGrade:{status:'locked',side:'Over',line:51.5}}}};
+ const row={Date:date,'Game ID':'123','Game Time':tipoff,'Away Team':'Boise State','Home Team':'Texas',
+  Completed:'TRUE',Status:'STATUS_FINAL','Result Updated':date+'T23:30:00Z','Away Score':'20','Home Score':'35'};
+ assert.deepEqual(ncaafCurrentRecords([f],[row],now).map(x=>[x.market,x.result]),[['Spread','Win'],['Total','Win']]);
+ assert(ncaafCurrentRecords([f],[{...row,Status:'STATUS_IN_PROGRESS'}],now).every(x=>x.result==='Pending'));
+ assert(ncaafCurrentRecords([f],[row,row],now).every(x=>x.result==='Pending'));
+ assert.deepEqual(ncaafCurrentRecords([{...f,market_tracking:{...f.market_tracking,final_pregame:false}}],[row],now),[]);
+});

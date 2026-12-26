@@ -61,3 +61,5 @@ test("delayed confirmation authenticates the exact production observation",async
   await assert.rejects(recoverWitness(event,{...pick,line:94.5},api()));
   await assert.rejects(recoverWitness(event,pick,api({},{...artifact,expired:true})));
 });
+
+import "./record-performance.test.mjs";

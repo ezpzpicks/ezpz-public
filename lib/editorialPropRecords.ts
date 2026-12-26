@@ -1,6 +1,6 @@
 type Subject={eventId:string;playerId:string;market:string};
 export type Scout=Subject & {player:string;team:string;date:string;grade:string;reviewedAt:string;start:string};
-type Quote=Subject & {receipt:string;book:string;source:string;status:string;designation:string;observedAt:string;thesis?:string;threshold?:number};
+type Quote=Subject & {receipt:string;book:string;source:string;status:string;designation:string;observedAt:string;thesis?:string;threshold?:number;overOdds?:number;underOdds?:number};
 export type Final=Subject & {sport:string;receipt:string;actual:number|null;reason?:string;source:string;checkedAt:string;gameSource:string};
 export function editorialRecords(sport:string,findings:Scout[],quotes:Quote[],outs:{eventId:string;playerId:string}[],finals:Final[]) {
   return findings.map(f=>{
