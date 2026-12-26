@@ -1,3 +1,6 @@
+import {ncaafCurrentRecords} from "../../../lib/ncaafCurrentRecords";
+import {readMarketProjectionBundle} from "../../../lib/marketProjectionStore";
+import {MARKET_PROJECTION_UPDATES} from "../../../lib/marketProjectionPolicy";
 import {readPublicNcaamTotals} from "../../../lib/ncaamTotalsResearchStore";
 import {ncaamTotalLabel} from "../../../lib/ncaamTotalsPublic";
 import {NextRequest,NextResponse} from "next/server";
@@ -81,6 +84,19 @@ async function collegeRecords(date:string,now:number) {
   ];
 }
 
+async function ncaafRecords(today:string,now:number) {
+  if(!/^20\d{2}-\d{2}-\d{2}$/.test(today))return [];
+  const [days]=await runTursoSql([`SELECT DISTINCT date_key FROM dataset_rows WHERE sport='NCAAF'
+    AND dataset='${MARKET_PROJECTION_UPDATES}' AND market='Final Forecast'
+    AND date_key BETWEEN '2026-12-16' AND '${today}' ORDER BY date_key`]);
+  const dates=days.map(r=>r.date_key).filter(day=>/^20\d{2}-\d{2}-\d{2}$/.test(day));
+  const forecasts=[];
+  for(let i=0;i<dates.length;i+=10)
+    forecasts.push(...(await readMarketProjectionBundle("NCAAF",dates.slice(i,i+10),now)).forecasts);
+  const schedule=await readTursoDatasetByDateKeys("NCAAF","schedule",dates);
+  return ncaafCurrentRecords(forecasts,schedule,now);
+}
+
 export async function GET(req:NextRequest) {
   const sport=req.nextUrl.searchParams.get("sport") as McpSport;
   if(!MCP_SPORTS.includes(sport))return NextResponse.json({ok:false},{status:400,headers});
@@ -88,7 +104,7 @@ export async function GET(req:NextRequest) {
   try {
     const rows=sport==="NBA" ? await readNbaProgressiveRecords(date,now) : sport==="NFL" ? await nflRecords(date,now)
       : sport==="NCAAM" ? await collegeRecords(date,now)
-      : [];
+      : sport==="NCAAF" ? await ncaafRecords(date,now) : [];
     return NextResponse.json({ok:true,sport,rows},{headers});
   } catch {
     return NextResponse.json({ok:false,sport,error:"Current model records unavailable."},{status:503,headers});

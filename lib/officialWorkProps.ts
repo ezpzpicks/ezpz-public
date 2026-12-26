@@ -1,3 +1,4 @@
+import { pinnedPropPrice, settledUnits, type PerformanceOutcome } from "./recordPerformance.ts";
 import { instant } from "./nflEditorialFindings.ts";
 import { markets as nbaMarkets } from "./nbaPropEditorial.ts";
 import { markets as nflMarkets } from "./nflAnalystLedger.ts";
@@ -58,11 +59,13 @@ export function officialWorkProps(events:Event[], records:RecordRow[], now=Date.
     const outcomes:Record<string,string>={Win:"W",Loss:"L",Push:"P",Excluded:"VOID",Out:"VOID",Pending:"PENDING"};
     const result=outcomes[r.status];
     requireFact(result,"unsupported settlement status");
+    const odds=pinnedPropPrice(q);
+    const netUnits=settledUnits(result as PerformanceOutcome,odds);
     return [{id,pickId:id,sport:d.sport,date:d.date,game:d.away+" at "+d.home,gameTime:d.start,player:d.player,
       eventId:d.eventId,playerId:d.playerId,market:d.market,side:d.side,selection:d.player+" "+d.side+" "+d.line+" "+d.market,
       line:d.line,book:d.book,basis:d.basis,receipt:d.receipt,sourceUrl:d.source,decisionSource:d.message,
       quoteObservedAt:q.observedAt,approvedAt:d.decidedAt,publishedAt:publishedAt??null,pickCategory:"manual",pickLabel:"EZPZ PICK",
       pickType:"official-work-player-prop",eligibleForPosting:false,selectedBy:"ChatGPT Work",result,
-      actual:r.final?.actual,resultSource:r.final?.source,odds:null,units:null}];
+      actual:r.final?.actual,resultSource:r.final?.source,odds,units:netUnits,netUnits}];
   });
 }

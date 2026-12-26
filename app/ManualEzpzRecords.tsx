@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { isCurrentOfficialRecord } from "../lib/currentRecordEra";
+import { performanceUnit, summarizePerformance } from "../lib/recordPerformance";
+import { isCurrentOfficialRecord, recordResult } from "../lib/currentRecordEra";
 
 type Pick = {
   id: string; game: string; gameTime?: string; selection: string; date: string;
-  result?: "W" | "L" | "P" | "VOID" | "PENDING"; netUnits?: number;
+  result?: "W" | "L" | "P" | "VOID" | "PENDING"; netUnits?: number | null; odds?: string | number | null;
   trackingBasis?: string; pickType?: string;
   finalScore?: { away: number; home: number };
 };
@@ -14,6 +15,7 @@ function dayLabel(date: string) {
     .format(new Date(`${date}T12:00:00Z`));
 }
 function RecordCard({ pick }: { pick: Pick }) {
+  const value = performanceUnit({...pick,outcome:recordResult(pick.result ?? "")});
   const settled = Boolean(pick.result && pick.result !== "PENDING");
   const label = pick.result === "W" ? "Win" : pick.result === "L" ? "Loss" : pick.result === "P" ? "Push"
     : pick.result === "VOID" ? "Void" : pick.gameTime && Date.parse(pick.gameTime) > Date.now() ? "Upcoming" : "Awaiting result";
@@ -22,31 +24,22 @@ function RecordCard({ pick }: { pick: Pick }) {
       {pick.finalScore ? <span className="officialFinalScore">Final {pick.finalScore.away}–{pick.finalScore.home}</span> : null}</div>
     <div className="officialRecordOutcome"><span className="officialResult" data-result={pick.result || "PENDING"}>{label}</span>
       {pick.trackingBasis === "standard-simulated" ? <small>Simulated -110</small> : null}
-      {settled && typeof pick.netUnits === "number" ? <small>{pick.netUnits > 0 ? "+" : ""}{pick.netUnits.toFixed(2)}u</small> : null}</div>
+      {settled && value.units !== null ? <small>{value.estimated ? "Est. " : ""}{value.units > 0 ? "+" : ""}{value.units.toFixed(2)}u</small> : null}</div>
   </article>;
 }
 export function OfficialRecordView({ sport, picks }: { sport: string; picks: Pick[] }) {
-  const totals = useMemo(() => {
-    const wins = picks.filter(p => p.result === "W").length, losses = picks.filter(p => p.result === "L").length;
-    const pushes = picks.filter(p => p.result === "P").length, voids = picks.filter(p => p.result === "VOID").length;
-    const pending = picks.filter(p => !p.result || p.result === "PENDING").length;
-    const settled = picks.filter(p => p.result && p.result !== "PENDING" && p.result !== "VOID");
-    const priced = settled.every(p => typeof p.netUnits === "number" && Number.isFinite(p.netUnits));
-    const units = settled.reduce((sum, p) => sum + (typeof p.netUnits === "number" ? p.netUnits : 0), 0);
-    const risk = wins + losses + pushes;
-    return { wins, losses, pushes, voids, pending, units, risk, priced, roi: risk && priced ? units / risk * 100 : null };
-  }, [picks]);
+  const totals = useMemo(() => summarizePerformance(picks.map(p => ({...p,outcome:recordResult(p.result ?? "")}))), [picks]);
   const pending = picks.filter(pick => !pick.result || pick.result === "PENDING");
   const settled = picks.filter(pick => pick.result && pick.result !== "PENDING");
   const days = [...new Set(settled.map(pick => pick.date))].sort().reverse();
   return <>
     <div className="officialRecordSummary" aria-label="Official manual-pick performance">
-      <div><span>Record</span><strong>{totals.risk ? `${totals.wins}–${totals.losses}–${totals.pushes}` : "—"}</strong></div>
-      <div><span>Units</span><strong>{totals.risk && totals.priced ? `${totals.units >= 0 ? "+" : ""}${totals.units.toFixed(2)}u` : "—"}</strong></div>
-      <div><span>ROI</span><strong>{totals.roi === null ? "—" : `${totals.roi >= 0 ? "+" : ""}${totals.roi.toFixed(1)}%`}</strong></div>
+      <div><span>Record</span><strong>{`${totals.wins}–${totals.losses}–${totals.pushes}`}</strong></div>
+      <div><span>{totals.estimated ? "Est. units" : "Units"}</span><strong>{`${totals.units >= 0 ? "+" : ""}${totals.units.toFixed(2)}u`}</strong></div>
+      <div><span>{totals.estimated ? "Est. ROI" : "ROI"}</span><strong>{totals.roi === null ? "N/A" : `${totals.roi >= 0 ? "+" : ""}${totals.roi.toFixed(1)}%`}</strong></div>
       <div><span>Pending</span><strong>{totals.pending}</strong></div>
     </div>
-    <p className="officialRecordNote">Official selections · 1 unit risk per pick. Spread/total units and ROI use simulated -110, not bookmaker prices. Other markets retain recorded pricing.{totals.voids ? ` · ${totals.voids} void` : ""}</p>
+    <p className="officialRecordNote">Official selections · 1 unit risk per pick. Spread/total units and ROI use simulated -110, not bookmaker prices. Other markets use recorded pricing.{totals.estimated ? ` Estimated at -110 for ${totals.estimated} winning pick(s) with no recorded price; original receipts are unchanged.` : ""}{totals.voids ? ` · ${totals.voids} void` : ""}</p>
     {pending.length ? <details className="officialRecordPending"><summary>Awaiting results ({pending.length})</summary>
       {pending.map(pick => <RecordCard key={pick.id} pick={pick} />)}</details> : null}
     {days.length > 0 && <details className="officialHistory"><summary>{settled.some(p => p.pickType === "official-work-player-prop") ? "Settled picks" : "Settled game picks"} ({settled.length})</summary>{days.map((date, index) => {

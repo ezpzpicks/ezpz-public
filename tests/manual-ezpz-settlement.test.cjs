@@ -198,3 +198,14 @@ test('verified NFL final is scoped to the frozen approval and conflicts stay pen
   assert.equal(read(pick,[{...final,home:{...final.home,score:22}}],now).result,'PENDING');
   assert.equal(read(pick,[],Date.parse(pick.approvedAt)).result,'PENDING');
 });
+
+test('official records show exact prop payouts and label missing historical winning prices',()=>{
+  const View=loader()('app/ManualEzpzRecords.tsx').OfficialRecordView;
+  const rows=[{...pick,id:'prop_win',result:'W',odds:125,netUnits:1.25},
+    {...pick,id:'unpriced_win',result:'W',odds:null,netUnits:null},
+    {...pick,id:'prop_loss',result:'L',netUnits:null}];
+  const html=render(React.createElement(View,{sport:'NBA',picks:rows}));
+  assert.match(html,/Est\. units/);assert.match(html,/Est\. ROI/);assert.match(html,/\+1\.16u/);
+  assert.match(html,/1 winning pick/);
+  assert.match(render(React.createElement(View,{sport:'MLB',picks:[]})),/0–0–0/);
+});
