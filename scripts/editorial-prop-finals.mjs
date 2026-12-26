@@ -42,7 +42,15 @@ export function nflFinal(html,summary,f,slug,espnGame){
   const group=one(summary.boxscore.players.filter(x=>canon(x.team.abbreviation)===f.team),"missing player team");
   const [family,label]=groups[f.market]||[];
   const box=one(group.statistics.filter(s=>s.name===family),"unsupported NFL stat");
-  const a=one(box.athletes.filter(a=>a.athlete.displayName===f.player),"ambiguous ESPN player");
+  // NFL.com omits the suffix for this verified Buffalo athlete. Match only the
+  // anchored GSIS/ESPN identity and canonical league slug; do not strip suffixes.
+  const cookIdentity=f.playerId==="00-0037248" || f.player==="James Cook III" || slug==="james-cook";
+  if(cookIdentity)need(f.playerId==="00-0037248" && f.player==="James Cook III" && f.team==="BUF" &&
+    [away,home].includes("BUF") && slug==="james-cook","James Cook identity mismatch");
+  const a=one(box.athletes.filter(a=>a.athlete.displayName===f.player ||
+    (cookIdentity && a.athlete.id==="4379399")),"ambiguous ESPN player");
+  if(cookIdentity)need(a.athlete.displayName===f.player && a.athlete.id==="4379399" &&
+    a.athlete.uid==="s:20~l:28~a:4379399","James Cook ESPN identity mismatch");
   const longestReception=f.market==="Longest Reception";
   const idx=longestReception
     ? one(box.labels.flatMap((name,i)=>name==="LONG" || name==="LNG"?[i]:[]),"missing or ambiguous receiving long column")
@@ -54,7 +62,7 @@ export function nflFinal(html,summary,f,slug,espnGame){
   const value=label==="C/ATT"?parts[f.market==="Passing Attempts"?1:0]:parts[0];
   need(/^-?\d+$/.test(value),"unknown exact stat");
   const d=parseHTML(html).document,url="https://www.nfl.com/players/"+slug+"/stats/logs/"+year+"/";
-  need(d.querySelector('link[rel=canonical]')?.getAttribute("href")===url && d.title===f.player+" "+year+" Logs Stats | NFL.com","wrong official athlete");
+  need(d.querySelector('link[rel=canonical]')?.getAttribute("href")===url && d.title===(cookIdentity?"James Cook":f.player)+" "+year+" Logs Stats | NFL.com","wrong official athlete");
   const table=one([...d.querySelectorAll("table")].filter(t=>t.parentElement.previousElementSibling?.textContent.trim()==="Regular Season"),"unsupported season scope");
   const hdr=[...table.querySelectorAll("thead th")].map(txt).join("|");
   const schemas={
