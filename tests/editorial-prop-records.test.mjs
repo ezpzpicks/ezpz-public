@@ -67,3 +67,41 @@ test("receiving long requires a unique LONG or LNG in the exact receiving box",(
     [["LONG"],["14"],"rushing"],[["LONG"],["14/20"]],[["LONG"],[]],[["LONG"],["15"]]
   ])assert.throws(()=>read(labels,stats,section));
 });
+
+test("James Cook league alias requires the exact Buffalo GSIS and ESPN identity, slug and final",()=>{
+  const row={eventId:"2026_16_BUF_DEN",start:"2026-12-25T21:30:00Z",date:"2026-12-25",team:"BUF",
+    player:"James Cook III",playerId:"00-0037248",market:"Rushing Yards"};
+  const id="401873142", slug="james-cook";
+  const athlete={id:"4379399",uid:"s:20~l:28~a:4379399",displayName:row.player};
+  const c={id,date:row.start,status:{type:{completed:true,name:"STATUS_FINAL"}},competitors:[
+    {homeAway:"away",team:{abbreviation:"BUF",name:"Bills"},score:"24"},
+    {homeAway:"home",team:{abbreviation:"DEN",name:"Broncos"},score:"20"}]};
+  function read({finding=row,officialName="James Cook",officialSlug=slug,canonicalSlug=officialSlug,
+    players=[{athlete,stats:["16","56"]}],boxTeam="BUF",game=c,result="W 24 - 20",yards="56",gameDate="12/25/2026"}={}){
+    const html='<html><head><title>'+officialName+' 2026 Logs Stats | NFL.com</title><link rel="canonical" href="https://www.nfl.com/players/'+canonicalSlug+'/stats/logs/2026/"></head><body><h2>Regular Season</h2><div><table><thead><tr>'+
+      "WK|Game Date|OPP|RESULT|ATT|YDS|AVG|LNG|TD|REC|YDS|AVG|LNG|TD|FUM|LOST".split("|").map(s=>"<th>"+s+"</th>").join("")+
+      "</tr></thead><tbody><tr>"+["16",gameDate,"@Broncos",result,"16",yards,"3.5","15","0","4","40","10","18","0","0","0"].map(s=>"<td>"+s+"</td>").join("")+"</tr></tbody></table></div></body></html>";
+    return nflFinal(html,{header:{competitions:[game]},boxscore:{players:[{team:{abbreviation:boxTeam},statistics:[{name:"rushing",labels:["CAR","YDS"],athletes:players}]}]}},finding,officialSlug,id);
+  }
+  assert.deepEqual(read(),{actual:56});
+  assert.throws(()=>read({finding:{...row,playerId:"00-0037249"}}),/identity mismatch/);
+  assert.throws(()=>read({finding:{...row,team:"DEN"},boxTeam:"DEN"}),/identity mismatch/);
+  assert.throws(()=>read({finding:{...row,player:"James Cook"}}),/identity mismatch/);
+  assert.throws(()=>read({officialSlug:"james-cook-iii"}),/identity mismatch/);
+  assert.throws(()=>read({canonicalSlug:"someone-else"}),/wrong official athlete/);
+  assert.throws(()=>read({officialName:"James Cook Jr."}),/wrong official athlete/);
+  assert.throws(()=>read({players:[{athlete:{...athlete,id:"4379400"},stats:["16","56"]}]}),/ESPN identity mismatch/);
+  assert.throws(()=>read({players:[{athlete:{...athlete,uid:"s:20~l:28~a:4379400"},stats:["16","56"]}]}),/ESPN identity mismatch/);
+  assert.throws(()=>read({players:[{athlete:{...athlete,displayName:"James Cook"},stats:["16","56"]}]}),/ESPN identity mismatch/);
+  assert.throws(()=>read({players:[{athlete,stats:["16","56"]},{athlete:{...athlete,displayName:"Other Player"},stats:["16","56"]}]}),/ambiguous ESPN player/);
+  assert.throws(()=>read({players:[{athlete,stats:["16","56"],didNotPlay:true}]}),/DNP/);
+  assert.throws(()=>read({boxTeam:"DEN"}),/missing player team/);
+  assert.throws(()=>read({yards:"57"}),/stat mismatch/);
+  assert.throws(()=>read({result:"W 25 - 20"}),/score mismatch/);
+  assert.throws(()=>read({gameDate:"12/24/2026"}),/wrong official game row/);
+  assert.throws(()=>read({game:{...c,date:"2026-12-25T21:31:00Z"}}),/identity mismatch/);
+  assert.throws(()=>read({game:{...c,status:{type:{completed:false,name:"STATUS_IN_PROGRESS"}}}}),/not final/);
+  // Another athlete with a suffix has no generic suffix-removal exception.
+  assert.throws(()=>read({finding:{...row,player:"Test Runner III",playerId:"00-0037250"},officialSlug:"test-runner",
+    officialName:"Test Runner",players:[{athlete:{id:"999",displayName:"Test Runner III"},stats:["16","56"]}]}),/wrong official athlete/);
+});
