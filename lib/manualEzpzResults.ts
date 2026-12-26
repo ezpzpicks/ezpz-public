@@ -1,7 +1,7 @@
 import {readPublishedManualPicks} from "./readPublishedManualPicks";
 import { standardOfficialTracking } from "./officialTracking";
 import { type ManualApprovedPick } from "./manualEzpzPicks";
-import { settleApprovedManualPick, type ManualFinal } from "./manualEzpzSettlement";
+import { settleApprovedManualPick, manualTeamKey, type ManualFinal } from "./manualEzpzSettlement";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import type { McpSport } from "./ezpzMcpPicks";
 import { buildLateTrackedEzpzPicks, LATE_WORK_NFL_SCOREBOARD, readLateWorkNflScoreboard, settleLateTrackedEzpzPick } from "./lateTrackedEzpzPicks";
@@ -12,8 +12,15 @@ import verifiedNflFinals from "../data/nfl-approved-game-finals.json";
 export function withApprovedNflFinal(pick: ManualApprovedPick, stored: ManualFinal[], now: number) {
   const receipt = verifiedNflFinals.find(r => r.pickId === pick.id);
   if (pick.sport !== "NFL" || !receipt) return settleApprovedManualPick(pick, stored, now);
+  const scheduled=Date.parse(receipt.gameTime);
+  const actual="actualGameTime" in receipt && typeof receipt.actualGameTime==="string" ? Date.parse(receipt.actualGameTime):scheduled;
+  if(!Number.isFinite(scheduled) || scheduled!==Date.parse(pick.gameTime) ||
+      !Number.isFinite(actual) || actual<scheduled || actual>scheduled+5*60000 ||
+      Date.parse(pick.approvedAt)>=scheduled || actual>=now) return pick;
   const sameEvent = stored.filter(f => f.sport === "NFL" && f.gameId === receipt.gameId && f.completed);
-  if (sameEvent.some(f => f.date !== receipt.date || Date.parse(f.gameTime) !== Date.parse(receipt.gameTime)
+  if (sameEvent.some(f => f.date !== receipt.date || ![scheduled,actual].includes(Date.parse(f.gameTime))
+      || manualTeamKey(f.away.name,"NFL")!==manualTeamKey(receipt.away.name,"NFL")
+      || manualTeamKey(f.home.name,"NFL")!==manualTeamKey(receipt.home.name,"NFL")
       || f.away.score !== receipt.away.score || f.home.score !== receipt.home.score)) return pick;
   const current = settleApprovedManualPick(pick, stored, now);
   if (current.result && current.result !== "PENDING") return current;

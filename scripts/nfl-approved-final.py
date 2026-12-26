@@ -56,13 +56,19 @@ def verify(p, event, book, now):
     require(match and match[3] in zones,"unknown gamebook kickoff or matchup")
     from datetime import timedelta
     observed_start=datetime.strptime(match[1]+" "+match[2],"%m/%d/%Y %I:%M %p").replace(tzinfo=timezone(timedelta(hours=zones[match[3]])))
-    require(observed_start==start,"gamebook kickoff mismatch")
+    # ESPN publishes the scheduled kickoff; the gamebook reports the actual
+    # opening kickoff, commonly two minutes later. Both sources must still
+    # match the signed event, ordered teams, Eastern date and final score.
+    require(start <= observed_start <= start + timedelta(minutes=5) and
+            observed_start.astimezone(ET).date().isoformat() == p["date"] and
+            instant(p["approvedAt"]) < observed_start < now, "gamebook kickoff mismatch")
     for side, label in [("away","VISITOR"),("home","HOME")]:
         row, = re.findall(r"^"+label+r":\s+"+re.escape(teams[side]["name"])+r"\s+([\d \t]+)$",page,re.M)
         scores=list(map(int,row.split()))
         require(len(scores)>=5 and sum(scores[:-1])==scores[-1]==teams[side]["score"],"gamebook score mismatch")
     return dict(pickId=p["id"],sport="NFL",date=p["date"],gameId=event,gameTime=p["gameTime"],completed=True,status="STATUS_FINAL",
-                **teams,source=source,gamebook=league)
+                **teams,source=source,gamebook=league,
+                **({"actualGameTime": observed_start.astimezone(timezone.utc).isoformat()} if observed_start != start else {}))
 
 
 def confirm_pending(p):

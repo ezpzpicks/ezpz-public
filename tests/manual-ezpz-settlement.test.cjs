@@ -209,3 +209,18 @@ test('official records show exact prop payouts and label missing historical winn
   assert.match(html,/1 winning pick/);
   assert.match(render(React.createElement(View,{sport:'MLB',picks:[]})),/0–0–0/);
 });
+
+test('two-source NFL final receipt preserves scheduled kickoff despite documented actual start',()=>{
+  const actualGameTime='2035-11-23T20:02:00Z';
+  const withReceipt=receipt=>loader({'../data/nfl-approved-game-finals.json':[receipt]})('lib/manualEzpzResults.ts').withApprovedNflFinal;
+  const receipt={...final,pickId:pick.id,actualGameTime};
+  const read=withReceipt(receipt);
+  const result=read(pick,[{...final,gameTime:actualGameTime}],now);
+  assert.equal(result.result,'W');
+  assert.equal(result.gameTime,pick.gameTime);
+  assert.equal(read(pick,[{...final,gameTime:'2035-11-23T20:03:00Z'}],now).result,'PENDING');
+  assert.equal(read(pick,[{...final,gameTime:actualGameTime,home:{...final.home,score:22}}],now).result,'PENDING');
+  assert.equal(read({...pick,approvedAt:'2035-11-23T20:01:00Z'},[],now).result,'PENDING');
+  assert.equal(withReceipt({...receipt,actualGameTime:'2035-11-23T20:06:00Z'})(pick,[],now).result,'PENDING');
+  assert.equal(withReceipt({...receipt,actualGameTime:'2035-11-23T19:59:00Z'})(pick,[],now).result,'PENDING');
+});
