@@ -731,7 +731,8 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
   const grouped = new Map<string, SheetRow[]>();
   const keyFor = (row: SheetRow) => {
     const date = canonicalScheduleDate(row);
-    if (!isWithinFootballTrackingWindow(date)) return "";
+    const recentPast = date < todayET() && Date.parse(date+"T12:00:00Z")>=Date.parse(todayET()+"T12:00:00Z")-6*86_400_000;
+    if (!isWithinFootballTrackingWindow(date) && !recentPast) return "";
     const week = footballWeekLabel("NFL", date);
     const away = nflMarketTeamCode(row["Away Team"]), home = nflMarketTeamCode(row["Home Team"]);
     return /^Week \d+$/.test(week) && away && home && away !== home ? `${date.slice(0, 4)}|${week}|${away}|${home}` : "";
@@ -740,13 +741,13 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     const key = keyFor(row);
     if (key) grouped.set(key, [...(grouped.get(key) || []), row]);
   }
-  const conflicts = [...grouped].filter(([, rows]) => new Set(rows.map(canonicalScheduleDate)).size > 1);
+  const conflicts = [...grouped].filter(([, rows]) => new Set(rows.map(canonicalScheduleDate)).size > 1 && rows.some(row=>isWithinFootballTrackingWindow(canonicalScheduleDate(row))));
   if (!conflicts.length) return { canonicalRows, existingGames, warnings: [] as string[] };
 
   const dates = [...new Set(conflicts.flatMap(([, rows]) => rows.map(canonicalScheduleDate)))];
   // One bounded official read per implicated date; identical authoritative
   // events returned on adjacent queries can corroborate each other.
-  const live = (await Promise.all(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true)))).flat();
+  const live = (await Promise.all(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true, true)))).flat();
   const repaired = new Map<string, SheetRow>();
   const warnings: string[] = [];
   for (const [key, rows] of conflicts) {
@@ -756,9 +757,12 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     const official = matches[0];
     const kickoff = Date.parse(official["Source Game Time"]);
     const date = canonicalScheduleDate(official);
-    if (!official["Game ID"] || official["Time Valid"] !== "TRUE" || official.Status !== "STATUS_SCHEDULED" ||
-        official.Completed !== "FALSE" || !Number.isFinite(kickoff) || kickoff <= Date.now() ||
-        !rows.some(row => canonicalScheduleDate(row) === date)) continue;
+    const pregame = official.Status === "STATUS_SCHEDULED" && official.Completed === "FALSE" && kickoff > Date.now();
+    const started = kickoff <= Date.now() && (
+      /^(STATUS_IN_PROGRESS|STATUS_HALFTIME|STATUS_END_PERIOD)$/.test(official.Status) && official.Completed === "FALSE"
+      || /^(STATUS_FINAL|STATUS_FINAL_OVERTIME)$/.test(official.Status) && official.Completed === "TRUE");
+    if (!official["Game ID"] || official["Time Valid"] !== "TRUE" || !Number.isFinite(kickoff) ||
+        !(pregame || started) || !rows.some(row => canonicalScheduleDate(row) === date)) continue;
     const [season, week, away, home] = key.split("|");
     const nativeId = `${season}_${week.replace("Week ", "")}_${away}_${home}`;
     const isExactId = (row: SheetRow) => row["Game ID"] === official["Game ID"] || row["Game ID"] === nativeId;
@@ -774,7 +778,7 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
       Date: date, "Game Date": date, "Game Time": new Date(kickoff).toISOString(),
       "Game ID": rows.find(row => row["Game ID"] === nativeId)?.["Game ID"] || official["Game ID"],
       Game: `${awayTeam} @ ${homeTeam}`, "Away Team": awayTeam, "Home Team": homeTeam,
-      Week: week.replace("Week ", ""), Season: season, Completed: "FALSE",
+      Week: week.replace("Week ", ""), Season: season, Completed: official.Completed, Status: official.Status,
     });
     warnings.push(`Reconciled NFL ${away} @ ${home} to verified ESPN ${official["Game ID"]}, ${new Date(kickoff).toISOString()}; stale duplicate dates excluded from new market binding.`);
   }
@@ -871,6 +875,9 @@ async function loadPostedSplits(
       }
     }
     if (!matched) continue;
+    // An officially started, reconciled fixture can still have an old source
+    // shell. Do not bind it to a future stale date or create a new quote.
+    if (sport === "NFL" && /^(STATUS_IN_PROGRESS|STATUS_HALFTIME|STATUS_END_PERIOD|STATUS_FINAL|STATUS_FINAL_OVERTIME)$/.test(matched.Status||"")) continue;
 
     const awayTeam = String(matched["Away Team"] || source.awayTeam).trim();
     const homeTeam = String(matched["Home Team"] || source.homeTeam).trim();
