@@ -1,4 +1,4 @@
-import {ncaafCurrentRecords} from "../../../lib/ncaafCurrentRecords";
+import {ncaafCurrentRecords,verifiedNcaafFinals} from "../../../lib/ncaafCurrentRecords";
 import {readMarketProjectionBundle} from "../../../lib/marketProjectionStore";
 import {MARKET_PROJECTION_UPDATES} from "../../../lib/marketProjectionPolicy";
 import {readPublicNcaamTotals} from "../../../lib/ncaamTotalsResearchStore";
@@ -90,11 +90,24 @@ async function ncaafRecords(today:string,now:number) {
     AND dataset='${MARKET_PROJECTION_UPDATES}' AND market='Final Forecast'
     AND date_key BETWEEN '2026-12-16' AND '${today}' ORDER BY date_key`]);
   const dates=days.map(r=>r.date_key).filter(day=>/^20\d{2}-\d{2}-\d{2}$/.test(day));
-  const forecasts=[];
+  const forecasts: Record<string,any>[]=[];
   for(let i=0;i<dates.length;i+=10)
     forecasts.push(...(await readMarketProjectionBundle("NCAAF",dates.slice(i,i+10),now)).forecasts);
   const schedule=await readTursoDatasetByDateKeys("NCAAF","schedule",dates);
-  return ncaafCurrentRecords(forecasts,schedule,now);
+  const initial=ncaafCurrentRecords(forecasts,schedule,now);
+  const pending=initial.filter(r=>r.result==="Pending");
+  const datesToCheck=[...new Set(pending.map(r=>r.date))];
+  const finals=(await Promise.all(datesToCheck.map(async(date)=>{
+    const group=forecasts.filter(f=>f.market_tracking?.baseline?.date===date &&
+      pending.some(r=>r.id.startsWith(date+"|"+f.gameId+"|")) && now>=Date.parse(f.tipoff)+7200000);
+    if(!group.length)return [];
+    try {
+      const response=await fetch(`https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates=${date.replace(/-/g,"")}&limit=1000`,
+        {headers:{Accept:"application/json"},next:{revalidate:1800},signal:AbortSignal.timeout(7000)});
+      return response.ok?verifiedNcaafFinals(group,await response.json(),now):[];
+    } catch {return [];}
+  }))).flat();
+  return ncaafCurrentRecords(forecasts,schedule,now,finals);
 }
 
 export async function GET(req:NextRequest) {

@@ -78,3 +78,22 @@ test('NCAAF current records use only validated final locks; missing or conflicti
  assert(ncaafCurrentRecords([f],[row,row],now).every(x=>x.result==='Pending'));
  assert.deepEqual(ncaafCurrentRecords([{...f,market_tracking:{...f.market_tracking,final_pregame:false}}],[row],now),[]);
 });
+
+test('NCAAF exact ESPN final fallback resolves absent native final without crossing event or clock',()=>{
+ const {ncaafCurrentRecords,verifiedNcaafFinals}=require('../lib/ncaafCurrentRecords.ts');
+ const {NCAAF_PROGRESSIVE}=require('../lib/ncaafProgressive.ts');
+ const date='2026-12-19',tipoff=date+'T20:30:00Z',now=Date.parse(date+'T23:45:00Z');
+ const f={gameId:'123',tipoff,modelVersion:NCAAF_PROGRESSIVE,away_team:'Boise State',home_team:'Texas',
+  spread_pick:'Boise State +18.5',market_tracking:{final_pregame:true,published_at:date+'T20:15:00Z',
+  baseline:{date},progressive:{gameId:'123',status:'locked',side:'away',line:18.5,totalGrade:{status:'locked',side:'Over',line:51.5}}}};
+ const event={id:'123',competitions:[{id:'123',date:tipoff,status:{type:{name:'STATUS_FINAL',completed:true}},
+  competitors:[{homeAway:'away',team:{displayName:'Boise State Broncos'},score:'18'},{homeAway:'home',team:{displayName:'Texas Longhorns'},score:'44'}]}]};
+ const finals=verifiedNcaafFinals([f],{events:[event]},now);
+ assert.equal(finals.length,1);
+ assert.deepEqual(ncaafCurrentRecords([f],[],now,finals).map(x=>[x.market,x.result]),[['Spread','Loss'],['Total','Win']]);
+ assert.equal(verifiedNcaafFinals([f],{events:[{...event,id:'456'}]},now).length,0);
+ assert.equal(verifiedNcaafFinals([f],{events:[event,event]},now).length,0);
+ assert.equal(verifiedNcaafFinals([f],{events:[{...event,competitions:[{...event.competitions[0],date:date+'T21:30:00Z'}]}]},now).length,0);
+ const conflict={Date:date,'Game ID':'123','Game Time':tipoff,'Away Team':'Boise State','Home Team':'Texas',Completed:'TRUE',Status:'STATUS_FINAL','Away Score':'20','Home Score':'44'};
+ assert(ncaafCurrentRecords([f],[conflict],now,finals).every(x=>x.result==='Pending'));
+});
