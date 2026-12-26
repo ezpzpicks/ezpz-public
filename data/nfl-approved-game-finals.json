@@ -18,5 +18,47 @@
     "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873091",
     "gamebook": "https://static.www.nfl.com/gamecenter/abdfdd00-4feb-11f1-abca-2c54536568a9.pdf",
     "observedAt": "2026-11-30T21:41:34.914255+00:00"
+  },
+  {
+    "pickId": "manual_20261220_nfl_401873129_spread_cincinnati_minus3_5",
+    "sport": "NFL",
+    "date": "2026-12-20",
+    "gameId": "401873129",
+    "gameTime": "2026-12-20T18:00:00.000Z",
+    "completed": true,
+    "status": "STATUS_FINAL",
+    "away": {
+      "name": "Cincinnati Bengals",
+      "score": 20
+    },
+    "home": {
+      "name": "Carolina Panthers",
+      "score": 45
+    },
+    "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873129",
+    "gamebook": "https://static.www.nfl.com/gamecenter/ac6046a8-4feb-11f1-abca-2c54536568a9.pdf",
+    "actualGameTime": "2026-12-20T18:02:00+00:00",
+    "observedAt": "2026-12-26T04:41:46.904670+00:00"
+  },
+  {
+    "pickId": "manual_20261220_nfl_401873132_spread_jacksonville_plus3_5",
+    "sport": "NFL",
+    "date": "2026-12-20",
+    "gameId": "401873132",
+    "gameTime": "2026-12-20T18:00:00.000Z",
+    "completed": true,
+    "status": "STATUS_FINAL",
+    "away": {
+      "name": "Jacksonville Jaguars",
+      "score": 16
+    },
+    "home": {
+      "name": "Houston Texans",
+      "score": 10
+    },
+    "source": "https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873132",
+    "gamebook": "https://static.www.nfl.com/gamecenter/ac604e37-4feb-11f1-abca-2c54536568a9.pdf",
+    "actualGameTime": "2026-12-20T18:02:00+00:00",
+    "observedAt": "2026-12-26T04:41:53.084426+00:00"
   }
 ]
