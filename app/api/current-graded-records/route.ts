@@ -90,7 +90,7 @@ async function ncaafRecords(today:string,now:number) {
     AND dataset='${MARKET_PROJECTION_UPDATES}' AND market='Final Forecast'
     AND date_key BETWEEN '2026-12-16' AND '${today}' ORDER BY date_key`]);
   const dates=days.map(r=>r.date_key).filter(day=>/^20\d{2}-\d{2}-\d{2}$/.test(day));
-  const forecasts=[];
+  const forecasts: Record<string,any>[]=[];
   for(let i=0;i<dates.length;i+=10)
     forecasts.push(...(await readMarketProjectionBundle("NCAAF",dates.slice(i,i+10),now)).forecasts);
   const schedule=await readTursoDatasetByDateKeys("NCAAF","schedule",dates);
