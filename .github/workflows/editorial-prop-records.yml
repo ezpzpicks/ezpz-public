@@ -1,7 +1,7 @@
 name: Editorial prop records
 on:
   pull_request:
-    paths: ['data/editorial-prop-finals.json','lib/editorialPropRecords.ts','scripts/editorial-*.mjs','app/api/editorial-prop-records/**','app/RecordsSurface.tsx','tests/editorial-prop-records.test.mjs','.github/workflows/editorial-prop-records.yml']
+    paths: ['data/editorial-prop-finals.json','lib/editorialPropRecords.ts','scripts/editorial-*.mjs','app/api/editorial-prop-records/**','app/RecordsSurface.tsx','app/api/current-graded-records/**','lib/ncaafCurrentRecords.ts','lib/recordPerformance.ts','tests/current-era-records.test.cjs','tests/editorial-prop-records.test.mjs','.github/workflows/editorial-prop-records.yml']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node --test tests/current-era-records.test.cjs tests/nba-paper-grades.test.cjs
       - run: node --test tests/editorial-prop-records.test.mjs tests/nba-withdrawals.test.mjs tests/nfl-withdrawals.test.mjs tests/nfl-practice-replay.test.mjs
+      - run: npx tsc --noEmit --incremental false
       - name: Recheck exact additions and immutable prefix
         run: |
           if git cat-file -e origin/main:data/editorial-prop-finals.json; then
