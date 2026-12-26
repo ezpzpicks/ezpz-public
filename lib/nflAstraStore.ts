@@ -71,17 +71,17 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     check(eventMatches(g,e,week),"Schedule or kickoff conflict");
     return e;
   }
-  type Evaluated={id:string;reason:string;proof?:undefined;displayProof?:Proof}|{id:string;proof:Proof;witness:Witness;reason?:undefined;displayProof?:undefined};
+  type Evaluated={id:string;reason:string;proof?:undefined;displayProof?:Proof;savedProof?:Proof}|{id:string;proof:Proof;witness:Witness;reason?:undefined;displayProof?:undefined;savedProof?:undefined};
   async function evaluate(gs:Fixture[],now:number,board:Row|null,seal:boolean,allowDisplay=false):Promise<Evaluated[]> {
     if(!gs.length)return [];
     if(!board)return gs.map(g=>({id:g.id,reason:"Waiting for a fresh NFL board"}));
     const [source,events]=await Promise.all([loadSources(gs),schedule()]);
     return gs.map(g=>{
       let witness:Witness|undefined;
-      const prove=(displayOnly:boolean)=>{
+      const prove=(displayOnly:boolean,savedOnly=false)=>{
         const {rows,run}=witness!;
         const card=assemble(g,rows.find(r=>r.dataset==="daily_slate")!.row,run,
-          rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),board,exactEvent(g,events),now,seal,week,WEEK_HASH,displayOnly);
+          rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),board,exactEvent(g,events),now,seal,week,WEEK_HASH,displayOnly,savedOnly);
         const body={card,refs:refs(witness!)};
         return {...body,hash:digest(body)};
       };
@@ -94,7 +94,8 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
         // Only the reader can produce this separate display object. Do not
         // replace operational pending receipts or use it for a seal.
         if(allowDisplay && !seal && witness && now<Date.parse(g.tip)) {
-          try {return {id:g.id,reason,displayProof:prove(true)};} catch { /* Preserve original failure. */ }
+          try {return {id:g.id,reason,displayProof:prove(true)};} catch { /* Try only the same verified pregame inputs, without the display freshness gate. */ }
+          try {return {id:g.id,reason,savedProof:prove(true,true)};} catch { /* Preserve original failure. */ }
         }
         return {id:g.id,reason};
       }
@@ -251,12 +252,21 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
       if(expiresAt<=Date.now() || (checkpoint && Date.parse(card.confirmedAt)<from) || (live && activatedAt && card.confirmedAt<activatedAt))return [];
       return [{...publicCard(card),expiresAt,proof:proof.hash,displayOnly:true as const}];
     });
+    // Display-only continuity uses the intact last paired pregame quote and
+    // identical Astra calculation. It cannot supply grades or writer proofs.
+    const displaySavedProjections=prepared.flatMap(c=>{
+      if(!c.savedProof)return [];
+      const {card,hash}=c.savedProof,expiresAt=Date.parse(card.tipoff);
+      if(expiresAt<=Date.now() || (checkpoint && Date.parse(card.confirmedAt)<from) || (live && activatedAt && card.confirmedAt<activatedAt))return [];
+      return [{...publicCard(card),markets:[],projections:card.projections.map(p=>({...p,qualified:false})),
+        expiresAt,proof:hash,displayOnly:true as const,savedDisplay:true as const}];
+    });
     const unavailable=gs.filter(g=>!pending.some(p=>p.gameId===g.id)).map(g=>({gameId:g.id,
       reason:now>gradeWindow(g.tip).deadline?"No verified pregame lock":now>=gradeWindow(g.tip).decision?"No verified decision yet":prepared.find(c=>c.id===g.id)?.reason
         || (!live&&!preview()?"Awaiting activation":"Waiting for fresh pregame inputs")}));
     return {...(checkpoint ? {contextReceipt:{date:week.date,hash:WEEK_HASH,frozenAt:checkpoint.frozenAt,
         games:week.games.map(({id,tip,away,home})=>({id,tip,away,home}))}} : {}),policy:NFL_ASTRA,earliestEffectiveAt:iso(from),activatedAt,preview:preview(),hash:NFL_ASTRA_HASH,contextHash:WEEK_HASH,
-      archiveOnly,enabled:!archiveOnly&&(live||preview()),decisions:finals,pendingAdjustedGrades:pending,displayPendingPreviews,unavailable};
+      archiveOnly,enabled:!archiveOnly&&(live||preview()),decisions:finals,pendingAdjustedGrades:pending,displayPendingPreviews,displaySavedProjections,unavailable};
   }
 
 

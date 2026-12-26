@@ -167,8 +167,8 @@ export function displayPreviewExpiry(tip:number,observed:number) {
   if(observed>=tip-20*minute && observed<tip) return tip;
   return Math.min(tip,observed+35*minute,Math.max(tip-90*minute,observed+10*minute));
 }
-export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot,displayOnly=false) {
-  check(!displayOnly || !final,"Display preview cannot seal a grade");
+export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot,displayOnly=false,savedOnly=false) {
+  check((!displayOnly || !final) && (!savedOnly || displayOnly),"Display preview cannot seal a grade");
   const filter=(r:Row)=>r.date===week.date && same(g,r.awayTeam,r.homeTeam)&&["Spread","Total"].includes(r.market);
   const pub=publicRows.filter(filter),display=weekly.filter(filter);
   const tip=clock(g.tip),w=gradeWindow(g.tip);
@@ -191,7 +191,7 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
         && (x.snapshotStatus==="LIVE"?!x.frozenAt:x.snapshotStatus==="FINAL_PREGAME"&&clock(x.frozenAt)===latest.at)),
       "Market identity, kickoff or lock conflict");
     check(valid(latest)&&clock(p.updatedAt)===latest.at&&latest.at<=Math.min(now,displayOnly?tip-1:w.decision)
-      && (displayOnly ? now<displayPreviewExpiry(tip,latest.at) : now<w.decision+1
+      && (displayOnly ? now<(savedOnly?tip:displayPreviewExpiry(tip,latest.at)) : now<w.decision+1
         && (final?now>=w.earliest&&latest.at>=w.earliest:now<pendingGradeExpiry(tip,latest.at))),
       "Quote outside the pregame window");
     const ticks=new Map<number,Tick>();
@@ -240,7 +240,7 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
 export function primaryMarkets(projections:ReturnType<typeof scoreNflAstra>){
   return projections.filter(v=>v.qualified).map(({market,side,line,edge})=>({market,side,line,edge,grade:"Primary" as const}));
 }
-export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot,contextHash=nflAstraContextHash(week.date),displayOnly=false){
+export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,now:number,final:boolean,week=pilot,contextHash=nflAstraContextHash(week.date),displayOnly=false,savedOnly=false){
   check(contextHash && /^[a-f0-9]{64}$/.test(contextHash),"Missing frozen context hash");
   check(eventMatches(g,event,week),"ESPN kickoff or game status unverified");
   check(board?.ok && board.today===week.date && board.sport==="NFL" && !board.stale && !board.publicBoard?.sourceStale
@@ -250,7 +250,7 @@ export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,n
   check(b["Game ID"]===g.id && b.Date===week.date && b.Completed==="FALSE" && isPregame(b)
     && same(g,b["Away Team"],b["Home Team"]) && clock(nflKickoffIso(week.date,b["Game Time"]))===clock(g.tip)
     && ["Build At","Spread Model JSON","Total Model JSON"].every(k=>b[k]===n[k]),"Board and native build disagree");
-  const q=marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,final,week,displayOnly);
+  const q=marketProof(g,raw,board.trendPlays,board.footballWeeklyMarket.trendPlays,now,final,week,displayOnly,savedOnly);
   const builder=buildProof(g,n,run,q.at,final,week);
   const x={...reprice(g,n,q.mm,q.t,week),...q.flow};
   const projections=scoreNflAstra(x,n["Away Team"],n["Home Team"]);

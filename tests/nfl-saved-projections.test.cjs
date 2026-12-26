@@ -24,10 +24,10 @@ const dec19=[
   game("2026_15_CHI_BUF","CHI","BUF","27.2","29.5"),
   game("2026_15_SEA_PHI","SEA","PHI","26.0","17.3")
 ];
-const show=(rows,{date=day,decisions=[],error=false,stale=false,finals=[],contextReceipt,pending=[],display=[],unavailable=[]}={})=>{
+const show=(rows,{date=day,decisions=[],error=false,stale=false,finals=[],contextReceipt,pending=[],display=[],saved=[],unavailable=[]}={})=>{
   displayFinals=finals;
   gradeView={error,view:error?null:{date,policy:NFL_ASTRA,contextReceipt:contextReceipt||{date,games:[]},enabled:true,
-    decisions,pendingAdjustedGrades:pending,displayPendingPreviews:display,unavailable}};
+    decisions,pendingAdjustedGrades:pending,displayPendingPreviews:display,displaySavedProjections:saved,unavailable}};
   return renderToStaticMarkup(React.createElement(Board,{sport:"NFL",fullSlate:true,rows,groups:[],today:date,boardStale:stale}));
 };
 test("dated completed Bears–Bills and Seahawks–Eagles regain archived scores and lines without grades",()=>{
@@ -212,4 +212,31 @@ test("qualifying display-only preview shows Pending until kickoff, final/nonqual
     assert.doesNotMatch(show([row],opts),/Pending preview|Graded Play/);
     assert.doesNotMatch(grades(),/Pending Grade/);
   } finally {now=original;}
+});
+
+test("stale Astra stays visible with exact scores but cannot appear as a grade",()=>{
+  const date="2026-12-25", tip="2026-12-25T18:00:00Z", id="401873141", original=now;
+  const row=game(id,"GB","CHI","22.5","26.6",{Date:date,"Game Time":"1:00 PM",Completed:"FALSE",Status:"STATUS_SCHEDULED",
+    "Build At":"2026-12-25T13:08:31Z","Build Phase":"early","Build Policy":"nfl-auto-rotowire-v1"});
+  const contextReceipt={date,hash:"a".repeat(64),frozenAt:"2026-12-25T05:27:02Z",games:[{id,tip,away:"GB",home:"CHI"}]};
+  const stale={gameId:id,date,away:"GB",home:"CHI",tipoff:tip,expiresAt:Date.parse(tip),displayOnly:true,savedDisplay:true,
+    confirmedAt:"2026-12-25T15:00:00Z",policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:contextReceipt.hash,
+    proof:"1".repeat(64),evidence:{market:{source:"ScoresAndOdds",paired:4},homeLine:-3.5,total:47.5,builder:{phase:"early"}},
+    markets:[],projections:[{market:"Spread",side:"CHI",line:-3.5,edge:2,projection:5.5,probability:0.56,qualified:false,push:0},
+      {market:"Total",side:"Over",line:47.5,edge:0.5,projection:48,probability:0.51,qualified:false,push:0}]};
+  const opts={date,contextReceipt,saved:[stale]};
+  try{
+    now=Date.parse("2026-12-25T17:00:00Z");
+    const s=show([row],opts);
+    assert.match(s,/Saved Astra · Fresh quote pending/);
+    assert.match(s,/>21\.3</);
+    assert.match(s,/>26\.8</);
+    assert.match(s,/data-primary="false"/);
+    assert.doesNotMatch(s,/Graded Play|>Pending<|Saved projection · Astra update pending/);
+    const GradeBoard=require("../app/NflGradedPlays.tsx").default;
+    assert.doesNotMatch(renderToStaticMarkup(React.createElement(GradeBoard,{date,slate:[row],boardStale:false})),/Pending Grade|Graded Play ·/);
+    assert.doesNotMatch(show([row],{...opts,saved:[{...stale,home:"NYG"}]}),/Saved Astra ·/);
+    assert.doesNotMatch(show([row],{...opts,saved:[{...stale,confirmedAt:tip}]}),/Saved Astra ·/);
+    now=Date.parse(tip);assert.doesNotMatch(show([row],opts),/Saved Astra ·/);
+  }finally{now=original;}
 });

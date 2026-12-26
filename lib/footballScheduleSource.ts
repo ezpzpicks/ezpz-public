@@ -24,7 +24,7 @@ function footballWeekDates(start: string, end: string) {
   return dates;
 }
 
-export async function loadFootballWeekSchedule(sport: FootballSport, start: string, end: string, strictNfl = false): Promise<SheetRow[]> {
+export async function loadFootballWeekSchedule(sport: FootballSport, start: string, end: string, strictNfl = false, includeStartedNfl = false): Promise<SheetRow[]> {
   const league = sport === "NFL" ? "nfl" : "college-football";
   const payloads = await Promise.all(footballWeekDates(start, end).map(async (date) => {
     const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/" + league + "/scoreboard");
@@ -61,7 +61,9 @@ export async function loadFootballWeekSchedule(sport: FootballSport, start: stri
         || entry?.team?.displayName || entry?.team?.shortDisplayName || entry?.team?.name || "",
       ).trim();
       if (strictNfl && (competitors.length !== 2 || !competitors.some((v:any)=>v.homeAway==="home") || !competitors.some((v:any)=>v.homeAway==="away"))) continue;
-      if (strictNfl && [home,away].some(entry => Number(entry?.score || 0) !== 0)) continue;
+      const eventStatus = String(competition?.status?.type?.name || event?.status?.type?.name || "");
+      const startedIdentity = includeStartedNfl && /^(STATUS_IN_PROGRESS|STATUS_HALFTIME|STATUS_END_PERIOD|STATUS_FINAL|STATUS_FINAL_OVERTIME)$/.test(eventStatus);
+      if (strictNfl && !startedIdentity && [home,away].some(entry => Number(entry?.score || 0) !== 0)) continue;
       const awayTeam = teamName(away);
       const homeTeam = teamName(home);
       if (!awayTeam || !homeTeam) continue;

@@ -7,8 +7,8 @@ const ts = require('typescript');
 const coverage = require('./load-typescript.cjs')(path.resolve(__dirname, '../lib/scoresAndOddsBettingSplits.ts'));
 const source = fs.readFileSync(path.join(__dirname, '../lib/footballWeeklyMarket.ts'), 'utf8');
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
-const now = Date.parse('2026-12-24T19:55:00Z');
-class Clock extends Date { constructor(...args){super(...(args.length ? args : [now]));} static now(){return now;} }
+const defaultNow = Date.parse('2026-12-24T19:55:00Z');
+
 const fixtures = [
   ['HOU','PHI','401873140','2026-12-24','2026-12-25T01:15:00Z'],
   ['CIN','IND','401873145','2026-12-26','2026-12-26T21:30:00Z'],
@@ -22,7 +22,8 @@ function live(f) {return {...stored(f,false),'Source Game Time':f[4],'Time Valid
 function quotes([away,home]) {
   return [['Spread',away,'',-6.5],['Spread',home,'',6.5],['Total','','Over',45.5],['Total','','Under',45.5]].map(([market,selectionTeam,side,line])=>({date:'2026-12-24',eventTime:'',awayTeam:away,homeTeam:home,game:`${away} @ ${home}`,market,selectionTeam,side,line,odds:'-110',betsPct:50,moneyPct:50}));
 }
-function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), extra=[]}={}) {
+function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), extra=[],now=defaultNow}={}) {
+  class Clock extends Date { constructor(...args){super(...(args.length ? args : [now]));} static now(){return now;} }
   const stale = fixtures.slice(1).map(f=>({...stored(f),Date:'2026-12-27','Game Date':'2026-12-27','Game Time':'2026-12-27T18:00:00Z'}));
   const tables={schedule:[stored(fixtures[0]),...stale,...extra], daily_slate:fixtures.slice(1).map(f=>stored(f)), posted_games:[]};
   const writes=[],reads=[];
@@ -76,4 +77,25 @@ test('NFL collector does not accept partial market sides after schedule reconcil
   const h=harness({feed:fixtures.flatMap(quotes).filter((r,i)=>i!==11)});
   await assert.rejects(h.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
   assert.equal(h.writes.filter(w=>['odds_snapshot','posted_games','weekly_market_trends'].includes(w.tab)).length,0);
+});
+
+test('started flexed CIN–IND no longer poisons WAS–MIN refresh, never rewrites history',async()=>{
+  const now=Date.parse('2026-12-26T23:00:00Z');
+  const authority=fixtures.map(live).map(r=>r['Game ID']==='401873145'?{...r,Status:'STATUS_IN_PROGRESS'}:r);
+  const feed=quotes(fixtures[2]);
+  const h=harness({authority,feed,now});
+  const prior=structuredClone(h.tables.schedule);
+  const dry=await h.api.inspectPostedFootballMarkets('NFL');
+  assert.equal(dry.coverage.ok,true);
+  assert.equal(dry.coverage.expectedGames,1);
+  assert.equal(dry.marketSidesFound,4);
+  const saved=await h.api.syncPostedFootballMarkets('NFL');
+  assert.equal(saved.refreshCompleted,true);
+  assert.equal(h.tables.weekly_market_trends.length,4);
+  assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']==='WAS'));
+  assert.deepEqual(h.tables.schedule,prior);
+  const absent=harness({authority,feed:[],now});
+  await assert.rejects(absent.api.syncPostedFootballMarkets('NFL'),/missing WAS @ MIN/);
+  const uncertain=harness({authority:authority.map(r=>r['Game ID']==='401873145'?{...r,Status:'STATUS_DELAYED'}:r),feed,now});
+  await assert.rejects(uncertain.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
 });

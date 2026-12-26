@@ -98,6 +98,11 @@ test("NFL schedule corroboration requires explicit competitors, a valid clock an
   event.competitions[0].timeValid=false;assert.equal(store.matchesSchedule(card,(await read())[0]),false);event.competitions[0].timeValid=true;
   events=[event,event];assert.deepEqual(await read(),[]);events=[event];
   teams[1].homeAway="away";assert.deepEqual(await read(),[]);teams[1].homeAway="home";teams[1].score="7";assert.deepEqual(await read(),[]);
+  event.competitions[0].status.type.name="STATUS_IN_PROGRESS";
+  assert.deepEqual(await read(),[]);
+  const started=await schedule.loadFootballWeekSchedule("NFL",date,date,true,true);
+  assert.equal(started.length,1);assert.equal(started[0].Status,"STATUS_IN_PROGRESS");
+  assert.equal(store.matchesSchedule(card,started[0]),false);
  }finally{global.fetch=previous;}
 });
 

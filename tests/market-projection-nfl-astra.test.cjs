@@ -200,6 +200,34 @@ for (const date of [evidence.week.date,"2026-12-14","2026-12-17"]) test("real pr
     assert.equal((await read()).displayPendingPreviews.length,1);
     now=tip;
     assert.equal((await read()).displayPendingPreviews.length,0);
+    // Replay a real-shaped earlier quote, after its grading freshness has
+    // expired, with all identity, builder and quartet proof intact.
+    const aged=fixture(g,3,false,0,date,day.week,day.cutoff);
+    const oldAt=tip-45*60000, shift=oldAt-aged.obs;
+    for(const r of aged.raw){
+      const details=JSON.parse(r["Details JSON"]);
+      details.updatedAt=iso(oldAt);
+      for(const point of details.movementHistory)point.snapshotTime=iso(Date.parse(point.snapshotTime)+shift);
+      r["Updated At"]=details.updatedAt;r["Details JSON"]=JSON.stringify(details);
+    }
+    for(const rows of [aged.board.trendPlays,aged.board.footballWeeklyMarket.trendPlays])for(const r of rows){
+      r.updatedAt=iso(oldAt);
+      for(const point of r.movementHistory)point.snapshotTime=iso(Date.parse(point.snapshotTime)+shift);
+    }
+    const rewrite=conn.prepare("UPDATE dataset_rows SET payload_json=? WHERE dataset='weekly_market_trends' AND row_index=?");
+    aged.raw.forEach((r,i)=>rewrite.run(JSON.stringify(r),i));
+    pending.readNflBoardForPending=async()=>aged.board;
+    now=tip-30*60000;
+    const stale=await read();
+    assert.equal(stale.pendingAdjustedGrades.length,0);assert.equal(stale.displayPendingPreviews.length,0);
+    assert.equal(stale.displaySavedProjections.length,1);
+    const savedAstra=stale.displaySavedProjections[0];
+    assert.equal(savedAstra.savedDisplay,true);assert.equal(savedAstra.confirmedAt,iso(oldAt));
+    assert.deepEqual(savedAstra.markets,[]);
+    assert.deepEqual(savedAstra.projections,preview.pendingAdjustedGrades[0].projections.map(p=>({...p,qualified:false})));
+    assert.equal(count("Sealed"),0);assert.equal(count("Published"),0);
+    now=tip;assert.equal((await read()).displaySavedProjections.length,0);
+    x.raw.forEach((r,i)=>rewrite.run(JSON.stringify(r),i));
     now=at+1000;
     pending.readNflBoardForPending=async()=>saved;
     assert.equal(count("Sealed"),0);
