@@ -27,6 +27,7 @@ export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
     && (/(?:Z|[+-]\d\d:\d\d)$/.test(time)?Date.parse(time)===Date.parse(c.tipoff):eastern(c.tipoff).toLowerCase()===time.toLowerCase())
     && /^[a-f0-9]{64}$/.test(c.proof||"") && c.evidence?.market?.source==="ScoresAndOdds"
     && c.evidence.market.paired>=2 && c.projections?.length===2
+    && ("expiresAt" in c || c.evidence.builder?.phase!=="early" || c.evidence.builder.availabilityUnconfirmed===true)
     && ("expiresAt" in c ? c.expiresAt<=Date.parse(c.tipoff)-(c.displayOnly===true?0:900000) && c.expiresAt>Date.parse(c.confirmedAt)
       : Date.parse(c.publishedAt)>=Date.parse(c.tipoff)-900000 && Date.parse(c.publishedAt)<=Date.parse(c.tipoff)-720000)
     && c.projections[0].market==="Spread" && c.projections[1].market==="Total"
