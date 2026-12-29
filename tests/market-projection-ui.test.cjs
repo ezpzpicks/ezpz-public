@@ -34,7 +34,8 @@ test('NBA forecast card shows only the selected spread side with its market line
  assert.match(awaySpread.innerHTML,/Away strength decreased by 2\.0/);assert.doesNotMatch(awaySpread.innerHTML,/Home strength/);
  assert.equal(parseHTML(away).document.querySelector('[aria-label="Total forecast"]').outerHTML,parseHTML(html).document.querySelector('[aria-label="Total forecast"]').outerHTML);
 });
-for(const sport of ['NFL','NCAAF'])test(`${sport} full slate uses the same compact arrows and suppresses inherited probabilities`,()=>{
+test('NCAAF full slate uses the compact arrows and suppresses inherited probabilities',()=>{
+ const sport='NCAAF';
  const r={...row(sport),...(sport==="NCAAF"?{Date:"2026-12-15"}:{})},html=render(React.createElement(Ncaaf,{sport,fullSlate:true,rows:[r],groups:[]}));
  assert.match(html,/Home strength increased by 2\.0/);assert.doesNotMatch(html,/Away strength/);assert.match(html,/total decreased by 4\.0/);
  assert.match(html,/Home score decreased by 1\.0/);assert.match(html,/Away score decreased by 3\.0/);assert.match(html,/Ungraded/);
@@ -68,31 +69,31 @@ test('MLB uses the same always-visible cards and market panels without inventing
  assert.match(scheduled,/No saved model forecast/);assert.match(scheduled,/Time unavailable/);
 });
 
-test('NFL Full Slate routes to open forecast cards while Model Plays keeps expanding tiles',()=>{
+test('NFL Full Slate routes to Astra-only cards while Model Plays keeps expanding tiles',()=>{
  const Board=component('app/FootballGameTabs.tsx').default,r=row('NFL');
  const data={today:r.Date,slateToday:[r],bestPlays:[],footballWeeklyMarket:{games:[],splits:[]}};
  const html=render(React.createElement(Board,{sport:'NFL',tab:'Full Slate',data}));
  const {document}=require('linkedom').parseHTML(html);
- assert.equal(document.querySelectorAll('.nbaCard').length,1);
+ assert.equal(document.querySelectorAll('.nflAstra').length,1);
+ assert.equal(document.querySelectorAll('.nbaCard').length,0);
  assert.equal(document.querySelectorAll('.fgtGame').length,0);
+ assert.match(html,/Checking Astra pregame inputs/);
+ assert.doesNotMatch(html,/Home -10|Under 50|Home strength increased/);
  const plays=render(React.createElement(Board,{sport:'NFL',tab:'Today’s Model Plays',data:{...data,bestPlays:[{game:r.Game,gameTime:r['Game Time'],role:'Player Prop',playType:'B Prop',play:'Player Over 50',playerName:'Player',propMarket:'Receiving Yards',propSide:'Over',propLine:50}]}}));
  assert.match(plays,/fgtModelGame/);assert.match(plays,/<details/);
 });
 
-test('abbreviated NFL selections keep the headline, signed numbers and arrow on the same team',()=>{
+test('NFL native market selections, projections and adjustments never leak without Astra',()=>{
  const r={...row('NFL'),Game:'Cincinnati Bengals @ Washington Commanders','Away Team':'Cincinnati Bengals','Home Team':'Washington Commanders',
   'Projected Margin':'-10.8','Market Home Spread':'6','Spread Pick':'CIN -6','Spread Edge':'4.8'};
- const html=render(React.createElement(Ncaaf,{sport:'NFL',fullSlate:true,rows:[r],groups:[]}));
- const spread=require('linkedom').parseHTML(html).document.querySelector('[aria-label="Spread forecast"]');
- assert.equal(spread.querySelectorAll('dd')[0].childNodes[0].textContent,'-10.8');
- assert.equal(spread.querySelectorAll('dd')[1].textContent,'-6');
- assert.equal(spread.querySelectorAll('dd')[0].getAttribute('title'),'Cincinnati Bengals');
- assert.match(spread.innerHTML,/Cincinnati Bengals strength decreased/);
- assert.doesNotMatch(spread.innerHTML,/Washington Commanders strength/);
- const home=render(React.createElement(Ncaaf,{sport:'NFL',fullSlate:true,rows:[{...r,'Spread Pick':'WSH +6'}],groups:[]}));
- const homeSpread=require('linkedom').parseHTML(home).document.querySelector('[aria-label="Spread forecast"]');
- assert.equal(homeSpread.querySelectorAll('dd')[0].childNodes[0].textContent,'+10.8');
- assert.equal(homeSpread.querySelectorAll('dd')[1].textContent,'+6');
+ for(const selection of ['CIN -6','WSH +6']){
+  const html=render(React.createElement(Ncaaf,{sport:'NFL',fullSlate:true,rows:[{...r,'Spread Pick':selection}],groups:[]}));
+  const doc=require('linkedom').parseHTML(html).document;
+  assert.ok(doc.querySelector('article.nflAstra'));
+  assert.equal(doc.querySelector('[aria-label="Spread forecast"],[aria-label="Spread projection"]'),null);
+  assert.deepEqual([...doc.querySelectorAll('.nflAstraScore strong')].map(el=>el.textContent),['—','—']);
+  assert.doesNotMatch(html,/CIN -6|WSH \+6|10\.8|strength decreased|95\.0%|94\.0%/);
+ }
 });
 
 test("NCAAF tiles badge only the matching eligible saved model play and its event receipt",()=>{
