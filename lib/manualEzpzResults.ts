@@ -1,3 +1,5 @@
+import {readJournal} from "./publishingJournal";
+import type {NflFinalReceipt} from "./nflManualFinalVerification";
 import {readPublishedManualPicks} from "./readPublishedManualPicks";
 import { standardOfficialTracking } from "./officialTracking";
 import { type ManualApprovedPick } from "./manualEzpzPicks";
@@ -9,8 +11,9 @@ import { buildLateTrackedEzpzPicks, LATE_WORK_NFL_SCOREBOARD, readLateWorkNflSco
 import verifiedNflFinals from "../data/nfl-approved-game-finals.json";
 
 /** Use the reviewed final only for its original approval. A conflicting stored final requires review. */
-export function withApprovedNflFinal(pick: ManualApprovedPick, stored: ManualFinal[], now: number) {
-  const receipt = verifiedNflFinals.find(r => r.pickId === pick.id);
+export function withApprovedNflFinal(pick: ManualApprovedPick, stored: ManualFinal[], now: number, databaseFinals:NflFinalReceipt[] = []) {
+  const matches = [...verifiedNflFinals,...databaseFinals].filter(r => r.pickId === pick.id);
+  const receipt = matches.length===1 ? matches[0] : undefined;
   if (pick.sport !== "NFL" || !receipt) return settleApprovedManualPick(pick, stored, now);
   const scheduled=Date.parse(receipt.gameTime);
   const actual="actualGameTime" in receipt && typeof receipt.actualGameTime==="string" ? Date.parse(receipt.actualGameTime):scheduled;
@@ -63,7 +66,8 @@ export async function readApprovedManualPickResults(sport: McpSport, date?: stri
     const finals: ManualFinal[] = [];
     for (let offset = 0; offset < dates.length; offset += 30)
       finals.push(...await savedFinals(sport, dates.slice(offset, offset + 30), now));
-    return picks.map(pick => standardOfficialTracking(withApprovedNflFinal(pick, finals, now)));
+    const databaseFinals=sport==="NFL"?(await readJournal("NFL")).filter(r=>r.payload.kind==="manual-settle").map(r=>r.payload.receipt as NflFinalReceipt):[];
+    return picks.map(pick => standardOfficialTracking(withApprovedNflFinal(pick, finals, now, databaseFinals)));
   } catch {
     // A results outage cannot hide an approved selection or fabricate a settlement.
     return picks.map(standardOfficialTracking);

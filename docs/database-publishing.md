@@ -56,12 +56,23 @@ No automatic X or wagers.
   source, state and time (not a caller-supplied readback timestamp).
   A confirmed official listing remains visible after kickoff; an
   unconfirmed listing does not qualify for permanent official records.
+- `manual-settle` (NFL only): `{kind,receipt}` for a uniquely identified,
+  pending database-published full-game approval. Supply the original approved
+  pick ID, ESPN game ID, date and scheduled start, ordered team names and actual
+  final scores, observed final timestamp, exact ESPN summary URL, and exact
+  official NFL gamebook PDF URL. Include `actualGameTime` only when the league
+  documents a different kickoff within five minutes. The server re-fetches and
+  confirms both independent sources, rejects conflicts or finished approvals,
+  and appends a separate immutable final receipt. The existing settlement
+  engine computes the W/L/P; the caller cannot set a result or change the
+  original line, odds, sources, or approval. This does not create a new pick.
 - `prop-settle`: `{kind,final}` for NBA, `{kind,final,result}` for NFL; reuse
   existing editorial and NFL analyst result schemas. Verify exact pinned
   receipt and authoritative final statistics; no post-tip pick creation or
   fabricated final. Unverified, inactive or unresolved cases remain pending
-  rather than being incorrectly settled. Full-game official results still
-  use the verified saved schedule with the same tracking calculation.
+  rather than being incorrectly settled. Full-game official results normally use the verified saved schedule;
+  the exact NFL manual-settle receipt is a separate, conflict-checked fallback
+  for database-published approvals only.
 
 Each successful write is validated first, committed atomically under a
 compare-and-swap revision and database clock, and checked by persistent

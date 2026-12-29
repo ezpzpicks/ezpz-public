@@ -1,3 +1,6 @@
+import {verifyNflManualFinal,type NflFinalReceipt} from "../../../../lib/nflManualFinalVerification";
+import {readApprovedManualPickResults} from "../../../../lib/manualEzpzResults";
+import type {ManualApprovedPick} from "../../../../lib/manualEzpzPicks";
 import {verifyPropPregame,verifyPropFinal} from "../../../../lib/propPublishingVerification";
 import { exactGrade, validateManualAgainstGrade } from "../../../../lib/manualPublishing";
 import type { PublicationSport } from "../../../../lib/publishingJournal";
@@ -43,6 +46,19 @@ export async function POST(request:NextRequest) {
       if(!pick||!/^20\d{2}-\d{2}-\d{2}$/.test(pick.date)||!["Spread","Total"].includes(pick.market)||!/^\d{9}$/.test(String(p.eventId)))return json({ok:false,error:"Invalid market identity."},400);
       const grade=await exactGrade(sport,pick.date,String(p.eventId),pick.market);
       before=validateManualAgainstGrade(sport,p,journal,grade,Date.now());
+    }else if(sport==="NFL"&&p.kind==="manual-settle"&&keys(p,["kind","receipt"])){
+      const receipt=p.receipt as NflFinalReceipt;
+      if(!receipt||typeof receipt.pickId!=="string")return json({ok:false,error:"Exact approved NFL final required."},400);
+      const matches=journal.filter(row=>row.payload.kind==="manual-publish"&&
+        (row.payload.pick as ManualApprovedPick)?.id===receipt.pickId);
+      if(matches.length!==1||journal.some(row=>row.payload.kind==="manual-settle"&&
+        (row.payload.receipt as NflFinalReceipt)?.pickId===receipt.pickId))
+        return json({ok:false,error:"No unique unsettled database approval."},409);
+      const pick=matches[0].payload.pick as ManualApprovedPick;
+      const visible=(await readApprovedManualPickResults("NFL",pick.date,now)).filter(row=>row.id===pick.id);
+      if(visible.length!==1||visible[0].result&&visible[0].result!=="PENDING")
+        return json({ok:false,error:"Approval already settled or unavailable."},409);
+      await verifyNflManualFinal(pick,receipt);
     }else if(sport!=="NBA"&&sport!=="NFL"){return json({ok:false,error:"Unsupported prop sport."},400);}
     else {
     const state=propState(sport,journal);

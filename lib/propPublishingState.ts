@@ -37,7 +37,7 @@ export function propState(sport:PropSport,journal:JournalRow[]) {
       if(p.result) s.analyst.push(p.result);
     } else if(p.kind==="prop-designate") s.events.push(p.official as Event);
     else if(p.kind==="prop-confirm") s.events.push(p.confirmation as Event);
-    else if(p.kind!=="manual-publish") throw Error("Unknown journal operation");
+    else if(p.kind!=="manual-publish"&&(p.kind!=="manual-settle"||sport!=="NFL")) throw Error("Unknown journal operation");
   }
   return s;
 }
