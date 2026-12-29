@@ -196,3 +196,108 @@ test("NFL full-game exactGrade uses strict current ESPN identity and absolute ki
   if(oldDisabled===undefined)delete process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;else process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED=oldDisabled;
  }
 });
+
+// Exact NFL database-published full-game final validation.
+{
+const {validateReceiptIdentity,verifyEspnReceipt,verifyLeagueRows,sortedPdfRows}=require("../lib/nflManualFinalVerification.ts");
+
+const start='2026-12-27T21:05:00.000Z',now=Date.parse('2026-12-29T13:00:00Z');
+const pick={id:'manual_20261227_nfl_401873152_total_over_525',sport:'NFL',date:'2026-12-27',status:'approved',market:'Total',selection:'Over 52.5',line:52.5,game:'Tennessee Titans @ Las Vegas Raiders',gameTime:start,approvedAt:'2026-12-27T20:52:56Z',result:'PENDING'};
+const r={pickId:pick.id,sport:'NFL',date:pick.date,gameId:'401873152',gameTime:start,completed:true,status:'STATUS_FINAL',
+  away:{name:'Tennessee Titans',score:10},home:{name:'Las Vegas Raiders',score:16},
+  source:'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873152',
+  gamebook:'https://static.www.nfl.com/gamecenter/ac9e442c-4feb-11f1-abca-2c54536568a9.pdf',observedAt:'2026-12-29T12:29:00Z'};
+const espn={header:{id:r.gameId,competitions:[{id:r.gameId,date:start,status:{type:{name:'STATUS_FINAL',completed:true}},competitors:[
+  {homeAway:'away',team:{displayName:r.away.name},score:'10'},{homeAway:'home',team:{displayName:r.home.name},score:'16'}
+]}]}};
+const rows=['Date: Sunday, 12/27/2026 Tennessee Titans at Las Vegas Raiders Start Time: 1:05 PM PST',
+  'VISITOR: Tennessee Titans 0 0 3 7 0 10','HOME: Las Vegas Raiders 3 10 3 0 0 16'];
+test('verified two-source receipt matches original DB approval, no result label accepted',()=>{
+  verifyEspnReceipt(pick,r,espn,now);verifyLeagueRows(pick,r,rows,now);
+  assert.throws(()=>validateReceiptIdentity(pick,{...r,result:'L'},now));
+});
+test('reject wrong pick, date, game, irreversible prior settlement, URL and clock',()=>{
+  for(const invalid of [{...r,pickId:'other'},{...r,date:'2026-12-26'},{...r,gameId:'401873153'},
+    {...r,gameTime:'2026-12-27T21:06:00Z'},{...r,observedAt:'2026-12-27T21:06:00Z'},
+    {...r,observedAt:'2026-12-30T12:00:00Z'},{...r,actualGameTime:'2026-12-27T21:11:00Z'},
+    {...r,source:'https://example.com'},{...r,gamebook:'https://example.com/book.pdf'},
+    {...r,home:{...r.home,score:-1}},{...r,away:r.home,home:r.away}]) assert.throws(()=>validateReceiptIdentity(pick,invalid,now));
+  assert.throws(()=>validateReceiptIdentity({...pick,result:'L'},r,now));
+  assert.throws(()=>validateReceiptIdentity({...pick,approvedAt:start},r,now));
+});
+test('ESPN independent final invalid case fail closed',()=>{
+  for(const change of [
+    x=>x.header.id='401873153',
+    x=>x.header.competitions.push(x.header.competitions[0]),
+    x=>x.header.competitions[0].status.type.completed=false,
+    x=>x.header.competitions[0].date='2026-12-28T21:05Z',
+    x=>x.header.competitions[0].competitors[0].score='11',
+    x=>x.header.competitions[0].competitors[0].team.displayName='Other team',
+    x=>x.header.competitions[0].competitors[1].homeAway='away'
+  ]) {const x=structuredClone(espn);change(x);assert.throws(()=>verifyEspnReceipt(pick,r,x,now));}
+});
+test('league gamebook kickoff, identity, scores and quarter-total conflict rejected',()=>{
+  for(const invalid of [
+    [...rows,rows[0]], rows.slice(0,2),
+    [rows[0].replace('1:05 PM','1:10 PM'),...rows.slice(1)],
+    [rows[0].replace('12/27/2026','12/26/2026'),...rows.slice(1)],
+    [rows[0].replace('PST','EST'),...rows.slice(1)],
+    [rows[0],rows[1].replace('3 7','3 6'),rows[2]],
+    [rows[0],rows[1].replace('10','11'),rows[2]],
+    [rows[0],rows[1],rows[2].replace('Raiders','Other')]
+  ]) assert.throws(()=>verifyLeagueRows(pick,r,invalid,now));
+  verifyLeagueRows(pick,{...r,actualGameTime:'2026-12-27T21:07:00Z'},[rows[0].replace('1:05 PM','1:07 PM'),...rows.slice(1)],now);
+});
+test('coordinate parser corrects PDF text order with separate date fields on same row',()=>{
+  const item=(str,x,y)=>({str,transform:[1,0,0,1,x,y]});
+  const items=[item('Tennessee Titans at Las Vegas Raiders',210,693),item('Start Time: 1:05 PM PST',497,695),item('VISITOR:',22,180),item('HOME:',22,168),item('Date: Sunday, 12/27/2026',22,695),item('Tennessee Titans',91,180),item('Las Vegas Raiders',91,168),item('0 0 3 7 0 10',333,181),item('3 10 3 0 0 16',333,169)];
+  verifyLeagueRows(pick,r,sortedPdfRows(items),now);
+});
+
+}
+
+// Integration with existing official settlement, journal and prop state.
+{
+const {withApprovedNflFinal}=require('../lib/manualEzpzResults.ts');
+const {propState}=require('../lib/propPublishingState.ts');
+const start='2026-12-27T21:05:00.000Z',now=Date.parse('2026-12-29T13:00:00Z');
+const pick={id:'manual_20261227_nfl_401873152_total_over_525',sport:'NFL',date:'2026-12-27',status:'approved',market:'Total',selection:'Over 52.5',line:52.5,game:'Tennessee Titans @ Las Vegas Raiders',gameTime:start,approvedAt:'2026-12-27T20:52:56Z',approvedBy:'Ryan',selectedBy:'ChatGPT',odds:'-110',result:'PENDING'};
+const receipt={pickId:pick.id,sport:'NFL',date:pick.date,gameId:'401873152',gameTime:start,completed:true,status:'STATUS_FINAL',away:{name:'Tennessee Titans',score:10},home:{name:'Las Vegas Raiders',score:16},source:'https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=401873152',gamebook:'https://static.www.nfl.com/gamecenter/ac9e442c-4feb-11f1-abca-2c54536568a9.pdf',observedAt:'2026-12-29T12:29:00Z'};
+const row=(payload,revision=1)=>({payload,revision,requestId:'test-operation-'+revision,committedAt:new Date(now).toISOString()});
+test('database settlement uses exact approved line and existing unit rules; conflicting finals stay pending',()=>{
+ const settled=withApprovedNflFinal(pick,[],now,[receipt]);
+ assert.equal(settled.result,'L');assert.equal(settled.netUnits,-1);assert.deepEqual(settled.finalScore,{away:10,home:16});
+ for(const field of ['id','selection','line','approvedAt','gameTime','odds'])assert.equal(settled[field],pick[field]);
+ assert.equal(withApprovedNflFinal(pick,[],now,[]).result,'PENDING');
+ assert.equal(withApprovedNflFinal(pick,[],now,[receipt,receipt]).result,'PENDING');
+ assert.equal(withApprovedNflFinal({...pick,id:'another'},[],now,[receipt]).result,'PENDING');
+ assert.equal(withApprovedNflFinal(pick,[{...receipt,home:{...receipt.home,score:99}}],now,[receipt]).result,'PENDING');
+ assert.equal(withApprovedNflFinal(pick,[],Date.parse(start),[receipt]).result,'PENDING');
+ const push={...pick,selection:'Over 26',line:26};assert.equal(withApprovedNflFinal(push,[],now,[receipt]).result,'P');
+ const win={...pick,selection:'Under 52.5'};assert.equal(withApprovedNflFinal(win,[],now,[receipt]).result,'W');
+});
+test('manual settlement row is not a prop or a second official approval',()=>{
+ const before=propState('NFL',[]),after=propState('NFL',[row({kind:'manual-settle',receipt})]);
+ assert.deepEqual(after,before);assert.throws(()=>propState('NBA',[row({kind:'manual-settle',receipt})]));
+});
+test('authenticated route requires unique pending DB approval, calls verifier before append, and is idempotent',async()=>{
+ const journal=require('../lib/publishingJournal.ts'),results=require('../lib/manualEzpzResults.ts'),verifier=require('../lib/nflManualFinalVerification.ts'),{POST}=require('../app/api/internal/publish-work-pick/route.ts'),{NextRequest}=require('next/server');
+ const original={read:journal.readJournal,append:journal.appendJournal,results:results.readApprovedManualPickResults,verify:verifier.verifyNflManualFinal};
+ const env={...process.env},token='fixture-token-do-not-use-in-production-123';
+ process.env.EZPZ_PUBLISH_TOKEN=token;process.env.EZPZ_DB_PUBLISHING_ENABLED='1';process.env.VERCEL_ENV='production';delete process.env.EZPZ_PUBLISH_WRITES_DISABLED;
+ const approved=row({kind:'manual-publish',pick}),payload={kind:'manual-settle',receipt};let rows=[approved],visible=[pick],verifications=0,writes=0,failVerify=false;
+ journal.readJournal=async()=>rows;results.readApprovedManualPickResults=async()=>visible;verifier.verifyNflManualFinal=async(p,r)=>{verifications++;assert.deepEqual(p,pick);assert.deepEqual(r,receipt);if(failVerify)throw Error('source conflict');};
+ journal.appendJournal=async(s,j,id,p)=>{assert.equal(s,'NFL');assert.equal(j,rows);assert.deepEqual(p,payload);assert.ok(verifications>0);writes++;const r={...row(p,2),requestId:id};rows=[...rows,r];return r;};
+ const post=(requestId='fixture-manual-settle-123',p=payload,sport='NFL')=>POST(new NextRequest('https://example.test/api/internal/publish-work-pick',{method:'POST',headers:{authorization:'Bearer '+token},body:JSON.stringify({sport,requestId,payload:p})}));
+ try{
+  rows=[];assert.equal((await post()).status,409);rows=[approved,approved];assert.equal((await post()).status,409);rows=[approved];
+  visible=[{...pick,result:'L'}];assert.equal((await post()).status,409);visible=[pick];
+  failVerify=true;assert.equal((await post()).status,409);assert.equal(writes,0);failVerify=false;
+  const saved=await post();assert.equal(saved.status,200);assert.equal((await saved.json()).revision,2);assert.equal(writes,1);
+  const retry=await post();assert.equal(retry.status,200);assert.equal((await retry.json()).idempotent,true);
+  assert.equal((await post('fixture-different-request-123')).status,409);assert.equal(writes,1);
+  assert.equal((await post('fixture-manual-settle-123',{...payload,receipt:{...receipt,home:{...receipt.home,score:99}}})).status,409);
+ }finally{journal.readJournal=original.read;journal.appendJournal=original.append;results.readApprovedManualPickResults=original.results;verifier.verifyNflManualFinal=original.verify;for(const k of ['EZPZ_PUBLISH_TOKEN','EZPZ_DB_PUBLISHING_ENABLED','VERCEL_ENV','EZPZ_PUBLISH_WRITES_DISABLED']){if(env[k]===undefined)delete process.env[k];else process.env[k]=env[k]}}
+});
+
+}
