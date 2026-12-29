@@ -1,3 +1,4 @@
+import { basketballRecoveryCandidates } from "./gameRecoveryDiagnostics";
 import { ncaamTotalsPublicActive, readPublicNcaamTotals } from "./ncaamTotalsResearchStore";
 import { fetchNcaamScoreboardLines } from "./ncaamScoreboardLines";
 import { NCAAM_SCOREBOARD_LINES } from "./ncaamLineFallbackView";
@@ -95,6 +96,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     policy: NCAAM_MARKET_POLICY, capturedAt: new Date(capturedAt).toISOString(), dryRun: !persist,
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
+    recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,[...(bound.errors||[]),...marketDiagnostics.errors],marketTracking?.errors.map(e=>e.gameId)||[],slate.rejectedGameIds||[],date,capturedAt),
     missingMarkets: bound.missing, errors: [...(bound.errors || []), ...marketDiagnostics.errors, ...(warning ? [warning] : []), ...(sourceError ? [sourceError] : []), ...(analysisError ? [`Analysis deferred: ${analysisError}`] : []), ...(marketTracking?.errors.map(e=>`Projection ${e.gameId}: ${e.reason}`) || [])], partial: Boolean(sourceError || warning || marketDiagnostics.errors.length) || bound.missing.length > 0 || Boolean(marketTracking?.errors.length || analysisError || analysis?.deferredForecastDays.length),
     // Source freshness records the committed live phase, not later settlement.
     refreshCompleted: !sourceError && !warning && marketDiagnostics.errors.length === 0 && bound.missing.length === 0 && !marketTracking?.errors.length, analysis, analysisStatus: !persist ? "not-run" : analysisError ? "deferred"

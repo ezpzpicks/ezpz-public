@@ -125,6 +125,7 @@ export function createNcaamEspnScheduleReader(fetcher = fetch) {
       games: mergeNcaamEspnGames(accepted(older?.games.get(date) || []), accepted(currentGames.get(date) || [])),
       following: accepted(following).sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff)),
       warning: [adjacent.warning, ...errors].filter(Boolean).join("; "),
+      rejectedGameIds:[...rejected].filter(id=>current.rejected.has(id)||relevantIds.has(id)),
     };
   };
 }

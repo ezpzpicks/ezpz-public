@@ -1,3 +1,4 @@
+import { basketballRecoveryCandidates } from "./gameRecoveryDiagnostics";
 import { workloadLineupValid } from "./nbaConditionalWorkload";
 import { readPublicNbaGrades, readNbaPublicGradeActivation } from "./nbaPublicGradeStore";
 import { advanceNbaPaperGrades, readNbaPaperSlate } from "./nbaPaperGradeStore";
@@ -31,7 +32,8 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   if (!response.ok) throw new Error(`ESPN NBA schedule request failed: ${response.status}`);
   const payload = await response.json();
   const {games,rejected:scheduleIssues} = normalizeNbaSlateIsolated(payload, date, Date.now());
-  if(!games.length&&scheduleIssues.length) throw new Error(`NBA schedule has no verified events: ${JSON.stringify(scheduleIssues)}`);
+  if(!games.length&&scheduleIssues.length) throw Object.assign(new Error(`NBA schedule has no verified events: ${JSON.stringify(scheduleIssues)}`),
+    {recoveryCandidates:basketballRecoveryCandidates([],[],[],[],scheduleIssues.map(e=>e.gameId),date,Date.now())});
   if(scheduleIssues.length) console.warn("NBA isolated malformed schedule events",scheduleIssues);
   const schedule = nbaScheduleRows(games, now);
   // Persist the verified schedule even while lines are unpublished. Otherwise
@@ -44,7 +46,8 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   const capturedAt = Date.now();
   const bound = bindNbaSplits(loaded.splits, games, capturedAt);
   const upcoming = games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > capturedAt);
-  if (upcoming.length && !bound.rows.length) throw new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`);
+  if (upcoming.length && !bound.rows.length) throw Object.assign(new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`),
+    {recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,bound.errors,[],[],date,capturedAt)});
   const previous = await readTursoDatasetByDateKeys("NBA", "weekly_market_trends", [date]);
   const advanced = advanceNbaMarkets(bound.rows, previous, capturedAt);
   if(advanced.errors.length) console.warn("NBA isolated malformed market histories",advanced.errors);
@@ -73,6 +76,7 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
     missingMarkets: bound.missing, errors: [...bound.errors,...advanced.errors], scheduleIssues,
+    recoveryCandidates: basketballRecoveryCandidates(games,bound.missing,[...bound.errors,...advanced.errors],publicGrades && "deferredGameIds" in publicGrades ? (publicGrades.deferredGameIds||[]) : [],scheduleIssues.map(e=>e.gameId),date,capturedAt),
     partial: bound.missing.length > 0 || advanced.errors.length > 0 || scheduleIssues.length > 0,
     refreshCompleted: bound.missing.length === 0 && advanced.errors.length === 0 && scheduleIssues.length === 0 && !publicGrades?.deferred, lineups, analysis, marketTracking, publicGrades };
 }
