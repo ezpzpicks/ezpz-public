@@ -3,7 +3,7 @@ import { useEffect,useState } from "react";
 import type { NflGradeMarket } from "../lib/nflPublicGrades";
 import type { NflAstraProjection } from "../lib/nflAstra";
 type ReceiptMarket=Omit<NflGradeMarket,"grade"> & {grade:"A"|"B"|"Primary"};
-export type Card={gameId:string;away:string;home:string;date:string;tipoff:string;source:string;publishedAt:string;confirmedAt:string;markets:ReceiptMarket[];policy?:string;proof?:string;hash?:string;contextHash?:string;projections?:NflAstraProjection[];evidence?:{builder:{build:string;phase:string};market:{source:string;paired:number};cutoff:string;homeLine:number;total:number}};
+export type Card={gameId:string;away:string;home:string;date:string;tipoff:string;source:string;publishedAt:string;confirmedAt:string;markets:ReceiptMarket[];policy?:string;proof?:string;hash?:string;contextHash?:string;projections?:NflAstraProjection[];evidence?:{builder:{build:string;phase:string;availabilityUnconfirmed?:true};market:{source:string;paired:number};cutoff:string;homeLine:number;total:number}};
 export type PendingCard=Omit<Card,"publishedAt"|"source"> & {expiresAt:number;displayOnly?:true;savedDisplay?:true};
 export type ContextReceipt={date:string;hash:string;frozenAt:string;games:Array<{id:string;tip:string;away:string;home:string}>};
 export type Result={contextReceipt?:ContextReceipt;policy?:string;preview?:boolean;unavailable?:{gameId:string;reason:string}[];date:string;decisions:Card[];pendingAdjustedGrades?:PendingCard[];displayPendingPreviews?:PendingCard[];displaySavedProjections?:PendingCard[];enabled:boolean};
