@@ -22,6 +22,20 @@ function matching(row:NbaCombinedHistory | Receipt,f:RollingForecast) {
     &&row?.homeId===f.homeId&&row?.awayId===f.awayId;
 }
 
+// Stable NBA player IDs: https://www.nba.com/player/1643416/christopher-cenac-jr
+// and https://www.nba.com/player/1642905/hansen-yang. Only known report-name variants.
+const reportAliases = new Map([
+  ["christophercenacjr",{canonical:"chriscenacjr",id:"1643416",teamId:"2"}],
+  ["hansenyang",{canonical:"yanghansen",id:"1642905",teamId:"22"}],
+]);
+function exactReportPlayer(lookup:Map<string,string>,key:string,teamId:string) {
+  const direct=lookup.get(key),alias=reportAliases.get(key);
+  if(!alias) return direct;
+  if(alias.teamId!==teamId) return;
+  const canonical=lookup.get(alias.canonical);
+  if((direct!==undefined&&direct!==alias.id)||(canonical!==undefined&&canonical!==alias.id)) return;
+  return direct===alias.id||canonical===alias.id?alias.id:undefined;
+}
 function teamKey(name:string) {return name==="LA Clippers"?"Los Angeles Clippers":name;}
 function reportPair(raw:Receipt[], f:RollingForecast, clock:number) {
   const start = Date.parse(f.tipoff), t60=start-60*minute, slot=Math.floor(clock/quarter)*quarter;
@@ -76,7 +90,7 @@ export function verifiedNbaCombinedInputs(f:RollingForecast, q:PaperQuote, bundl
       }
       const seen=new Map<string,PlayerStatus>();
       for (const [key,value] of Object.entries(r.teams[name])) {
-        const pid=lookup.get(key);
+        const pid=exactReportPlayer(lookup,key,id);
         if(!pid||(seen.has(pid)&&seen.get(pid)!==value)) return;
         seen.set(pid,value);
       }
