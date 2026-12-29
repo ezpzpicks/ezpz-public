@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createHash } from "node:crypto";
-import { nbaDate, normalizeNbaSlate } from "../../../../lib/nbaMarketCore";
+import { nbaDate, normalizeNbaSlateIsolated } from "../../../../lib/nbaMarketCore";
 import { pdfUrl, type NbaCombinedBundle } from "../../../../lib/nbaCombinedSpreadInputs";
 import { parseOfficialNbaSpreadReport } from "../../../../lib/nbaSpreadReportPdf";
 import { runTursoAtomicSql } from "../../../../lib/tursoStore";
@@ -43,24 +43,28 @@ async function collect(persist:boolean){
   const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard?dates=${date.replaceAll("-","")}&limit=1000`,
     {cache:"no-store",signal:AbortSignal.timeout(7000),redirect:"error"});
   if(!r.ok) throw new Error("NBA slate fetch failed");
-  const slate=normalizeNbaSlate(await r.json(),date);
+  const {games:slate,rejected:scheduleIssues}=normalizeNbaSlateIsolated(await r.json(),date);
+  if(!slate.length&&scheduleIssues.length) throw new Error(`NBA schedule has no verified events: ${JSON.stringify(scheduleIssues)}`);
   const due=slate.filter(g=>g.status==="STATUS_SCHEDULED"&&!g.completed&&Date.parse(g.tipoff)>now&&Date.parse(g.tipoff)<=slot+60*minute);
-  if(!due.length) return {date,edition:iso(slot),checked:0,complete:0};
+  if(!due.length) return {date,edition:iso(slot),checked:0,complete:0,scheduleIssues};
   const url=pdfUrl(slot);
   let report=await exactPdf(url);
   if(!report&&Date.now()<slot+quarter-12_000){
     await new Promise(r=>setTimeout(r,2500));
     report=await exactPdf(url);
   }
-  if(!report) return {date,edition:iso(slot),checked:due.length,complete:0,status:"PDF not published yet"};
+  if(!report) return {date,edition:iso(slot),checked:due.length,complete:0,scheduleIssues,status:"PDF not published yet"};
   if(!(report.observed>=slot&&report.observed<slot+quarter)) throw new Error("NBA report arrived outside its edition");
   const digest=createHash("sha256").update(report.body).digest("hex");
-  const matches=await parseOfficialNbaSpreadReport(new Uint8Array(report.body),slot,slate);
-  const receipts:NbaCombinedBundle["reports"]=due.flatMap(g=>{
-    const teams=matches.get(g.gameId);
-    return teams&&Date.parse(g.tipoff)>report.observed?[{schema:"nba-spread-report-receipt-v1",date,gameId:g.gameId,
-      tipoff:iso(Date.parse(g.tipoff)),awayId:g.awayId,homeId:g.homeId,publishedAt:iso(slot),observedAt:iso(report.observed),
-      url,sha256:digest,teams}]:[];
+  const rejected=new Map<string,string>();
+  const matches=await parseOfficialNbaSpreadReport(new Uint8Array(report.body),slot,slate,(id,reason)=>rejected.set(id,reason));
+  const receipts:NbaCombinedBundle["reports"]=due.flatMap<NbaCombinedBundle["reports"][number]>(g=>{
+    const teams=matches.get(g.gameId),reason=rejected.get(g.gameId);
+    if(Date.parse(g.tipoff)<=report.observed) return [];
+    const identity={date,gameId:g.gameId,tipoff:iso(Date.parse(g.tipoff)),awayId:g.awayId,homeId:g.homeId,
+      publishedAt:iso(slot),observedAt:iso(report.observed),url,sha256:digest};
+    return reason?[{schema:"nba-spread-report-rejection-v1" as const,...identity,reason}]
+      :teams?[{schema:"nba-spread-report-receipt-v1" as const,...identity,teams}]:[];
   });
   if(persist&&receipts.length) await runTursoAtomicSql([ddl,...receipts.map(r=>{
     const key=[r.date,r.gameId,r.tipoff,r.publishedAt,r.observedAt,r.sha256,JSON.stringify(r)].map(txt).join(",");
@@ -69,7 +73,10 @@ async function collect(persist:boolean){
       ON CONFLICT DO NOTHING`;
   })],AbortSignal.timeout(3500));
   return {date,edition:iso(slot),observedAt:iso(report.observed),sha256:digest,checked:due.length,
-    complete:receipts.length,gameIds:receipts.map(r=>r.gameId),persisted:persist};
+    complete:receipts.filter(r=>r.schema==="nba-spread-report-receipt-v1").length,
+    gameIds:receipts.filter(r=>r.schema==="nba-spread-report-receipt-v1").map(r=>r.gameId),
+    rejectedGameIds:receipts.filter(r=>r.schema==="nba-spread-report-rejection-v1").map(r=>r.gameId),
+    missingGameIds:due.filter(g=>!matches.has(g.gameId)&&!rejected.has(g.gameId)).map(g=>g.gameId),scheduleIssues,persisted:persist};
 }
 export async function GET(request:NextRequest){
   if(!process.env.CRON_SECRET||request.headers.get("authorization")!==`Bearer ${process.env.CRON_SECRET}`)
