@@ -24,7 +24,8 @@ function loader(stubs, clock = now) {
     }).outputText;
     vm.runInNewContext(source, { exports, process:{env:{}}, Date: Clock, Intl, URL, console: { info() {}, warn() {}, error() {} },
       require: name => stubs[name] || (name.startsWith('.')
-        ? load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts'))) : require(name)) }, { filename });
+        ? (name.endsWith('.json') ? JSON.parse(fs.readFileSync(path.resolve(path.dirname(filename), name), 'utf8'))
+           : load(path.relative(root, path.resolve(path.dirname(filename), name + '.ts')))) : require(name)) }, { filename });
     return exports;
   }
   return load;
