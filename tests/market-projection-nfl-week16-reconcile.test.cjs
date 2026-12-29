@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const earlyWindow = require('./load-typescript.cjs')(path.resolve(__dirname,'../lib/pregameFinalWindow.ts'));
 const coverage = require('./load-typescript.cjs')(path.resolve(__dirname, '../lib/scoresAndOddsBettingSplits.ts'));
 const source = fs.readFileSync(path.join(__dirname, '../lib/footballWeeklyMarket.ts'), 'utf8');
 const code = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
@@ -32,7 +33,7 @@ function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), e
     upsertSportRows:async(sport,tab,headers,rows,key)=>{writes.push({tab,rows});const map=new Map((tables[tab]||[]).map(r=>[key(r),r]));for(const r of rows)map.set(key(r),r);tables[tab]=[...map.values()];},
     appendSportRows:async(sport,tab,headers,rows)=>{writes.push({tab,rows});tables[tab]=[...(tables[tab]||[]),...structuredClone(rows)];}};
   const api={};
-  vm.runInNewContext(code,{exports:api,Date:Clock,Intl,console,process,require:id=>id==='./sportSheets'?store:id==='./footballScheduleSource'?{
+  vm.runInNewContext(code,{exports:api,Date:Clock,Intl,console,process,require:id=>id==='./pregameFinalWindow'?earlyWindow:id==='./sportSheets'?store:id==='./footballScheduleSource'?{
     loadFootballWeekSchedule:async(sport,start,end,strict)=>{assert.equal(sport,'NFL');assert.equal(start,end);assert.equal(strict,true);reads.push(start);if(start===failedDate)throw Error('schedule unavailable');return authority.filter(r=>r.Date===start);}
   }:{...coverage,loadScoresAndOddsConsensus:async()=>({splits:feed})}});
   return {api,tables,writes,reads,setFeed: value=>{feed=value;},setTime:value=>{now=Date.parse(value);}};

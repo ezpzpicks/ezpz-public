@@ -1,3 +1,5 @@
+import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
+import { normalizeProjectionBaseline, isStandaloneNcaafBaseline, projectionTrackingInputs, projectionTime } from "./marketProjectionTracking";
 import type { RecoveryCandidate } from "./gameRecoveryDiagnostics";
 import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import {
@@ -1582,10 +1584,8 @@ export function isValidNcaafFinalSnapshot(play: {
   if (play.snapshotStatus !== "FINAL_PREGAME") return false;
   const kickoff = ncaafKickoffEpoch(play.date, play.gameTime, play.sourceKickoff);
   const captured = storedSnapshotEpoch(play.frozenAt || play.updatedAt);
-  const lead = kickoff - captured;
-  return Number.isFinite(kickoff) && Number.isFinite(captured)
-    && lead >= 10 * 60_000 && lead <= 20 * 60_000
-    && Date.now() >= kickoff - 10 * 60_000;
+  return finalCaptureInWindow(kickoff, captured)
+    && Date.now() >= (earlyFinalEnabled(captured) ? captured : kickoff - 10 * 60_000);
 }
 
 // NFL stores both ET wall clocks and ISO timestamps. Resolve them against the
@@ -1690,6 +1690,8 @@ async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
         "Kickoff Source": "ESPN",
         ...((competition.timeValid ?? event.timeValid) === true && event.id && String(event.id) === String(competition.id)
           ? { "Verified Event ID": String(event.id) } : {}),
+        "Verified Pregame": (competition.status ?? event.status)?.type?.name === "STATUS_SCHEDULED"
+          && (competition.status ?? event.status)?.type?.completed === false ? "TRUE" : "FALSE",
         Game: `${awayTeam} @ ${homeTeam}`,
         "Away Team": awayTeam,
         "Home Team": homeTeam,
@@ -1733,7 +1735,7 @@ function ncaafHistoryForPlay(play: WeeklyTrendPlay, rows: SheetRow[]) {
     return rowDate === play.date && Number.isFinite(stamp) && Number.isFinite(end) && stamp <= end;
   }).sort((a, b) => storedSnapshotEpoch(a["Snapshot Time ET"]) - storedSnapshotEpoch(b["Snapshot Time ET"]));
 }
-function resolveNcaafSnapshot(play: WeeklyTrendPlay, rows: SheetRow[], history: HistoryRow[]): WeeklyTrendPlay {
+function resolveNcaafSnapshot(play: WeeklyTrendPlay, rows: SheetRow[], history: HistoryRow[], earlyAt?: number): WeeklyTrendPlay {
   if (play.date < SCORES_AND_ODDS_CUTOVER_DATE) return play;
   const kickoff = ncaafKickoffEpoch(play.date, play.gameTime, play.sourceKickoff);
   if (!Number.isFinite(kickoff)) {
@@ -1784,20 +1786,26 @@ function resolveNcaafSnapshot(play: WeeklyTrendPlay, rows: SheetRow[], history: 
   const target = kickoff - NCAAF_FINAL_TARGET_MINUTES * 60_000;
   const windowStart = target - NCAAF_FINAL_WINDOW_MINUTES * 60_000;
   const windowEnd = target + NCAAF_FINAL_WINDOW_MINUTES * 60_000;
-  const locked = Date.now() >= windowEnd;
+  const early = earlyAt !== undefined && earlyFinalEnabled(earlyAt) && finalCaptureInWindow(kickoff, earlyAt, 15 * 60_000)
+    && earlyAt <= Date.now() && Date.now() < kickoff;
+  const locked = Date.now() >= windowEnd || early;
   const frozen = storedSnapshotEpoch(play.frozenAt || play.updatedAt);
-  // Preserve a verified final snapshot only when it falls inside the accepted
-  // 10-20 minute pregame window.
+  // Preserve an existing verified final in its policy's accepted window.
   if (
-    locked &&
+    (locked || (earlyFinalEnabled(frozen) && frozen <= Date.now())) &&
     play.snapshotStatus === "FINAL_PREGAME" &&
-    frozen >= windowStart &&
-    frozen <= windowEnd
+    finalCaptureInWindow(kickoff, frozen)
   ) {
     return { ...play, updatedAt: play.frozenAt || play.updatedAt };
   }
+  // Do not create a new final receipt after kickoff under the prospective
+  // policy; historical pre-cutover reconciliation retains its exact semantics.
+  if (earlyFinalEnabled(kickoff - 30 * 60_000) && Date.now() >= kickoff) {
+    return { ...play, snapshotStatus: "MISSED_LOCK", frozenAt: undefined,
+      lockWarning: "No verified final receipt was saved before kickoff." };
+  }
 
-  const historyEnd = locked ? windowEnd : Date.now();
+  const historyEnd = early ? earlyAt! : locked ? windowEnd : Date.now();
   const candidates = rows.filter((row) => {
     const rowDate = canonicalScheduleDate(row) || String(row.Date || "").trim();
     const stamp = storedSnapshotEpoch(row["Snapshot Time ET"]);
@@ -1810,7 +1818,7 @@ function resolveNcaafSnapshot(play: WeeklyTrendPlay, rows: SheetRow[], history: 
     ? candidates
         .filter((row) => {
           const stamp = storedSnapshotEpoch(row["Snapshot Time ET"]);
-          return stamp >= windowStart && stamp <= windowEnd;
+          return early ? stamp === earlyAt : stamp >= windowStart && stamp <= windowEnd;
         })
         .sort((a, b) => {
           const aStamp = storedSnapshotEpoch(a["Snapshot Time ET"]);
@@ -2683,6 +2691,54 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     }
   }
 
+  const earlyFinalByGame = new Map<string, number>();
+  // Do not freeze individual markets early: assemble and verify the full four
+  // side receipt, native non-preview baseline and paired movement first.
+  if (sport === "NCAAF" && marketHistoryRowsAppended === marketHistoryRowsToAppend.length) {
+    const batches = new Map<string, Split[]>();
+    for (const split of activeSourceSplits) {
+      const key = gameKey(split);
+      batches.set(key, [...(batches.get(key) || []), split]);
+    }
+    for (const [key, sides] of batches) {
+      if (sides.length !== 4 || new Set(sides.map(splitTrendKey)).size !== 4) continue;
+      const first = sides[0], tip = ncaafKickoffEpoch(first.date, first.eventTime, first.sourceKickoff);
+      const captured = storedSnapshotEpoch(now);
+      if (first.date !== todayET() || !earlyFinalEnabled(captured) || !finalCaptureInWindow(tip,captured,15*60_000)
+        || captured > Date.now() || Date.now() >= tip
+        || !sides.every(s=>ncaafKickoffEpoch(s.date,s.eventTime,s.sourceKickoff)===tip)) continue;
+      const native = slateRows.filter(r=>canonicalScheduleDate(r)===first.date && collegeCanonicalTeamMatch(r["Away Team"],first.awayTeam)
+        && collegeCanonicalTeamMatch(r["Home Team"],first.homeTeam) && ncaafKickoffEpoch(first.date,rowEventTime(r))===tip);
+      if (native.length !== 1 || native[0]["Build Phase"]==="preview") continue;
+      const official=liveKickoffRows.filter(r=>r["Verified Event ID"]===native[0]["Game ID"]
+        && canonicalScheduleDate(r)===first.date && collegeCanonicalTeamMatch(r["Away Team"],first.awayTeam)
+        && collegeCanonicalTeamMatch(r["Home Team"],first.homeTeam) && ncaafKickoffEpoch(first.date,rowEventTime(r))===tip);
+      if (official.length!==1 || official[0]["Verified Pregame"]!=="TRUE") continue;
+      try {
+        const baseline = normalizeProjectionBaseline("NCAAF",native[0],first.date,new Date(tip).toISOString());
+        if (!baseline || !isStandaloneNcaafBaseline(baseline) || projectionTime(baseline.lockedAt)>captured) continue;
+        const provisional: SheetRow[] = [];
+        for (const side of sides) {
+          const sideKey=splitTrendKey(side), current=currentNcaafHistoryByKey.get(sideKey);
+          const existing=existingTrendMap.get(sideKey) || ncaafExistingByCanonical.get(ncaafCanonicalIdentityForSplit(side))?.row;
+          const saved=JSON.parse(String(existing?.["Details JSON"]||"null")) as WeeklyTrendPlay | null;
+          if (!current || !saved || saved.snapshotStatus==="FINAL_PREGAME") break;
+          const base={...saved,date:side.date,gameKey:key,gameTime:new Date(tip).toISOString(),sourceKickoff:side.sourceKickoff,
+            awayTeam:side.awayTeam,homeTeam:side.homeTeam,selection:side.market==="Total"?side.side:side.selectionTeam,
+            selectionTeam:side.selectionTeam,side:side.side};
+          const observations=normalizeNcaafHistoryForPlay(base,[...persistedNcaafMarketHistoryRowsForPlay(saved),current]);
+          const resolved=resolveNcaafSnapshot(base,observations,history,captured);
+          if (resolved.snapshotStatus!=="FINAL_PREGAME" || storedSnapshotEpoch(resolved.frozenAt)!==captured) break;
+          provisional.push(weeklyRow({...resolved,movementHistory:movementHistoryForPlay(resolved,ncaafHistoryForPlay(resolved,observations))}));
+        }
+        if (provisional.length!==4) continue;
+        const verified=projectionTrackingInputs(baseline,provisional,Date.now());
+        if (verified.finalPregame && projectionTime(verified.observedAt)===captured
+          && verified.histories.Spread.length>=2 && verified.histories.Total.length>=2) earlyFinalByGame.set(key,captured);
+      } catch { /* Later regular capture remains available if any early evidence is missing. */ }
+    }
+  }
+
   const liveCandidates: WeeklyTrendPlay[] = [];
   const handledLockKeys = new Set<string>();
   const nflHistoryBySide = sport === "NFL" ? indexMarketHistoryBySide(marketHistoryRows) : new Map<string, SheetRow[]>();
@@ -2749,7 +2805,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
           }
         : { ...buildPlay(split, existing, history, sideHistory), week: footballWeekLabel(sport, split.date) };
       sideHistory = normalizeNcaafHistoryForPlay(base, sideHistory);
-      const resolved = resolveNcaafSnapshot(base, sideHistory, history);
+      const resolved = resolveNcaafSnapshot(base, sideHistory, history, earlyFinalByGame.get(gameKey(split)));
       const persisted = withPersistedNcaafMovementHistory(resolved, sideHistory);
       if (JSON.stringify(persisted) !== String(existing?.["Details JSON"] || "")) liveCandidates.push(persisted);
       continue;

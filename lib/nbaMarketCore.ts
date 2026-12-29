@@ -1,5 +1,6 @@
 import type { ScoresAndOddsMarketSplit } from "./scoresAndOddsBettingSplits";
 import type { TursoRow } from "./tursoStore";
+import { earlyFinalEnabled, finalMaximumLeadMs } from "./pregameFinalWindow";
 
 export const NBA_MARKET_POLICY = "nba-scoresandodds-v1";
 export const NBA_MARKET_SOURCE = "ScoresAndOdds";
@@ -147,7 +148,12 @@ export function bindNbaSplits(splits: ScoresAndOddsMarketSplit[], games: NbaGame
   return { rows, missing, errors };
 }
 
-export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now()) {
+export function nbaEarlyWindow(tip: number, now: number) {
+  const lead=tip-now;
+  return earlyFinalEnabled(now) && lead>20*60_000 && lead<=finalMaximumLeadMs(now);
+}
+
+export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), earlyEligible: ReadonlySet<string> = new Set()) {
   const prior = new Map(previous.map(row => [nbaRowKey(row), row]));
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   const groups=new Map<string,TursoRow[]>();
@@ -166,7 +172,7 @@ export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], no
         if (old?.["Snapshot Status"] === "FINAL_PREGAME") continue;
         const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
         if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
-        const status = lead <= 20 ? "FINAL_PREGAME" : "LIVE";
+        const status = lead <= 20 || (nbaEarlyWindow(Date.parse(row["Game Time"]),now) && earlyEligible.has(row["Game ID"])) ? "FINAL_PREGAME" : "LIVE";
         let points: any[] = [];
         if (old?.["Details JSON"]) {
           const parsed = JSON.parse(old["Details JSON"]);

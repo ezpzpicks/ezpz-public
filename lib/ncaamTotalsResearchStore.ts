@@ -1,3 +1,4 @@
+import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
 import { gunzipSync } from "node:zlib";
 import { createTotalsScorer, grade, venueFor, VERSION, type TotalDecision, type TotalWeights } from "./ncaamTotalsResearch.mjs";
 import { evaluatePrimary, identity, matches, type Forecast } from "./ncaamPrimaryEvidence";
@@ -42,7 +43,7 @@ function loadFit(): Pack {
 
 export const totalsResearchWindow = (tip:string, clock:number) => {
   const t=Date.parse(tip);
-  return Number.isFinite(t) && t-900_000<=clock && clock<t;
+  return Number.isFinite(t) && t-(earlyFinalEnabled(clock)?1800_000:900_000)<=clock && clock<t;
 };
 const identityKeys = ["Date","Game Key","Game ID","Game Time","Away Team","Home Team","Away Team ID","Home Team ID","Neutral Site","Source"] as const;
 function scheduleWhere(g:Row) {
@@ -55,7 +56,7 @@ type GuardProof = { quotePayloads: string[]; forecast: Forecast; baseline: Forec
 export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:string, proof?:GuardProof) {
   const date=q(g.Date), key=q(g["Game Key"]), gid=q(g["Game ID"]), tip=Date.parse(g["Game Time"]), event=scheduleWhere(g);
   if (!["pass","watch","track","unavailable"].includes(state) || (state!=="unavailable" && !proof)) throw Error("Missing totals proof");
-  const guards = [`${nowSql} >= ${q(iso(tip-(proof ? 900_000 : 300_000)))}`,`${nowSql}<${q(iso(tip))}`,
+  const guards = [`${nowSql} >= ${q(iso((proof && earlyFinalEnabled(Date.parse(proof.forecast.market_tracking?.decision_as_of || "")) ? primaryGradeWindow(g.Date,g["Game Time"]).earliestFinal : tip-(proof ? 900_000 : 300_000))))}`,`${nowSql}<${q(iso(tip))}`,
     `(SELECT COUNT(*) FROM dataset_rows WHERE ${event})=1`,
     `EXISTS(SELECT 1 FROM dataset_rows WHERE ${event} AND ${scheduleMatches(g)}
        AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED' AND json_extract(payload_json,'$.Completed')='FALSE')`];
@@ -154,7 +155,7 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
   const wanted:{id:string;state:string}[]=[];
   const waiting:Record<string,number>={};
   for (const g of open) {
-    const id=g["Game ID"], tip=g["Game Time"], { earliestFinal,decision,sealBy }=primaryGradeWindow(date,tip);
+    const id=g["Game ID"], tip=g["Game Time"], { sealBy }=primaryGradeWindow(date,tip);
     const schedule=Object.fromEntries(identityKeys.map(k=>[k,g[k]]));
     const source=archive.filter(r=>r.game_key===g["Game Key"]);
     let reason="Totals evidence unavailable";
@@ -166,12 +167,12 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
       });
       let receipt: { data: ReturnType<typeof scorer.fromVerified>["data"]; decision:TotalDecision;
         forecast:Forecast; baseline:Forecast; historyDigest:string } | undefined;
-      // Exact quote, baseline and ratings are still frozen in the old window.
+      // Exact quote, baseline and ratings remain frozen, with a prospective early slot.
       // The verification clock may follow the processing delay, not the quote cutoff.
       if (clock>sealBy) throw Error("No paired totals decision saved within pregame grace");
       const v=evaluatePrimary(g,rows,evidence.get(id),forecasts,bases,activation,clock,true,true,undefined,undefined,x=>{
         const frozen=Date.parse(x.quoteAt), neutral=g["Neutral Site"].toLowerCase()==="true";
-        if (frozen<earliestFinal || frozen>decision) throw Error("No timely totals quote");
+        if (!finalCaptureInWindow(Date.parse(tip),frozen,900_000)) throw Error("No timely totals quote");
         const venue=venueFor({ id,home_id:g["Home Team ID"],away_id:g["Away Team ID"],neutral,frozen:x.quoteAt },
           venueFinals.map(t=>({id:t.id,home_id:t.homeId,away_id:t.awayId,neutral:false,tip:iso(t.tip),result_at:iso(t.available),residual:t.total})));
         receipt={...scorer.fromVerified({verified:true,id,homeId:g["Home Team ID"],awayId:g["Away Team ID"],
@@ -218,7 +219,7 @@ export function publicTotalsReceipt(row:Row, g:Row, now:number):NcaamTotalCard[]
         !publicBands.has(d.grade) || d.grade!==grade(d.prob) || d.agrees!==true || d.edge*d.support<=0 ||
         (d.pick!=="Over" && d.pick!=="Under") || d.pick!==(d.edge>0?"Over":"Under") ||
         ![d.line,d.edge,d.support,d.prob].every(Number.isFinite) || d.line<=0 || d.line!==data.C ||
-        quote<tip-1200_000 || quote>tip-900_000 || !totalsResearchWindow(row.tip,locked) || locked>now ||
+        !finalCaptureInWindow(tip,quote,900_000) || !(quote<=locked) || !totalsResearchWindow(row.tip,locked) || locked>now || (!earlyFinalEnabled(quote) && locked<tip-900_000) || (earlyFinalEnabled(quote) && locked>primaryGradeWindow(row.slate_date,row.tip).sealBy) ||
         !identityKeys.every(k=>schedule[k]===g[k]) || row.game_key!==g["Game Key"] ||
         String(data.home_id)!==g["Home Team ID"] || String(data.away_id)!==g["Away Team ID"] ||
         Date.parse(data.tip)!==tip) return [];
@@ -276,11 +277,11 @@ export async function readNcaamWorkTotals(date:string,games:Row[],now=Date.now()
       const {schedule,decision:d,data,reason}=JSON.parse(row.payload_json);
       const seal=Date.parse(row.sealed_at);
       if (row.version!==VERSION || row.slate_date!==date || row.game_key!==g["Game Key"] ||
-          Date.parse(row.tip)!==tip || !(decision<=seal && seal<=now && seal<tip) ||
+          Date.parse(row.tip)!==tip || !(earliestFinal<=seal && seal<=now && seal<tip) ||
           !identityKeys.every(k=>schedule[k]===g[k])) throw Error("Totals receipt identity or clock mismatch");
-      if (row.state==="unavailable") return unavailable(id,typeof reason==="string"?reason:"Totals evidence unavailable");
+      if (row.state==="unavailable" && seal>=decision) return unavailable(id,typeof reason==="string"?reason:"Totals evidence unavailable");
       const quote=Date.parse(data.frozen);
-      if (!(earliestFinal<=quote && quote<=decision && seal<=sealBy) ||
+      if (!finalCaptureInWindow(tip,quote,900_000) || !(quote<=seal && seal<=sealBy) || (!earlyFinalEnabled(quote) && seal<decision) ||
           row.state!==d.status || d.version!==VERSION || String(d.id)!==id || String(data.id)!==id ||
           String(data.home_id)!==g["Home Team ID"] || String(data.away_id)!==g["Away Team ID"] ||
           Date.parse(data.tip)!==tip || Date.parse(data.cut)!==decision ||

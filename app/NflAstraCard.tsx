@@ -1,4 +1,5 @@
 "use client";
+import { earlyFinalEnabled } from "../lib/pregameFinalWindow";
 import CoverProbability from "./CoverProbability";
 import { NFL_ASTRA, NFL_ASTRA_HASH, nflAstraContextHash, qualifies } from "../lib/nflAstraPolicy";
 import { TeamLogoName } from "./TeamLogoName";
@@ -29,7 +30,7 @@ export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
     && c.evidence.market.paired>=2 && c.projections?.length===2
     && ("expiresAt" in c || c.evidence.builder?.phase!=="early" || c.evidence.builder.availabilityUnconfirmed===true)
     && ("expiresAt" in c ? c.expiresAt<=Date.parse(c.tipoff)-(c.displayOnly===true?0:900000) && c.expiresAt>Date.parse(c.confirmedAt)
-      : Date.parse(c.publishedAt)>=Date.parse(c.tipoff)-900000 && Date.parse(c.publishedAt)<=Date.parse(c.tipoff)-720000)
+      : Date.parse(c.publishedAt)>=Date.parse(c.tipoff)-(earlyFinalEnabled(Date.parse(c.tipoff)-1800000)?1800000:900000) && Date.parse(c.confirmedAt)<=Date.parse(c.publishedAt) && Date.parse(c.publishedAt)<=Date.parse(c.tipoff)-720000)
     && c.projections[0].market==="Spread" && c.projections[1].market==="Total"
     && c.markets.length===c.projections.filter(p=>p.qualified).length && c.projections.every(p=>
       Number.isFinite(p.edge) && Number.isFinite(p.projection) && Number.isFinite(p.line)

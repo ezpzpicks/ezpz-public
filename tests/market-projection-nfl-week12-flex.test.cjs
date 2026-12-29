@@ -4,11 +4,12 @@ const path = require("node:path");
 const fs = require("node:fs");
 const vm = require("node:vm");
 const ts = require("typescript");
+const earlyWindow = require('./load-typescript.cjs')(path.resolve(__dirname,'../lib/pregameFinalWindow.ts'));
 const source = fs.readFileSync(path.join(__dirname, "../lib/footballWeeklyMarket.ts"), "utf8");
 const api = {};
 vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: api, require: () => ({}) });
+}).outputText, { exports: api, require: id => id === './pregameFinalWindow' ? earlyWindow : ({}) });
 const resolve = api.verifiedNflWeek12FlexClock;
 const day = "2026-11-29", team = value => value.trim().toUpperCase();
 const wall = (date, clock) => `${date}T${clock}:00-05:00`;

@@ -1,11 +1,11 @@
 import { basketballRecoveryCandidates } from "./gameRecoveryDiagnostics";
 import { workloadLineupValid } from "./nbaConditionalWorkload";
 import { readPublicNbaGrades, readNbaPublicGradeActivation } from "./nbaPublicGradeStore";
-import { advanceNbaPaperGrades, readNbaPaperSlate } from "./nbaPaperGradeStore";
+import { advanceNbaPaperGrades, readNbaPaperSlate, readyEarlyNbaReceipts } from "./nbaPaperGradeStore";
 import { NBA_ROLLING_VERSION } from "./nbaPaperGrades";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
-import { advanceNbaMarkets, bindNbaSplits, NBA_MARKET_POLICY, nbaDate, normalizeNbaSlateIsolated } from "./nbaMarketCore";
+import { advanceNbaMarkets, bindNbaSplits, NBA_MARKET_POLICY, nbaDate, normalizeNbaSlateIsolated, nbaEarlyWindow } from "./nbaMarketCore";
 import { saveNbaMarketRows } from "./nbaMarketStore";
 import { readNbaForecastBundle, readNativeNbaForecasts } from "./nbaForecasts";
 import { refreshMarketProjections } from "./marketProjectionStore";
@@ -49,7 +49,15 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   if (upcoming.length && !bound.rows.length) throw Object.assign(new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`),
     {recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,bound.errors,[],[],date,capturedAt)});
   const previous = await readTursoDatasetByDateKeys("NBA", "weekly_market_trends", [date]);
-  const advanced = advanceNbaMarkets(bound.rows, previous, capturedAt);
+  let earlyEligible = new Set<string>();
+  const earlyCandidates = new Set(games.filter(g=>nbaEarlyWindow(Date.parse(g.tipoff),capturedAt)).map(g=>g.gameId));
+  if (persist && earlyCandidates.size) {
+    try {
+      const tentative = advanceNbaMarkets(bound.rows,previous,capturedAt,earlyCandidates);
+      earlyEligible = await readyEarlyNbaReceipts(date,schedule,tentative.finals,capturedAt);
+    } catch (error) { console.warn("[NBA] Early receipt preflight deferred; normal lock window retained",error); }
+  }
+  const advanced = advanceNbaMarkets(bound.rows, previous, capturedAt, earlyEligible);
   if(advanced.errors.length) console.warn("NBA isolated malformed market histories",advanced.errors);
   let analysis, marketTracking, publicGrades;
   if (persist) {
@@ -127,5 +135,5 @@ export async function readNbaPublicData(date = nbaDate()) {
         gradingStatus: "ungraded", historicalRecordsRegraded: false },
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups,
       trendPlays: analysis.plays, leaderboard: state.leaderboard, signals: analysis.board, stale: analysis.stale,
-      refreshPolicy: "30 minutes until 90 minutes before tipoff, then 5 minutes", finalWindow: "10–20 minutes before tipoff" } };
+      refreshPolicy: "30 minutes until 90 minutes before tipoff, then 5 minutes", finalWindow: "10–30 minutes before tipoff (early locks require verified ready inputs)" } };
 }

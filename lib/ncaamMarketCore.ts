@@ -103,8 +103,10 @@ export function bindNcaamSplits(splits: ScoresAndOddsMarketSplit[], games: Ncaam
   return { rows, missing, errors };
 }
 
-export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), diagnostics?: {gameKeys: Set<string>; errors: string[]}) {
-  if (!diagnostics) return advanceNcaamMarketRows(incoming, previous, now);
+import { finalCaptureInWindow } from "./pregameFinalWindow";
+
+export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), diagnostics?: {gameKeys: Set<string>; errors: string[]}, earlyReady?:ReadonlySet<string>) {
+  if (!diagnostics) return advanceNcaamMarketRows(incoming, previous, now, earlyReady);
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   for (const key of new Set([...incoming, ...previous].map(row=>row["Game Key"]))) {
     try {
@@ -116,7 +118,7 @@ export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], 
         if (row["Details JSON"] && !Array.isArray(JSON.parse(row["Details JSON"]).movementHistory))
           throw Error("NCAAM movement history is malformed.");
       }
-      const updated = advanceNcaamMarketRows(group, old, now);
+      const updated = advanceNcaamMarketRows(group, old, now, earlyReady);
       latest.push(...updated.latest); history.push(...updated.history); finals.push(...updated.finals);
     } catch (error) {
       diagnostics.gameKeys.add(key);
@@ -126,7 +128,7 @@ export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], 
   return {latest, history, finals};
 }
 
-function advanceNcaamMarketRows(incoming: TursoRow[], previous: TursoRow[], now: number) {
+function advanceNcaamMarketRows(incoming: TursoRow[], previous: TursoRow[], now: number, earlyReady?:ReadonlySet<string>) {
   const prior = new Map(previous.map(row => [ncaamRowKey(row), row]));
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   for (const row of incoming) {
@@ -134,7 +136,7 @@ function advanceNcaamMarketRows(incoming: TursoRow[], previous: TursoRow[], now:
     if (old?.["Snapshot Status"] === "FINAL_PREGAME") continue;
     const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
     if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
-    const status = lead <= 20 ? "FINAL_PREGAME" : "LIVE";
+    const status = (lead <= 20 || (earlyReady?.has(row["Game Key"]) && finalCaptureInWindow(Date.parse(row["Game Time"]),now))) ? "FINAL_PREGAME" : "LIVE";
     let points: any[] = [];
     if (old?.["Details JSON"]) {
       const parsed = JSON.parse(old["Details JSON"]);

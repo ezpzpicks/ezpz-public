@@ -6,6 +6,7 @@ import { NBA_SIGNALS_POLICY, NBA_TREND_RECORD_POLICY } from "./nbaTrendLeaderboa
 import type { NcaafEzpzSubtype } from "./ncaafEzpzWilson";
 import { NBA_ASSUMED_ODDS, NBA_MARKET_POLICY, nbaDate, nbaRowKey, nbaTeamKey } from "./nbaMarketCore";
 import type { TursoRow } from "./tursoStore";
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { buildSignalResearchDays, buildSignalResearchReport, mergeSignalResearchDays, SIGNAL_RESEARCH_VERSION, type SignalResearchDay } from "./signalCombinationResearch";
 import type { NbaModelRecordState } from "./nbaRecords";
 import { selectSignalEzpzPicks, signalPickThreshold, signalSelectorVersion, comboPickPolicy } from "./signalPicks";
@@ -71,7 +72,7 @@ export function nbaRowsToPlays(rows: TursoRow[], now = Date.now()): Row[] {
   return plays;
 }
 
-/** Only observed 10–20 minute pregame quartets can enter trend/team records. */
+/** Only observed in-policy pregame quartets can enter trend/team records. */
 export function settleNbaTrendRows(snapshots: TursoRow[], schedules: TursoRow[], now = Date.now()): TursoRow[] {
   const output: TursoRow[] = [], groups = new Map<string, TursoRow[]>();
   for (const row of snapshots) groups.set(row["Game Key"], [...(groups.get(row["Game Key"]) || []), row]);
@@ -100,7 +101,7 @@ export function settleNbaTrendRows(snapshots: TursoRow[], schedules: TursoRow[],
     if (plays.some(play => play.catalogEvaluation.invalid || !["Spread", "Total"].includes(play.market))) continue;
     const locks = rows.map(row => Date.parse(row["Frozen At"]));
     if (Math.max(...locks) - Math.min(...locks) > 60_000 || rows.some((row, i) => row.Source !== "ScoresAndOdds"
-      || row["Snapshot Status"] !== "FINAL_PREGAME" || !Number.isFinite(locks[i]) || locks[i] > now || tipoff - locks[i] < 10 * 60_000 || tipoff - locks[i] > 20 * 60_000)) continue;
+      || row["Snapshot Status"] !== "FINAL_PREGAME" || !Number.isFinite(locks[i]) || locks[i] > now || !finalCaptureInWindow(tipoff,locks[i]))) continue;
     rows.forEach((row, i) => {
       const play = plays[i], margin = row.Market === "Total" ? (row.Selection === "Under" ? Number(row.Line) - a - h : a + h - Number(row.Line))
         : (row.Selection === row["Away Team"] ? a - h : h - a) + Number(row.Line);

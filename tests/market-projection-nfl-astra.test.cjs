@@ -38,8 +38,8 @@ const db=require("../lib/tursoStore.ts"),schedule=require("../lib/footballSchedu
 const pending=require("../lib/publicBoardSnapshot.ts");
 const date=evidence.week.date,iso=ms=>new Date(ms).toISOString();
 const tip=Date.parse(date+"T18:00Z"),cut=tip-900000,at=cut-180000,build=tip-3600000;
-function fixture(g=evidence.week.games[0],movement=3,early=false,offense=0,date=evidence.week.date,week=14,cutoff="2026-12-10"){
-  const offset=Date.parse(g.tip)-tip,obs=at+offset,b=build+offset-(early?7200000:0);
+function fixture(g=evidence.week.games[0],movement=3,early=false,offense=0,date=evidence.week.date,week=14,cutoff="2026-12-10",lead=18){
+  const offset=Date.parse(g.tip)-tip,obs=tip-lead*60000+offset,b=build+offset-(early?7200000:0);
   const {away,home,id}=g,gid="2026_"+week+"_"+away+"_"+home,stamp=iso(tip+offset);
   const k=date+"|"+away.toLowerCase()+"|"+home.toLowerCase();
   const native={...require("./fixtures/nfl-grade-synthetic.json"),Season:"2026",Week:String(week),Date:date,
@@ -559,4 +559,40 @@ test("ATL–CLE observed Week 14 quartet round-trips the odds_snapshot collector
   const fixture={day:"2026-12-13",tip,home:"CLE",away:"ATL"};
   assert.equal(priorMarket(fixture,archived).mm,3.5);
   assert.throws(()=>priorMarket(fixture,archived.map(r=>({...r,imported_at:tip}))));
+});
+
+test("prospective Astra lock at T-29 publishes immediately, is immutable, and rejects pre-window, wrong-event and postkickoff receipts",async()=>{
+  const date="2026-12-31",g={...evidence.week.games[0],id:"401873999",away:"SF",home:"LAC",tip:"2027-01-01T01:15:00.000Z"},
+    day={...evidence.week,date,week:17,cutoff:date,priorThrough:"2026-12-28",games:[g]};
+  const tip=Date.parse(g.tip),build=tip-3600000,freeze=build-7200000;
+  const x=fixture(g,3,false,0,date,day.week,day.cutoff,29),conn=new DatabaseSync(":memory:");
+  conn.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key);CREATE TABLE nfl_auto_runs(game_id TEXT,policy TEXT,date_key TEXT,phase TEXT,observed_at TEXT,input_hash TEXT,payload_json TEXT)");
+  const add=(tab,i,k,m,r)=>conn.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,payload_json) VALUES('NFL',?,?,?,?,?,?)").run(tab,i,date,k,m,JSON.stringify(r));
+  conn.prepare("INSERT INTO nfl_auto_runs(game_id,policy,date_key,observed_at,input_hash,phase,payload_json) VALUES(?,?,?,?,?,?,?)").run(...Object.values(x.run));
+  add("daily_slate",1,x.native["Game ID"],"",x.native); x.raw.forEach((r,i)=>add("weekly_market_trends",i,r["Game Key"],r.Market,r));
+  const original=[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending];
+  const keys=["VERCEL_ENV","EZPZ_NFL_ASTRA_MODE","EZPZ_NFL_GRADED_PLAYS_DISABLED"],prior=keys.map(k=>process.env[k]);
+  let now=freeze;
+  const sql=s=>s.replaceAll("strftime('%Y-%m-%dT%H:%M:%fZ','now')","'"+iso(now)+"'");
+  const count=m=>conn.prepare("SELECT count(*) n FROM dataset_rows WHERE market=?").get(m).n;
+  try{
+    Date.now=()=>now;db.runTursoSql=async ss=>ss.map(q=>conn.prepare(sql(q)).all());db.runTursoAtomicSql=async ss=>ss.forEach(q=>conn.exec(sql(q)));
+    conn.exec(sql(require("../lib/nflAstraCheckpoints.ts").checkpointInsert("Context",date,date,
+      {context:day,reviewedAt:iso(freeze),historyHash:"a".repeat(64),eventsHash:"b".repeat(64),scheduleHash:"c".repeat(64)},freeze,tip)));
+    schedule.loadFootballWeekSchedule=async()=>[x.event];
+    pending.readNflBoardForPending=async()=>x.board;
+    delete process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;process.env.VERCEL_ENV="production";process.env.EZPZ_NFL_ASTRA_MODE="live";
+    await store.publishAstra();assert.equal(count("Activation"),1);
+    now=tip-30*60000-1;await store.sealAstra(x.board);await store.publishAstra();assert.equal(count("Sealed"),0);
+    now=x.obs+1000;await store.sealAstra(x.board);assert.equal(count("Sealed"),1);
+    x.event.Status="STATUS_DELAYED";await store.publishAstra();assert.equal(count("Published"),0);
+    x.event.Status="STATUS_SCHEDULED";await store.publishAstra();await store.publishAstra();assert.equal(count("Published"),1);
+    const locked=await store.readPublishedAstraDate(date);assert.equal(locked.length,1);
+    assert.equal(locked[0].confirmedAt,iso(x.obs));assert.equal(locked[0].publishedAt,iso(now));
+    now=tip-15*60000;await store.sealAstra(x.board);await store.publishAstra();
+    assert.deepEqual(await store.readPublishedAstraDate(date),locked);
+    now=tip+1000;conn.exec("DELETE FROM dataset_rows WHERE market='Published'");
+    await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Published"),0);
+  }finally{[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending]=original;
+    keys.forEach((k,i)=>{if(prior[i]==null)delete process.env[k];else process.env[k]=prior[i]});conn.close();}
 });

@@ -1,3 +1,4 @@
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { NBA_CONDITIONAL_RETURN_VERSION, workloadStillCurrent } from "./nbaConditionalWorkload";
 import { footballTeamKey } from "./footballTeamTrends";
 import { ncaamFlowFeatures, ncaamMarketAdjustment, sameInputCappedComparator, validateMarketCapPolicy, type MarketCapPolicy, type MarketPoint, type MarketName } from "./ncaamMarketFlow";
@@ -114,8 +115,7 @@ export function projectionTrackingInputs(base: ProjectionBaseline, rows: Row[], 
     histories[market] = paired;
     if (prices) prices[market] = { high: ncaafAmericanPrice(first[0].Odds), low: ncaafAmericanPrice(second[0].Odds) };
   }
-  const lead = (tip - projectionTime(observedAt)) / 60000;
-  if (finalPregame && (lead < 10 || lead > 20)) throw new Error("Final capture is outside the existing pregame window.");
+  if (finalPregame && !finalCaptureInWindow(tip, projectionTime(observedAt))) throw new Error("Final capture is outside the existing pregame window.");
   return { histories, observedAt, finalPregame, source: "ScoresAndOdds", ...(prices ? { prices } : {}) };
 }
 export function projectionFingerprint(base: ProjectionBaseline, inputs: ProjectionInputs, capPolicy?: MarketCapPolicy, progressive = false, combined = false, dualTotal = false) {
@@ -149,7 +149,7 @@ export function buildMarketTrackedProjection(base: ProjectionBaseline, inputs: P
     if (!inputs.histories[market]?.length || inputs.histories[market].at(-1)!.snapshotTime !== inputs.observedAt
       || inputs.histories[market].some(p => projectionTime(p.snapshotTime) > observed)) throw new Error("Market histories must end at the saved quote.");
   }
-  if (inputs.finalPregame && ((tip - observed) / 60000 < 10 || (tip - observed) / 60000 > 20)) throw new Error("Invalid final pregame capture.");
+  if (inputs.finalPregame && !finalCaptureInWindow(tip, observed)) throw new Error("Invalid final pregame capture.");
   const at = new Date(now).toISOString(), spreadFlow = ncaamFlowFeatures(inputs.histories.Spread, at, base.tipoff, "Spread", P), totalFlow = ncaamFlowFeatures(inputs.histories.Total, at, base.tipoff, "Total", P);
   const originalSpread = ncaamMarketAdjustment(-base.fair_home_spread, spreadFlow, P, capPolicy), originalTotal = ncaamMarketAdjustment(base.total, totalFlow, P, capPolicy);
   const reverseMarket = reversed && !standalone;

@@ -1,3 +1,4 @@
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { createHash } from "node:crypto";
 import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL } from "./ncaamConferenceHybrid";
 /** Forward-only forecasts from a captured team baseline and paired market observations. */
@@ -77,8 +78,7 @@ export function ncaamTrackingInputs(game: Row, splits: Row[], now: number): Trac
   if (observed.size !== 1) throw new Error("Both markets must share a captured timestamp.");
   const observedAt = [...observed][0];
   if (finalPregame) {
-    const lead = (tip-marketTime(observedAt))/60_000;
-    if (lead<10 || lead>20 || rows.some(r => r["Frozen At"] && marketTime(r["Frozen At"]) !== marketTime(observedAt))) throw new Error("Invalid final market capture.");
+    if (!finalCaptureInWindow(tip,marketTime(observedAt)) || rows.some(r => r["Frozen At"] && marketTime(r["Frozen At"]) !== marketTime(observedAt))) throw new Error("Invalid final market capture.");
   }
   return { histories, observedAt, finalPregame, source: "ScoresAndOdds",
     sourceUrl: rows[0]["Source URL"] || `https://www.scoresandodds.com/ncaab/consensus-picks?date=${ncaamDate(tip)}` };

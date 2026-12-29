@@ -1,3 +1,4 @@
+import { finalMaximumLeadMs } from "./pregameFinalWindow";
 import { inflateSync } from "node:zlib";
 import pilot from "../data/nfl-astra-week14.json";
 import monday from "../data/nfl-astra-2026-12-14.json";
@@ -5,7 +6,7 @@ import { nflAstraContextHash } from "./nflAstraPolicy";
 import spread from "../data/nfl_independent_spread_v1.json";
 import total from "../data/nfl_independent_total_v1.json";
 import { nflTrendTeamKey as team } from "./nflTrendIdentity";
-import { regression, treeTotal, gradeWindow, isPregame, etDate, type EvidenceRow as Row } from "./nflPublicGrades";
+import { regression, treeTotal, astraGradeWindow as gradeWindow, isPregame, etDate, type EvidenceRow as Row } from "./nflPublicGrades";
 import { nflKickoffIso } from "./footballWeeklyMarket";
 import { projectionTime as clock } from "./marketProjectionTracking";
 import { projectionDigest as digest } from "./marketProjectionStore";
@@ -168,7 +169,7 @@ function verifyDisplay(row:Row,latest:Tick) {
 export function displayPreviewExpiry(tip:number,observed:number) {
   // A genuine quote captured near the normal lock remains a timestamped,
   // provisional display through kickoff, regardless of publication status.
-  if(observed>=tip-20*minute && observed<tip) return tip;
+  if(observed>=tip-finalMaximumLeadMs(observed) && observed<tip) return tip;
   return Math.min(tip,observed+35*minute,Math.max(tip-90*minute,observed+10*minute));
 }
 export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot,displayOnly=false,savedOnly=false) {

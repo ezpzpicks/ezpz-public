@@ -1,3 +1,4 @@
+import { finalCaptureInWindow } from "../lib/pregameFinalWindow";
 import { useNcaafScoreboardLines } from "./useNcaafScoreboardLines";
 import { ncaafDisplayLine,ncaafLineAge,ncaafLineMarket,type NcaafLine } from "../lib/ncaafScoreboardView";
 import NcaafProgressiveCard, { progressiveRow, checkedSpread } from "./NcaafProgressiveCard";
@@ -95,9 +96,8 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
   const displayed = qualifiedOnly ? saved : footballProjectionDisplay(source, sport);
   const tracking = displayed !== source ? JSON.parse(displayed["Market Tracking JSON"]) : null;
   const tip = Number(String(tracking?.baseline_forecast_record_id).split("|")[4]);
-  const lead = tip - Date.parse(tracking?.decision_as_of);
   const verified = tracking && typeof tracking.final_pregame === "boolean"
-    && (!tracking.final_pregame || (lead >= 600000 && lead <= 1200000));
+    && (!tracking.final_pregame || (finalCaptureInWindow(tip, Date.parse(tracking?.decision_as_of))));
   const archivedLabel = historical ? verified ? pregameAdjustmentLabel(tracking.final_pregame,tracking.published_at)
     : missingPregameAdjustment : undefined;
   const row = displayed, pair = teams(row, group.game);
