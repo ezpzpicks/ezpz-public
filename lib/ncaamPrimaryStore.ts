@@ -1,3 +1,5 @@
+import { finalCaptureInWindow } from "./pregameFinalWindow";
+import { validNcaamEnrollment, ncaamLockVisible } from "./ncaamGradeWindow";
 import { runTursoAtomicSql, runTursoSql, type TursoRow as Row } from "./tursoStore";
 import { gradeWindow, primaryGradeWindow, type PublishedHybridGrade } from "./ncaamPublicGrades";
 import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./ncaamMarketTrackingPolicy";
@@ -156,12 +158,13 @@ export async function advancePrimary(
       w = primaryGradeWindow(id.date,id.tipoff),
       ev = evidence.get(id.gameId);
     try {
-      if (enroll && cutover < w.earliestFinal && !owned.has(key) && now < w.earliestFinal && matches(g, id)) {
+      const enrollmentBy = Date.parse(id.tipoff)-20*60_000;
+      if (enroll && cutover < enrollmentBy && !owned.has(key) && now < enrollmentBy && matches(g, id)) {
         statements.push(
           insert(
             g,
             { ...id, evidence: ev },
-            `${clock}>=${primaryCutoverSql} AND ${clock}<${q(iso(w.earliestFinal))}
+            `${clock}>=${primaryCutoverSql} AND ${clock}<${q(iso(enrollmentBy))}
           AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}
             AND dataset IN ('ncaam_public_flip_grades_v2','public_split_snapshots'))`,
           ),
@@ -170,7 +173,7 @@ export async function advancePrimary(
       if (!ready.includes(g)) continue;
       const binding = rows.find((r) => r.game_key === key && r.market === "Enrolled")!;
       const entry: Enrollment = JSON.parse(binding.payload_json);
-      if (!matches(g, entry) || !(Date.parse(binding.imported_at) < w.earliestFinal))
+      if (!matches(g, entry) || !validNcaamEnrollment(Date.parse(binding.imported_at),id.tipoff))
         throw Error("Enrollment conflict");
       const source = archive.filter((r) => r.game_key === key);
       const quotes = source.map((r) => {
@@ -179,7 +182,7 @@ export async function advancePrimary(
         return side;
       });
       const v = evaluatePrimary(g, quotes, ev, forecasts, bases, activation, now, true, true, entry.policy, venueFinals);
-      if (!v.recordId || !v.lockedAt) throw Error(v.reason || "Missing paired spread forecast");
+      if (!v.recordId || !v.lockedAt || !validNcaamEnrollment(Date.parse(binding.imported_at),id.tipoff,Date.parse(v.quoteAt))) throw Error(v.reason || "Missing paired spread forecast");
       const event = `sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}`;
       const frozen = `${event} AND dataset='public_split_snapshots'`;
       const stored = `${event} AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND selection=${q(v.recordId)} AND snapshot_time=${q(v.lockedAt)}`;
@@ -220,7 +223,7 @@ export async function advancePrimary(
 }
 
 function validLock(v: Evaluation, sealed: string, now: number) {
-  const { earliestFinal, decision, sealBy } = primaryGradeWindow(v.date,v.tipoff),
+  const { decision, sealBy } = primaryGradeWindow(v.date,v.tipoff),
     at = Date.parse(v.quoteAt),
     lock = Date.parse(v.lockedAt || "");
   const s = v.score,
@@ -230,7 +233,7 @@ function validLock(v: Evaluation, sealed: string, now: number) {
     v.recordId &&
     v.baselineId &&
     v.historyDigest &&
-    earliestFinal <= at &&
+    finalCaptureInWindow(Date.parse(v.tipoff),at,15*60_000) &&
     at <= decision &&
     at <= lock &&
     lock <= stamp &&
@@ -284,7 +287,7 @@ export async function primaryBoard(
   for (const game of games) {
     const event = rows.filter((r) => r.game_key === game["Game Key"]);
     const id = identity(game),
-      { decision, earliestFinal, deadline } = gradeWindow(id.tipoff);
+      { decision, deadline } = gradeWindow(id.tipoff);
     if (!event.length) {
       // The old provisional display runs through T−7. Cover the entire
       // remaining window except for an already published, exact game.
@@ -309,19 +312,19 @@ export async function primaryBoard(
       if (entries.length !== 1 || locks.length > 1 || games.filter((g) => g["Game ID"] === id.gameId).length !== 1)
         throw Error("Ambiguous enrollment");
       const entry: Enrollment = JSON.parse(entries[0].payload_json);
-      if (!matches(game, entry) || !(Date.parse(entries[0].imported_at) < earliestFinal))
+      if (!matches(game, entry) || !validNcaamEnrollment(Date.parse(entries[0].imported_at),id.tipoff))
         throw Error("Enrollment mismatch");
       if (locks.length) {
         const r = locks[0],
           v: Evaluation = JSON.parse(r.payload_json);
-        if (v.policy!==entry.policy || !matches(game, v) || !validLock(v, r.imported_at, now)) throw Error("Invalid saved spread");
+        if (v.policy!==entry.policy || !matches(game, v) || !validLock(v, r.imported_at, now) || !validNcaamEnrollment(Date.parse(entries[0].imported_at),id.tipoff,Date.parse(v.quoteAt))) throw Error("Invalid saved spread");
         out.push({
           ...identity(game,v.policy),
           evaluation: v,
-          state: now < decision ? "Preview" : "Locked",
+          state: ncaamLockVisible(id.tipoff,Date.parse(v.quoteAt),now) ? "Locked" : "Preview",
           sealedAt: r.imported_at,
-          expiresAt: now < decision ? decision : undefined,
-          grade: now >= decision && v.score.classification === "Primary" ? "Primary" : null,
+          expiresAt: ncaamLockVisible(id.tipoff,Date.parse(v.quoteAt),now) ? undefined : decision,
+          grade: ncaamLockVisible(id.tipoff,Date.parse(v.quoteAt),now) && v.score.classification === "Primary" ? "Primary" : null,
           reason: "",
         });
         continue;
@@ -390,12 +393,12 @@ export async function primaryRecords(date: string) {
       enrollment.away !== v.away ||
       enrollment.home !== v.home ||
       Date.parse(enrollment.tipoff) !== Date.parse(v.tipoff) ||
-      !(Date.parse(r.enrolled) < gradeWindow(v.tipoff).earliestFinal)
+      !validNcaamEnrollment(Date.parse(r.enrolled),v.tipoff,Date.parse(v.quoteAt))
     )
       continue;
     if (
       !validLock(v, r.imported_at, now) ||
-      now < gradeWindow(v.tipoff).decision ||
+      !ncaamLockVisible(v.tipoff,Date.parse(v.quoteAt),now) ||
       v.score.classification !== "Primary"
     )
       continue;

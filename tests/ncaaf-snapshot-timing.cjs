@@ -50,7 +50,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
       json: async () => ({ events: officialGames }) }) } : {}),
     testFeed: () => feed,
     testWarnings: () => [...warnings],
-    require: id => id === './sportSheets' ? storage : {
+    require: id => id === './sportSheets' ? storage : id === './pregameFinalWindow' || id === './marketProjectionTracking' ? require('./load-typescript.cjs')(path.resolve(__dirname, '../lib', id.slice(2) + '.ts')) : {
       SCORES_AND_ODDS_SOURCE: 'ScoresAndOdds',
       loadScoresAndOddsConsensus: async () => ({ splits: feed }),
       assessScoresAndOddsMarketCoverage: useSource ? coverageApi.assessScoresAndOddsMarketCoverage
@@ -681,4 +681,49 @@ test('an independently identified future rematch retains its own exact quote', a
   h.setFeed([{...play(clock),date,eventTime:'13:00',awayTeam:'Army',homeTeam:'Temple'}]);
   assert.equal((await h.timing.loadPostedSplits('NCAAF',[today,again])).splits[0].date,date);
   await assert.rejects(h.timing.loadPostedSplits('NCAAF',[today,{...again,'Game ID':'101'}]),/no NCAAF market sides/);
+});
+
+test('prospective full NCAAF quartet freezes once at T-27, incomplete evidence keeps waiting, and later reads preserve the exact lock', async()=>{
+  const date='2026-12-29', tip='2026-12-30T00:00:00Z', captured='2026-12-29T23:33:00Z';
+  const away='Army',home='Temple';
+  const status={type:{name:'STATUS_SCHEDULED',completed:false}};
+  const event={id:'one',date:tip,status,competitions:[{id:'one',date:tip,timeValid:true,competitors:[
+    {homeAway:'away',team:{location:away}},{homeAway:'home',team:{location:home}}]}]};
+  const h=harness('2026-12-29T22:55:00Z',false,[event]);
+  const config=require('../lib/config/ncaaf_standalone_2026-12-07.json');
+  const inputs=Object.fromEntries(Object.entries(config.models).map(([k,m])=>[k,{...m.fill}]));
+  const score=k=>Object.entries(config.models[k].weights).reduce((v,[name,w])=>v+w*inputs[k][name],config.models[k].intercept);
+  const pace=Math.min(16,Math.max(7.5,score('pace'))); inputs.total.pace=pace;
+  const margin=score('margin'),total=score('total'),hp=(total+margin)/2,ap=(total-margin)/2,build='2026-12-29T22:00:00Z';
+  const row={Date:date, 'Game ID':'one','Game Time':tip,'Away Team':away,'Home Team':home,'Build Phase':'pregame','Build At':build,
+    'Model Version':config.model_version,'Projection Engine':config.model_version,
+    'Projected Margin':margin.toFixed(4),'Projected Total':total.toFixed(4),'Projected Home':hp.toFixed(4),'Projected Away':ap.toFixed(4),
+    'Matchup Projection JSON':JSON.stringify({model_version:config.model_version,status:'provisional',game_id:'one',kickoff:tip,
+      away_team:away,home_team:home,away_id:'1',home_id:'2',data_as_of:build,feature_cutoff:build,latest_history_tip:'2026-12-28T22:00:00Z',
+      inputs,expected_tempo:pace,margin,total,home_points:hp,away_points:ap,sha256:'a'.repeat(64)})};
+  h.tables.schedule=[row]; h.tables.daily_slate=[row];
+  const quotes=(n)=>[['Spread',away,n],['Spread',home,-n],['Total','Over',48.5],['Total','Under',48.5]].map(([market,selection,line])=>({
+    date,eventTime:tip,sourceKickoff:tip,game:away+' @ '+home,awayTeam:away,homeTeam:home,market,selection,
+    selectionTeam:market==='Spread'?selection:'',side:market==='Total'?selection:'',line,odds:'-110',betsPct:50,moneyPct:50
+  }));
+  const saved=()=>h.tables.weekly_market_trends.map(r=>JSON.parse(r['Details JSON']));
+  h.setFeed(quotes(1));await h.syncPostedFootballMarkets('NCAAF');
+  h.setTime('2026-12-29T23:29:59Z');h.setFeed(quotes(2));await h.syncPostedFootballMarkets('NCAAF');
+  assert(saved().every(p=>p.snapshotStatus==='LIVE'),'never before T-30');
+  h.setTime('2026-12-29T23:31:00Z');h.setFeed(quotes(2.5).slice(0,3));await h.syncPostedFootballMarkets('NCAAF');
+  assert(saved().every(p=>p.snapshotStatus==='LIVE'),'incomplete quartet cannot lock');
+  h.setTime('2026-12-29T23:32:00Z');status.type.name='STATUS_IN_PROGRESS';h.setFeed(quotes(3));await h.syncPostedFootballMarkets('NCAAF');
+  assert(saved().every(p=>p.snapshotStatus==='LIVE'),'started official event cannot lock early');
+  status.type.name='STATUS_SCHEDULED';
+  h.setTime(captured);h.setFeed(quotes(3));await h.syncPostedFootballMarkets('NCAAF');
+  const frozen=saved();
+  assert.equal(frozen.length,4);assert(frozen.every(p=>p.snapshotStatus==='FINAL_PREGAME'),JSON.stringify(frozen.map(p=>[p.selection,p.snapshotStatus])));
+  assert(frozen.every(p=>h.isValidNcaafFinalSnapshot(p)));
+  h.setTime('2026-12-29T23:42:00Z');h.setFeed(quotes(4));await h.syncPostedFootballMarkets('NCAAF');
+  assert(saved().every(p=>p.frozenAt===frozen[0].frozenAt));
+  const publicData=await h.readWeeklyFootballMarket('NCAAF',{dateKeys:[date],hydrateHistory:false});
+  assert(publicData.trendPlays.every(p=>p.snapshotStatus==='FINAL_PREGAME' && p.frozenAt===frozen[0].frozenAt));
+  const late={...frozen[0],snapshotStatus:'LIVE',frozenAt:undefined};
+  h.setTime(tip);
+  assert.equal(h.timing.resolveNcaafSnapshot(late,[observation(late,captured)],[]).snapshotStatus,'MISSED_LOCK');
 });

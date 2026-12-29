@@ -1,3 +1,4 @@
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 const config: typeof import("./config/ncaaf_standalone_2026-12-07.json") = require("./config/ncaaf_standalone_2026-12-07.json");
 
 import { NCAAF_PROGRESSIVE, NCAAF_PROGRESSIVE_HASH, eligibleDay, progressiveSpread, progressiveStatus, qualifiesSpread } from "./ncaafProgressive";
@@ -74,7 +75,7 @@ export function ncaafPaperGrades(margin: number, total: number, homeLine: number
 
 export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: (name: string) => string) {
   const locked = Date.parse(row["Market Tracking Updated At"]), observed = Date.parse(t.decision_as_of);
-  const captured = Date.parse(t.baseline_captured_at), lead = tip - observed;
+  const captured = Date.parse(t.baseline_captured_at);
   const homeLine = numeric(row["Market Home Spread"]), totalLine = numeric(row["Market Total"]);
   const spread = t.market_models?.spread, points = t.market_models?.total, prices = t.paper_prices;
   if (t.sport !== "NCAAF" || t.baseline_model_version !== NCAAF_STANDALONE_MODEL
@@ -82,7 +83,7 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
     || t.source !== "ScoresAndOdds" || etDate.format(tip) < config.effective_et
     || !["applied", "waiting_for_history"].includes(t.status) || typeof t.final_pregame !== "boolean"
     || !(captured <= locked && observed <= locked && locked < tip && locked === Date.parse(t.published_at))
-    || (t.final_pregame && !(captured <= observed && lead >= 600000 && lead <= 1200000))
+    || (t.final_pregame && !(captured <= observed && finalCaptureInWindow(tip, observed)))
     || !spread || !points || !prices?.Spread || !prices?.Total) return null;
   const margin = numeric(row["Projected Margin"]), total = numeric(row["Projected Total"]);
   const lineTotal = t.progressive?.lineTotal;

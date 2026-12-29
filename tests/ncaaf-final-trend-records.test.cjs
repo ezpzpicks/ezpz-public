@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const earlyWindow = require('./load-typescript.cjs')(path.resolve(__dirname,'../lib/pregameFinalWindow.ts'));
 const { renderToStaticMarkup } = require('react-dom/server');
 const load = require('./load-typescript.cjs');
 const root = path.join(__dirname, '..');
@@ -19,7 +20,7 @@ function moduleWithStubs(file, imports = {}, appended = '') {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   }}).outputText;
   vm.runInNewContext(code, { exports, Date, Intl, console, process,
-    require: name => imports[name] || (name.startsWith('.') ? {} : require(name)),
+    require: name => imports[name] || (name==='./pregameFinalWindow'?earlyWindow:null) || (name.startsWith('.') ? {} : require(name)),
   });
   return exports;
 }

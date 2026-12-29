@@ -1,3 +1,4 @@
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { ncaamDate, NCAAM_MARKET_POLICY, NCAAM_MARKET_SOURCE } from "./ncaamMarketCore";
 import { marketNumber, marketTime } from "./ncaamMarketFlow";
 import type { TursoRow } from "./tursoStore";
@@ -12,8 +13,7 @@ export function verifiedNcaamFrozenMarket(game: TursoRow, rows: TursoRow[]) {
     || game["Away Team ID"] === game["Home Team ID"] || game["Away Team"] === game["Home Team"]) return null;
   try {
     const tip = marketTime(game["Game Time"]), quoteAt = rows[0]["Frozen At"], quoted = marketTime(quoteAt);
-    const lead = (tip - quoted) / 60_000;
-    if (game.Date !== ncaamDate(tip) || lead < 10 || lead > 20) return null;
+    if (game.Date !== ncaamDate(tip) || !finalCaptureInWindow(tip,quoted)) return null;
     const url = `https://www.scoresandodds.com/ncaab/consensus-picks?date=${game.Date}`;
     const sides = new Map(rows.map(row => [`${row.Market}|${row.Selection}`, row]));
     const home = sides.get(`Spread|${game["Home Team"]}`), away = sides.get(`Spread|${game["Away Team"]}`);

@@ -137,7 +137,7 @@ test('strict clocks, all four sides, source, ordered IDs and history contents', 
   }
 });
 
-function database(t, i = 0, upcoming = true, dateShift = 0) {
+function database(t, i = 0, upcoming = true, dateShift = 0, earlyLead = 0) {
   // Keep the exact paired replays above intact. Advance the schedule, sources,
   // quote histories and team clocks together for a synthetic Dec 13 ET slate.
   const original = example(i);
@@ -146,6 +146,13 @@ function database(t, i = 0, upcoming = true, dateShift = 0) {
         JSON.stringify(original).replace(/2026-12-(1[0-3])/g, (_, d) => '2026-12-' + (Number(d) + 1 + dateShift)),
       )
     : original;
+  if (earlyLead) {
+    const tip=Date.parse(data.g['Game Time']), old=data.splits[0]['Updated At'], early=iso(tip-earlyLead*60000);
+    // Advance only the actual final quote and pre-observed baseline; all other
+    // source/identity/history fields are unchanged.
+    for (const key of ['quotes','splits']) data[key]=JSON.parse(JSON.stringify(data[key]).replaceAll(old,early));
+    data.base=JSON.parse(JSON.stringify(data.base).replaceAll(data.base.lockedAt,iso(tip-(earlyLead+1)*60000)));
+  }
   const { g, ev, base, quotes, splits } = data;
   const w = gradeWindow(g['Game Time']);
   const at = Date.parse(splits[0]['Updated At']);
@@ -1125,4 +1132,62 @@ test('projection badges honor the dated seal grace without moving the market cut
     assert.equal(primaryCompact({...v,sealedAt:iso(decision+grace*60_000+1)}).astraPrimary,false);
     assert.equal(primaryCompact({...v,evaluation:{...v.evaluation,quoteAt:iso(decision+1),lockedAt:iso(decision+1)}}).astraPrimary,false);
   }
+});
+
+
+test('prospective T−27 exact spread and total locks publish through Work immediately, retain the first receipt', async t=>{
+  const {g,w,at,refresh,freeze,read,set,payloads,db}=database(t,0,true,16,27);
+  assert.equal(g.Date,'2026-12-29');
+  const keys=['NCAAM_PROGRESSIVE_FROM_ET','NCAAM_PROGRESSIVE_V2_PACK','NCAAM_TOTALS_FORWARD_FROM_ET','NCAAM_TOTALS_FORWARD_V1_PACK'];
+  const old=keys.map(k=>process.env[k]);
+  t.after(()=>keys.forEach((k,i)=>{if(old[i]==null)delete process.env[k];else process.env[k]=old[i];}));
+  const gzip=require('node:zlib').gzipSync;
+  const target={scale:12,market:{beta:[.4,0,0,0,0,0,0,0]},team:{beta:[0,0,0,0,0]}};
+  process.env.NCAAM_PROGRESSIVE_FROM_ET=g.Date;
+  process.env.NCAAM_PROGRESSIVE_V2_PACK=gzip(JSON.stringify({
+    weights:{training_cutoff:'2026-11-30T13:00Z',S:target,T:target},seedThrough:'2026-12-12',
+    finals:[{id:'999',tip:Date.parse('2026-12-01T00:00Z'),available:Date.parse('2026-12-01T03:00Z'),
+      homeId:g['Home Team ID'],awayId:g['Away Team ID'],spread:4,total:6}]
+  })).toString('base64');
+  process.env.NCAAM_TOTALS_FORWARD_FROM_ET=g.Date;
+  process.env.NCAAM_TOTALS_FORWARD_V1_PACK=gzip(JSON.stringify({version:'ncaam-totals-1.0.0',seedThrough:'2026-12-19',
+    weights:{beta:[2,0,0,0,0,0],market:[0,1,0,0],shift:0,sigma:10},
+    finals:[{id:'101',homeId:'8',awayId:'9',tip:Date.parse('2026-11-10T17:00:00Z'),
+      available:Date.parse('2026-11-10T19:00:00Z'),spread:0,total:1}]})).toString('base64');
+  await refresh();
+  const outcome=await freeze(at+1000);
+  assert.deepEqual(outcome.errors,[]);
+  const [spread]=await read();
+  assert.equal(spread.state,'Locked',JSON.stringify(spread));
+  assert.equal(spread.grade,'Primary');
+  assert.equal(Date.parse(spread.evaluation.quoteAt),at);
+  assert.equal(primaryCompact(spread).astraPrimary,true);
+  const compact=await workRequest('sport-public-data',g.Date,[g['Game ID']]);
+  assert.equal(compact.status,200);
+  assert.equal(compact.data.games[0].spread.state,'qualified');
+  assert.equal(compact.data.games[0].total.state,'qualified');
+  assert.equal(Date.parse(compact.data.games[0].total.receipt.quoteAt),at);
+  assert.equal((await store.primaryRecords(g.Date)).length,1);
+  set(w.decision);
+  await refresh();
+  assert.equal(payloads(store.primaryDataset).length,2);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM ncaam_totals_forward_decisions').get().n,1);
+  assert.equal((await read())[0].sealedAt,spread.sealedAt);
+});
+
+test('early market freeze is prospective, exact boundary, complete-readiness gated, and retains fallback', ()=>{
+  const {advanceNcaamMarkets}=require('../lib/ncaamMarketCore.ts');
+  const {finalCaptureInWindow,EARLY_FINAL_FROM}=require('../lib/pregameFinalWindow.ts');
+  const {g,quotes}=example();
+  const tip=Date.parse('2026-12-30T03:00Z'), at=tip-30*60000;
+  const incoming=quotes.map(q=>({...q,'Game Time':iso(tip),'Updated At':iso(at),'Snapshot Status':'LIVE','Frozen At':''}));
+  const key=incoming[0]['Game Key'], ready=new Set([key]);
+  assert.equal(finalCaptureInWindow(tip,at),true);
+  assert.equal(finalCaptureInWindow(tip,at-1),false);
+  assert.equal(finalCaptureInWindow(EARLY_FINAL_FROM+29*60000-1,EARLY_FINAL_FROM-1),false);
+  assert.equal(advanceNcaamMarkets(incoming,[],at,undefined,ready).finals.length,4);
+  assert.equal(advanceNcaamMarkets(incoming,[],at).finals.length,0);
+  assert.equal(advanceNcaamMarkets(incoming,[],tip-20*60000).finals.length,4);
+  assert.equal(advanceNcaamMarkets(incoming,[],tip,undefined,ready).finals.length,0);
+  assert.equal(advanceNcaamMarkets(incoming,[],at-1,undefined,ready).finals.length,0);
 });

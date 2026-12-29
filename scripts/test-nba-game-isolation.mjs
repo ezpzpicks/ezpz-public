@@ -7,7 +7,7 @@ const stripTypeScriptTypes=source=>ts.transpileModule(source,{compilerOptions:{m
 {
 
 
-const core=new Function(stripTypeScriptTypes(readSource('../lib/nbaMarketCore.ts'))+"\nreturn {normalizeNbaSlateIsolated,normalizeNbaSlate,advanceNbaMarkets,nbaTeamKey};")();
+const core=new Function(stripTypeScriptTypes(readSource('../lib/pregameFinalWindow.ts')+'\n'+readSource('../lib/nbaMarketCore.ts'))+"\nreturn {normalizeNbaSlateIsolated,normalizeNbaSlate,advanceNbaMarkets,nbaTeamKey};")();
 const day='2026-12-29',now=Date.parse('2026-12-29T23:45Z'),tip='2026-12-30T00:00Z';
 function sched(id,away,home){return {id,season:{type:2},competitions:[{date:tip,timeValid:true,competitors:[{homeAway:'away',team:{id:away,displayName:'Away'}},{homeAway:'home',team:{id:home,displayName:'Home'}}],status:{type:{name:'STATUS_SCHEDULED',state:'pre'}}}]}}
 let a=sched('1','2','3'),b=sched('2','4','5'),c=sched('3','6','7');c.competitions=[];
@@ -98,7 +98,9 @@ const games=['bad-input','bad-write','good'].map(id=>({Date:date,Status:'STATUS_
 const saved=games.map(g=>({payload_json:JSON.stringify({id:g['Game ID']}),saved_at:at}));
 const finals=games.flatMap(g=>['a','h','o','u'].map(side=>({'Game ID':g['Game ID'],side})));
 const written=[],attempted=[];let globalError=false;
+const nbaEarlyWindow=new Function(stripTypeScriptTypes(readSource('../lib/pregameFinalWindow.ts')+'\n'+readSource('../lib/nbaMarketCore.ts'))+'\nreturn nbaEarlyWindow;')();
 const deps={
+ nbaEarlyWindow,
  NBA_COMBINED_SPREAD_POLICY:'combined', NBA_LINE_POLICY:'line', NBA_PAPER_POLICY:'paper',
  nbaPaperWindow:()=>({target:now-300000,deadline:now+300000}),
  runTursoSql:async queries=>{if(globalError)throw new Error('db outage');return [queries[0].includes('nba_rolling_forecasts')?saved:[]]},

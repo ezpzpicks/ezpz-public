@@ -1,3 +1,4 @@
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { evaluateFootballCatalogGroup } from "./footballTrendCatalog";
 import { classifySelectedSideMovement, selectedSideLineMove } from "./footballWeeklyMarket";
 import { buildFootballSignalsState, signalNumber, signalRecord, type FootballSignalSide, type FootballSignalsBoard } from "./footballSignals";
@@ -101,7 +102,7 @@ export function settleNcaamTrendRows(snapshots: TursoRow[], schedules: TursoRow[
     if (plays.some(play => play.catalogEvaluation.invalid || !["Spread", "Total"].includes(play.market))) continue;
     const locks = rows.map(row => Date.parse(row["Frozen At"]));
     if (Math.max(...locks) - Math.min(...locks) > 60_000 || rows.some((row, i) => row.Source !== "ScoresAndOdds"
-      || row["Snapshot Status"] !== "FINAL_PREGAME" || !Number.isFinite(locks[i]) || locks[i] > now || tipoff - locks[i] < 10 * 60_000 || tipoff - locks[i] > 20 * 60_000)) continue;
+      || row["Snapshot Status"] !== "FINAL_PREGAME" || !Number.isFinite(locks[i]) || locks[i] > now || !finalCaptureInWindow(tipoff,locks[i]))) continue;
     rows.forEach((row, i) => {
       const play = plays[i], margin = row.Market === "Total" ? (row.Selection === "Under" ? Number(row.Line) - a - h : a + h - Number(row.Line))
         : (row.Selection === row["Away Team"] ? a - h : h - a) + Number(row.Line);

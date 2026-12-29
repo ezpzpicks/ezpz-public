@@ -3,6 +3,7 @@ import { NBA_COMBINED_SPREAD_POLICY } from "./nbaCombinedSpreadGrade";
 import { evaluateNbaCombinedSpread } from "./nbaCombinedSpreadDecision";
 import { NBA_MARKET_POLICY, nbaDate, settleNbaForecast } from "./nbaMarketCore";
 import type { TursoRow } from "./tursoStore";
+import { earlyFinalEnabled, finalMaximumLeadMs } from "./pregameFinalWindow";
 
 export const NBA_ROLLING_VERSION = "nba-rolling-ratings-v1";
 export const NBA_PAPER_POLICY = "nba-selective-paper-grades-v1";
@@ -34,9 +35,9 @@ export type NbaPaperGrade = Pick<RollingForecast,"date"|"gameId"|"tipoff"|"away"
 };
 export type PublishedNbaPaperGrade = NbaPaperGrade & { publishedAt: string; outcomes?: Partial<Record<"Spread"|"Total",string>> };
 
-export function nbaPaperWindow(tipoff: string) {
+export function nbaPaperWindow(tipoff: string, observedAt = Date.now()) {
   const tip = Date.parse(tipoff);
-  return { firstQuote: tip - 20*minute, target: tip - 15*minute, lastQuote: tip - 10*minute, deadline: tip - 7*minute };
+  return { firstQuote: tip - finalMaximumLeadMs(observedAt), target: tip - (earlyFinalEnabled(observedAt)?30:15)*minute, lastQuote: tip - 10*minute, deadline: tip - 7*minute };
 }
 
 export function rollingGameMatches(f: RollingForecast, g: TursoRow) {
@@ -76,7 +77,7 @@ export function nbaPaperQuote(game: TursoRow, rows: TursoRow[], now: number): Pa
   const tip = Date.parse(game["Game Time"]), first = rows[0];
   const seen = Date.parse(first?.["Updated At"]), final = first?.["Snapshot Status"] === "FINAL_PREGAME";
   const url = `https://www.scoresandodds.com/nba/consensus-picks?date=${game.Date}`;
-  const w = nbaPaperWindow(game["Game Time"]);
+  const w = nbaPaperWindow(game["Game Time"],seen);
   if (rows.length !== 4 || !(seen<=now && seen<tip) || !["LIVE","LIVE_PREGAME","FINAL_PREGAME"].includes(first["Snapshot Status"])
     || (final && !(seen>=w.firstQuote && seen<=w.lastQuote))
     || rows.some(r => ["Date","Game ID","Game Key","Away Team","Home Team","Away Team ID","Home Team ID"].some(k=>r[k]!==game[k])

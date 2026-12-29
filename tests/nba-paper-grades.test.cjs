@@ -7,14 +7,14 @@ const {advanceNbaPaperGrades,readNbaPaperSlate,readNbaProgressiveRecords}=requir
 const {projectionGradeDecision,projectionMarketBadge}=require('../lib/projectionGradeBadge.ts');
 const db=require('../lib/tursoStore.ts');
 const iso=t=>new Date(t).toISOString();
-const tip=Date.parse('2035-12-08T01:00:00Z');
+const tip=Date.parse('2026-12-28T01:00:00Z');
 const near=n=>tip-n*60000;
-const identity={gameId:'401937105',date:'2035-12-07',away:'Brooklyn Nets',home:'Chicago Bulls',awayId:'17',homeId:'4',tipoff:iso(tip)};
+const identity={gameId:'401937105',date:'2026-12-27',away:'Brooklyn Nets',home:'Chicago Bulls',awayId:'17',homeId:'4',tipoff:iso(tip)};
 const game={Date:identity.date,'Game ID':identity.gameId,'Game Time':identity.tipoff,'Game Key':`${identity.date}|nba|${identity.gameId}`,
   'Away Team':identity.away,'Home Team':identity.home,'Away Team ID':identity.awayId,'Home Team ID':identity.homeId,Status:'STATUS_SCHEDULED',Completed:'FALSE',
   Source:'ESPN NBA schedule; ScoresAndOdds market lines'};
 const forecast={...identity,version:NBA_ROLLING_VERSION,recordId:'a'.repeat(64),lockedAt:iso(near(35)),injury:null,
-  baseline:{margin:5.173,total:235.0413,pace:99,seasonProgress:.2666666667,historyThrough:'2035-12-06',historyGames:2800}};
+  baseline:{margin:5.173,total:235.0413,pace:99,seasonProgress:.2666666667,historyThrough:'2026-12-26',historyGames:2800}};
 const assume={odds:-110};
 
 function fixture({spread=-1.5,opener=-3.5,total=226.5,odds=-110,final=true}={}) {
@@ -37,7 +37,7 @@ test('selective NBA rules match the saved line and price without stacking duplic
   const spreadQuote=nbaPaperQuote(game,fixture({spread:-7,opener:-4}),near(15));
   assert.deepEqual(nbaPaperDecision(forecast,spreadQuote).markets.map(m=>[m.grade,m.pick,m.rules]),[['B','Brooklyn Nets +7',['Spread fade']]]);
   assert.equal(nbaPaperDecision({...forecast,baseline:{...forecast.baseline,margin:6.01}},spreadQuote).markets.length,0);
-  const injury={reportAt:iso(near(40)),url:'https://ak-static.cms.nba.com/referee/injury/Injury-Report_2035-12-07_06_00PM.pdf',impactMonth:'2035-12-01',sha256:'b'.repeat(64),
+  const injury={reportAt:iso(near(40)),url:'https://ak-static.cms.nba.com/referee/injury/Injury-Report_2026-12-27_06_00PM.pdf',impactMonth:'2026-12-01',sha256:'b'.repeat(64),
     weighted:{margin:.2,total:1},questionableIn:{margin:.2,total:1},questionableOut:{margin:.2,total:1}};
   const nearEven={...q,homeSpread:0,openingHomeSpread:0,total:233.5,prices:{home:assume,away:assume,over:assume,under:assume}};
   const input={...forecast,injury,baseline:{...forecast.baseline,seasonProgress:0}};
@@ -109,7 +109,7 @@ for (const policy of ["paper","progressive","combined"]) test('SQLite publishes 
     CREATE TABLE nba_spread_report_receipts(date_key,game_id,payload_json);`);
   if(combined) sqlite.prepare('INSERT INTO nba_combined_spread_history VALUES (?,?,?)').run(identity.date,identity.gameId,JSON.stringify({
     schema:"nba-combined-history-v1",date:identity.date,gameId:identity.gameId,tipoff:identity.tipoff,homeId:identity.homeId,awayId:identity.awayId,
-    venue:"home",season:2036,rating:{margin:12.25,homeGames:6,awayGames:6},observedAt:iso(near(120)),through:"2035-12-06",
+    venue:"home",season:2027,rating:{margin:12.25,homeGames:6,awayGames:6},observedAt:iso(near(120)),through:"2026-12-26",
     history:null,players:null,roster:null}));
   let now=near(17), dbNow=now;
   sqlite.function('strftime',{varargs:true},()=>iso(dbNow));
@@ -200,7 +200,7 @@ for (const policy of ["paper","progressive","combined"]) test('SQLite publishes 
     const records=await readNbaProgressiveRecords(identity.date,now);
     if (progressive) assert.ok(records.some(r=>r.market==='Total' && r.selection==='Under 226.5' && r.result==='WIN'));
     else assert.deepEqual(records,[]);
-    assert.deepEqual(await readNbaProgressiveRecords('2035-12-06',now),[]);
+    assert.deepEqual(await readNbaProgressiveRecords('2026-12-26',now),[]);
 
     assert.deepEqual((await read([{...game,Status:'STATUS_POSTPONED'}])).finals,[]);
     if (progressive) {
@@ -216,6 +216,85 @@ for (const policy of ["paper","progressive","combined"]) test('SQLite publishes 
     else process.env.EZPZ_NBA_COMBINED_SPREAD_FROM=priorCombined;
     if(priorDate===undefined) delete process.env.EZPZ_NBA_LINE_FROM;
     else process.env.EZPZ_NBA_LINE_FROM=priorDate;
+    sqlite.close();
+  }
+});
+
+test('prospective NBA T-30 finalization publishes immediately only with validated current-policy evidence; no late or historical rewrite',async()=>{
+  const {readyEarlyNbaReceipts}=require('../lib/nbaPaperGradeStore.ts');
+  const {advanceNbaMarkets}=require('../lib/nbaMarketCore.ts');
+  const {pdfUrl}=require('../lib/nbaCombinedSpreadInputs.ts');
+  const nextTip=Date.parse('2026-12-30T01:00:00Z'), at=n=>nextTip-n*60000;
+  const move=x=>JSON.parse(JSON.stringify(x).replaceAll('2026-12-28','2026-12-30').replaceAll('2026-12-27','2026-12-29').replaceAll('2026-12-26','2026-12-28'));
+  const g=move(game), f=move(forecast), rows=withHistory(fixture()).map(r=>({...move(r),'Updated At':iso(at(27)),'Frozen At':iso(at(27)),'Trial Price At':iso(at(27)-20000)}));
+  const live=rows.map(r=>({...r,'Frozen At':'','Snapshot Status':'LIVE'}));
+  const old=rows.map(r=>({...r,'Snapshot Status':'LIVE','Updated At':iso(at(240))}));
+  const sqlite=new DatabaseSync(':memory:');
+  sqlite.exec(`CREATE TABLE dataset_rows(sport,dataset,row_index INTEGER,date_key,game_key,game,market,selection,result,payload_json,source_hash,snapshot_time,imported_at,PRIMARY KEY(sport,dataset,row_index));
+    CREATE TABLE nba_rolling_forecasts(record_id,date_key,game_id,saved_at,payload_json);
+    CREATE TABLE nba_combined_spread_history(date_key,game_id,payload_json);
+    CREATE TABLE nba_spread_report_receipts(date_key,game_id,payload_json);`);
+  let now=at(27), dbNow=now;
+  sqlite.function('strftime',{varargs:true},()=>iso(dbNow));
+  const insert=sqlite.prepare('INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,selection,payload_json) VALUES (?,?,?,?,?,?,?,?)');
+  const canonical=row=>JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b))));
+  insert.run('NBA','schedule',1,g.Date,g['Game Key'],'','',JSON.stringify(g));
+  rows.forEach((r,i)=>insert.run('NBA','public_split_snapshots',i+1,g.Date,g['Game Key'],r.Market,r.Selection,canonical(r)));
+  sqlite.prepare('INSERT INTO nba_rolling_forecasts VALUES (?,?,?,?,?)').run(f.recordId,g.Date,f.gameId,iso(at(34)),JSON.stringify(f));
+  const metadata={date:g.Date,gameId:f.gameId,tipoff:f.tipoff,homeId:f.homeId,awayId:f.awayId};
+  const players=Object.fromEntries([f.awayId,f.homeId].map((id,i)=>[id,Array.from({length:5},(_,j)=>({playerId:String(100+i*10+j),nameKey:'p'+j}))]));
+  const history={...metadata,schema:"nba-combined-history-v1",venue:"home",season:2027,through:"2026-12-28",
+    observedAt:iso(at(120)),rating:{margin:12.25,homeGames:6,awayGames:6},players,
+    roster:{date:"2026-12-28",teams:Object.fromEntries(Object.entries(players).map(([id,p])=>[id,p.map(x=>x.playerId)]))},
+    history:Object.entries(players).map(([teamId,p],i)=>({gameId:'prior'+i,teamId,season:2027,date:"2026-12-28",rotations:null,
+      box:p.map(x=>({playerId:x.playerId,minutes:35,pie:.1}))}))};
+  sqlite.prepare('INSERT INTO nba_combined_spread_history VALUES (?,?,?)').run(g.Date,f.gameId,JSON.stringify(history));
+  const reports=sqlite.prepare('INSERT INTO nba_spread_report_receipts VALUES (?,?,?)');
+  const report=(lead,seen=lead)=>({...metadata,schema:"nba-spread-report-receipt-v1",publishedAt:iso(at(lead)),observedAt:iso(at(seen)),
+    url:pdfUrl(at(lead)),sha256:'a'.repeat(64),teams:{[f.home]:{p0:"Available"},[f.away]:{p0:"Available"}}});
+  const prev={sql:db.runTursoSql,atomic:db.runTursoAtomicSql,rows:db.readTursoDatasetByDateKeys,now:Date.now,env:{...process.env}};
+  db.runTursoSql=async stmts=>stmts.map(s=>sqlite.prepare(s).all());
+  db.runTursoAtomicSql=async stmts=>{sqlite.exec('BEGIN IMMEDIATE');for(const s of stmts)sqlite.exec(s);sqlite.exec('COMMIT');};
+  db.readTursoDatasetByDateKeys=async(_sport,dataset)=>dataset==='schedule'?[g]:rows;
+  Date.now=()=>now;
+  process.env.VERCEL_ENV='production';
+  process.env.EZPZ_NBA_COMBINED_SPREAD_FROM=g.Date;
+  process.env.EZPZ_NBA_LINE_FROM=g.Date;
+  delete process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED;
+  try {
+    assert.equal(nbaPaperWindow(f.tipoff,at(30)).target,at(30));
+    for(const lead of [31,9]) assert.equal(nbaPaperQuote(g,rows.map(r=>({...r,'Updated At':iso(at(lead)),'Frozen At':iso(at(lead))})),at(lead)),null);
+    assert.equal(nbaPaperQuote(game,fixture().map(r=>({...r,'Updated At':iso(near(27)),'Frozen At':iso(near(27))})),near(27)),null);
+    assert.deepEqual([...await readyEarlyNbaReceipts(g.Date,[g],rows,now)],[]);
+    assert.equal(advanceNbaMarkets(live,old,now).finals.length,0);
+    reports.run(g.Date,f.gameId,JSON.stringify(report(60,59)));
+    reports.run(g.Date,f.gameId,JSON.stringify(report(30,26)));
+    assert.deepEqual([...await readyEarlyNbaReceipts(g.Date,[g],rows,now)],[]);
+    sqlite.exec('DELETE FROM nba_spread_report_receipts');
+    reports.run(g.Date,f.gameId,JSON.stringify(report(60,59)));
+    reports.run(g.Date,f.gameId,JSON.stringify(report(30,29)));
+    const ids=await readyEarlyNbaReceipts(g.Date,[g],rows,now);
+    assert.deepEqual([...ids],[f.gameId]);
+    assert.equal(advanceNbaMarkets(live,old,at(31),ids).finals.length,0);
+    const captured=advanceNbaMarkets(live,old,now,ids);
+    assert.equal(captured.finals.length,4);
+    assert.equal(advanceNbaMarkets(live,captured.latest,at(19),ids).finals.length,0);
+    dbNow=at(28);await advanceNbaPaperGrades(g.Date,[g]);
+    assert.equal(sqlite.prepare("SELECT count(*) n FROM dataset_rows WHERE market='Published'").get().n,0);
+    dbNow=now;await advanceNbaPaperGrades(g.Date,[g]);
+    await advanceNbaPaperGrades(g.Date,[g]);
+    assert.equal(sqlite.prepare("SELECT count(*) n FROM dataset_rows WHERE market='Published'").get().n,1);
+    const state=await readNbaPaperSlate(g.Date,[g],rows,now);
+    assert.ok(state.forecasts.length===1);
+    assert.equal(state.finals[0].publishedAt,iso(now));
+    assert.equal(state.finals[0].quoteAt,iso(now));
+    const later=await readNbaPaperSlate(g.Date,[g],rows,nextTip+120000);
+    assert.deepEqual(later.finals,state.finals);
+  } finally {
+    db.runTursoSql=prev.sql;db.runTursoAtomicSql=prev.atomic;db.readTursoDatasetByDateKeys=prev.rows;Date.now=prev.now;
+    for(const key of ['VERCEL_ENV','EZPZ_NBA_COMBINED_SPREAD_FROM','EZPZ_NBA_LINE_FROM','EZPZ_NBA_PUBLIC_GRADES_ENABLED']) {
+      if(prev.env[key]===undefined)delete process.env[key];else process.env[key]=prev.env[key];
+    }
     sqlite.close();
   }
 });

@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const earlyWindow = require('./load-typescript.cjs')(path.resolve(__dirname,'../lib/pregameFinalWindow.ts'));
 
 // Run the actual production functions with network/storage imports replaced.
 // No test makes a production write or substitutes the retrieval algorithms.
@@ -18,7 +19,7 @@ function load(file, names = [], imports = {}, extra = '', runtime = {}) {
     constructor(...args) { super(...(args.length ? args : ['2026-09-23T00:50:00Z'])); }
     static now() { return Date.parse('2026-09-23T00:50:00Z'); }
   }
-  const context = { exports, require: id => imports[id] || {}, Date: Clock,
+  const context = { exports, require: id => imports[id] || (id==='./pregameFinalWindow'?earlyWindow:null) || {}, Date: Clock,
     console, process, URL, AbortSignal, setTimeout, clearTimeout, ...runtime };
   vm.runInNewContext(code, context, { filename: file });
   return exports;

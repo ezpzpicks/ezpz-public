@@ -2,6 +2,7 @@ import { NCAAM_CONFERENCE_HYBRID_MODEL, isConferenceHybridDisplay } from "./ncaa
 import { nbaNormalDisplay } from "./normalMarketDisplay";
 import { ncaamNormalDisplay } from "./ncaamTotalDisplay";
 import { NCAAM_REVERSED_SPREAD_MODEL } from "./ncaamMarketTrackingPolicy";
+import { finalCaptureInWindow } from "./pregameFinalWindow";
 
 type Row = Record<string, any>;
 export const missingPregameAdjustment = "Saved pregame adjustment unavailable";
@@ -20,7 +21,7 @@ export function completedBasketballProjection<T extends Row>(rows: T[], game: Re
       || !/^[0-9a-f]{64}$/.test(t.input_digest) || saved.recordId!==`${saved.gameId}|${saved.modelVersion}|${t.input_digest}`) continue;
     const tip=Date.parse(saved.tipoff), quote=Date.parse(t.decision_as_of), published=Date.parse(t.published_at);
     if (!(published===Date.parse(saved.lockedAt) && quote<=published && published<tip && Date.parse(t.baseline_captured_at)<=published)) continue;
-    if (t.final_pregame && (!(tip-quote>=600000 && tip-quote<=1200000) || Date.parse(t.baseline_captured_at)>quote)) continue;
+    if (t.final_pregame && (!finalCaptureInWindow(tip, quote) || Date.parse(t.baseline_captured_at)>quote)) continue;
     if (sport==="NCAAM") {
       if (saved.modelVersion === NCAAM_CONFERENCE_HYBRID_MODEL) {
         if (!isConferenceHybridDisplay(saved,game)) continue;

@@ -3,6 +3,7 @@ import { verifiedNbaCombinedInputs, type NbaCombinedBundle } from "./nbaCombined
 import { NBA_LINE_POLICY } from "./nbaLineModel";
 import { NBA_PAPER_POLICY, nbaCombinedLineDecision, nbaLineDecision, nbaPaperDecision, nbaPaperQuote, nbaPaperWindow, projectRollingNba, rollingGameMatches, validRollingForecast,
   type NbaPaperGrade, type PaperQuote, type PublishedNbaPaperGrade, type SavedRollingForecast } from "./nbaPaperGrades";
+import { nbaEarlyWindow } from "./nbaMarketCore";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { readTursoDatasetByDateKeys, runTursoAtomicSql, runTursoSql, type TursoRow } from "./tursoStore";
 
@@ -81,9 +82,41 @@ async function rollingForecasts(date: string): Promise<StoredForecast[]> {
   }
 }
 
+function readyScore(f:SavedRollingForecast["forecast"], q:PaperQuote, quartet:TursoRow[], combined:NbaCombinedBundle) {
+  const evidence=verifiedNbaCombinedInputs(f,q,combined);
+  if (!evidence?.reportsPaired || !evidence.availability || !evidence.rating) return null;
+  const card=nbaCombinedLineDecision(f,q,quartet,evidence);
+  return card?.combinedSpread?.state==="Invalid"?null:card;
+}
+
+// Early locking is optional, and only a fully ready current-policy receipt
+// can freeze the market before the previous T−20 window.
+export async function readyEarlyNbaReceipts(date:string,schedule:TursoRow[],finals:TursoRow[],now:number) {
+  const ready=new Set<string>();
+  if(process.env.VERCEL_ENV!=="production" || process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED==="0" || decisionForDate(date)!==nbaLineDecision) return ready;
+  const due=schedule.filter(g=>g.Date===date && g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" && nbaEarlyWindow(Date.parse(g["Game Time"]),now));
+  if(!due.length) return ready;
+  const saved=await rollingForecasts(date);
+  const bundles=combinedActive(date)?await combinedBundles(date,due.map(g=>g["Game ID"])):null;
+  for(const game of due) {
+    const id=game["Game ID"];
+    try {
+      if(due.filter(g=>g["Game ID"]===id).length!==1) continue;
+      const rows=finals.filter(r=>r["Game ID"]===id), quote=nbaPaperQuote(game,rows,now);
+      if(!quote?.final || !nbaEarlyWindow(Date.parse(game["Game Time"]),Date.parse(quote.at))) continue;
+      const f=saved.find(f=>validRollingForecast(f,game,Date.parse(quote.at)));
+      if(!f) continue;
+      const bundle=bundles?.get(id);
+      const card=bundles?bundle&&readyScore(f.forecast,quote,rows,bundle):nbaLineDecision(f.forecast,quote,rows);
+      if(card) ready.add(id);
+    } catch(error) {console.warn("[NBA] isolated early receipt preflight",id,error);}
+  }
+  return ready;
+}
+
 function receiptSql(card: NbaPaperGrade, forecast: StoredForecast, quartet: TursoRow[], combined?: NbaCombinedBundle) {
   const {raw,...evidence} = forecast;
-  const w = nbaPaperWindow(card.tipoff), date = quoted(card.date), key = quoted(`${card.date}|nba|${card.gameId}`);
+  const w = nbaPaperWindow(card.tipoff,Date.parse(card.quoteAt)), date = quoted(card.date), key = quoted(`${card.date}|nba|${card.gameId}`);
   const qtime = (n: number) => quoted(new Date(n).toISOString());
   const own = `sport='NBA' AND dataset='${dataset}'`;
   const snapshot = quartet.map(r=>quoted(canonicalRow(r))).join(",");
@@ -97,6 +130,7 @@ function receiptSql(card: NbaPaperGrade, forecast: StoredForecast, quartet: Turs
     ${quoted(`${card.away} @ ${card.home}`)},'Published',${quoted(card.recordId)},'',
     ${quoted(JSON.stringify({card,forecast:evidence,quartet,...(combined?{combined}:{})}))},'',${dbClock},${dbClock}
     WHERE ${dbClock} BETWEEN ${qtime(w.target)} AND ${qtime(w.deadline)} AND ${schedule}
+    AND julianday(${dbClock})>=julianday(${quoted(card.quoteAt)})
     AND EXISTS (SELECT 1 FROM nba_rolling_forecasts WHERE record_id=${quoted(card.recordId)} AND date_key=${date}
       AND saved_at=${quoted(forecast.savedAt)} AND julianday(saved_at)<=julianday(${quoted(card.quoteAt)}) AND payload_json=${quoted(raw)})
     AND (SELECT COUNT(DISTINCT payload_json) FROM dataset_rows WHERE sport='NBA' AND dataset='public_split_snapshots' AND date_key=${date}
@@ -108,7 +142,7 @@ export async function advanceNbaPaperGrades(date: string, schedule: TursoRow[]) 
   if (process.env.VERCEL_ENV !== "production" || process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED === "0") return;
   const now = Date.now();
   const due = schedule.filter(g => {
-    const w = nbaPaperWindow(g["Game Time"]);
+    const w = nbaPaperWindow(g["Game Time"],now);
     return g.Date===date && g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" && now>=w.target && now<=w.deadline;
   });
   if (!due.length) return;
@@ -126,7 +160,9 @@ export async function advanceNbaPaperGrades(date: string, schedule: TursoRow[]) 
       const forecast = saved.find(f=>validRollingForecast(f,game,Date.parse(quote.at)));
       if (!forecast) continue;
       const combined=bundles?.get(id);
-      const card = combined ? scoreCombined(forecast.forecast, quote, quartet, combined)
+      const early=nbaEarlyWindow(Date.parse(game["Game Time"]),Date.parse(quote.at));
+      if(early && decisionForDate(date)!==nbaLineDecision) continue;
+      const card = combined ? (early?readyScore(forecast.forecast,quote,quartet,combined):scoreCombined(forecast.forecast,quote,quartet,combined))
         : decisionForDate(date)(forecast.forecast, quote, quartet);
       if (card) statements.push({id,sql:receiptSql(card, forecast, quartet, combined)});
     } catch(error) {
@@ -148,14 +184,16 @@ function issuedCard(raw: string, publishedAt: string, games: TursoRow[], now: nu
     const {card,forecast,quartet,combined}: DecisionEvidence = JSON.parse(raw);
     const matched = games.filter(g=>rollingGameMatches(forecast.forecast,g));
     if (matched.length!==1) return;
-    const game = matched[0], stamp = Date.parse(publishedAt), w = nbaPaperWindow(card.tipoff);
+    const game = matched[0], stamp = Date.parse(publishedAt), w = nbaPaperWindow(card.tipoff,Date.parse(card.quoteAt));
     const quote = nbaPaperQuote(game,quartet,stamp);
     if (!quote?.final || !(stamp<=now && stamp>=w.target && stamp<=w.deadline)
       || !validRollingForecast(forecast,game,Date.parse(quote.at))
       || (card.policy !== NBA_PAPER_POLICY && card.policy !== NBA_LINE_POLICY && card.policy !== NBA_COMBINED_SPREAD_POLICY)) return;
+    const early=nbaEarlyWindow(Date.parse(game["Game Time"]),Date.parse(quote.at));
+    if(early && card.policy===NBA_PAPER_POLICY) return;
     const score = card.policy === NBA_LINE_POLICY ? nbaLineDecision : nbaPaperDecision;
     const reproduced = card.policy===NBA_COMBINED_SPREAD_POLICY
-      ? combined&&scoreCombined(forecast.forecast,quote,quartet,combined) : score(forecast.forecast, quote, quartet);
+      ? combined&&(early?readyScore(forecast.forecast,quote,quartet,combined):scoreCombined(forecast.forecast,quote,quartet,combined)) : score(forecast.forecast, quote, quartet);
     if (JSON.stringify(reproduced) !== JSON.stringify(card)) return;
     return {card:{...card,publishedAt},forecast:forecast.forecast,quote,combined};
   } catch { return; }
@@ -215,7 +253,8 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
         const expiresAt = quote.final ? w.deadline : Math.min(w.deadline,pendingGradeExpiry(tip,Date.parse(quote.at)));
         if (now<expiresAt) {
           const quartet=group.get(id) || [], combined=bundles?.get(id);
-          const card = combined ? scoreCombined(row.forecast,quote,quartet,combined) : decisionForDate(date)(row.forecast, quote, quartet);
+          const early=quote.final&&nbaEarlyWindow(tip,Date.parse(quote.at));
+          const card = early&&decisionForDate(date)!==nbaLineDecision?null:combined ? (early?readyScore(row.forecast,quote,quartet,combined):scoreCombined(row.forecast,quote,quartet,combined)) : decisionForDate(date)(row.forecast, quote, quartet);
           if (card) {
             candidate = card;
             if (card.lineModel) lineModelExpiresAt = expiresAt;

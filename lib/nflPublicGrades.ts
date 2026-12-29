@@ -1,3 +1,4 @@
+import { earlyFinalEnabled } from "./pregameFinalWindow";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import spreadParameters from "../data/nfl_independent_spread_v1.json";
 import totalParameters from "../data/nfl_independent_total_v1.json";
@@ -12,6 +13,13 @@ const minute = 60000;
 export function gradeWindow(tip: string) {
   const t = clock(tip);
   return { earliest: t - 21 * minute, decision: t - 15 * minute, deadline: t - 12 * minute };
+}
+// Astra's original decision and last publication deadline remain in force.
+export function astraGradeWindow(tip: string) {
+  const w = gradeWindow(tip), t = clock(tip);
+  const prospective = earlyFinalEnabled(t - 30 * minute);
+  return { ...w, earliest: prospective ? t - 30 * minute : w.earliest,
+    publishEarliest: prospective ? t - 30 * minute : w.decision };
 }
 export type EvidenceRow = Record<string, any>;
 const exact = (x: unknown): number => {

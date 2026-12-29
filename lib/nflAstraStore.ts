@@ -4,7 +4,7 @@ import { readNflBoardForPending } from "./publicBoardSnapshot";
 import { restoreFootballPublicDisplay } from "./footballPublicDisplay";
 import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
-import { etDate, gradeWindow, type EvidenceRow as Row } from "./nflPublicGrades";
+import { etDate, astraGradeWindow as gradeWindow, type EvidenceRow as Row } from "./nflPublicGrades";
 import { NFL_ASTRA, NFL_ASTRA_HASH, scoreNflAstra } from "./nflAstra";
 import { assemble, BUILDER, check, displayPreviewExpiry, eventMatches, one, same, contextForDate, week as pilot, nflTotalFlow, primaryMarkets, type Fixture, type Packet } from "./nflAstraEvidence";
 
@@ -128,12 +128,12 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
       "EXISTS(SELECT 1 FROM dataset_rows WHERE "+activation+" AND imported_at<="+sql(c.confirmedAt)+")",
       "NOT EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NFL' AND dataset IN ('nfl_public_full_game_grades_v1',"+sql(ledger)+") AND date_key="+sql(c.date)
         +" AND game_key="+sql(key(c.gameId))+" AND market='Published')",
-      dbClock+" BETWEEN "+sql(iso(publication?w.decision:w.earliest))+" AND "+sql(iso(publication?w.deadline:w.decision)),
+      dbClock+" BETWEEN "+sql(iso(publication?w.publishEarliest:w.earliest))+" AND "+sql(iso(publication?w.deadline:w.decision)),
       dbClock+">="+sql(c.confirmedAt));
     if(publication){
-      guards.push(sql(publication.at)+" BETWEEN "+sql(iso(w.decision))+" AND "+dbClock,
+      guards.push(sql(publication.at)+" BETWEEN "+sql(iso(w.publishEarliest))+" AND "+dbClock,
         "EXISTS(SELECT 1 FROM dataset_rows WHERE "+event+" AND market='Sealed' AND source_hash="+sql(p.hash)+" AND payload_json="+sql(seal)
-        +" AND imported_at BETWEEN "+sql(iso(w.earliest))+" AND "+sql(iso(w.decision))+")");
+        +" AND imported_at BETWEEN "+sql(iso(w.earliest))+" AND "+sql(iso(w.decision))+" AND imported_at<="+sql(publication.at)+")");
     }else guards.push("NOT EXISTS(SELECT 1 FROM dataset_rows WHERE "+event+" AND market='Sealed' AND source_hash="+sql(p.hash)+")");
     return append(c.gameId,publication?"Published":"Sealed",p.hash,publication?JSON.stringify({...p,publication}):seal,guards.join(" AND "));
   }
@@ -176,7 +176,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
       await runTursoAtomicSql([append("policy","Activation",NFL_ASTRA,activationPayload,dbClock+" BETWEEN "+sql(iso(from))+" AND "+
         sql(iso(Math.max(...week.games.map(g=>gradeWindow(g.tip).decision))))+" AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE "+activationRows+")")]);
     }
-    const now=Date.now(),gs=week.games.filter(g=>now>=gradeWindow(g.tip).decision&&now<=gradeWindow(g.tip).deadline);
+    const now=Date.now(),gs=week.games.filter(g=>now>=gradeWindow(g.tip).publishEarliest&&now<=gradeWindow(g.tip).deadline);
     if(!gs.length)return;
     const [sealed]=await runTursoSql(["SELECT game_key,payload_json,source_hash,imported_at FROM dataset_rows WHERE "+scope+
       " AND market='Sealed' ORDER BY imported_at DESC,row_index DESC"]);
@@ -204,7 +204,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
         const seal=one(rows.filter(s=>s.market==="Sealed"&&s.game_key===r.game_key&&s.source_hash===r.source_hash),"Missing seal");
         const ms=Date.parse(r.imported_at);
         if(!verified(p,g,seal.imported_at)||r.game_key!==key(g.id)||p.hash!==r.source_hash||JSON.stringify(p)!==seal.payload_json
-          ||!eventMatches(g,publication.event,week)||!(Date.parse(publication.at)>=w.decision&&Date.parse(publication.at)<=ms&&ms<=w.deadline&&ms<=Date.now()))return [];
+          ||!eventMatches(g,publication.event,week)||!(Date.parse(publication.at)>=w.publishEarliest&&Date.parse(seal.imported_at)<=Date.parse(publication.at)&&Date.parse(publication.at)<=ms&&ms<=w.deadline&&ms<=Date.now()))return [];
         return [{...publicCard(c),publishedAt:r.imported_at,proof:p.hash,sealedAt:seal.imported_at,
           source:c.evidence.market.status==="FINAL_PREGAME"?"Final pregame lock":"Pregame snapshot"}];
       }catch{return [];}

@@ -672,6 +672,10 @@ test('dual NCAAF total: same line, same side, unrounded thresholds, paired time 
  assert.equal(build(models,odds(null,-105)).market_tracking.progressive.totalGrade.odds,null);
  assert.equal(build({...models,total:C(.40),totalMatchup:M(.43)},odds(-140,-112)).market_tracking.progressive.totalGrade.status,'locked');
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-899999,tip-899999).status,'ungraded');
- assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1200001,tip-1200001).status,'ungraded');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1200001,tip-1200001).status,'locked');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1800000,tip-1800000).status,'locked');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1800001,tip-1800001).status,'ungraded');
+ const historicalTip=Date.parse('2026-12-28T20:00:00Z');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,historicalTip,historicalTip-1200001,historicalTip-1200001).status,'ungraded');
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},false,tip,tip-1000000,tip-1000000).status,'pending');
 });

@@ -1,12 +1,18 @@
+import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
+import { scoreSpread } from "./ncaamPrimarySpread";
+import { primaryInputs } from "./ncaamPrimaryEvidence";
+import { REVISED_NCAAM_BASE } from "./ncaamBaseRevision";
+import { ncaamPointProjection } from "./ncaamPointEdges";
+import { ncaamTeamKey } from "./ncaamMarketCore";
 import { basketballRecoveryCandidates } from "./gameRecoveryDiagnostics";
 import { ncaamTotalsPublicActive, readPublicNcaamTotals } from "./ncaamTotalsResearchStore";
 import { fetchNcaamScoreboardLines } from "./ncaamScoreboardLines";
 import { NCAAM_SCOREBOARD_LINES } from "./ncaamLineFallbackView";
-import { primaryBoard, primaryRecords } from "./ncaamPrimaryStore";
+import { primaryBoard, primaryRecords, primaryDataset } from "./ncaamPrimaryStore";
 import { pendingBasketballGrades } from "./pendingBasketballGrades";
 import { flipActivation, readFlipRecords, readPublicHybridGrades } from "./ncaamPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
-import { readTursoDatasetByDateKeys } from "./tursoStore";
+import { readTursoDatasetByDateKeys, runTursoSql } from "./tursoStore";
 import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, ncaamRowKey, settleNcaamForecast } from "./ncaamMarketCore";
 import { archiveNcaamFinalMarkets, saveNcaamMarketRows } from "./ncaamMarketStore";
 import { ncaamRestoredHybridGrades } from "./ncaamRestoredHybridGrades";
@@ -63,7 +69,56 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
 
   const previous = await readTursoDatasetByDateKeys("NCAAM", "weekly_market_trends", [date]);
   const marketDiagnostics = {gameKeys: new Set<string>(), errors: [] as string[]};
-  const advanced = advanceNcaamMarkets(bound.rows, previous, capturedAt, marketDiagnostics);
+  // A premature immutable quartet would prevent a later valid decision. Open
+  // the optional T−30 slot only when the actual paired histories and existing
+  // calibrated, identity-matched team baseline are already present.
+  const earlyReady = new Set<string>();
+  const possibleEarly = schedule.filter(g => earlyFinalEnabled(capturedAt) &&
+    Date.parse(g["Game Time"])-capturedAt>20*60_000 &&
+    finalCaptureInWindow(Date.parse(g["Game Time"]),capturedAt));
+  if (possibleEarly.length) {
+    try {
+      const [baseRows,[enrolled]] = await Promise.all([
+        readTursoDatasetByDateKeys("NCAAM","ncaam_model_forecasts",[date]),
+        runTursoSql([`SELECT game_key,payload_json,imported_at FROM dataset_rows WHERE sport='NCAAM' AND dataset='${primaryDataset}' AND date_key='${date}' AND market='Enrolled'`],AbortSignal.timeout(5000))
+      ]);
+      const baseline = baseRows
+        .flatMap(r=>{try{return [JSON.parse(r["Details JSON"])];}catch{return [];}});
+      const proposed = advanceNcaamMarkets(bound.rows,previous,capturedAt,{gameKeys:new Set(),errors:[]},
+        new Set(possibleEarly.map(g=>g["Game Key"])));
+      for (const g of possibleEarly) {
+        try {
+          const binding = enrolled.filter(r=>r.game_key===g["Game Key"]);
+          if (binding.length!==1 || !(Date.parse(binding[0].imported_at)<capturedAt)) continue;
+          const entry=JSON.parse(binding[0].payload_json);
+          if (entry.gameId!==g["Game ID"] || entry.date!==g.Date ||
+              Date.parse(entry.tipoff)!==Date.parse(g["Game Time"]) ||
+              entry.awayId!==g["Away Team ID"] || entry.homeId!==g["Home Team ID"] ||
+              entry.away!==g["Away Team"] || entry.home!==g["Home Team"]) continue;
+          const quote = proposed.finals.filter(r=>r["Game Key"]===g["Game Key"]);
+          const evidence = games.find(x=>x.gameId===g["Game ID"])?.conferenceEvidence;
+          const {x,input}=primaryInputs(g,quote,evidence,capturedAt,true,false);
+          scoreSpread(x); // dry-validate the unchanged market scorer before freezing
+          if (!input.histories.Total.some(x=>Date.parse(x.snapshotTime)<=capturedAt-3600_000)) continue;
+          const base = baseline.filter(f=>String(f.gameId)===g["Game ID"] &&
+            (f.modelVersion===NCAAM_MARKET_TRACKING.baseline_model || (f.modelVersion===REVISED_NCAAM_BASE &&
+              f.away_id===g["Away Team ID"] && f.home_id===g["Home Team ID"])) &&
+            Date.parse(f.tipoff)===Date.parse(g["Game Time"]) &&
+            ncaamTeamKey(f.away_team)===ncaamTeamKey(g["Away Team"]) &&
+            ncaamTeamKey(f.home_team)===ncaamTeamKey(g["Home Team"]) &&
+            Date.parse(f.lockedAt)<=capturedAt && ncaamPointProjection(f))
+            .sort((a,b)=>Number(b.modelVersion===REVISED_NCAAM_BASE)-Number(a.modelVersion===REVISED_NCAAM_BASE) ||
+              Date.parse(b.lockedAt)-Date.parse(a.lockedAt)||String(b.recordId).localeCompare(String(a.recordId)))[0];
+          if (base && base.away_id===g["Away Team ID"] && base.home_id===g["Home Team ID"] &&
+              base.neutral_site===(g["Neutral Site"].toLowerCase()==="true") &&
+              Date.parse(base.ratings_observed_at)<=Date.parse(base.lockedAt)) earlyReady.add(g["Game Key"]);
+        } catch { /* An incomplete game remains live for the established retry. */ }
+      }
+    } catch (error) {
+      console.warn("NCAAM optional early final readiness deferred",error);
+    }
+  }
+  const advanced = advanceNcaamMarkets(bound.rows, previous, capturedAt, marketDiagnostics, earlyReady);
   const safeSchedule = schedule.filter(row=>!marketDiagnostics.gameKeys.has(row["Game Key"]));
   const updatedKeys = new Set(advanced.latest.map(ncaamRowKey));
   const fallbackRead = bound.missing.length
@@ -186,5 +241,5 @@ export async function readNcaamPublicData(date = ncaamDate()) {
         ? "Published conference hybrid grades are available in Graded Plays. Projections show the saved model."
         : forecastBundle.activation ? "Market-tracked projections active. New grades pending; earlier recorded plays retain their original grades." : "Market tracking will activate on the next scheduled collection. New grades pending.",
       trendPlays: analysis.plays, leaderboard: state.leaderboard, signals: analysis.board, stale: analysis.stale,
-      refreshPolicy: "30 minutes until 90 minutes before tipoff, then 5 minutes", finalWindow: "10–20 minutes before tipoff" } };
+      refreshPolicy: "30 minutes until 90 minutes before tipoff, then 5 minutes", finalWindow: earlyFinalEnabled(now) && date>="2026-12-29" ? "10–30 minutes before tipoff" : "10–20 minutes before tipoff" } };
 }

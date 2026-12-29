@@ -4,13 +4,14 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const ts = require('typescript');
+const earlyWindow = require('./load-typescript.cjs')(path.resolve(__dirname,'../lib/pregameFinalWindow.ts'));
 
 function load(file, extra = '', imports = {}, globals = {}) {
   const api = {};
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8') + extra;
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
-  }}).outputText, { exports: api, require: id => imports[id] || {},
+  }}).outputText, { exports: api, require: id => imports[id] || (id==='./pregameFinalWindow'?earlyWindow:null) || {},
     Date, Intl, URL, AbortSignal, process: { env: {} }, console, ...globals });
   return api;
 }
