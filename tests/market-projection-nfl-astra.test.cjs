@@ -280,7 +280,7 @@ test("early verified components seal with final paired markets even with no inac
   ]) {const v=fixture(g,3,true);delete v.auto.provenance.inactives;mutate(v);v.run.payload_json=JSON.stringify(v.auto);assert.throws(()=>packet(v));}
   conn.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key);CREATE TABLE nfl_auto_runs(game_id TEXT,policy TEXT,date_key TEXT,phase TEXT,observed_at TEXT,input_hash TEXT,payload_json TEXT)");
   const add=(tab,i,k,m,r)=>conn.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,payload_json) VALUES('NFL',?,?,?,?,?,?)").run(tab,i,day.date,k,m,JSON.stringify(r));
-  conn.prepare("INSERT INTO nfl_auto_runs VALUES(?,?,?,?,?,?,?)").run(...Object.values(x.run));
+  conn.prepare("INSERT INTO nfl_auto_runs(game_id,policy,date_key,observed_at,input_hash,phase,payload_json) VALUES(?,?,?,?,?,?,?)").run(x.run.game_id,x.run.policy,x.run.date_key,x.run.observed_at,x.run.input_hash,x.run.phase,x.run.payload_json);
   add("daily_slate",1,x.native["Game ID"],"",x.native);x.raw.forEach((r,i)=>add("weekly_market_trends",i,r["Game Key"],r.Market,r));
   const original=[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending];
   const keys=["VERCEL_ENV","EZPZ_NFL_ASTRA_MODE","EZPZ_NFL_GRADED_PLAYS_DISABLED"],prior=keys.map(k=>process.env[k]);
