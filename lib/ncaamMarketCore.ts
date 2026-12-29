@@ -103,7 +103,30 @@ export function bindNcaamSplits(splits: ScoresAndOddsMarketSplit[], games: Ncaam
   return { rows, missing, errors };
 }
 
-export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now()) {
+export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), diagnostics?: {gameKeys: Set<string>; errors: string[]}) {
+  if (!diagnostics) return advanceNcaamMarketRows(incoming, previous, now);
+  const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
+  for (const key of new Set([...incoming, ...previous].map(row=>row["Game Key"]))) {
+    try {
+      const group = incoming.filter(row=>row["Game Key"]===key);
+      const old = previous.filter(row=>row["Game Key"]===key);
+      // No corrupt history is reset or used to create a new receipt. Fail
+      // closed for the entire quartet when any one side is malformed.
+      for (const row of old) {
+        if (row["Details JSON"] && !Array.isArray(JSON.parse(row["Details JSON"]).movementHistory))
+          throw Error("NCAAM movement history is malformed.");
+      }
+      const updated = advanceNcaamMarketRows(group, old, now);
+      latest.push(...updated.latest); history.push(...updated.history); finals.push(...updated.finals);
+    } catch (error) {
+      diagnostics.gameKeys.add(key);
+      diagnostics.errors.push(`NCAAM market ${key}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  return {latest, history, finals};
+}
+
+function advanceNcaamMarketRows(incoming: TursoRow[], previous: TursoRow[], now: number) {
   const prior = new Map(previous.map(row => [ncaamRowKey(row), row]));
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   for (const row of incoming) {
