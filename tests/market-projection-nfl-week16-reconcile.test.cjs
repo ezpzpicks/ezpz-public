@@ -22,7 +22,7 @@ function live(f) {return {...stored(f,false),'Source Game Time':f[4],'Time Valid
 function quotes([away,home]) {
   return [['Spread',away,'',-6.5],['Spread',home,'',6.5],['Total','','Over',45.5],['Total','','Under',45.5]].map(([market,selectionTeam,side,line])=>({date:'2026-12-24',eventTime:'',awayTeam:away,homeTeam:home,game:`${away} @ ${home}`,market,selectionTeam,side,line,odds:'-110',betsPct:50,moneyPct:50}));
 }
-function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), extra=[],now=defaultNow}={}) {
+function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), extra=[],now=defaultNow,failedDate=''}={}) {
   class Clock extends Date { constructor(...args){super(...(args.length ? args : [now]));} static now(){return now;} }
   const stale = fixtures.slice(1).map(f=>({...stored(f),Date:'2026-12-27','Game Date':'2026-12-27','Game Time':'2026-12-27T18:00:00Z'}));
   const tables={schedule:[stored(fixtures[0]),...stale,...extra], daily_slate:fixtures.slice(1).map(f=>stored(f)), posted_games:[]};
@@ -33,7 +33,7 @@ function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), e
     appendSportRows:async(sport,tab,headers,rows)=>{writes.push({tab,rows});tables[tab]=[...(tables[tab]||[]),...structuredClone(rows)];}};
   const api={};
   vm.runInNewContext(code,{exports:api,Date:Clock,Intl,console,process,require:id=>id==='./sportSheets'?store:id==='./footballScheduleSource'?{
-    loadFootballWeekSchedule:async(sport,start,end,strict)=>{assert.equal(sport,'NFL');assert.equal(start,end);assert.equal(strict,true);reads.push(start);return authority.filter(r=>r.Date===start);}
+    loadFootballWeekSchedule:async(sport,start,end,strict)=>{assert.equal(sport,'NFL');assert.equal(start,end);assert.equal(strict,true);reads.push(start);if(start===failedDate)throw Error('schedule unavailable');return authority.filter(r=>r.Date===start);}
   }:{...coverage,loadScoresAndOddsConsensus:async()=>({splits:feed})}});
   return {api,tables,writes,reads,setFeed: value=>{feed=value;},setTime:value=>{now=Date.parse(value);}};
 }
@@ -168,4 +168,19 @@ test('NFL dropout preserves its real T-15 lock without creating a new observatio
   h.setTime('2026-12-25T01:06:00Z');
   await h.api.syncPostedFootballMarkets('NFL');
   assert.deepEqual(structuredClone(h.tables.weekly_market_trends.filter(r=>r['Away Team']==='HOU')),frozen);
+});
+
+test('a failed official-date lookup isolates implicated identities without allowing the surviving lookup to mask ambiguity',async()=>{
+  const h=harness({failedDate:'2026-12-27'});
+  const result=await h.api.syncPostedFootballMarkets('NFL');
+  assert.equal(result.coverage.ok,false);
+  assert.equal(result.marketHistoryRowsAppended,4);
+  assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']==='HOU'));
+});
+test('same-date conflicting ESPN IDs cannot receive fresh quotes and do not block the verified peer',async()=>{
+  const h=harness({extra:[{...stored(fixtures[0],false),'Game ID':'401999999'},stored(fixtures[0],false)]});
+  const result=await h.api.syncPostedFootballMarkets('NFL');
+  assert.equal(result.coverage.ok,false);
+  assert.equal(result.marketHistoryRowsAppended,8);
+  assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']!=='HOU'));
 });

@@ -743,16 +743,18 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     if (key) grouped.set(key, [...(grouped.get(key) || []), row]);
   }
   const conflicts = [...grouped].filter(([, rows]) => new Set(rows.map(canonicalScheduleDate)).size > 1 && rows.some(row=>isWithinFootballTrackingWindow(canonicalScheduleDate(row))));
-  if (!conflicts.length) return { canonicalRows, existingGames, warnings: [] as string[] };
+  if (!conflicts.length) return { canonicalRows, existingGames, warnings: [] as string[], blockedFixtureKeys: new Set<string>() };
 
   const dates = [...new Set(conflicts.flatMap(([, rows]) => rows.map(canonicalScheduleDate)))];
   // One bounded official read per implicated date; identical authoritative
   // events returned on adjacent queries can corroborate each other.
-  const live = (await Promise.allSettled(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true, true))))
-    .flatMap(result => result.status === "fulfilled" ? result.value : []);
+  const lookups = await Promise.allSettled(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true, true)));
+  const live = lookups.flatMap(result => result.status === "fulfilled" ? result.value : []);
+  const failedDates = new Set(dates.filter((_, index) => lookups[index].status === "rejected"));
   const repaired = new Map<string, SheetRow>();
   const warnings: string[] = [];
   for (const [key, rows] of conflicts) {
+    if (rows.some(row => failedDates.has(canonicalScheduleDate(row)))) continue;
     const matches = live.filter(row => keyFor(row) === key);
     const identities = new Set(matches.map(row => `${row["Game ID"]}|${Date.parse(row["Source Game Time"])}`));
     if (identities.size !== 1) continue;
@@ -784,9 +786,11 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     });
     warnings.push(`Reconciled NFL ${away} @ ${home} to verified ESPN ${official["Game ID"]}, ${new Date(kickoff).toISOString()}; stale duplicate dates excluded from new market binding.`);
   }
-  if (!repaired.size) return { canonicalRows, existingGames, warnings };
+  const blockedFixtureKeys = new Set(conflicts.filter(([key]) => !repaired.has(key))
+    .flatMap(([, rows]) => rows.map(row => coverageGameKey("NFL", canonicalScheduleDate(row), row["Away Team"], row["Home Team"]))));
+  if (!repaired.size) return { canonicalRows, existingGames, warnings, blockedFixtureKeys };
   const keep = (row: SheetRow) => !repaired.has(keyFor(row));
-  return { canonicalRows: [...repaired.values(), ...canonicalRows.filter(keep)], existingGames: existingGames.filter(keep), warnings };
+  return { canonicalRows: [...repaired.values(), ...canonicalRows.filter(keep)], existingGames: existingGames.filter(keep), warnings, blockedFixtureKeys };
 }
 
 async function loadPostedSplits(
@@ -798,10 +802,12 @@ async function loadPostedSplits(
   const sourceSport = sport === "NCAAF" ? "NCAAF" : "NFL";
   const loaded = await loadScoresAndOddsConsensus(sourceSport);
   const errors: string[] = [];
+  let blockedFixtureKeys = new Set<string>();
   if (sport === "NFL") {
     const reconciliation = await reconcileNflCollectorSchedule(canonicalRows, existingGames);
     canonicalRows = reconciliation.canonicalRows;
     existingGames = reconciliation.existingGames;
+    blockedFixtureKeys = reconciliation.blockedFixtureKeys;
     errors.push(...reconciliation.warnings);
   }
   const expectedRows = [...existingGames, ...canonicalRows];
@@ -854,7 +860,11 @@ async function loadPostedSplits(
     // Older, undated provider shells may remain in retained history.
     // The NFL source is week-wide and carries no reliable per-event date.
     // Never choose the closest instance of an ambiguous ordered matchup.
-    if (sport === "NFL" && new Set(candidates.map(candidate => candidate.date)).size !== 1) continue;
+    if (sport === "NFL" && (
+      new Set(candidates.map(candidate => candidate.date)).size !== 1 ||
+      candidates.some(({ row, date }) => blockedFixtureKeys.has(coverageGameKey("NFL", date, row["Away Team"], row["Home Team"]))) ||
+      new Set(candidates.map(({ row }) => String(row["Game ID"] || "")).filter(id => /^\d{9}$/.test(id))).size > 1
+    )) continue;
     let matched = candidates[0]?.row;
     if (sport === "NCAAF") {
       const official = kickoffAuthorityRows.filter(row => row["Kickoff Source"] === "ESPN" && row["Verified Event ID"]
