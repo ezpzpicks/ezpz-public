@@ -12,6 +12,7 @@ import {
 import {
   SCORES_AND_ODDS_SOURCE,
   assessScoresAndOddsMarketCoverage,
+  selectCoherentNflMarkets,
   type ScoresAndOddsMarketCoverage,
   loadScoresAndOddsConsensus,
 } from "./scoresAndOddsBettingSplits";
@@ -725,8 +726,8 @@ function coverageFailureMessage(report: ScoresAndOddsMarketCoverage) {
 // historical trend and posted-market tables. The consensus page is week-based
 // and has no reliable per-game date for NFL, so choosing the closest stale
 // date can poison full-week coverage. Resolve only conflicting *same-week*
-// ordered fixtures against a fresh exact ESPN event. Never drop a genuinely
-// missing game, weaken the full coverage check, or rewrite an old snapshot.
+// ordered fixtures against a fresh exact ESPN event. Unresolved fixtures stay
+// in coverage diagnostics but cannot bind a new quote or rewrite a snapshot.
 async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existingGames: SheetRow[]) {
   const grouped = new Map<string, SheetRow[]>();
   const keyFor = (row: SheetRow) => {
@@ -747,7 +748,8 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
   const dates = [...new Set(conflicts.flatMap(([, rows]) => rows.map(canonicalScheduleDate)))];
   // One bounded official read per implicated date; identical authoritative
   // events returned on adjacent queries can corroborate each other.
-  const live = (await Promise.all(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true, true)))).flat();
+  const live = (await Promise.allSettled(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true, true))))
+    .flatMap(result => result.status === "fulfilled" ? result.value : []);
   const repaired = new Map<string, SheetRow>();
   const warnings: string[] = [];
   for (const [key, rows] of conflicts) {
@@ -850,6 +852,9 @@ async function loadPostedSplits(
       });
     // A known clock on a different date must never be lent to a quote.
     // Older, undated provider shells may remain in retained history.
+    // The NFL source is week-wide and carries no reliable per-event date.
+    // Never choose the closest instance of an ambiguous ordered matchup.
+    if (sport === "NFL" && new Set(candidates.map(candidate => candidate.date)).size !== 1) continue;
     let matched = candidates[0]?.row;
     if (sport === "NCAAF") {
       const official = kickoffAuthorityRows.filter(row => row["Kickoff Source"] === "ESPN" && row["Verified Event ID"]
@@ -952,14 +957,39 @@ async function loadPostedSplits(
     );
   }
 
+  const expected = expectedActiveGames(sport, expectedRows);
+  const key = (split: Split) => coverageGameKey(sport, split.date, split.awayTeam, split.homeTeam);
+  const side = (split: Split) => split.market === "Total" ? split.side : nflMarketTeamCode(split.selectionTeam);
+  // The expected active week is authoritative. Keep the existing final
+  // observation window for that week, but a previous/future week alone can
+  // never authorize an NFL refresh.
+  const activeWeeks = new Set([...expected.keys()].map(k => footballWeekLabel(sport, k.split("|")[0])));
+  const activeNflRows = mapped.filter(split => {
+    const minutes = ncaafMinutesUntilEvent(split.date, split.eventTime);
+    return split.date >= today && activeWeeks.has(footballWeekLabel(sport, split.date)) &&
+      minutes != null && minutes > 10 && split.date >= SCORES_AND_ODDS_CUTOVER_DATE;
+  });
+  const nflMarkets = sport === "NFL"
+    ? selectCoherentNflMarkets(activeNflRows, key, side, split => validFootballMarketSplit(split, sport, canonicalRows))
+    : null;
   const deduped = new Map<string, Split>();
   for (const split of validated) deduped.set(splitTrendKey(split), split);
-  const splits = [...deduped.values()];
+  const splits = nflMarkets ? nflMarkets.accepted : [...deduped.values()];
   const coverage = assessScoresAndOddsCoverage(sport, splits, expectedRows);
-  if (sport === "NCAAF" && coverage.incompleteGames.length) {
-    errors.push(`ScoresAndOdds NCAAF market coverage incomplete: ${coverage.incompleteGames.join("; ")}. Available markets are retained; missing sides are unavailable.`);
+  if (nflMarkets) {
+    for (const { key: fixture, market } of nflMarkets.rejected) {
+      const label = expected.get(fixture);
+      if (!label) continue;
+      coverage.incompleteGames.push(`${label} (${market} rejected: incomplete or inconsistent paired sides)`);
+    }
+    coverage.ok = coverage.ok && coverage.incompleteGames.length === 0;
+    if (!coverage.ok) errors.push(`ScoresAndOdds NFL partial slate: ${coverageFailureMessage(coverage)}. Only verified fixture markets are refreshed.`);
+  } else if (coverage.incompleteGames.length || coverage.missingGames.length) {
+    errors.push(`ScoresAndOdds NCAAF market coverage incomplete: ${[...coverage.missingGames, ...coverage.incompleteGames].join("; ")}. Available markets are retained; missing sides are unavailable.`);
   }
-  const coverageAccepted = sport === "NFL" ? coverage.ok : splits.length > 0;
+  const coverageAccepted = sport === "NFL"
+    ? splits.some(split => expected.has(key(split)))
+    : splits.length > 0;
   if (!coverageAccepted) {
     const coverageFailure = sport === "NFL"
       ? coverageFailureMessage(coverage)
@@ -2481,7 +2511,8 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
   const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   let canonicalRows = [...kickoffAuthorityRows, ...effectiveAllGameTrends];
-  // A partial ScoresAndOdds response must fail before any market/snapshot writes occur.
+  // Isolate incomplete fixtures before writing: a global feed failure or zero
+  // eligible NFL market pairs still fails closed.
   const dk = await loadPostedSplits(sport, canonicalRows, sourceFilteredExistingGames, kickoffAuthorityRows);
   canonicalRows = dk.reconciledCanonicalRows || canonicalRows;
   const activeSourceSplits = dk.splits.filter(
@@ -2749,6 +2780,8 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
       if (saved.snapshotStatus === "FINAL_PREGAME" || saved.date > todayET()) continue;
       const scheduleRow = canonicalGameRow(saved as unknown as Split, sport, canonicalRows);
       const gameTime = nflKickoffIso(saved.date, rowEventTime(scheduleRow || {}) || saved.gameTime);
+      const minutes = ncaafMinutesUntilEvent(saved.date, gameTime);
+      if (minutes == null || minutes > 10) continue;
       const sideHistory = persistedNcaafMarketHistoryRowsForPlay(saved);
       const resolved = resolveNcaafSnapshot({ ...saved, gameTime }, sideHistory, history);
       liveCandidates.push({ ...resolved, movementHistory: movementHistoryForPlay(resolved, ncaafHistoryForPlay(resolved, sideHistory)) });

@@ -79,6 +79,56 @@ export function assessScoresAndOddsMarketCoverage<T>(
   };
 }
 
+// Football consensus publishes two opposing sides per market. A broken or
+// conflicting market must never turn a single side into a fresh observation.
+// Identical duplicate rows are harmless, but conflicting duplicates and
+// mismatched lines/shares are rejected for that fixture/market only.
+export function selectCoherentNflMarkets<T extends {
+  market: "Spread" | "Total";
+  line: number | null;
+  odds: string;
+  betsPct: number;
+  moneyPct: number;
+}>(
+  rows: T[],
+  gameKey: (row: T) => string,
+  sideKey: (row: T) => string,
+  validSide: (row: T) => boolean,
+) {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = gameKey(row);
+    if (!key) continue;
+    const group = key + "|" + row.market;
+    groups.set(group, [...(groups.get(group) || []), row]);
+  }
+  const accepted: T[] = [];
+  const rejected: Array<{ key: string; market: "Spread" | "Total" }> = [];
+  const state = (row: T) => JSON.stringify([row.line, row.odds, row.betsPct, row.moneyPct]);
+  const share = (value: number) => Number.isFinite(value) && value >= 0 && value <= 100;
+  for (const group of groups.values()) {
+    const unique = new Map<string, T>();
+    let valid = true;
+    for (const row of group) {
+      const side = sideKey(row);
+      const prior = unique.get(side);
+      if (!side || !validSide(row) || row.line == null || !Number.isFinite(row.line) ||
+          !share(row.betsPct) || !share(row.moneyPct) || (prior && state(prior) !== state(row))) valid = false;
+      unique.set(side, row);
+    }
+    const [left, right] = [...unique.values()];
+    if (valid && unique.size === 2 && left.line != null && right.line != null &&
+        (left.market === "Spread" ? Math.abs(left.line + right.line) : Math.abs(left.line - right.line)) < 1e-6 &&
+        Math.abs(left.betsPct + right.betsPct - 100) <= 1.1 &&
+        Math.abs(left.moneyPct + right.moneyPct - 100) <= 1.1) {
+      accepted.push(left, right);
+    } else {
+      rejected.push({ key: gameKey(group[0]), market: group[0].market });
+    }
+  }
+  return { accepted, rejected };
+}
+
 const SPORT_SLUG: Record<ScoresAndOddsSport, string> = {
   MLB: "mlb",
   NFL: "nfl",
@@ -602,6 +652,9 @@ export function parseScoresAndOddsConsensus(
     });
   }
 
+  // Preserve NFL conflicting duplicates for fixture/market validation; the
+  // collector and public capture each deduplicate only identical observations.
+  if (sport === "NFL") return rows;
   const deduped = new Map<string, ScoresAndOddsMarketSplit>();
   for (const row of rows) {
     const key = [
