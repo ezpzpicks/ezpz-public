@@ -61,7 +61,9 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
   const upcoming = games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > capturedAt);
 
   const previous = await readTursoDatasetByDateKeys("NCAAM", "weekly_market_trends", [date]);
-  const advanced = advanceNcaamMarkets(bound.rows, previous, capturedAt);
+  const marketDiagnostics = {gameKeys: new Set<string>(), errors: [] as string[]};
+  const advanced = advanceNcaamMarkets(bound.rows, previous, capturedAt, marketDiagnostics);
+  const safeSchedule = schedule.filter(row=>!marketDiagnostics.gameKeys.has(row["Game Key"]));
   const updatedKeys = new Set(advanced.latest.map(ncaamRowKey));
   const fallbackRead = bound.missing.length
     ? fetchNcaamScoreboardLines(date, upcoming, [...previous.filter(r=>!updatedKeys.has(ncaamRowKey(r))), ...advanced.latest]).catch(error => {
@@ -72,8 +74,8 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
   let analysisError = "";
   if (persist) {
     await saveNcaamMarketRows("weekly_market_trends", advanced.latest);
-    await archiveNcaamFinalMarkets(date, schedule);
-    marketTracking = await refreshNcaamMarketTracking(date, schedule, capturedAt, new Map(games.map(g => [g.gameId, g.conferenceEvidence])));
+    await archiveNcaamFinalMarkets(date, safeSchedule);
+    marketTracking = await refreshNcaamMarketTracking(date, safeSchedule, capturedAt, new Map(games.map(g => [g.gameId, g.conferenceEvidence])));
     await saveNcaamMarketRows("posted_games", records);
     await saveNcaamMarketRows("odds_snapshot", advanced.history, true);
     try {
@@ -93,9 +95,9 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     policy: NCAAM_MARKET_POLICY, capturedAt: new Date(capturedAt).toISOString(), dryRun: !persist,
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
-    missingMarkets: bound.missing, errors: [...bound.errors, ...(warning ? [warning] : []), ...(sourceError ? [sourceError] : []), ...(analysisError ? [`Analysis deferred: ${analysisError}`] : []), ...(marketTracking?.errors.map(e=>`Projection ${e.gameId}: ${e.reason}`) || [])], partial: Boolean(sourceError || warning) || bound.missing.length > 0 || Boolean(marketTracking?.errors.length || analysisError || analysis?.deferredForecastDays.length),
+    missingMarkets: bound.missing, errors: [...(bound.errors || []), ...marketDiagnostics.errors, ...(warning ? [warning] : []), ...(sourceError ? [sourceError] : []), ...(analysisError ? [`Analysis deferred: ${analysisError}`] : []), ...(marketTracking?.errors.map(e=>`Projection ${e.gameId}: ${e.reason}`) || [])], partial: Boolean(sourceError || warning || marketDiagnostics.errors.length) || bound.missing.length > 0 || Boolean(marketTracking?.errors.length || analysisError || analysis?.deferredForecastDays.length),
     // Source freshness records the committed live phase, not later settlement.
-    refreshCompleted: !sourceError && !warning && bound.missing.length === 0 && !marketTracking?.errors.length, analysis, analysisStatus: !persist ? "not-run" : analysisError ? "deferred"
+    refreshCompleted: !sourceError && !warning && marketDiagnostics.errors.length === 0 && bound.missing.length === 0 && !marketTracking?.errors.length, analysis, analysisStatus: !persist ? "not-run" : analysisError ? "deferred"
       : analysis?.deferredForecastDays.length ? "partial" : "saved", lineups, marketTracking };
 }
 
