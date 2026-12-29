@@ -140,7 +140,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
 
   function verified(p:Proof,g:Fixture,sealedAt:string){
     const c=p.card,w=gradeWindow(g.tip);
-    if(c.gameId!==g.id || !same(g,c.away,c.home) || c.date!==week.date || Date.parse(c.tipoff)!==Date.parse(g.tip)
+    if((c.evidence.builder.phase==="early" && (c.evidence.builder.availabilityUnconfirmed!==true || c.evidence.builder.inactiveAt!==null)) || c.gameId!==g.id || !same(g,c.away,c.home) || c.date!==week.date || Date.parse(c.tipoff)!==Date.parse(g.tip)
       || c.hash!==NFL_ASTRA_HASH || c.contextHash!==WEEK_HASH || c.policy!==NFL_ASTRA || !eventMatches(g,c.evidence.event,week)
       || !(Date.parse(c.confirmedAt)>=w.earliest && Date.parse(c.confirmedAt)<=Date.parse(sealedAt) && Date.parse(sealedAt)<=w.decision)
       || p.hash!==digest({card:c,refs:p.refs}))return false;
