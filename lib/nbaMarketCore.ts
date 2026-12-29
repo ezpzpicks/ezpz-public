@@ -76,6 +76,29 @@ export function normalizeNbaSlate(payload: any, date: string, observedAt?: numbe
   return games.sort((a, b) => Date.parse(a.tipoff) - Date.parse(b.tipoff));
 }
 
+// A malformed event is not authority to discard independently verified games.
+// The strict parser remains available for callers that require an entire slate.
+export function normalizeNbaSlateIsolated(payload: any, date:string, observedAt?:number) {
+  if(!Array.isArray(payload?.events)) throw new Error("ESPN NBA slate is missing events.");
+  const events=payload.events.filter((event:any)=>Number(event?.season?.type)===2);
+  const counts=new Map<string,number>();
+  for(const event of events) {
+    const id=String(event?.id??"");
+    counts.set(id,(counts.get(id)??0)+1);
+  }
+  const games:NbaGame[]=[], rejected:Array<{gameId:string;reason:string}>=[];
+  for(const event of events) {
+    const id=String(event?.id??"");
+    try {
+      if((counts.get(id)??0)>1) throw new Error("Duplicate NBA game ID.");
+      games.push(...normalizeNbaSlate({events:[event]},date,observedAt));
+    } catch(error) {
+      rejected.push({gameId:/^\d+$/.test(id)?id:"unidentified",reason:error instanceof Error?error.message:String(error)});
+    }
+  }
+  return {games:games.sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff)),rejected};
+}
+
 export function bindNbaSplits(splits: ScoresAndOddsMarketSplit[], games: NbaGame[], now = Date.now()) {
   const rows: TursoRow[] = [], missing: string[] = [], errors: string[] = [];
   for (const game of games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > now)) {
@@ -127,37 +150,53 @@ export function bindNbaSplits(splits: ScoresAndOddsMarketSplit[], games: NbaGame
 export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now()) {
   const prior = new Map(previous.map(row => [nbaRowKey(row), row]));
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
-  for (const row of incoming) {
-    const old = prior.get(nbaRowKey(row));
-    if (old?.["Snapshot Status"] === "FINAL_PREGAME") continue;
-    const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
-    if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
-    const status = lead <= 20 ? "FINAL_PREGAME" : "LIVE";
-    let points: any[] = [];
-    if (old?.["Details JSON"]) {
-      const parsed = JSON.parse(old["Details JSON"]);
-      if (!Array.isArray(parsed.movementHistory)) throw new Error("NBA movement history is malformed.");
-      points = parsed.movementHistory;
-    }
-    const point = { snapshotTime: new Date(now).toISOString(), line: Number(row.Line), odds: NBA_ASSUMED_ODDS,
-      betsPct: Number(row["Current Bets %"]), moneyPct: Number(row["Current Handle %"]) };
-    const last = points.at(-1);
-    const changed = !last || ["line","betsPct","moneyPct"].some(k => last[k] !== (point as any)[k]);
-    if (changed || status === "FINAL_PREGAME") points = [...points, point];
-    const next = { ...row, "Opening Line": old?.["Opening Line"] ?? row.Line,
-      "Opening Odds": NBA_ASSUMED_ODDS, "Opening Bets %": old?.["Opening Bets %"] ?? row["Current Bets %"],
-      "Opening Handle %": old?.["Opening Handle %"] ?? row["Current Handle %"],
-      "First Tracked At": old?.["First Tracked At"] || point.snapshotTime,
-      "Bets Change %": String(Number(row["Current Bets %"]) - Number(old?.["Opening Bets %"] ?? row["Current Bets %"])),
-      "Handle Change %": String(Number(row["Current Handle %"]) - Number(old?.["Opening Handle %"] ?? row["Current Handle %"])),
-      "Snapshot Status": status, "Frozen At": status === "FINAL_PREGAME" ? point.snapshotTime : "",
-      "Details JSON": JSON.stringify({ movementHistory: points, policy: NBA_MARKET_POLICY }) };
-    latest.push(next);
-    if (changed || status === "FINAL_PREGAME") history.push({ ...next, "Snapshot Time ET": point.snapshotTime,
-      "Bets %": row["Current Bets %"], "Handle %": row["Current Handle %"] });
-    if (status === "FINAL_PREGAME") finals.push({ ...next, "Snapshot Time ET": point.snapshotTime });
+  const groups=new Map<string,TursoRow[]>();
+  for(const row of incoming) {
+    const key=[row.Date,row["Game ID"]].join("|");
+    groups.set(key,[...(groups.get(key)??[]),row]);
   }
-  return { latest, history, finals };
+  const errors:string[]=[];
+  for(const [key,gameRows] of groups) {
+    const gameLatest:TursoRow[]=[],gameHistory:TursoRow[]=[],gameFinals:TursoRow[]=[];
+    try {
+      const frozen=gameRows.filter(row=>prior.get(nbaRowKey(row))?.["Snapshot Status"]==="FINAL_PREGAME").length;
+      if(frozen && frozen!==gameRows.length) throw new Error("Inconsistent partial final NBA market snapshot.");
+      for (const row of gameRows) {
+        const old = prior.get(nbaRowKey(row));
+        if (old?.["Snapshot Status"] === "FINAL_PREGAME") continue;
+        const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
+        if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
+        const status = lead <= 20 ? "FINAL_PREGAME" : "LIVE";
+        let points: any[] = [];
+        if (old?.["Details JSON"]) {
+          const parsed = JSON.parse(old["Details JSON"]);
+          if (!Array.isArray(parsed.movementHistory)) throw new Error("NBA movement history is malformed.");
+          points = parsed.movementHistory;
+        }
+        const point = { snapshotTime: new Date(now).toISOString(), line: Number(row.Line), odds: NBA_ASSUMED_ODDS,
+          betsPct: Number(row["Current Bets %"]), moneyPct: Number(row["Current Handle %"]) };
+        const last = points.at(-1);
+        const changed = !last || ["line","betsPct","moneyPct"].some(k => last[k] !== (point as any)[k]);
+        if (changed || status === "FINAL_PREGAME") points = [...points, point];
+        const next = { ...row, "Opening Line": old?.["Opening Line"] ?? row.Line,
+          "Opening Odds": NBA_ASSUMED_ODDS, "Opening Bets %": old?.["Opening Bets %"] ?? row["Current Bets %"],
+          "Opening Handle %": old?.["Opening Handle %"] ?? row["Current Handle %"],
+          "First Tracked At": old?.["First Tracked At"] || point.snapshotTime,
+          "Bets Change %": String(Number(row["Current Bets %"]) - Number(old?.["Opening Bets %"] ?? row["Current Bets %"])),
+          "Handle Change %": String(Number(row["Current Handle %"]) - Number(old?.["Opening Handle %"] ?? row["Current Handle %"])),
+          "Snapshot Status": status, "Frozen At": status === "FINAL_PREGAME" ? point.snapshotTime : "",
+          "Details JSON": JSON.stringify({ movementHistory: points, policy: NBA_MARKET_POLICY }) };
+        gameLatest.push(next);
+        if (changed || status === "FINAL_PREGAME") gameHistory.push({ ...next, "Snapshot Time ET": point.snapshotTime,
+          "Bets %": row["Current Bets %"], "Handle %": row["Current Handle %"] });
+        if (status === "FINAL_PREGAME") gameFinals.push({ ...next, "Snapshot Time ET": point.snapshotTime });
+      }
+      latest.push(...gameLatest);history.push(...gameHistory);finals.push(...gameFinals);
+    } catch(error) {
+      errors.push(`${key}: ${error instanceof Error?error.message:String(error)}`);
+    }
+  }
+  return { latest, history, finals, errors };
 }
 
 export function settleNbaForecast(selected: any, game: any, gameId: string, lockedAt: string) {

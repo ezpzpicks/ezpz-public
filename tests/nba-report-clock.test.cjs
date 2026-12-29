@@ -46,3 +46,7 @@ test("NBA report-name aliases require exact known player ID and team",()=>{
   assert.equal(t.eval(t.h,[]).reportsPaired,false);
  }
 });
+
+test('per-game market, report and grade collection isolation',async()=>{
+  await import('../scripts/test-nba-game-isolation.mjs');
+});

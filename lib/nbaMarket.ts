@@ -4,7 +4,7 @@ import { advanceNbaPaperGrades, readNbaPaperSlate } from "./nbaPaperGradeStore";
 import { NBA_ROLLING_VERSION } from "./nbaPaperGrades";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
-import { advanceNbaMarkets, bindNbaSplits, NBA_MARKET_POLICY, nbaDate, normalizeNbaSlate } from "./nbaMarketCore";
+import { advanceNbaMarkets, bindNbaSplits, NBA_MARKET_POLICY, nbaDate, normalizeNbaSlateIsolated } from "./nbaMarketCore";
 import { saveNbaMarketRows } from "./nbaMarketStore";
 import { readNbaForecastBundle, readNativeNbaForecasts } from "./nbaForecasts";
 import { refreshMarketProjections } from "./marketProjectionStore";
@@ -30,7 +30,9 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   });
   if (!response.ok) throw new Error(`ESPN NBA schedule request failed: ${response.status}`);
   const payload = await response.json();
-  const games = normalizeNbaSlate(payload, date, Date.now());
+  const {games,rejected:scheduleIssues} = normalizeNbaSlateIsolated(payload, date, Date.now());
+  if(!games.length&&scheduleIssues.length) throw new Error(`NBA schedule has no verified events: ${JSON.stringify(scheduleIssues)}`);
+  if(scheduleIssues.length) console.warn("NBA isolated malformed schedule events",scheduleIssues);
   const schedule = nbaScheduleRows(games, now);
   // Persist the verified schedule even while lines are unpublished. Otherwise
   // a cold/new-date collector cannot know when to enter the final countdown.
@@ -45,12 +47,13 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   if (upcoming.length && !bound.rows.length) throw new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`);
   const previous = await readTursoDatasetByDateKeys("NBA", "weekly_market_trends", [date]);
   const advanced = advanceNbaMarkets(bound.rows, previous, capturedAt);
+  if(advanced.errors.length) console.warn("NBA isolated malformed market histories",advanced.errors);
   let analysis, marketTracking, publicGrades;
   if (persist) {
     await saveNbaMarketRows("weekly_market_trends", advanced.latest);
     await saveNbaMarketRows("odds_snapshot", advanced.history, true);
     await saveNbaMarketRows("public_split_snapshots", advanced.finals);
-    try { await advanceNbaPaperGrades(date, schedule); publicGrades = { evaluated:true }; }
+    try { const grades=await advanceNbaPaperGrades(date, schedule); publicGrades = { evaluated:true,...grades,deferred:Boolean(grades?.deferredGameIds.length) }; }
     catch (error) { publicGrades = { deferred:true }; console.error("[nba-paper-grades] Publication deferred", error); }
     const native = await readNativeNbaForecasts(date);
     const baselines = native.flatMap(f => { const b = normalizeProjectionBaseline("NBA", f, date, f.tipoff); return b ? [b] : []; });
@@ -69,8 +72,9 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
     policy: NBA_MARKET_POLICY, capturedAt: new Date(capturedAt).toISOString(), dryRun: !persist,
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
-    missingMarkets: bound.missing, errors: bound.errors, partial: bound.missing.length > 0,
-    refreshCompleted: bound.missing.length === 0, lineups, analysis, marketTracking, publicGrades };
+    missingMarkets: bound.missing, errors: [...bound.errors,...advanced.errors], scheduleIssues,
+    partial: bound.missing.length > 0 || advanced.errors.length > 0 || scheduleIssues.length > 0,
+    refreshCompleted: bound.missing.length === 0 && advanced.errors.length === 0 && scheduleIssues.length === 0 && !publicGrades?.deferred, lineups, analysis, marketTracking, publicGrades };
 }
 
 export async function readNbaPublicData(date = nbaDate()) {

@@ -22,20 +22,21 @@ const sameEastDate=(a:ReturnType<typeof localParts>, b:ReturnType<typeof localPa
 type ReportGroup = Map<string,{complete:boolean;players:Record<string,PlayerStatus>}>;
 type Word = {s:string;x:number;y:number};
 
-export async function parseOfficialNbaSpreadReport(body:Uint8Array, stamp:number, slate:NbaGame[]) {
+export async function parseOfficialNbaSpreadReport(body:Uint8Array, stamp:number, slate:NbaGame[], onRejected?: (gameId:string,reason:string)=>void) {
   const edition=localParts(stamp), slug=[edition.month,edition.day,edition.year].join("/");
   const title=`Injury Report: ${edition.month}/${edition.day}/${edition.year.slice(-2)} ${edition.hour}:${edition.minute} ${edition.dayPeriod}`;
-  const ordered=new Map<string,{game:NbaGame;pair:readonly string[]}>();
+  const ordered=new Map<string,{game:NbaGame;pair:readonly string[]}>(), blocked=new Set<string>(), rejected=new Map<string,string>();
+  const reject=(match:string,reason:string)=>{blocked.add(match);const game=ordered.get(match)?.game;if(game)rejected.set(game.gameId,reason);};
   for(const game of slate){
     if(!sameEastDate(localParts(Date.parse(game.tipoff)),edition)||game.status==="UNKNOWN_TIME") continue;
     const a=byName.get(nbaTeamKey(game.away)), h=byName.get(nbaTeamKey(game.home));
-    if(!a||!h||a===h) throw new Error("NBA report team identity not recognized");
+    if(!a||!h||a===h) {rejected.set(game.gameId,"NBA report team identity not recognized");continue;}
     const match=`${a[1]}@${h[1]}`;
-    if(ordered.has(match)) throw new Error("NBA report slate has duplicate pair");
+    if(ordered.has(match)) {reject(match,"NBA report slate has duplicate pair");rejected.set(game.gameId,"NBA report slate has duplicate pair");continue;}
     ordered.set(match,{game,pair:[a[0],h[0]]});
   }
   const doc=await getDocumentProxy(body), groups=new Map<string,ReportGroup>();
-  let currentDate="", groupTip=NaN, match="", team="";
+  let currentDate="", groupTip="", groupTime=NaN, match="", team="";
   if (doc.numPages<1||doc.numPages>30) throw new Error("NBA PDF page count is invalid");
   try {
     for(let i=1;i<=doc.numPages;i++){
@@ -69,29 +70,37 @@ export async function parseOfficialNbaSpreadReport(body:Uint8Array, stamp:number
         if(![day,tip,gamePair,name,player,value].some(Boolean)&&!letters(reason).includes("notyetsubmitted")) continue;
         if(day){
           if(!/^\d\d\/\d\d\/\d{4}$/.test(day)) throw new Error("NBA PDF date missing");
-          currentDate=day; groupTip=NaN;match="";team="";
+          currentDate=day;groupTip="";groupTime=NaN;match="";team="";
         }
         if(!currentDate) throw new Error("NBA PDF date not established");
         if(currentDate!==slug) continue;
         if(tip||gamePair) {
-          const key=gamePair.replace(/\s/g,""), g=ordered.get(key), t=Date.parse(g?.game.tipoff??"");
-          if(!g||!Number.isFinite(t)) throw new Error("NBA PDF game doesn't match the slate");
-          if(tip){
-            const {hour,minute}=localParts(t);
-            if(tip!==`${hour}:${minute} (ET)`) throw new Error("NBA PDF tip disagrees with the slate");
-            groupTip=t;
-          } else if(t!==groupTip) throw new Error("NBA PDF grouped time is not verified");
-          match=key;team="";
+          const key=gamePair.replace(/\s/g,""),g=ordered.get(key),t=Date.parse(g?.game.tipoff??"");
+          // An independently named group always clears prior player/team context.
+          // Keep the PDF's grouped time label, not a neighboring game's ESPN tip.
+          if(tip) {groupTip=tip;groupTime=NaN;}
+          match="";team="";
+          if(!g||!Number.isFinite(t)||blocked.has(key)) continue;
+          const {hour,minute}=localParts(t);
+          if(groupTip!==`${hour}:${minute} (ET)`||(Number.isFinite(groupTime)&&groupTime!==t)) {reject(key,"NBA PDF group tip disagrees with slate");continue;}
+          groupTime=t;match=key;
         }
-        if(name) team=byName.get(nbaTeamKey(name))?.[0]??"";
-        if(!team||!ordered.get(match)?.pair.includes(team)||!Number.isFinite(groupTip)) throw new Error("NBA PDF row team is unbound");
+        // Unknown or malformed groups cannot contribute a receipt, but cannot
+        // invalidate a subsequent independently matched group in this edition.
+        if(!match||blocked.has(match)) continue;
+        if(name) {
+          const next=byName.get(nbaTeamKey(name))?.[0]??"";
+          if(next!==team&&groups.get(match)?.has(next)) {reject(match,"NBA PDF duplicate team group");continue;}
+          team=next;
+        }
+        if(!team||!ordered.get(match)?.pair.includes(team)) {reject(match,"NBA PDF row team is unbound");team="";continue;}
         const group=groups.get(match)??new Map();
         const roster=group.get(team)??{complete:true,players:Object.create(null) as Record<string,PlayerStatus>};
         if(letters(player+value+reason).includes("notyetsubmitted")) roster.complete=false;
         else if(player||value) {
           const parts=player.split(",");
           const key=parts.length===2?letters(parts[1]+parts[0]):"";
-          if(!key||!statuses.has(value)||(roster.players[key]&&roster.players[key]!==value)) roster.complete=false;
+          if(!key||!statuses.has(value)||(roster.players[key]&&roster.players[key]!==value)) {roster.complete=false;reject(match,"NBA PDF player status invalid or contradictory");}
           else roster.players[key]=value as PlayerStatus;
         }
         group.set(team,roster);groups.set(match,group);
@@ -99,9 +108,10 @@ export async function parseOfficialNbaSpreadReport(body:Uint8Array, stamp:number
       if(titles!==1||footers!==1) throw new Error("NBA PDF pagination or clock cannot be verified");
     }
   } finally {await doc.cleanup();}
+  for(const [id,reason] of rejected) onRejected?.(id,reason);
   return new Map([...groups].flatMap(([match,teams])=>{
     const g=ordered.get(match)!;
-    if(!g.pair.every(team=>teams.get(team)?.complete&&Object.keys(teams.get(team)!.players).length)) return [];
+    if(blocked.has(match)||!g.pair.every(team=>teams.get(team)?.complete&&Object.keys(teams.get(team)!.players).length)) return [];
     return [[g.game.gameId,Object.fromEntries(g.pair.map(name=>[name,teams.get(name)!.players]))] as const];
   }));
 }

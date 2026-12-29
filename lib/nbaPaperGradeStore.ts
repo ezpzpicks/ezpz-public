@@ -50,9 +50,15 @@ async function combinedBundles(date: string, ids: string[]) {
     if (goodHistory.has(r.game_id)) { duplicate.add(r.game_id); continue; }
     try { goodHistory.set(r.game_id,JSON.parse(r.payload_json)); } catch { duplicate.add(r.game_id); }
   }
-  for (const id of ids) bundleMap.set(id,{history:duplicate.has(id)?null:goodHistory.get(id)??null,reports:[],reportsUnavailable:reports===null});
+  for (const id of ids) bundleMap.set(id,{history:duplicate.has(id)?null:goodHistory.get(id)??null,reports:[],reportsUnavailable:reports===null,strictReportIdentity:true});
   for (const r of reports??[]) {
-    try { bundleMap.get(r.game_id)?.reports.push(JSON.parse(r.payload_json)); } catch {}
+    const bundle=bundleMap.get(r.game_id);
+    if(!bundle) continue;
+    try {
+      const report=JSON.parse(r.payload_json);
+      if(!report||typeof report!=="object"||Array.isArray(report)) throw new Error("Invalid report payload");
+      bundle.reports.push(report);
+    } catch { bundle.reportsUnavailable=true; }
   }
   return bundleMap;
 }
@@ -110,20 +116,31 @@ export async function advanceNbaPaperGrades(date: string, schedule: TursoRow[]) 
   if (!saved.length || !finals.length) return;
   const isCombined=combinedActive(date);
   const bundles=isCombined?await combinedBundles(date,due.map(game=>game["Game ID"])):null;
-  const statements: string[] = [];
+  const statements:Array<{id:string;sql:string}>=[],deferredGameIds:string[]=[];
   for (const game of due) {
     const id = game["Game ID"];
-    if (due.filter(g=>g["Game ID"]===id).length!==1) continue;
-    const quartet = finals.filter(row=>row["Game ID"]===id), quote = nbaPaperQuote(game,quartet,now);
-    if (!quote?.final) continue;
-    const forecast = saved.find(f=>validRollingForecast(f,game,Date.parse(quote.at)));
-    if (!forecast) continue;
-    const combined=bundles?.get(id);
-    const card = combined ? scoreCombined(forecast.forecast, quote, quartet, combined)
-      : decisionForDate(date)(forecast.forecast, quote, quartet);
-    if (card) statements.push(receiptSql(card, forecast, quartet, combined));
+    try {
+      if (due.filter(g=>g["Game ID"]===id).length!==1) continue;
+      const quartet = finals.filter(row=>row["Game ID"]===id), quote = nbaPaperQuote(game,quartet,now);
+      if (!quote?.final) continue;
+      const forecast = saved.find(f=>validRollingForecast(f,game,Date.parse(quote.at)));
+      if (!forecast) continue;
+      const combined=bundles?.get(id);
+      const card = combined ? scoreCombined(forecast.forecast, quote, quartet, combined)
+        : decisionForDate(date)(forecast.forecast, quote, quartet);
+      if (card) statements.push({id,sql:receiptSql(card, forecast, quartet, combined)});
+    } catch(error) {
+      deferredGameIds.push(id);console.warn("[NBA v2] grade input rejected",id,error);
+    }
   }
-  if (statements.length) await runTursoAtomicSql(statements);
+  // Each receipt is independently atomic; one exact game's failure cannot
+  // roll back another valid in-window publication. SQL still enforces the
+  // original DB-side time, identity and frozen quartet witnesses.
+  for(const {id,sql} of statements) {
+    try { await runTursoAtomicSql([sql],AbortSignal.timeout(5000)); }
+    catch(error) {deferredGameIds.push(id);console.warn("[NBA v2] grade publication deferred",id,error);}
+  }
+  return {attempted:statements.length,deferredGameIds};
 }
 
 function issuedCard(raw: string, publishedAt: string, games: TursoRow[], now: number) {
@@ -156,9 +173,11 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
   const preview = (f:SavedRollingForecast["forecast"], q:PaperQuote, card:NbaPaperGrade | undefined, bundle:NbaCombinedBundle | undefined) => {
     if (card?.policy!==NBA_COMBINED_SPREAD_POLICY || card.combinedSpread?.state!=="Pass"
       || card.combinedSpread.reason!=="Pass" || !bundle) return undefined;
-    const evidence=verifiedNbaCombinedInputs(f,q,bundle);
-    if (!evidence?.rating || Math.min(evidence.rating.homeGames,evidence.rating.awayGames)<5) return undefined;
-    return combinedMarginPreview(evidence.rating.margin,q.homeSpread,q.at) ?? undefined;
+    try {
+      const evidence=verifiedNbaCombinedInputs(f,q,bundle);
+      if (!evidence?.rating || Math.min(evidence.rating.homeGames,evidence.rating.awayGames)<5) return undefined;
+      return combinedMarginPreview(evidence.rating.margin,q.homeSpread,q.at) ?? undefined;
+    } catch {return undefined;}
   };
   const posted = issued.flatMap(row=>{ const found=issuedCard(row.payload_json,row.imported_at,games,now); return found ? [found] : []; });
   const group = new Map<string,TursoRow[]>();
@@ -168,43 +187,46 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
     group.get(id)!.push(row);
   }
   for (const game of games) {
-    const id = game["Game ID"], frozen = posted.filter(p=>p.card.gameId===id);
-    if (games.filter(g=>g["Game ID"]===id).length!==1 || frozen.length>1) continue;
-    if (frozen.length) {
-      const p = frozen[0];
-      const view = projectRollingNba(p.forecast,game,p.quote,p.card,now);
-      if (p.card.markets.length) {
-        const outcomes = (p.card.policy === NBA_LINE_POLICY || p.card.policy === NBA_COMBINED_SPREAD_POLICY) && "spreadResult" in view && typeof view.spreadResult === "string" && "totalResult" in view && typeof view.totalResult === "string"
-          ? {Spread: view.spreadResult, Total: view.totalResult} : undefined;
-        finals.push(outcomes ? {...p.card, outcomes} : p.card);
+    const id = game["Game ID"];
+    try {
+      const frozen = posted.filter(p=>p.card.gameId===id);
+      if (games.filter(g=>g["Game ID"]===id).length!==1 || frozen.length>1) continue;
+      if (frozen.length) {
+        const p = frozen[0];
+        const view = projectRollingNba(p.forecast,game,p.quote,p.card,now);
+        if (p.card.markets.length) {
+          const outcomes = (p.card.policy === NBA_LINE_POLICY || p.card.policy === NBA_COMBINED_SPREAD_POLICY) && "spreadResult" in view && typeof view.spreadResult === "string" && "totalResult" in view && typeof view.totalResult === "string"
+            ? {Spread: view.spreadResult, Total: view.totalResult} : undefined;
+          finals.push(outcomes ? {...p.card, outcomes} : p.card);
+        }
+        const spreadPreview=preview(p.forecast,p.quote,p.card,p.combined);
+        forecasts.push({...view,...(spreadPreview?{spreadPreview}:{})});
+        continue;
       }
-      const spreadPreview=preview(p.forecast,p.quote,p.card,p.combined);
-      forecasts.push({...view,...(spreadPreview?{spreadPreview}:{})});
-      continue;
-    }
-    const quote: PaperQuote | null = nbaPaperQuote(game,group.get(id) || [],now);
-    const cutoff = quote?.final ? Date.parse(quote.at) : now;
-    const row = saved.find(f=>validRollingForecast(f,game,cutoff));
-    if (!row) continue;
-    const tip = Date.parse(game["Game Time"]), w = nbaPaperWindow(game["Game Time"]);
-    let candidate: NbaPaperGrade | undefined;
-    let lineModelExpiresAt: number | undefined;
-    if (process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && quote && game.Status==="STATUS_SCHEDULED" && game.Completed==="FALSE"
-      && validRollingForecast(row,game,Date.parse(quote.at))) {
-      const expiresAt = quote.final ? w.deadline : Math.min(w.deadline,pendingGradeExpiry(tip,Date.parse(quote.at)));
-      if (now<expiresAt) {
-        const quartet=group.get(id) || [], combined=bundles?.get(id);
-        const card = combined ? scoreCombined(row.forecast,quote,quartet,combined) : decisionForDate(date)(row.forecast, quote, quartet);
-        if (card) {
-          candidate = card;
-          if (card.lineModel) lineModelExpiresAt = expiresAt;
-          if (card.markets.length) pending.push({...card,expiresAt});
+      const quote: PaperQuote | null = nbaPaperQuote(game,group.get(id) || [],now);
+      const cutoff = quote?.final ? Date.parse(quote.at) : now;
+      const row = saved.find(f=>validRollingForecast(f,game,cutoff));
+      if (!row) continue;
+      const tip = Date.parse(game["Game Time"]), w = nbaPaperWindow(game["Game Time"]);
+      let candidate: NbaPaperGrade | undefined;
+      let lineModelExpiresAt: number | undefined;
+      if (process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && quote && game.Status==="STATUS_SCHEDULED" && game.Completed==="FALSE"
+        && validRollingForecast(row,game,Date.parse(quote.at))) {
+        const expiresAt = quote.final ? w.deadline : Math.min(w.deadline,pendingGradeExpiry(tip,Date.parse(quote.at)));
+        if (now<expiresAt) {
+          const quartet=group.get(id) || [], combined=bundles?.get(id);
+          const card = combined ? scoreCombined(row.forecast,quote,quartet,combined) : decisionForDate(date)(row.forecast, quote, quartet);
+          if (card) {
+            candidate = card;
+            if (card.lineModel) lineModelExpiresAt = expiresAt;
+            if (card.markets.length) pending.push({...card,expiresAt});
+          }
         }
       }
-    }
-    const spreadPreview=quote&&preview(row.forecast,quote,candidate,bundles?.get(id));
-    forecasts.push({...projectRollingNba(row.forecast,game,quote,candidate,now),...(spreadPreview?{spreadPreview}:{}),
-      ...(lineModelExpiresAt === undefined ? {} : {lineModelExpiresAt})});
+      const spreadPreview=quote&&preview(row.forecast,quote,candidate,bundles?.get(id));
+      forecasts.push({...projectRollingNba(row.forecast,game,quote,candidate,now),...(spreadPreview?{spreadPreview}:{}),
+        ...(lineModelExpiresAt === undefined ? {} : {lineModelExpiresAt})});
+    } catch(error) {console.warn("[NBA v2] isolated forecast read",id,error);}
   }
   return {forecasts,pending,finals, progressiveActive: process.env.EZPZ_NBA_PUBLIC_GRADES_ENABLED !== "0" && decisionForDate(date) === nbaLineDecision};
 }
