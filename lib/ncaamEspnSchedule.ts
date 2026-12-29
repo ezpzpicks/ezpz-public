@@ -60,15 +60,38 @@ export function mergeNcaamEspnGames(previous: NcaamGame[], current: NcaamGame[])
   return [...merged.values()].sort((a, b) => Date.parse(a.tipoff) - Date.parse(b.tipoff));
 }
 
+// The strict helpers above remain the authority. At the provider boundary,
+ // validate each independent fixture, quarantine duplicate IDs in full, and
+ // report partial coverage instead of dropping unrelated fixtures.
+ function isolateNcaamProvider(payload: any, providerDate: string) {
+   if (!Array.isArray(payload?.events)) throw new Error("ESPN NCAAM slate is missing events.");
+   const games = new Map<string, NcaamGame[]>(), rejected = new Set<string>(), seen = new Set<string>(), errors: string[] = [];
+   for (const event of payload.events) {
+     if (![2,3].includes(Number(event?.season?.type))) continue;
+     const id = String(event.id);
+     try {
+       if (seen.has(id)) throw Error("Duplicate NCAAM games.");
+       seen.add(id);
+       for (const [date, rows] of bucketNcaamEspnSchedule({events:[event]}, providerDate)) {
+         games.set(date, [...(games.get(date) || []), ...rows]);
+       }
+     } catch (error) {
+       rejected.add(id);
+       errors.push(`ESPN NCAAM ${providerDate} game ${id}: ${error instanceof Error ? error.message : String(error)}`);
+     }
+   }
+   return { games, rejected, errors };
+ }
+
 /** Per-collection cache prevents re-fetching the same provider day during settlement. */
 export function createNcaamEspnScheduleReader(fetcher = fetch) {
-  const requests = new Map<string, Promise<Map<string, NcaamGame[]>>>();
+  const requests = new Map<string, Promise<ReturnType<typeof isolateNcaamProvider>>>();
   function provider(date: string) {
     if (!requests.has(date)) requests.set(date, (async () => {
       const response = await fetcher(`https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/scoreboard?dates=${date.replaceAll("-", "")}&groups=50&limit=1000`,
         { cache: "no-store", signal: AbortSignal.timeout(12_000), headers: { Accept: "application/json" } });
       if (!response.ok) throw new Error(`ESPN NCAAM schedule request failed for ${date}: ${response.status}`);
-      return bucketNcaamEspnSchedule(await response.json(), date);
+      return isolateNcaamProvider(await response.json(), date);
     })());
     return requests.get(date)!;
   }
@@ -78,19 +101,30 @@ export function createNcaamEspnScheduleReader(fetcher = fetch) {
       value: null, warning: `Adjacent ESPN NCAAM schedule ${priorDate} unavailable: ${error instanceof Error ? error.message : String(error)}`,
     }));
     const [current, adjacent] = await Promise.all([day, previousDay]);
-    const following = current.get(shiftNcaamScheduleDate(date, 1)) || [];
-    // An ID we will write must not also claim a different date, but a conflict
-    // confined to yesterday's unrelated coverage cannot block today's slate.
-    if (adjacent.value) {
-      const relevantIds = new Set([...(adjacent.value.get(date) || []), ...(current.get(date) || []),
-        ...following].map(game => game.gameId));
-      mergeNcaamEspnGames([...adjacent.value.values()].flat().filter(game => relevantIds.has(game.gameId)),
-        [...current.values()].flat().filter(game => relevantIds.has(game.gameId)));
+    const older = adjacent.value, currentGames = current.games;
+    const following = currentGames.get(shiftNcaamScheduleDate(date, 1)) || [];
+    const relevantIds = new Set([...(older?.games.get(date) || []), ...(currentGames.get(date) || []), ...following].map(game => game.gameId));
+    const rejected = new Set([...current.rejected, ...(older?.rejected || [])]);
+    const errors = [...current.errors, ...(older?.errors || [])];
+    // Never choose either of two conflicting identities; only the exact ID
+    // is excluded. Previous-day-only conflicts cannot block today's slate.
+    if (older) {
+      for (const id of relevantIds) {
+        if (rejected.has(id)) continue;
+        try {
+          mergeNcaamEspnGames([...older.games.values()].flat().filter(game => game.gameId === id),
+            [...currentGames.values()].flat().filter(game => game.gameId === id));
+        } catch (error) {
+          rejected.add(id);
+          errors.push(error instanceof Error ? error.message : String(error));
+        }
+      }
     }
+    const accepted = (games: NcaamGame[]) => games.filter(game => !rejected.has(game.gameId));
     return {
-      games: mergeNcaamEspnGames(adjacent.value?.get(date) || [], current.get(date) || []),
-      following,
-      warning: adjacent.warning,
+      games: mergeNcaamEspnGames(accepted(older?.games.get(date) || []), accepted(currentGames.get(date) || [])),
+      following: accepted(following).sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff)),
+      warning: [adjacent.warning, ...errors].filter(Boolean).join("; "),
     };
   };
 }

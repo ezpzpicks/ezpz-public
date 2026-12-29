@@ -4,12 +4,12 @@ const fs = require('node:fs'), path = require('node:path'), vm = require('node:v
 const ts = require('typescript');
 const load = require('./load-typescript.cjs');
 const root = path.join(__dirname, '..');
-const readModule = (file, imports = {}) => {
+const readModule = (file, imports = {}, Clock = Date) => {
   const exports = {};
   const output = ts.transpileModule(fs.readFileSync(path.join(root, file), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  vm.runInNewContext(output, {exports, Date, Intl, URL, AbortSignal, console: {warn(){}, error(){}},
+  vm.runInNewContext(output, {exports, Date:Clock, Intl, URL, AbortSignal, console: {warn(){}, error(){}},
     require: id => imports[id] || {}});
   return exports;
 };
@@ -53,8 +53,12 @@ test('next Eastern slate recovers omitted game, dedupes agreement, protects fina
   const duplicated = await makeReader({[first]:[previousFinal],[second]:[rollover]})(second);
   assert.equal(duplicated.games.length,1);
   assert.equal(duplicated.games[0].status,'STATUS_FINAL');
-  await assert.rejects(()=>makeReader({[first]:[rollover],[second]:[game(rollover.id,'2026-11-25T06:30:00Z')]})(second), /Conflicting/);
-  await assert.rejects(()=>makeReader({[first]:[rollover],[second]:[game(rollover.id,'2026-11-24T20:30:00Z')]})(second), /Conflicting/);
+  const conflict = await makeReader({[first]:[rollover],[second]:[game(rollover.id,'2026-11-25T06:30:00Z'),game('401927399','2026-11-25T18:00:00Z')]})(second);
+  assert.match(conflict.warning,/Conflicting/);
+  assert.equal(conflict.games.map(g=>g.gameId).join(),'401927399');
+  const wrongDay = await makeReader({[first]:[rollover],[second]:[game(rollover.id,'2026-11-24T20:30:00Z')]})(second);
+  assert.match(wrongDay.warning,/Conflicting/);
+  assert.equal(wrongDay.games.length,0);
   const unrelatedEarlier = game(normal.id,'2026-11-24T14:00:00Z');
   const unrelatedLater = game(normal.id,'2026-11-24T15:30:00Z');
   const unaffected = await makeReader({[first]:[unrelatedEarlier,rollover],[second]:[unrelatedLater]})(second);
@@ -125,4 +129,57 @@ test('scoreboard conference evidence stays bound to the event and rejects contra
   const unverified=(await makeReader({[first]:[matchup],[second]:[conflicting]})(second)).games[0];
   assert.equal(unverified.conferenceEvidence.awayConferenceId,null);
   assert.equal(unverified.conferenceEvidence.homeConferenceId,null);
+});
+
+ test('malformed and duplicate ESPN events quarantine only affected IDs in the real reader', async()=>{
+ const bad = game('401927400','bad');
+ const result=await makeReader({[first]:[normal,rollover,bad,rollover],'2026-11-23':[]})(first);
+ assert.equal(result.games.map(g=>g.gameId).join(),normal.id);
+ assert.equal(result.following.length,0);
+ assert.match(result.warning,/401927400.*identity/);
+ assert.match(result.warning,/401909800.*Duplicate/);
+});
+
+test('collector persists valid paired receipts and skips corrupt history and malformed markets without deleting old rows', async()=>{
+  const date=first, quote=Date.parse('2026-11-24T14:45:00Z');
+  const valid=normal, corrupt=game('401927401','2026-11-24T15:00:00Z'), missing=game('401927402','2026-11-24T15:00:00Z');
+  corrupt.competitions[0].competitors[0].team={id:'87',displayName:'Notre Dame Fighting Irish'};
+  corrupt.competitions[0].competitors[1].team={id:'222',displayName:'Villanova Wildcats'};
+  missing.competitions[0].competitors[0].team={id:'150',displayName:'Duke Blue Devils'};
+  missing.competitions[0].competitors[1].team={id:'153',displayName:'North Carolina Tar Heels'};
+  const all=await makeReader({[date]:[valid,corrupt,missing],'2026-11-23':[]})(date);
+  const splits=(event)=> {
+    const [a,h]=event.competitions[0].competitors.map(c=>c.team.displayName);
+    return [['Spread',a,3,40,60],['Spread',h,-3,60,40],['Total','Over',145,60,45],['Total','Under',145,40,55]].map(([market,selection,line,betsPct,moneyPct])=>({
+      date,awayTeam:a,homeTeam:h,selectionTeam:selection,side:market==='Total'?selection:'',market,line,betsPct,moneyPct,sourceUrl:'https://example.test'
+    }));
+  };
+  const old=core.bindNcaamSplits(splits(corrupt),all.games,quote-120000).rows;
+  old[0]['Details JSON']='{ broken';
+  const writes=[], archived=[], graded=[];
+  const scheduleRows=games=>games.map(g=>({Date:g.date,'Game ID':g.gameId,'Game Key':date+'|ncaam|'+g.gameId,'Game Time':g.tipoff}));
+  const market=readModule('lib/ncaamMarket.ts',{
+    './ncaamMarketCore':core,
+    './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>all},
+    './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>({splits:[...splits(valid),...splits(corrupt),...splits(missing).slice(0,3)]})},
+    './tursoStore':{readTursoDatasetByDateKeys:async()=>old},
+    './ncaamMarketStore':{saveNcaamMarketRows:async(dataset,rows)=>writes.push({dataset,rows}),
+      archiveNcaamFinalMarkets:async(_date,rows)=>archived.push(...rows)},
+    './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async(_date,rows)=>{graded.push(...rows);return {errors:[]};}},
+    './ncaamAnalysis':{ncaamScheduleRows:scheduleRows,refreshNcaamAnalysis:async()=>{}},
+    './ncaamScoreboardLines':{fetchNcaamScoreboardLines:async()=>[]},
+    './ncaamLineups':{refreshNcaamLineups:async()=>{}},
+  }, class extends Date { static now(){return quote;} });
+  const result=await market.collectNcaamMarket({now:quote});
+  assert.equal(writes.find(w=>w.dataset==='schedule').rows.length,3);
+  assert.equal(writes.find(w=>w.dataset==='weekly_market_trends').rows.length,4);
+  assert(writes.find(w=>w.dataset==='weekly_market_trends').rows.every(r=>r['Game ID']===valid.id && r['Snapshot Status']==='FINAL_PREGAME'));
+  assert(!archived.some(r=>r['Game ID']===corrupt.id));
+  assert(!graded.some(r=>r['Game ID']===corrupt.id));
+  assert(graded.some(r=>r['Game ID']===valid.id));
+  assert.equal(old[0]['Details JSON'],'{ broken');
+  assert.equal(result.partial,true);
+  assert.equal(result.refreshCompleted,false);
+  assert.match(result.errors.join(' '),/401927401/);
+  assert.match(result.missingMarkets.join(' '),/Duke/);
 });
