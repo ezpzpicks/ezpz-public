@@ -1,5 +1,4 @@
 "use client";
-import type { ReactNode } from "react";
 import CoverProbability from "./CoverProbability";
 import { NFL_ASTRA, NFL_ASTRA_HASH, nflAstraContextHash, qualifies } from "../lib/nflAstraPolicy";
 import { TeamLogoName } from "./TeamLogoName";
@@ -41,24 +40,8 @@ export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
       && (!p.qualified || c.markets.some(m=>m.market===p.market&&m.grade==="Primary"&&m.side===p.side&&m.edge===p.edge&&m.line===p.line)));
 }
 
-// Display-only fallback: a saved native pregame forecast is not an Astra
-// decision. Bind it to the exact dated fixture before displaying it.
-export function savedNflProjectionReady(row:Row,date:string|undefined,receipt:ContextReceipt|undefined,now:number) {
-  if(!date || row.Date!==date || receipt?.date!==date || !/^[a-f0-9]{64}$/.test(receipt.hash)
-    || row.Completed!=="FALSE" || /delay|cancel|postpon|suspend/i.test(row.Status||"")
-    || row["Build Policy"]!=="nfl-auto-rotowire-v1" || !["early","early_models","pregame"].includes(row["Build Phase"])) return false;
-  const fixtures=receipt.games.filter(g=>g.id===row["Game ID"]);
-  if(fixtures.length!==1) return false;
-  const fixture=fixtures[0], tip=Date.parse(fixture.tip), built=Date.parse(row["Build At"]);
-  const clock=(row["Game Time"]||"").trim();
-  return Number.isFinite(tip) && Number.isFinite(built) && built<tip && built<=now
-    && team(fixture.away)===team(row["Away Team"]) && team(fixture.home)===team(row["Home Team"])
-    && (/(?:Z|[+-]\d\d:\d\d)$/.test(clock)?Date.parse(clock)===tip:eastern(fixture.tip).toLowerCase()===clock.toLowerCase())
-    && [row["Projected Away"],row["Projected Home"]].every(v=>v!=null && String(v).trim()!=="" && Number.isFinite(Number(v)) && Number(v)>=0);
-}
-
-export default function NflAstraCard({row,time,status,view,error,now,stale,unique,savedForecast}:{
-  row:Row;time:string;status:string;view:Result|null;error:boolean;now:number;stale:boolean;unique:boolean;savedForecast?:ReactNode;
+export default function NflAstraCard({row,time,status,view,error,now,stale,unique}:{
+  row:Row;time:string;status:string;view:Result|null;error:boolean;now:number;stale:boolean;unique:boolean;
 }){
   const final=displayFinalForRow(useSlateDisplayFinals(),row);
   const id=row["Game ID"],away=row["Away Team"],home=row["Home Team"];
@@ -75,12 +58,10 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
       c.expiresAt>now && now<Date.parse(c.tipoff) && Date.parse(c.confirmedAt)<=now):[];
   const choices=published.length?published:pending.length?pending:saved;
   const c=unique && choices.length===1 && matchesAstra(choices[0],receiptRow,view?.contextReceipt) ? choices[0] : undefined;
-  // A validated saved forecast can remain visible while the Astra receipt is unavailable.
-  if (!c && unique && savedForecast) return savedForecast;
   const savedAstra=c && "expiresAt" in c && c.savedDisplay===true;
   const [s,t]=c?.projections||[];
-  const unavailable=error?"Projections temporarily unavailable":!view?"Checking pregame inputs…"
-    :stale?"Waiting for fresh game data":view.unavailable?.find(r=>r.gameId===id)?.reason||"No verified pregame projection";
+  const unavailable=error?"Astra projections temporarily unavailable":!view?"Checking Astra pregame inputs…"
+    :stale?"Waiting for fresh Astra game data":view.unavailable?.find(r=>r.gameId===id)?.reason||"No verified pregame projection";
   const finalAway=final?.awayScore??(row["Away Score"]||row["Actual Away"]);
   const finalHome=final?.homeScore??(row["Home Score"]||row["Actual Home"]);
   const hasFinal=(final||status==="Final") && finalAway!=null && finalHome!=null;
