@@ -224,6 +224,10 @@ test("verified final Astra receipt marks unavailable inactive report without hid
   assert.match(s,/Inactive report unconfirmed/);
   assert.match(s,/Graded Play/); assert.match(s,/CHI -3\.5/);
   assert.doesNotMatch(s,/22\.5|26\.6|Saved forecast/);
+  const unmarked={...receipt,evidence:{...receipt.evidence,builder:{phase:"early"}}};
+  const invalid=show([row],{date,contextReceipt,decisions:[unmarked]});
+  assert.match(invalid,/No verified pregame projection/);
+  assert.doesNotMatch(invalid,/Graded Play|CHI -3\.5/);
 });
 
 test("stale Astra stays visible with exact scores but cannot appear as a grade",()=>{
