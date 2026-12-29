@@ -48,7 +48,10 @@ function buildProof(g:Fixture,n:Row,run:Row,quote:number,final:boolean,week=pilo
     && n["Model Version"]===version && n["Game ID"]===[week.season,week.week,g.away,g.home].join("_"),
     "Native identity or version unavailable");
   check(b<=quote && etDate(b)===week.date && ((phase==="pregame" && b>=tip-90*minute)
-    || (!final && phase==="early" && b<tip-90*minute)), "Waiting for a timely native build");
+    || (phase==="early" && b<tip-90*minute)), "Waiting for a timely native build");
+  // The frozen independent components use team/week ratings and market features, not individual inactives.
+  // A same-day verified early component can therefore be repriced with the genuine final market.
+  // Do not represent the early receipt as confirmed availability or relax the remaining proof checks.
   const data=readRun(run),p=data.provenance,slate=data.slate;
   check(run.game_id===n["Game ID"] && run.policy===BUILDER && run.date_key===week.date && run.observed_at===n["Build At"]
     && (run.phase===phase || (phase==="early"&&run.phase==="early_models")) && /^[a-f0-9]{64}$/.test(run.input_hash)
@@ -68,7 +71,8 @@ function buildProof(g:Fixture,n:Row,run:Row,quote:number,final:boolean,week=pilo
   });
   return {build:n["Build At"],phase,source:BUILDER,version,hash:run.input_hash,runDigest:digest(run.payload_json),
     weekly:p.weekly_input_key,weeklyAt:p.weekly_input_observed_at,depthAt:p.depth_observed_at,quarterbacks,
-    inactiveAt:pre?p.inactives.observed_at:null,nativeQuoteAt:p.game_market_observed_at};
+    inactiveAt:pre?p.inactives.observed_at:null,nativeQuoteAt:p.game_market_observed_at,
+     ...(!pre&&final?{availabilityUnconfirmed:true as const}:{})};
 }
 
 // Verify the stored component pair on its own lines before evaluating on the
