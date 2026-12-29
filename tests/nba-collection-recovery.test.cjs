@@ -14,6 +14,7 @@ function harness(){
  class Clock extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
  const imports={
   './nbaMarketCore':core,
+  './gameRecoveryDiagnostics':load(path.join(__dirname,'../lib/gameRecoveryDiagnostics.ts')),
   './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async(sport,request)=>{requests.push({sport,request});return{splits:rows,url:'https://www.scoresandodds.com/nba/consensus-picks?date=2026-10-22'};}},
   './tursoStore':{readTursoDatasetByDateKeys:async(_,tab)=>tables[tab]||[]},
   './nbaMarketStore':{saveNbaMarketRows:async(tab,values,history)=>{

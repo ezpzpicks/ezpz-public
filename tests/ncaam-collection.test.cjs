@@ -2,10 +2,11 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const ts = require('typescript');
+const recovery = require('./load-typescript.cjs')(path.join(__dirname,'../lib/gameRecoveryDiagnostics.ts'));
 const { NextRequest } = require('next/server');
 
 function cron(options = {}) {
-  const calls = [], saved = [];
+  const calls = [], saved = [], deferred = [], investigations = [];
   const api = {};
   const source = ts.transpileModule(fs.readFileSync(path.join(__dirname, '../app/api/cron/nba-market/route.ts'), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -13,11 +14,12 @@ function cron(options = {}) {
   const collect = sport => async () => {
     calls.push(sport);
     if (options[`${sport}Error`]) throw new Error('provider unavailable');
-    return { ok: true, sport, refreshCompleted: !options.partial };
+    return { ok: true, sport, refreshCompleted: !options.partial, recoveryCandidates:options.recoveryCandidates || [] };
   };
   const imports = {
-    'next/server': require('next/server'),
+    'next/server': {...require('next/server'),after:fn=>deferred.push(fn)},
     '../../../../lib/tursoStore': { withTursoReadCache: fn => fn() },
+    '../../../../lib/gameRecoveryDiagnostics': {...recovery,investigatePublicGameFailures:async(sport,candidates)=>investigations.push({sport,candidates})},
     '../../../../lib/nbaMarket': { collectNbaMarket: collect('NBA') },
     '../../../../lib/ncaamMarket': { collectNcaamMarket: collect('NCAAM') },
     '../../../../lib/nbaAnalysis': { migrateNbaConsolidation: async () => ({ ok: true }) },
@@ -32,9 +34,23 @@ function cron(options = {}) {
     require: name => { assert(name in imports, name); return imports[name]; } });
   const request = (authorized, query = '') => new NextRequest('https://example.test/api/cron/nba-market' + query,
     authorized ? { headers: { authorization: 'Bearer test' } } : {});
-  return { get: (authorized, query) => api.GET(request(authorized, query)), calls, saved };
+  return { get: (authorized, query) => api.GET(request(authorized, query)), calls, saved, deferred, investigations };
 }
 
+test('only authorized partial collection schedules its exact-game post-response investigation',async()=>{
+  const candidates=[{gameId:'401910210',date:'2026-12-28',category:'market_missing'}];
+  const run=cron({partial:true,recoveryCandidates:candidates});
+  assert.equal((await run.get(false,'?sport=NBA')).status,401);
+  assert.equal(run.deferred.length,0);
+  assert.equal((await run.get(true,'?sport=NBA')).status,200);
+  assert.equal(run.deferred.length,1);
+  assert.equal(run.investigations.length,0);
+  await run.deferred[0]();
+  assert.deepEqual(run.investigations,[{sport:'NBA',candidates}]);
+  const dry=cron({partial:true,recoveryCandidates:candidates});
+  assert.equal((await dry.get(true,'?sport=NCAAM&dryRun=1')).status,200);
+  assert.equal(dry.deferred.length,0);
+});
 test('the existing basketball cron collects and saves NCAAM without enabling official selections', async () => {
   const run = cron();
   assert.equal((await run.get(false)).status, 401);
@@ -90,7 +106,7 @@ test('the NCAAM collector attempts archive and grade publication before ancillar
     },
     './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async()=>{calls.push('grade');}},
   };
-  vm.runInNewContext(source,{exports:api,Date,require:name=>imports[name]??{}});
+  vm.runInNewContext(source,{exports:api,Date,require:name=>name==='./gameRecoveryDiagnostics'?recovery:imports[name]??{}});
   await assert.rejects(()=>api.collectNcaamMarket(),/Ancillary history timed out/);
   assert.deepEqual(calls,['odds-fetch','schedule','weekly_market_trends','archive','grade','posted_games','odds_snapshot']);
 });
@@ -132,7 +148,7 @@ test('a post-grade analysis timeout is explicit and does not erase successful cu
     './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async()=>{calls.push('grade');return {errors:[], captured:2};}},
     './ncaamLineups':{refreshNcaamLineups:async()=>calls.push('lineups')},
   };
-  vm.runInNewContext(source,{exports:api,Date,Error,console:{warn(){}},require:name=>deps[name]??{}});
+  vm.runInNewContext(source,{exports:api,Date,Error,console:{warn(){}},require:name=>name==='./gameRecoveryDiagnostics'?recovery:deps[name]??{}});
   const result=await api.collectNcaamMarket();
   assert.deepEqual(calls,['archive','grade','analysis','lineups']);
   assert.equal(result.refreshCompleted,true);
@@ -169,7 +185,7 @@ test('failed older forecast reads retain pending dates and prior results while c
     './selectionTrialStore':{captureSelectionTrial:async()=>{}},
     './matchupContextStore':{captureMatchupContext:async()=>{}},
   };
-  vm.runInNewContext(source,{exports:api,Date,Error,console:{warn(){},info(){},error(){}},require:name=>deps[name]??{}});
+  vm.runInNewContext(source,{exports:api,Date,Error,console:{warn(){},info(){},error(){}},require:name=>name==='./gameRecoveryDiagnostics'?recovery:deps[name]??{}});
   const result=await api.refreshNcaamAnalysis(date,[],Date.parse(date+'T20:00:00Z'));
   assert.equal(Array.from(result.deferredForecastDays).join(),old);
   assert.equal(Array.from(updates[0].days).join(),[done,date].join());
@@ -208,7 +224,7 @@ test('NCAAM overlaps book and schedule reads and preserves the actual quote cloc
     './ncaamMarketTrackingStore':{refreshNcaamMarketTracking:async()=>{calls.push('grade');return {errors:[]};}},
     './ncaamLineups':{refreshNcaamLineups:async()=>{}},
   };
-  vm.runInNewContext(code,{exports:api,Date:class extends Date{static now(){return clock;}},require:name=>deps[name]??{}});
+  vm.runInNewContext(code,{exports:api,Date:class extends Date{static now(){return clock;}},require:name=>name==='./gameRecoveryDiagnostics'?recovery:deps[name]??{}});
   const collection=api.collectNcaamMarket();
   assert.deepEqual(calls,['schedule-read','book-read']);
   await Promise.resolve();

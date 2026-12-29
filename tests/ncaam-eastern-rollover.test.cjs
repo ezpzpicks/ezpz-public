@@ -10,7 +10,7 @@ const readModule = (file, imports = {}, Clock = Date) => {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
   vm.runInNewContext(output, {exports, Date:Clock, Intl, URL, AbortSignal, console: {warn(){}, error(){}},
-    require: id => imports[id] || {}});
+    require: id => id==='./gameRecoveryDiagnostics'?load(path.join(root,'lib/gameRecoveryDiagnostics.ts')):imports[id] || {}});
   return exports;
 };
 const core = load(path.join(root,'lib/ncaamMarketCore.ts'));

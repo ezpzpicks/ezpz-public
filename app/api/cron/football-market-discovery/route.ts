@@ -1,3 +1,4 @@
+import { investigatePublicGameFailures, type RecoveryCandidate } from "../../../../lib/gameRecoveryDiagnostics";
 import {refreshAstraCheckpoints} from "../../../../lib/nflAstraCheckpoints";
 import { publishAstra, useAstraWriter } from "../../../../lib/nflAstraStore";
 import { publishDueNflGrades } from "../../../../lib/nflPublicGradeStore";
@@ -30,8 +31,8 @@ async function runCron(request: NextRequest) {
   if (raw !== "NFL" && raw !== "NCAAF") {
     return NextResponse.json({ ok: false, error: "sport must be NFL or NCAAF" }, { status: 400 });
   }
+  const startedAt = Date.now();
   try {
-    const startedAt = Date.now();
     if (raw === "NFL" && !dryRun) {
       try { if (useAstraWriter()) await publishAstra(); else await publishDueNflGrades(); }
       catch (error) { console.warn("NFL decision window unavailable", error); }
@@ -46,6 +47,11 @@ async function runCron(request: NextRequest) {
     if (!dryRun && "refreshCompleted" in result && result.refreshCompleted === true) {
       await recordScheduledMarketRefresh(raw, "market", startedAt);
     }
+    if (!dryRun && "recoveryCandidates" in result && result.recoveryCandidates?.length && Date.now()-startedAt < 170_000) {
+      const candidates=result.recoveryCandidates;
+      try {after(async()=>{await investigatePublicGameFailures(raw,candidates)});}
+      catch(error){console.warn("Football exact-game investigation deferred",error instanceof Error?error.name:"Unknown");}
+    }
     if (raw==="NFL" && !dryRun) {
       try { after(async () => {
         // Reserve five seconds inside the existing invocation limit. Critical collection is finished.
@@ -58,6 +64,11 @@ async function runCron(request: NextRequest) {
     }
     return NextResponse.json({ ...result, marketTracking }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
+    if (!dryRun && error && typeof error==="object" && "recoveryCandidates" in error && Array.isArray(error.recoveryCandidates) && Date.now()-startedAt<170_000) {
+      const candidates=error.recoveryCandidates as RecoveryCandidate[];
+      try {after(async()=>{await investigatePublicGameFailures(raw,candidates)});}
+      catch {console.warn("Football exact-game investigation deferred");}
+    }
     console.error("Football market discovery failed", error);
     return NextResponse.json({ ok: false, sport: raw, error: error instanceof Error ? error.message : String(error) }, { status: 500 });
   }

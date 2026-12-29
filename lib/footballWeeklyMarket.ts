@@ -1,3 +1,4 @@
+import type { RecoveryCandidate } from "./gameRecoveryDiagnostics";
 import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import {
   type FootballSport,
@@ -583,6 +584,7 @@ type LoadedPostedSplits = {
   missingPages: number[];
   coverage: ScoresAndOddsMarketCoverage;
   reconciledCanonicalRows?: SheetRow[];
+  recoveryCandidates?: RecoveryCandidate[];
 };
 
 function coverageGameKey(
@@ -997,6 +999,24 @@ async function loadPostedSplits(
   } else if (coverage.incompleteGames.length || coverage.missingGames.length) {
     errors.push(`ScoresAndOdds NCAAF market coverage incomplete: ${[...coverage.missingGames, ...coverage.incompleteGames].join("; ")}. Available markets are retained; missing sides are unavailable.`);
   }
+  // Only an exact, independently identified near-pregame fixture is
+  // eligible for the read-only recovery probe. Missing future openings remain normal.
+  const recoveryCandidates:RecoveryCandidate[]=[];
+  for(const [fixture,label] of expected) {
+    const incomplete=coverage.incompleteGames.some(v=>v===label||v.startsWith(label+" ("));
+    if(!incomplete&&!coverage.missingGames.includes(label)) continue;
+    const identities=new Map<string,RecoveryCandidate>();
+    for(const row of expectedRows) {
+      const date=canonicalScheduleDate(row);
+      if(coverageGameKey(sport,date,row["Away Team"],row["Home Team"])!==fixture) continue;
+      const gid=String(row["ESPN Game ID"]||row["Game ID"]||"");
+      const minutes=ncaafMinutesUntilEvent(date,rowEventTime(row));
+      const tipoff=nflKickoffIso(date,rowEventTime(row));
+      if(!/^\d{9}$/.test(gid)||minutes==null||minutes<=0||minutes>90||!Number.isFinite(Date.parse(tipoff))) continue;
+      identities.set(gid+"|"+tipoff,{gameId:gid,date,tipoff,category:incomplete?"market_pair":"market_missing"});
+    }
+    if(identities.size===1) recoveryCandidates.push(...identities.values());
+  }
   const coverageAccepted = sport === "NFL"
     ? splits.some(split => expected.has(key(split)))
     : splits.length > 0;
@@ -1004,9 +1024,9 @@ async function loadPostedSplits(
     const coverageFailure = sport === "NFL"
       ? coverageFailureMessage(coverage)
       : "no NCAAF market sides matched the tracked slate";
-    throw new Error(
+    throw Object.assign(new Error(
       `ScoresAndOdds ${sport} partial slate rejected: ${coverageFailure}. Received ${coverage.receivedGames} games and ${splits.length} market sides.`,
-    );
+    ), {recoveryCandidates});
   }
 
   return {
@@ -1022,7 +1042,7 @@ async function loadPostedSplits(
     pagesScanned: 1,
     pagesWithRows: splits.length ? [1] : [],
     missingPages: [],
-    coverage,
+    coverage, recoveryCandidates,
     ...(sport === "NFL" ? { reconciledCanonicalRows: canonicalRows } : {}),
   };
 }
@@ -2826,7 +2846,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     postedGamesFound: uniqueGames.size,
     marketSidesFound: dk.splits.length,
     filter: dk.filter,
-    coverage: dk.coverage,
+    coverage: dk.coverage, recoveryCandidates:dk.recoveryCandidates||[],
     pagesScanned: dk.pagesScanned,
     pagesWithRows: dk.pagesWithRows,
     missingPages: dk.missingPages,
