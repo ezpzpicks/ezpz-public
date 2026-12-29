@@ -15,6 +15,7 @@ import { parseNflPropResearch } from "./nflPropMatchupResearch";
 import {
   SCORES_AND_ODDS_SOURCE,
   assessScoresAndOddsMarketCoverage,
+  selectCoherentNflMarkets,
   type ScoresAndOddsMarketCoverage,
   loadScoresAndOddsConsensus,
 } from "./scoresAndOddsBettingSplits";
@@ -868,11 +869,7 @@ function splitCoverageGameKey(
   return date && teams.length === 2 ? `${date}|${teams.join("|")}` : "";
 }
 
-function assessTrackingSlateCoverage(
-  sport: FootballSport,
-  splits: DraftKingsSplit[],
-  slate: SheetRow[],
-): ScoresAndOddsMarketCoverage {
+function expectedTrackingSlate(sport: FootballSport, slate: SheetRow[]) {
   const today = todayET();
   const expected = new Map<string, string>();
   for (const row of slate) {
@@ -886,6 +883,16 @@ function assessTrackingSlateCoverage(
     expected.set(key, `${String(row["Away Team"] || "")} @ ${String(row["Home Team"] || "")}`);
   }
 
+  return expected;
+}
+
+function assessTrackingSlateCoverage(
+  sport: FootballSport,
+  splits: DraftKingsSplit[],
+  slate: SheetRow[],
+): ScoresAndOddsMarketCoverage {
+  const today = todayET();
+  const expected = expectedTrackingSlate(sport, slate);
   const coverage = assessScoresAndOddsMarketCoverage(
     expected,
     splits,
@@ -952,10 +959,15 @@ async function loadDraftKingsSplits(
       ...warningFor(source.betsPct, source.moneyPct),
       sourceUrl: source.sourceUrl,
     };
-    const matched = slate.find((row) =>
-      sameMatchup(row, probe, sport) &&
+    const matches = slate.filter((row) =>
+      (sport === "NFL"
+        ? sameTeam(row["Away Team"], probe.awayTeam, sport) && sameTeam(row["Home Team"], probe.homeTeam, sport)
+        : sameMatchup(row, probe, sport)) &&
       (sport !== "NCAAF" || !source.date || isoDate(row.Date || row["Game Date"] || "") === source.date)
     );
+    // NFL consensus has no reliable fixture-specific date. Never bind a
+    // quote to one of two candidate dates/fixtures by array ordering.
+    const matched = sport === "NFL" && matches.length !== 1 ? undefined : matches[0];
     if (!matched) continue;
 
     const awayTeam = String(matched["Away Team"] || source.awayTeam).trim();
@@ -1002,7 +1014,21 @@ async function loadDraftKingsSplits(
       `${split.market}|${normalizeTeam(split.market === "Total" ? split.side : split.selectionTeam, sport)}`;
     deduped.set(key, split);
   }
-  const splits = [...deduped.values()];
+  const expected = expectedTrackingSlate(sport, slate);
+  const key = (split: DraftKingsSplit) => splitCoverageGameKey(split.date, split.awayTeam, split.homeTeam, sport);
+  const side = (split: DraftKingsSplit) => split.market === "Total" ? split.side : normalizeTeam(split.selectionTeam, sport);
+  const nflMarkets = sport === "NFL" ? selectCoherentNflMarkets(
+    mapped.filter(split => {
+      // Unknown kickoffs cannot yield new snapshots. Already-at-cutoff
+      // rows can only resolve to an existing persisted pregame snapshot.
+      const row = findSlateForSplit(split, slate, sport);
+      return !!row && minutesUntilKickoff(row) != null;
+    }), key, side,
+    split => split.line != null && (split.market === "Spread"
+      ? Math.abs(split.line) <= 60 && [normalizeTeam(split.awayTeam, sport), normalizeTeam(split.homeTeam, sport)].includes(normalizeTeam(split.selectionTeam, sport))
+      : (split.side === "Over" || split.side === "Under") && split.line >= 20 && split.line <= 100),
+  ) : null;
+  const splits = nflMarkets ? nflMarkets.accepted : [...deduped.values()];
   const coverage = assessTrackingSlateCoverage(sport, splits, slate);
 
   if (loaded.splits.length !== mapped.length) {
@@ -1010,8 +1036,17 @@ async function loadDraftKingsSplits(
       `ScoresAndOdds returned ${loaded.splits.length} parsed market sides; ${mapped.length} matched the tracked ${sport} slate before deduplication.`,
     );
   }
-
-  const coverageAccepted = sport === "NFL" ? coverage.ok : splits.length > 0;
+  if (nflMarkets) {
+    for (const { key: fixture, market } of nflMarkets.rejected) {
+      const label = expected.get(fixture);
+      if (label) coverage.incompleteGames.push(`${label} (${market} rejected: incomplete or inconsistent paired sides)`);
+    }
+    coverage.ok = coverage.ok && coverage.incompleteGames.length === 0;
+    if (!coverage.ok) errors.push(`ScoresAndOdds NFL partial slate: ${trackingCoverageFailure(coverage)}. Only verified fixture markets are refreshed.`);
+  }
+  const coverageAccepted = sport === "NFL"
+    ? (expected.size > 0 ? splits.some(split => expected.has(key(split))) : coverage.ok && splits.length > 0)
+    : splits.length > 0;
   if (!coverageAccepted) {
     const coverageFailure = sport === "NFL"
       ? trackingCoverageFailure(coverage)

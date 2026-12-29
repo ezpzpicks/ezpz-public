@@ -57,6 +57,10 @@ function harness(rows = [snapshot]) {
   vm.runInNewContext(weeklyCode, { exports: weeklyExports, require: () => ({}), process, Date: Clock, Intl, console });
   const imports = {
     './ncaafEzpzPolicy': ncaafPolicy,
+    './footballScheduleSource': { loadFootballWeekSchedule: async () => [] },
+    './ncaafTrendRecordPolicy': load(path.join(__dirname, '../lib/ncaafTrendRecordPolicy.ts')),
+    './nflTrendIdentity': load(path.join(__dirname, '../lib/nflTrendIdentity.ts')),
+    './nflPropMatchupResearch': load(path.join(__dirname, '../lib/nflPropMatchupResearch.ts')),
     './sportSheets': {
       readSportWorksheet: async (_sport, table) => tables[table] || [],
       ensureSportWorksheet: async () => {},
@@ -231,4 +235,23 @@ test('NFL still rejects missing or incomplete active games before the cutoff', a
   const missingData = await missing.buildFootballPublicData('NFL');
   assert.equal(missingData.draftKings.stale, true);
   assert.ok(missingData.draftKings.coverage.missingGames.includes('Other @ Temple'));
+});
+
+test('NFL public capture uses only coherent current pairs, not the retained missing-game snapshot', async () => {
+  const h = harness();
+  const missing = {...game, Game: 'MIA @ BUF','Game ID':'missing','Away Team':'MIA','Home Team':'BUF'};
+  const other = {...game, Game: 'DET @ CHI','Game ID':'other','Away Team':'DET','Home Team':'CHI'};
+  h.tables.schedule.push(missing,other);
+  h.tables.public_split_snapshots.push({...snapshot,...missing});
+  const quotes = fixture => pairedFeed().map(row=>({...row,game:fixture.Game,awayTeam:fixture['Away Team'],homeTeam:fixture['Home Team']}));
+  h.setFresh([...pairedFeed(), ...quotes(other)]);
+  const data = await h.buildFootballPublicData('NFL',{persist:true,forceFresh:true});
+  assert.equal(data.draftKings.stale,false);
+  assert.equal(data.draftKings.coverage.ok,false);
+  assert.ok(data.draftKings.coverage.missingGames.includes('MIA @ BUF'));
+  assert.equal(data.draftKings.splits.length,4);
+  assert.ok(data.draftKings.splits.every(row=>row.awayTeam!=='MIA'));
+  const saved = h.writes.filter(w=>w.table==='public_split_snapshots').flatMap(w=>w.rows);
+  assert.equal(saved.length,4);
+  assert.ok(saved.every(row=>row['Away Team']!=='MIA'));
 });

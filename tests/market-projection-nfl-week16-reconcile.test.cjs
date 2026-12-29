@@ -22,7 +22,7 @@ function live(f) {return {...stored(f,false),'Source Game Time':f[4],'Time Valid
 function quotes([away,home]) {
   return [['Spread',away,'',-6.5],['Spread',home,'',6.5],['Total','','Over',45.5],['Total','','Under',45.5]].map(([market,selectionTeam,side,line])=>({date:'2026-12-24',eventTime:'',awayTeam:away,homeTeam:home,game:`${away} @ ${home}`,market,selectionTeam,side,line,odds:'-110',betsPct:50,moneyPct:50}));
 }
-function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), extra=[],now=defaultNow}={}) {
+function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), extra=[],now=defaultNow,failedDate=''}={}) {
   class Clock extends Date { constructor(...args){super(...(args.length ? args : [now]));} static now(){return now;} }
   const stale = fixtures.slice(1).map(f=>({...stored(f),Date:'2026-12-27','Game Date':'2026-12-27','Game Time':'2026-12-27T18:00:00Z'}));
   const tables={schedule:[stored(fixtures[0]),...stale,...extra], daily_slate:fixtures.slice(1).map(f=>stored(f)), posted_games:[]};
@@ -33,9 +33,9 @@ function harness({authority=fixtures.map(live), feed=fixtures.flatMap(quotes), e
     appendSportRows:async(sport,tab,headers,rows)=>{writes.push({tab,rows});tables[tab]=[...(tables[tab]||[]),...structuredClone(rows)];}};
   const api={};
   vm.runInNewContext(code,{exports:api,Date:Clock,Intl,console,process,require:id=>id==='./sportSheets'?store:id==='./footballScheduleSource'?{
-    loadFootballWeekSchedule:async(sport,start,end,strict)=>{assert.equal(sport,'NFL');assert.equal(start,end);assert.equal(strict,true);reads.push(start);return authority.filter(r=>r.Date===start);}
+    loadFootballWeekSchedule:async(sport,start,end,strict)=>{assert.equal(sport,'NFL');assert.equal(start,end);assert.equal(strict,true);reads.push(start);if(start===failedDate)throw Error('schedule unavailable');return authority.filter(r=>r.Date===start);}
   }:{...coverage,loadScoresAndOddsConsensus:async()=>({splits:feed})}});
-  return {api,tables,writes,reads};
+  return {api,tables,writes,reads,setFeed: value=>{feed=value;},setTime:value=>{now=Date.parse(value);}};
 }
 
 test('NFL week 16 collector reconciles two flexed duplicate dates, including an unrelated valid game, without mutating saved schedule',async()=>{
@@ -56,25 +56,76 @@ test('NFL week 16 collector reconciles two flexed duplicate dates, including an 
   assert.equal(h.tables.odds_snapshot.filter(r=>r.Date==='2026-12-27').length,0);
 });
 
-test('NFL collector fails closed when exact official fixture missing, conflicting or kickoff unverified',async()=>{
+test('NFL collector quarantines only unresolved flexed fixtures when exact official identity or kickoff is unavailable',async()=>{
   for(const authority of [[],fixtures.map(live).map(r=>r['Game ID']==='401873145'?{...r,'Time Valid':'FALSE'}:r),[...fixtures.map(live),{...live(fixtures[1]),'Game ID':'401999999'}]]){
     const h=harness({authority});
-    await assert.rejects(h.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
-    assert.equal(h.writes.filter(w=>['odds_snapshot','posted_games','weekly_market_trends'].includes(w.tab)).length,0);
+    const result=await h.api.syncPostedFootballMarkets('NFL');
+    assert.equal(result.coverage.ok,false);
+    assert.ok(result.coverage.missingGames.some(g=>g.includes('CIN @ IND')));
+    assert.equal(result.refreshCompleted,true);
+    assert.ok(h.tables.odds_snapshot.some(r=>r['Away Team']==='HOU'));
+    assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']!=='CIN'));
   }
 });
 
-test('NFL collector does not collapse different explicit fixture IDs or accept a truly missing game',async()=>{
+test('NFL collector excludes ambiguous fixture and reports a genuinely missing game while accepting valid peers',async()=>{
   const conflicting={...stored(fixtures[1]),'Game ID':'401999999'};
   const another={Date:'2026-12-26','Game Time':'2026-12-26T18:00:00Z','Game ID':'2026_16_BUF_DEN','Away Team':'BUF','Home Team':'DEN'};
   for(const extra of [[conflicting],[another]]){
-    const h=harness({extra}); await assert.rejects(h.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
-    assert.equal(h.writes.filter(w=>['odds_snapshot','posted_games','weekly_market_trends'].includes(w.tab)).length,0);
+    const h=harness({extra});
+    const result=await h.api.syncPostedFootballMarkets('NFL');
+    assert.equal(result.coverage.ok,false);
+    assert.equal(result.refreshCompleted,true);
+    assert.ok(h.tables.odds_snapshot.some(r=>r['Away Team']==='HOU'));
+    assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']!==(extra[0]===conflicting?'CIN':'BUF')));
   }
 });
 
-test('NFL collector does not accept partial market sides after schedule reconciliation',async()=>{
-  const h=harness({feed:fixtures.flatMap(quotes).filter((r,i)=>i!==11)});
+test('NFL incomplete or incoherent paired markets do not stop valid games or get saved as fresh',async()=>{
+  for(const feed of [
+    fixtures.flatMap(quotes).filter((r,i)=>i!==11),
+    fixtures.flatMap(quotes).map((r,i)=>i===11?{...r,line:47}:r),
+    [...fixtures.flatMap(quotes),{...quotes(fixtures[2])[3],line:47}],
+  ]){
+    const h=harness({feed});
+    const result=await h.api.syncPostedFootballMarkets('NFL');
+    assert.equal(result.coverage.ok,false);
+    assert.ok(result.coverage.incompleteGames.some(g=>g.includes('WAS @ MIN')));
+    assert.equal(result.refreshCompleted,true);
+    assert.equal(result.marketHistoryRowsAppended,10);
+    assert.equal(h.tables.odds_snapshot.filter(r=>r['Away Team']==='WAS'&&r.Market==='Total').length,0);
+    assert.equal(h.tables.odds_snapshot.filter(r=>r['Away Team']==='WAS'&&r.Market==='Spread').length,2);
+  }
+});
+
+test('a missing game retains its prior timestamps and complete market history while two peers refresh',async()=>{
+  const h=harness();
+  await h.api.syncPostedFootballMarkets('NFL');
+  const oldRows=structuredClone(h.tables.weekly_market_trends.filter(r=>r['Away Team']==='WAS'));
+  const oldPosted=structuredClone(h.tables.posted_games.find(r=>r['Away Team']==='WAS'));
+  const oldHistory=structuredClone(h.tables.odds_snapshot.filter(r=>r['Away Team']==='WAS'));
+  h.setTime('2026-12-24T20:00:00Z');
+  h.setFeed(fixtures.slice(0,2).flatMap(quotes));
+  const result=await h.api.syncPostedFootballMarkets('NFL');
+  assert.equal(result.coverage.ok,false);
+  assert.ok(result.coverage.missingGames.includes('WAS @ MIN'));
+  assert.equal(result.marketHistoryRowsAppended,8);
+  assert.deepEqual(structuredClone(h.tables.weekly_market_trends.filter(r=>r['Away Team']==='WAS')),oldRows);
+  assert.deepEqual(structuredClone(h.tables.posted_games.find(r=>r['Away Team']==='WAS')),oldPosted);
+  assert.deepEqual(structuredClone(h.tables.odds_snapshot.filter(r=>r['Away Team']==='WAS')),oldHistory);
+  assert.notEqual(h.tables.posted_games.find(r=>r['Away Team']==='HOU')['Last Seen'],oldPosted['Last Seen']);
+});
+
+test('NFL zero coherent active pairs still fail closed',async()=>{
+  const h=harness({feed:fixtures.flatMap(f=>quotes(f).slice(0,1))});
+  await assert.rejects(h.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
+  assert.equal(h.writes.filter(w=>['odds_snapshot','posted_games','weekly_market_trends'].includes(w.tab)).length,0);
+});
+
+test('a previous-week fixture alone cannot authorize next-week market collection',async()=>{
+  const next={...stored(['BUF','DEN','401873150','2026-12-31','2027-01-01T01:00:00Z']),Week:'17'};
+  const authority=fixtures.map(live).map(r=>({...r,Status:'STATUS_FINAL',Completed:'TRUE'}));
+  const h=harness({authority,feed:fixtures.flatMap(quotes),extra:[next],now:Date.parse('2026-12-28T23:00:00Z')});
   await assert.rejects(h.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
   assert.equal(h.writes.filter(w=>['odds_snapshot','posted_games','weekly_market_trends'].includes(w.tab)).length,0);
 });
@@ -97,5 +148,39 @@ test('started flexed CIN–IND no longer poisons WAS–MIN refresh, never rewrit
   const absent=harness({authority,feed:[],now});
   await assert.rejects(absent.api.syncPostedFootballMarkets('NFL'),/missing WAS @ MIN/);
   const uncertain=harness({authority:authority.map(r=>r['Game ID']==='401873145'?{...r,Status:'STATUS_DELAYED'}:r),feed,now});
-  await assert.rejects(uncertain.api.syncPostedFootballMarkets('NFL'),/partial slate rejected/);
+  const partial=await uncertain.api.syncPostedFootballMarkets('NFL');
+  assert.equal(partial.coverage.ok,false);
+  assert.equal(partial.marketHistoryRowsAppended,4);
+  assert.ok(uncertain.tables.odds_snapshot.every(r=>r['Away Team']==='WAS'));
+});
+
+test('NFL dropout preserves its real T-15 lock without creating a new observation',async()=>{
+  const h=harness({now:Date.parse('2026-12-25T01:00:00Z')});
+  await h.api.syncPostedFootballMarkets('NFL');
+  const origin = h.tables.odds_snapshot.find(r=>r['Away Team']==='HOU')['Snapshot Time ET'];
+  const oldArchive = structuredClone(h.tables.odds_snapshot.filter(r=>r['Away Team']==='HOU'));
+  h.setTime('2026-12-25T01:05:00Z'); h.setFeed(fixtures.slice(1).flatMap(quotes));
+  await h.api.syncPostedFootballMarkets('NFL');
+  const frozen = structuredClone(h.tables.weekly_market_trends.filter(r=>r['Away Team']==='HOU'));
+  assert.equal(frozen.length,4);
+  assert.ok(frozen.every(r=>r['Snapshot Status']==='FINAL_PREGAME' && r['Updated At']===origin));
+  assert.deepEqual(structuredClone(h.tables.odds_snapshot.filter(r=>r['Away Team']==='HOU')),oldArchive);
+  h.setTime('2026-12-25T01:06:00Z');
+  await h.api.syncPostedFootballMarkets('NFL');
+  assert.deepEqual(structuredClone(h.tables.weekly_market_trends.filter(r=>r['Away Team']==='HOU')),frozen);
+});
+
+test('a failed official-date lookup isolates implicated identities without allowing the surviving lookup to mask ambiguity',async()=>{
+  const h=harness({failedDate:'2026-12-27'});
+  const result=await h.api.syncPostedFootballMarkets('NFL');
+  assert.equal(result.coverage.ok,false);
+  assert.equal(result.marketHistoryRowsAppended,4);
+  assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']==='HOU'));
+});
+test('same-date conflicting ESPN IDs cannot receive fresh quotes and do not block the verified peer',async()=>{
+  const h=harness({extra:[{...stored(fixtures[0],false),'Game ID':'401999999'},stored(fixtures[0],false)]});
+  const result=await h.api.syncPostedFootballMarkets('NFL');
+  assert.equal(result.coverage.ok,false);
+  assert.equal(result.marketHistoryRowsAppended,8);
+  assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']!=='HOU'));
 });
