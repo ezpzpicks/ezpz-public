@@ -98,7 +98,13 @@ test("13 pinned ESPN identities and same-line recalculation with verified builde
     assert.ok(c.markets.every(m=>m.grade==="Primary"));
   }
   const early=fixture(undefined,3,true);
-  assert.ok(packet(early,false));assert.throws(()=>packet(early));
+  assert.ok(packet(early,false));
+  const finalEarly=packet(early),finalPregame=packet(fixture());
+  assert.equal(finalEarly.evidence.builder.phase,"early");
+  assert.equal(finalEarly.evidence.builder.availabilityUnconfirmed,true);
+  assert.equal(finalEarly.evidence.builder.inactiveAt,null);
+  assert.deepEqual(finalEarly.projections,finalPregame.projections);
+  assert.deepEqual(finalEarly.markets,finalPregame.markets);
 });
 test("no proxy, stale depth, team, conflicting history, unmatched public quote, pregame clock or kickoff substitutions",()=>{
   for(const mutate of [
@@ -254,6 +260,47 @@ for (const date of [evidence.week.date,"2026-12-14","2026-12-17"]) test("real pr
     [Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending]=original;
     keys.forEach((k,i)=>{if(prior[i]==null)delete process.env[k];else process.env[k]=prior[i];});conn.close();
   }
+});
+
+test("early verified components seal with final paired markets even with no inactive report; prop evidence is not invented",async()=>{
+  const day=evidence.week,g=day.games[0],x=fixture(g,3,true),conn=new DatabaseSync(":memory:");
+  const tip=Date.parse(g.tip),cut=tip-900000;
+  delete x.auto.provenance.inactives;
+  x.run.payload_json=JSON.stringify(x.auto);
+  const p=packet(x); assert.equal(p.evidence.builder.availabilityUnconfirmed,true);
+  assert.equal(p.evidence.builder.inactiveAt,null);
+  assert.deepEqual(p.projections,packet(fixture(g)).projections);
+  assert.deepEqual(p.markets,packet(fixture(g)).markets);
+  // No availability fallback can excuse missing/stale weekly or depth provenance, stale quotes, or an invalid event.
+  for(const mutate of [
+    v=>delete v.auto.provenance.depth_observed_at,
+    v=>v.auto.provenance.weekly_input_observed_at=iso(Date.parse(v.native["Build At"])-37*3600000),
+    v=>v.raw.pop(),v=>v.event.Status="STATUS_IN_PROGRESS",v=>v.board.stale=true,
+    v=>v.auto.lineups.pop(),v=>v.run.input_hash="4".repeat(64)
+  ]) {const v=fixture(g,3,true);delete v.auto.provenance.inactives;mutate(v);v.run.payload_json=JSON.stringify(v.auto);assert.throws(()=>packet(v));}
+  conn.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE INDEX idx_dataset_rows_date ON dataset_rows(sport,dataset,date_key);CREATE TABLE nfl_auto_runs(game_id TEXT,policy TEXT,date_key TEXT,phase TEXT,observed_at TEXT,input_hash TEXT,payload_json TEXT)");
+  const add=(tab,i,k,m,r)=>conn.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,payload_json) VALUES('NFL',?,?,?,?,?,?)").run(tab,i,day.date,k,m,JSON.stringify(r));
+  conn.prepare("INSERT INTO nfl_auto_runs(game_id,policy,date_key,observed_at,input_hash,phase,payload_json) VALUES(?,?,?,?,?,?,?)").run(x.run.game_id,x.run.policy,x.run.date_key,x.run.observed_at,x.run.input_hash,x.run.phase,x.run.payload_json);
+  add("daily_slate",1,x.native["Game ID"],"",x.native);x.raw.forEach((r,i)=>add("weekly_market_trends",i,r["Game Key"],r.Market,r));
+  const original=[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending];
+  const keys=["VERCEL_ENV","EZPZ_NFL_ASTRA_MODE","EZPZ_NFL_GRADED_PLAYS_DISABLED"],prior=keys.map(k=>process.env[k]);
+  let now=Date.parse(x.native["Build At"])-1000;
+  const sql=s=>s.replaceAll("strftime('%Y-%m-%dT%H:%M:%fZ','now')","'"+iso(now)+"'");
+  const count=m=>conn.prepare("SELECT count(*) n FROM dataset_rows WHERE market=?").get(m).n;
+  try{
+    Date.now=()=>now;db.runTursoSql=async ss=>ss.map(q=>conn.prepare(sql(q)).all());db.runTursoAtomicSql=async ss=>ss.forEach(q=>conn.exec(sql(q)));
+    schedule.loadFootballWeekSchedule=async()=>[x.event];
+    delete process.env.EZPZ_NFL_GRADED_PLAYS_DISABLED;process.env.VERCEL_ENV="production";process.env.EZPZ_NFL_ASTRA_MODE="live";
+    await store.publishAstra();assert.equal(count("Activation"),1);
+    now=x.obs+1000;await store.sealAstra(x.board);await store.sealAstra(x.board);assert.equal(count("Sealed"),1);
+    now=cut+60000;await store.publishAstra();await store.publishAstra();assert.equal(count("Published"),1);
+    const locked=await store.readPublishedAstraDate(day.date);assert.equal(locked.length,1);
+    assert.equal(locked[0].evidence.builder.availabilityUnconfirmed,true);
+    assert.deepEqual(locked[0].projections,p.projections);assert.deepEqual(locked[0].markets,p.markets);
+    now=tip+1000;conn.exec("DELETE FROM dataset_rows WHERE market='Published'");
+    await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Published"),0);
+  }finally{[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending]=original;
+    keys.forEach((k,i)=>{if(prior[i]==null)delete process.env[k];else process.env[k]=prior[i]});conn.close();}
 });
 
 // Optional offline browser input. Only synthetic native model vectors, never live receipts.

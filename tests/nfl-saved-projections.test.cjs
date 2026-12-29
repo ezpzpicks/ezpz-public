@@ -210,6 +210,22 @@ test("qualifying display-only preview shows Pending until kickoff, final/nonqual
   } finally {now=original;}
 });
 
+test("verified final Astra receipt marks unavailable inactive report without hiding numeric grade",()=>{
+  const date="2026-12-25",tip="2026-12-25T18:00:00Z",id="401873141";
+  const row=game(id,"GB","CHI","22.5","26.6",{Date:date,"Game Time":"1:00 PM",Completed:"TRUE",Status:"STATUS_FINAL"});
+  const contextReceipt={date,hash:"a".repeat(64),frozenAt:"2026-12-25T05:27:02Z",games:[{id,tip,away:"GB",home:"CHI"}]};
+  const spread={market:"Spread",side:"CHI",line:-3.5,edge:2,projection:5.5,probability:0.56,qualified:true,push:0};
+  const total={market:"Total",side:"Over",line:47.5,edge:0.5,projection:48,probability:0.51,qualified:false,push:0};
+  const receipt={gameId:id,date,away:"GB",home:"CHI",tipoff:tip,confirmedAt:"2026-12-25T17:44:00Z",publishedAt:"2026-12-25T17:46:00Z",
+    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:contextReceipt.hash,proof:"1".repeat(64),
+    evidence:{market:{source:"ScoresAndOdds",paired:4},homeLine:-3.5,total:47.5,builder:{phase:"early",availabilityUnconfirmed:true}},
+    markets:[{...spread,grade:"Primary"}],projections:[spread,total]};
+  const s=show([row],{date,contextReceipt,decisions:[receipt]});
+  assert.match(s,/Inactive report unconfirmed/);
+  assert.match(s,/Graded Play/); assert.match(s,/CHI -3\.5/);
+  assert.doesNotMatch(s,/22\.5|26\.6|Saved forecast/);
+});
+
 test("stale Astra stays visible with exact scores but cannot appear as a grade",()=>{
   const date="2026-12-25", tip="2026-12-25T18:00:00Z", id="401873141", original=now;
   const row=game(id,"GB","CHI","22.5","26.6",{Date:date,"Game Time":"1:00 PM",Completed:"FALSE",Status:"STATUS_SCHEDULED",

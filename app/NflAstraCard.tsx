@@ -74,6 +74,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
       {hasFinal&&<strong>{i?finalHome:finalAway}</strong>}
     </div>)}
     {c && c.evidence ? <>
+      {c.evidence.builder.availabilityUnconfirmed===true && <p className="nbaSmall">Astra · Final market verified · Inactive report unconfirmed</p>}
       {"expiresAt" in c && c.displayOnly===true && <p className="nbaSmall">{savedAstra?"Saved Astra · Fresh quote pending":"Pending preview"} · Quote {eastern(c.confirmedAt)} ET · Not locked</p>}
       <div className="nflAstraMarkets">{c.projections!.map(p=><section key={p.market} aria-label={p.market+" projection"}>
         <div className="nflAstraLabel">{p.market}{p.qualified&&<span>{published.length ? "Graded Play" : "Pending"}</span>}</div>
