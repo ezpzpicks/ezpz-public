@@ -94,6 +94,7 @@ test('the NCAAM collector attempts archive and grade publication before ancillar
     './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
     './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>{calls.push('odds-fetch');throw new Error('Provider unavailable');}},
     './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
+    './ncaamFixtureRecovery':{recoverNcaamFixtures:async schedule=>({schedule,rejected:new Set(),errors:[]}),readRevisionMarketSeed:async()=>[]},
     './ncaamMarketCore':{ncaamDate:()=> '2026-12-08',bindNcaamSplits:()=>({rows:[],missing:[]}),ncaamRowKey:r=>r['Game Key'],
       advanceNcaamMarkets:()=>({latest:[],history:[{}],finals:[]})},
     './ncaamAnalysis':{ncaamScheduleRows:()=>[]},
@@ -141,6 +142,7 @@ test('a post-grade analysis timeout is explicit and does not erase successful cu
     './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>({games:[],following:[]})},
     './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>({splits:[]})},
     './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
+    './ncaamFixtureRecovery':{recoverNcaamFixtures:async schedule=>({schedule,rejected:new Set(),errors:[]}),readRevisionMarketSeed:async()=>[]},
     './ncaamMarketCore':{ncaamDate:()=> '2026-12-20',ncaamRowKey:r=>r['Game Key'],bindNcaamSplits:()=>({rows:[],missing:[],errors:[]}),
       advanceNcaamMarkets:()=>({latest:[],history:[],finals:[]})},
     './ncaamAnalysis':{ncaamScheduleRows:()=>[],refreshNcaamAnalysis:async()=>{calls.push('analysis');throw new Error('old slate timed out');}},
@@ -213,6 +215,7 @@ test('NCAAM overlaps book and schedule reads and preserves the actual quote cloc
       calls.push('book-read'); clock=quote; return {splits:[]};
     }},
     './tursoStore':{readTursoDatasetByDateKeys:async()=>[]},
+    './ncaamFixtureRecovery':{recoverNcaamFixtures:async schedule=>({schedule,rejected:new Set(),errors:[]}),readRevisionMarketSeed:async()=>[]},
     './ncaamMarketCore':{ncaamDate:()=>date,ncaamRowKey:r=>r['Game Key'],
       bindNcaamSplits:(_rows,_games,at)=>{assert.equal(at,quote);return {rows:[],missing:[],errors:[]};},
       advanceNcaamMarkets:(_rows,_prior,at)=>{assert.equal(at,quote);return {latest:[],history:[],finals:[]};}},

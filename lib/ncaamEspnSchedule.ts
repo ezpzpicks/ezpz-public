@@ -43,6 +43,7 @@ export function mergeNcaamEspnGames(previous: NcaamGame[], current: NcaamGame[])
     const old = merged.get(game.gameId);
     if (old && (game.date !== old.date || Date.parse(game.tipoff) !== Date.parse(old.tipoff)
       || game.awayId !== old.awayId || game.homeId !== old.homeId || game.season !== old.season
+      || (game.venueId && old.venueId && game.venueId!==old.venueId) || (game.neutralSite!==null && old.neutralSite!==null && game.neutralSite!==old.neutralSite)
       || (old.completed && game.completed && (old.awayScore !== game.awayScore || old.homeScore !== game.homeScore)))) {
       throw new Error(`Conflicting NCAAM ESPN game identity or final score: ${game.gameId}.`);
     }

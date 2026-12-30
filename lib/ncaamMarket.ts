@@ -33,6 +33,8 @@ import { readNcaamSavedLineups, refreshNcaamLineups } from "./ncaamLineups";
 import { mergeNbaLineups } from "./nbaLineupsCore";
 import { ncaamDivisionOneSchedule } from "./ncaamDivisionOne";
 import { createNcaamEspnScheduleReader } from "./ncaamEspnSchedule";
+import { recoverNcaamFixtures, readRevisionMarketSeed } from "./ncaamFixtureRecovery";
+import { FIXTURE_REVISION, REVISION_AT, fixtureForecastMatches } from "./ncaamFixtureIdentity";
 
 export async function collectNcaamMarket({ persist = true, now = Date.now(), refresh }: {
   persist?: boolean; now?: number; refresh?: { policy: string; intervalMinutes: number };
@@ -57,24 +59,50 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     }
     throw error;
   });
-  const { games, following, warning } = slate;
-  const schedule = ncaamScheduleRows(games, now);
-  const records = [...schedule, ...ncaamScheduleRows(following, now)];
+  let { games, following } = slate;
+  const {warning}=slate;
+  // Recover only authoritative same-date pregame revisions. Each rejected
+  // fixture is isolated before any market is bound or written.
+  const scheduleObservedAt=Date.now();
+  const proposed=ncaamScheduleRows(games,scheduleObservedAt);
+  const recovery=persist ? await recoverNcaamFixtures(proposed,scheduleObservedAt) : {schedule:proposed,rejected:new Set<string>(),errors:[] as string[]};
+  const schedule=recovery.schedule;
+  games=games.filter(g=>!recovery.rejected.has(g.gameId));
+  const records=[...schedule,...ncaamScheduleRows(following,now)];
   // The canonical schedule is required by the atomic grade identity guard.
   // The posted-games mirror is not and waits until after the grade attempt.
   if (persist) await saveNcaamMarketRows("schedule", records);
   const { loaded, capturedAt, sourceError } = await marketRead;
-  const bound = bindNcaamSplits(loaded.splits, games, capturedAt);
+  const bound=bindNcaamSplits(loaded.splits,games,capturedAt);
+  for (const row of bound.rows) {
+    const g=schedule.find(g=>g["Game Key"]===row["Game Key"]);
+    if (g?.[FIXTURE_REVISION]) {row[FIXTURE_REVISION]=g[FIXTURE_REVISION];row[REVISION_AT]=g[REVISION_AT];}
+  }
   const upcoming = games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > capturedAt);
 
-  const previous = await readTursoDatasetByDateKeys("NCAAM", "weekly_market_trends", [date]);
-  const marketDiagnostics = {gameKeys: new Set<string>(), errors: [] as string[]};
+  const previous=await readTursoDatasetByDateKeys("NCAAM","weekly_market_trends",[date]);
+  const previousKeys=new Set(previous.map(r=>r["Game Key"]));
+  let seeds: typeof previous=[];
+  const seedNeeded=schedule.filter(g=>g[FIXTURE_REVISION]&&!previousKeys.has(g["Game Key"]));
+  let seedBlocked=new Set<string>();
+  const seedErrors:string[]=[];
+  if (seedNeeded.length) {
+    try {seeds=await readRevisionMarketSeed(seedNeeded);}
+    catch(e) {
+      seedBlocked=new Set(seedNeeded.map(g=>g["Game Key"]));
+      for (const key of seedBlocked) seedErrors.push(`NCAAM market ${key}: revised market tape unavailable`);
+    }
+  }
+  const revisionSeeds=new Set(seeds.map(r=>r["Game Key"]));
+  const prior=[...previous,...seeds];
+  const marketDiagnostics={gameKeys:new Set<string>(seedBlocked),errors:[...recovery.errors,...seedErrors]};
+  bound.rows=bound.rows.filter(r=>!seedBlocked.has(r["Game Key"]));
   // A premature immutable quartet would prevent a later valid decision. Open
   // the optional T−30 slot only when the actual paired histories and existing
   // calibrated, identity-matched team baseline are already present.
   const earlyReady = new Set<string>();
   const possibleEarly = schedule.filter(g => earlyFinalEnabled(capturedAt) &&
-    Date.parse(g["Game Time"])-capturedAt>20*60_000 &&
+    (g[FIXTURE_REVISION] || Date.parse(g["Game Time"])-capturedAt>20*60_000) &&
     finalCaptureInWindow(Date.parse(g["Game Time"]),capturedAt));
   if (possibleEarly.length) {
     try {
@@ -84,13 +112,14 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
       ]);
       const baseline = baseRows
         .flatMap(r=>{try{return [JSON.parse(r["Details JSON"])];}catch{return [];}});
-      const proposed = advanceNcaamMarkets(bound.rows,previous,capturedAt,{gameKeys:new Set(),errors:[]},
-        new Set(possibleEarly.map(g=>g["Game Key"])));
+      const proposed = advanceNcaamMarkets(bound.rows,prior,capturedAt,{gameKeys:new Set(),errors:[]},
+        new Set(possibleEarly.map(g=>g["Game Key"])),revisionSeeds);
       for (const g of possibleEarly) {
         try {
           const binding = enrolled.filter(r=>r.game_key===g["Game Key"]);
           if (binding.length!==1 || !(Date.parse(binding[0].imported_at)<capturedAt)) continue;
           const entry=JSON.parse(binding[0].payload_json);
+          if (entry.fixtureRevision!==g[FIXTURE_REVISION] && (entry.fixtureRevision || g[FIXTURE_REVISION])) continue;
           if (entry.gameId!==g["Game ID"] || entry.date!==g.Date ||
               Date.parse(entry.tipoff)!==Date.parse(g["Game Time"]) ||
               entry.awayId!==g["Away Team ID"] || entry.homeId!==g["Home Team ID"] ||
@@ -106,7 +135,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
             Date.parse(f.tipoff)===Date.parse(g["Game Time"]) &&
             ncaamTeamKey(f.away_team)===ncaamTeamKey(g["Away Team"]) &&
             ncaamTeamKey(f.home_team)===ncaamTeamKey(g["Home Team"]) &&
-            Date.parse(f.lockedAt)<=capturedAt && ncaamPointProjection(f))
+            Date.parse(f.lockedAt)<=capturedAt && fixtureForecastMatches(g,f) && ncaamPointProjection(f))
             .sort((a,b)=>Number(b.modelVersion===REVISED_NCAAM_BASE)-Number(a.modelVersion===REVISED_NCAAM_BASE) ||
               Date.parse(b.lockedAt)-Date.parse(a.lockedAt)||String(b.recordId).localeCompare(String(a.recordId)))[0];
           if (base && base.away_id===g["Away Team ID"] && base.home_id===g["Home Team ID"] &&
@@ -118,7 +147,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
       console.warn("NCAAM optional early final readiness deferred",error);
     }
   }
-  const advanced = advanceNcaamMarkets(bound.rows, previous, capturedAt, marketDiagnostics, earlyReady);
+  const advanced = advanceNcaamMarkets(bound.rows,prior,capturedAt,marketDiagnostics,earlyReady,revisionSeeds);
   const safeSchedule = schedule.filter(row=>!marketDiagnostics.gameKeys.has(row["Game Key"]));
   const updatedKeys = new Set(advanced.latest.map(ncaamRowKey));
   const fallbackRead = bound.missing.length
@@ -144,6 +173,10 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
   }
   const fallbackLines = await fallbackRead;
   if (persist && fallbackLines.length) {
+    for (const row of fallbackLines) {
+      const g=schedule.find(g=>g["Game Key"]===row["Game Key"]);
+      if (g?.[FIXTURE_REVISION] && Date.parse(row["Updated At"])>=Date.parse(g[REVISION_AT])) {row[FIXTURE_REVISION]=g[FIXTURE_REVISION];row[REVISION_AT]=g[REVISION_AT];}
+    }
     try { await saveNcaamMarketRows(NCAAM_SCOREBOARD_LINES, fallbackLines); }
     catch (error) { console.warn("NCAAM scoreboard line fallback save deferred", error); }
   }
@@ -151,7 +184,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
     policy: NCAAM_MARKET_POLICY, capturedAt: new Date(capturedAt).toISOString(), dryRun: !persist,
     games: games.length, matchedGames: bound.rows.length / 4, updatedSides: advanced.latest.length,
     finalSides: advanced.finals.length, historySides: advanced.history.length,
-    recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,[...(bound.errors||[]),...marketDiagnostics.errors],marketTracking?.errors.map(e=>e.gameId)||[],slate.rejectedGameIds||[],date,capturedAt),
+    recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,[...(bound.errors||[]),...marketDiagnostics.errors],marketTracking?.errors.map(e=>e.gameId)||[],[...(slate.rejectedGameIds||[]),...recovery.rejected],date,capturedAt),
     missingMarkets: bound.missing, errors: [...(bound.errors || []), ...marketDiagnostics.errors, ...(warning ? [warning] : []), ...(sourceError ? [sourceError] : []), ...(analysisError ? [`Analysis deferred: ${analysisError}`] : []), ...(marketTracking?.errors.map(e=>`Projection ${e.gameId}: ${e.reason}`) || [])], partial: Boolean(sourceError || warning || marketDiagnostics.errors.length) || bound.missing.length > 0 || Boolean(marketTracking?.errors.length || analysisError || analysis?.deferredForecastDays.length),
     // Source freshness records the committed live phase, not later settlement.
     refreshCompleted: !sourceError && !warning && marketDiagnostics.errors.length === 0 && bound.missing.length === 0 && !marketTracking?.errors.length, analysis, analysisStatus: !persist ? "not-run" : analysisError ? "deferred"

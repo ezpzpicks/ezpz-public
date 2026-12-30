@@ -9,6 +9,7 @@ import { NCAAM_MARKET_TRACKING as P, NCAAM_REVERSED_SPREAD_FROM, NCAAM_REVERSED_
 import { marketCapPolicyForNewCapture, marketTime } from "./ncaamMarketFlow";
 import { REVISED_NCAAM_BASE } from "./ncaamBaseRevision";
 import { ncaamPointProjection } from "./ncaamPointEdges";
+import { fixtureForecastMatches, FIXTURE_REVISION } from "./ncaamFixtureIdentity";
 export { ncaamTrackingDigest } from "./ncaamMarketTracking";
 type Row = Record<string, any>;
 const q = (value: unknown) => `'${String(value ?? "").replaceAll("'", "''")}'`;
@@ -90,10 +91,19 @@ export async function appendNcaamTrackingRows(dataset: string, rows: TursoRow[])
     const batch = rows.slice(start,start+10), statements: string[] = [];
     for (const row of batch) {
       const identity = `sport='NCAAM' AND dataset=${q(dataset)} AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])} AND market=${q(row.Market)} AND selection=${q(row.Selection)}`;
-      const values = ["'NCAAM'",q(dataset),`(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE sport='NCAAM' AND dataset=${q(dataset)})`,q(JSON.stringify(row)),"''",q(row.Date),q(row["Game Key"]),q(row.Game),q(row.Market),q(row.Selection),"''",q(row["Snapshot Time ET"]||row["Updated At"]),q(row["Updated At"])];
-      statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})`);
+      const values = ["'NCAAM'",q(dataset),`(SELECT MAX(COALESCE(MAX(row_index),0),COALESCE((SELECT row_count FROM dataset_manifest WHERE sport='NCAAM' AND dataset=${q(dataset)}),0))+1 FROM dataset_rows WHERE sport='NCAAM' AND dataset=${q(dataset)})`,q(JSON.stringify(row)),"''",q(row.Date),q(row["Game Key"]),q(row.Game),q(row.Market),q(row.Selection),"''",q(row["Snapshot Time ET"]||row["Updated At"]),q(row["Updated At"])];
+      let f:Row|null=null;
+      if(dataset===NCAAM_TRACKING_FORECAST_TAB){try{f=JSON.parse(row["Details JSON"]);}catch{continue;}}
+      const revisionGuard=f ? ` AND NOT EXISTS(SELECT 1 FROM dataset_rows s WHERE s.sport='NCAAM' AND s.dataset='schedule'
+        AND s.date_key=${q(row.Date)} AND s.game_key=${q(row["Game Key"])}
+        AND COALESCE(json_extract(s.payload_json,'$."Fixture Revision"'),'')<>''
+        AND (julianday(json_extract(s.payload_json,'$."Game Time"'))<>julianday(${q(f.tipoff)})
+          OR ${q(f.fixture_revision)}<>COALESCE(json_extract(s.payload_json,'$."Fixture Revision"'),'')
+          OR ${q(f.fixture_venue_id)}<>COALESCE(json_extract(s.payload_json,'$."Venue ID"'),'')
+          OR ${typeof f.neutral_site==="boolean"?Number(f.neutral_site):-1}<>CASE json_extract(s.payload_json,'$."Neutral Site"') WHEN 'true' THEN 1 WHEN 'false' THEN 0 ELSE -2 END))`:"";
+      statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${revisionGuard}`);
     }
-    statements.push(`INSERT INTO dataset_manifest (sport,dataset,source_workbook,source_worksheet,headers_json,row_count,imported_at,source_kind) VALUES ('NCAAM',${q(dataset)},'turso-native',${q(dataset)},${q(JSON.stringify([...new Set(batch.flatMap(Object.keys))]))},(SELECT COALESCE(MAX(row_index),0) FROM dataset_rows WHERE sport='NCAAM' AND dataset=${q(dataset)}),${q(batch[0]["Updated At"])},'turso') ON CONFLICT(sport,dataset) DO UPDATE SET row_count=excluded.row_count,headers_json=excluded.headers_json,imported_at=excluded.imported_at`);
+    statements.push(`INSERT INTO dataset_manifest (sport,dataset,source_workbook,source_worksheet,headers_json,row_count,imported_at,source_kind) VALUES ('NCAAM',${q(dataset)},'turso-native',${q(dataset)},${q(JSON.stringify([...new Set(batch.flatMap(Object.keys))]))},(SELECT COALESCE(MAX(row_index),0) FROM dataset_rows WHERE sport='NCAAM' AND dataset=${q(dataset)}),${q(batch[0]["Updated At"])},'turso') ON CONFLICT(sport,dataset) DO UPDATE SET row_count=MAX(dataset_manifest.row_count,excluded.row_count),headers_json=excluded.headers_json,imported_at=excluded.imported_at`);
     try { await runTursoAtomicSql(statements); }
     finally { invalidateTursoDatasetReadCache("NCAAM",dataset); }
   }
@@ -133,7 +143,7 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
   }));
   const baselines = [...baselineDetails.keys()], saved = parse(savedRows.rows),
     byId = new Map(baselines.map(f=>[f.recordId,f]));
-  const valid = saved.filter(f=>byId.has(f.market_tracking?.baseline_forecast_record_id)
+  const valid = saved.filter(f=>schedule.some(g=>g["Game ID"]===f.gameId && fixtureForecastMatches(g,f)) && byId.has(f.market_tracking?.baseline_forecast_record_id)
     && validNcaamTrackingForecast(f,byId.get(f.market_tracking.baseline_forecast_record_id),activation,now));
   const identities = new Set(valid.map(f=>f.recordId)), newRows: TursoRow[] = [], errors: {gameId:string;reason:string}[] = [];
   let waitingForBaseline = 0, waitingForFreshMarket = 0;
@@ -149,11 +159,11 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
         || (f.modelVersion===REVISED_NCAAM_BASE && f.away_id===game["Away Team ID"] && f.home_id===game["Home Team ID"]))
         && Date.parse(f.lockedAt)<=cutoff && Date.parse(f.tipoff)===Date.parse(game["Game Time"])
         && ncaamTeamKey(f.home_team)===ncaamTeamKey(game["Home Team"]) && ncaamTeamKey(f.away_team)===ncaamTeamKey(game["Away Team"])
-        && ncaamPointProjection(f))
+        && fixtureForecastMatches(game,f) && ncaamPointProjection(f))
         .sort((a,b)=>Number(b.modelVersion===REVISED_NCAAM_BASE)-Number(a.modelVersion===REVISED_NCAAM_BASE)
           || Date.parse(b.lockedAt)-Date.parse(a.lockedAt)||String(b.recordId).localeCompare(String(a.recordId)));
       const base = candidates[0];
-      if (!base) { waitingForBaseline++; continue; }
+      if (!base) { waitingForBaseline++; if (game[FIXTURE_REVISION]) errors.push({gameId:gid,reason:"Awaiting newly verified fixture baseline"}); continue; }
       if (!inputs) {
         inputs = ncaamBaselineTrackingInputs(base,candidates,now);
       }

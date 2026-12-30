@@ -109,7 +109,7 @@ test('schedule and posted-game storage never let stale status regress a saved fi
   assert.match(commits[0][1], /AND NOT .*STATUS_FINAL.*TRUE/);
   existing=[stale];
   await store.saveNcaamMarketRows('schedule',[final]);
-  assert.doesNotMatch(commits[1][1], /AND NOT/);
+  assert.doesNotMatch(commits[1][1], /AND NOT \(COALESCE.*STATUS_FINAL/);
 });
 
 test('scoreboard conference evidence stays bound to the event and rejects contradictory adjacent copies', async () => {
@@ -159,6 +159,7 @@ test('collector persists valid paired receipts and skips corrupt history and mal
   const writes=[], archived=[], graded=[];
   const scheduleRows=games=>games.map(g=>({Date:g.date,'Game ID':g.gameId,'Game Key':date+'|ncaam|'+g.gameId,'Game Time':g.tipoff}));
   const market=readModule('lib/ncaamMarket.ts',{
+    './ncaamFixtureRecovery':{recoverNcaamFixtures:async schedule=>({schedule,rejected:new Set(),errors:[]}),readRevisionMarketSeed:async()=>[]},
     './ncaamMarketCore':core,
     './ncaamEspnSchedule':{createNcaamEspnScheduleReader:()=>async()=>all},
     './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async()=>({splits:[...splits(valid),...splits(corrupt),...splits(missing).slice(0,3)]})},

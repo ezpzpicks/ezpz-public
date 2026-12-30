@@ -45,12 +45,12 @@ export const totalsResearchWindow = (tip:string, clock:number) => {
   const t=Date.parse(tip);
   return Number.isFinite(t) && t-(earlyFinalEnabled(clock)?1800_000:900_000)<=clock && clock<t;
 };
-const identityKeys = ["Date","Game Key","Game ID","Game Time","Away Team","Home Team","Away Team ID","Home Team ID","Neutral Site","Source"] as const;
+const identityKeys = ["Date","Game Key","Game ID","Game Time","Away Team","Home Team","Away Team ID","Home Team ID","Neutral Site","Source","Fixture Revision"] as const;
 function scheduleWhere(g:Row) {
   return `sport='NCAAM' AND dataset='schedule' AND date_key=${q(g.Date)} AND game_key=${q(g["Game Key"])}`;
 }
 function scheduleMatches(g:Row) {
-  return identityKeys.map(k=>`json_extract(payload_json,'$."${k}"')=${q(g[k])}`).join(" AND ");
+  return identityKeys.map(k=>k==="Fixture Revision"?`COALESCE(json_extract(payload_json,'$."${k}"'),'')=${q(g[k]||"")}`:`json_extract(payload_json,'$."${k}"')=${q(g[k])}`).join(" AND ");
 }
 type GuardProof = { quotePayloads: string[]; forecast: Forecast; baseline: Forecast; baselineDetails: string };
 export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:string, proof?:GuardProof) {
@@ -115,7 +115,7 @@ async function settleAndCount() {
     const g:Row=JSON.parse(row.schedule), original=JSON.parse(row.payload_json);
     const scores=[g["Away Score"],g["Home Score"]];
     const resultAt=Date.parse(g["Result Updated"]), tip=Date.parse(g["Game Time"]);
-    if (!identityKeys.every(k=>g[k]===original.schedule[k]) || !(tip<resultAt && resultAt<=Date.now()) ||
+    if (!identityKeys.every(k=>(g[k]||"")===(original.schedule[k]||"")) || !(tip<resultAt && resultAt<=Date.now()) ||
         scores.some(s=>!/^\d+$/.test(s) || +s<=0) || +scores[0]===+scores[1]) continue;
     const final=+scores[0]+(+scores[1]), result=researchResult(original.decision,final);
     if (!result) continue;
@@ -220,7 +220,7 @@ export function publicTotalsReceipt(row:Row, g:Row, now:number):NcaamTotalCard[]
         (d.pick!=="Over" && d.pick!=="Under") || d.pick!==(d.edge>0?"Over":"Under") ||
         ![d.line,d.edge,d.support,d.prob].every(Number.isFinite) || d.line<=0 || d.line!==data.C ||
         !finalCaptureInWindow(tip,quote,900_000) || !(quote<=locked) || !totalsResearchWindow(row.tip,locked) || locked>now || (!earlyFinalEnabled(quote) && locked<tip-900_000) || (earlyFinalEnabled(quote) && locked>primaryGradeWindow(row.slate_date,row.tip).sealBy) ||
-        !identityKeys.every(k=>schedule[k]===g[k]) || row.game_key!==g["Game Key"] ||
+        !identityKeys.every(k=>(schedule[k]||"")===(g[k]||"")) || row.game_key!==g["Game Key"] ||
         String(data.home_id)!==g["Home Team ID"] || String(data.away_id)!==g["Away Team ID"] ||
         Date.parse(data.tip)!==tip) return [];
     const result=row.result==="W" || row.result==="L" || row.result==="P" ? row.result : "Pending";
@@ -278,7 +278,7 @@ export async function readNcaamWorkTotals(date:string,games:Row[],now=Date.now()
       const seal=Date.parse(row.sealed_at);
       if (row.version!==VERSION || row.slate_date!==date || row.game_key!==g["Game Key"] ||
           Date.parse(row.tip)!==tip || !(earliestFinal<=seal && seal<=now && seal<tip) ||
-          !identityKeys.every(k=>schedule[k]===g[k])) throw Error("Totals receipt identity or clock mismatch");
+          !identityKeys.every(k=>(schedule[k]||"")===(g[k]||""))) throw Error("Totals receipt identity or clock mismatch");
       if (row.state==="unavailable" && seal>=decision) return unavailable(id,typeof reason==="string"?reason:"Totals evidence unavailable");
       const quote=Date.parse(data.frozen);
       if (!finalCaptureInWindow(tip,quote,900_000) || !(quote<=seal && seal<=sealBy) || (!earlyFinalEnabled(quote) && seal<decision) ||

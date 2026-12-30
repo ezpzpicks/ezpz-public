@@ -1191,3 +1191,58 @@ test('early market freeze is prospective, exact boundary, complete-readiness gat
   assert.equal(advanceNcaamMarkets(incoming,[],tip,undefined,ready).finals.length,0);
   assert.equal(advanceNcaamMarkets(incoming,[],at-1,undefined,ready).finals.length,0);
 });
+
+test('verified revised fixture re-enrolls and locks both markets from a new baseline, not an old final', async t=>{
+  const {g,w,at,refresh,freeze,read,set,payloads,db,base,splits,quotes,ev}=database(t,0,true,16,27);
+  const keys=['NCAAM_PROGRESSIVE_FROM_ET','NCAAM_PROGRESSIVE_V2_PACK','NCAAM_TOTALS_FORWARD_FROM_ET','NCAAM_TOTALS_FORWARD_V1_PACK'];
+  const oldEnv=keys.map(k=>process.env[k]);t.after(()=>keys.forEach((k,i)=>{if(oldEnv[i]==null)delete process.env[k];else process.env[k]=oldEnv[i];}));
+  const gzip=require('node:zlib').gzipSync,target={scale:12,market:{beta:[.4,0,0,0,0,0,0,0]},team:{beta:[0,0,0,0,0]}};
+  process.env.NCAAM_PROGRESSIVE_FROM_ET=g.Date;
+  process.env.NCAAM_PROGRESSIVE_V2_PACK=gzip(JSON.stringify({weights:{training_cutoff:'2026-11-30T13:00Z',S:target,T:target},seedThrough:'2026-12-12',
+    finals:[{id:'999',tip:Date.parse('2026-12-01T00:00Z'),available:Date.parse('2026-12-01T03:00Z'),homeId:g['Home Team ID'],awayId:g['Away Team ID'],spread:4,total:6}]})).toString('base64');
+  process.env.NCAAM_TOTALS_FORWARD_FROM_ET=g.Date;
+  process.env.NCAAM_TOTALS_FORWARD_V1_PACK=gzip(JSON.stringify({version:'ncaam-totals-1.0.0',seedThrough:'2026-12-19',
+    weights:{beta:[2,0,0,0,0,0],market:[0,1,0,0],shift:0,sigma:10},
+    finals:[{id:'101',homeId:'8',awayId:'9',tip:Date.parse('2026-11-10T17:00Z'),available:Date.parse('2026-11-10T19:00Z'),spread:0,total:1}]})).toString('base64');
+  await refresh();await freeze(at+1000);
+  const prior=(await read())[0];assert.equal(prior.state,'Locked');
+  const oldSchedule={...g},newTip=iso(Date.parse(g['Game Time'])+30*60000),revisionAt=w.decision;
+  set(revisionAt);
+  const {recoverNcaamFixtures,readRevisionMarketSeed}=require('../lib/ncaamFixtureRecovery.ts');
+  const {saveNcaamMarketRows,archiveNcaamFinalMarkets}=require('../lib/ncaamMarketStore.ts');
+  const {advanceNcaamMarkets}=require('../lib/ncaamMarketCore.ts');
+  const revised=await recoverNcaamFixtures([{...g,'Game Time':newTip,'Venue ID':'9012','Venue Name':'New Venue','Schedule Observed At':iso(revisionAt)}],revisionAt,async()=>true);
+  assert.equal(revised.rejected.size,0,revised.errors.join(';'));
+  Object.assign(g,revised.schedule[0]);ev.tipoff=newTip;
+  assert.equal(payloads(store.primaryDataset).length,0);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM ncaam_totals_forward_decisions').get().n,0);
+  await refresh();assert.equal(payloads(store.primaryDataset).length,1);
+  const newAt=Date.parse(newTip)-27*60000,baseAt=newAt-60000;
+  // Earlier fixture cannot freeze despite matching event and team identities.
+  assert.equal(require('../lib/ncaamFixtureIdentity.ts').fixtureForecastMatches(g,base),false);
+  const seed=await readRevisionMarketSeed([g]);assert.equal(seed.length,4);
+  const incoming=seed.map(r=>({...r,'Game Time':newTip,'Updated At':iso(newAt),'Frozen At':'','Snapshot Status':'LIVE',
+    'Fixture Revision':g['Fixture Revision'],'Fixture Revision At':g['Fixture Revision At']}));
+  const advanced=advanceNcaamMarkets(incoming,seed,newAt,{gameKeys:new Set(),errors:[]},new Set([g['Game Key']]),new Set([g['Game Key']]));
+  assert.equal(advanced.finals.length,4);
+  const b=JSON.parse(JSON.stringify(base).replaceAll(base.tipoff,newTip).replaceAll(base.lockedAt,iso(baseAt)));
+  Object.assign(b,{recordId:base.recordId+'|rfixture',fixture_revision:g['Fixture Revision'],fixture_venue_id:'9012',schedule_observed_at:iso(revisionAt+1000)});
+  // Actual baseline is a new immutable record, never an altered old forecast.
+  db.prepare(`INSERT INTO dataset_rows(sport,dataset,row_index,payload_json,date_key,game_key,market,selection,snapshot_time,imported_at)
+    VALUES('NCAAM','ncaam_model_forecasts',(SELECT MAX(row_index)+1 FROM dataset_rows WHERE dataset='ncaam_model_forecasts'),?,?,?,?,?,?,?)`)
+    .run(JSON.stringify({'Details JSON':JSON.stringify(b)}),g.Date,g['Game Key'],'Forecast',b.recordId,b.lockedAt,b.lockedAt);
+  set(newAt);
+  await saveNcaamMarketRows('weekly_market_trends',advanced.latest);
+  await archiveNcaamFinalMarkets(g.Date,[g],newAt);
+  set(newAt+1000);
+  const outcome=await refresh();assert.deepEqual(outcome.errors,[]);
+  const compact=await workRequest('sport-public-data',g.Date,[g['Game ID']]);
+  assert.equal(compact.status,200);
+  assert.equal(compact.data.games[0].spread.state,'qualified',JSON.stringify(compact.data.games[0]));
+  assert.equal(compact.data.games[0].total.state,'qualified',JSON.stringify(compact.data.games[0]));
+  assert.equal(Date.parse(compact.data.games[0].spread.receipt.evaluation.quoteAt),newAt);
+  assert.equal(Date.parse(compact.data.games[0].total.receipt.quoteAt),newAt);
+  assert.equal((await store.primaryRecords(g.Date)).length,1);
+  assert.equal(db.prepare('SELECT COUNT(*) n FROM ncaam_totals_forward_decisions').get().n,1);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM ncaam_fixture_revisions_v1 WHERE old_schedule LIKE ?").get('%'+oldSchedule['Game Time']+'%').n,1);
+});
