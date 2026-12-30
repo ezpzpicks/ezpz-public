@@ -1,3 +1,5 @@
+import type { ConfidenceRank } from "./confidenceTiers";
+import { ncaamConfidenceRank } from "./ncaamConfidenceTiers";
 import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { validNcaamEnrollment, ncaamLockVisible } from "./ncaamGradeWindow";
 import { runTursoAtomicSql, runTursoSql, type TursoRow as Row } from "./tursoStore";
@@ -59,6 +61,7 @@ export type SpreadView = Identity & {
   reason: string;
   expiresAt?: number;
   sealedAt?: string;
+  confidenceTier?: ConfidenceRank;
 };
 
 async function readDay(date: string, gameKeys?: string[]) {
@@ -380,8 +383,14 @@ export async function primaryRecords(date: string) {
   type RecordRow = Pick<
     Evaluation,
     "date" | "gameId" | "policy" | "recordId" | "quoteAt" | "odds" | "oddsBasis"
-  > & { grade: string; selection: string; line: number; result: string };
+  > & { grade: string; selection: string; line: number; result: string; confidenceTier?: ConfidenceRank };
   const results = new Map<string, RecordRow>();
+  const receiptCounts=new Map<string,number>();
+  for(const r of rows) {
+    const v:Evaluation=JSON.parse(r.payload_json);
+    const key=v.date+"|"+v.gameId;
+    receiptCounts.set(key,(receiptCounts.get(key)||0)+1);
+  }
   for (const r of rows) {
     const v: Evaluation = JSON.parse(r.payload_json);
     const enrollment: Enrollment = JSON.parse(r.enrollment);
@@ -419,6 +428,8 @@ export async function primaryRecords(date: string) {
     const net = final
       ? (+g["Home Score"] - +g["Away Score"]) * (v.score.side === "Home" ? 1 : -1) + v.score.line
       : 0;
+    const confidenceTier=receiptCounts.get(key)===1 && g && matches(g,v)
+      ? ncaamConfidenceRank({...v,state:"Locked",grade:"Primary",sealedAt:r.imported_at,evaluation:v},g) : undefined;
     results.set(key, {
       date: v.date,
       gameId: v.gameId,
@@ -431,6 +442,7 @@ export async function primaryRecords(date: string) {
       odds: v.odds,
       oddsBasis: v.oddsBasis,
       result: !final ? "Pending" : net > 0 ? "W" : net < 0 ? "L" : "P",
+      ...(confidenceTier ? {confidenceTier} : {}),
     });
   }
   return [...results.values()];

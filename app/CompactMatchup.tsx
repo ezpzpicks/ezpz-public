@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import ConfidenceTierBadge from "./ConfidenceTierBadge";
+import type { ConfidenceTier } from "../lib/confidenceTiers";
 import { TeamLogoName, type LogoSport } from "./TeamLogoName";
 import ProjectionAdjustment from "./ProjectionAdjustment";
 import ProjectionGradeBadge from "./ProjectionGradeBadge";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
-export type CompactMarket = { astraPrimary?: boolean; astraLetter?: string; probabilityText?: string; name: string; selection: string; badge?: GradeBadge; detail?: string; grade?: string; result?: string; projection?: string; adjustment?: number | null };
+export type CompactMarket = { astraPrimary?: boolean; astraLetter?: string; confidenceTier?: ConfidenceTier; probabilityText?: string; name: string; selection: string; badge?: GradeBadge; detail?: string; grade?: string; result?: string; projection?: string; adjustment?: number | null };
 export const savedNumber = (value: unknown) => value == null || String(value).trim() === "" || !Number.isFinite(Number(value)) ? null : Number(value);
 const scoreText = (value: number | null | undefined) => typeof value === "number" && Number.isFinite(value) ? value.toFixed(1) : "—";
 /** Saved display values only. The original card remains the complete detail view. */
@@ -31,7 +33,7 @@ export default function CompactMatchup({ astra = false, id, sport, away, home, a
     {([[away, awayScore, finalScore?.away], [home, homeScore, finalScore?.home]] as const).map(([team, projected, actual]) =>
       <div key={team} className="nflAstraScore"><TeamLogoName sport={sport} team={team} compact/><strong>{scoreText(projected)}</strong>{finalScore && <strong>{actual}</strong>}</div>)}
     {markets.length ? <div className="nflAstraMarkets">{markets.map(m => <section key={m.name} aria-label={m.name+" projection"}>
-      <div className="nflAstraLabel">{m.name}{m.astraLetter ? <span className="astraPrimaryBadge">Graded Play · {m.astraLetter}</span> : <ProjectionGradeBadge badge={m.badge}/>}</div><strong>{m.selection}</strong><div>{m.detail}</div>{m.probabilityText && <div>{m.probabilityText}</div>}
+      <div className="nflAstraLabel">{m.name}{m.astraLetter ? <span className="astraPrimaryBadge">Graded Play · {m.astraLetter}</span> : <ProjectionGradeBadge badge={m.badge}/>}<ConfidenceTierBadge tier={m.confidenceTier}/></div><strong>{m.selection}</strong><div>{m.detail}</div>{m.probabilityText && <div>{m.probabilityText}</div>}
     </section>)}</div> : <p>No saved model forecast for this matchup.</p>}
     <details><summary>Matchup details</summary>{children}</details>
   </article>;

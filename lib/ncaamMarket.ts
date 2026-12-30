@@ -1,3 +1,4 @@
+import { withNcaamConfidenceRank } from "./ncaamConfidenceTiers";
 import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
 import { scoreSpread } from "./ncaamPrimarySpread";
 import { primaryInputs } from "./ncaamPrimaryEvidence";
@@ -260,7 +261,7 @@ export async function readNcaamPublicData(date = ncaamDate()) {
     bestPlays: modelPlays, slateToday: games, betTrackerRows: [], trendPlays: analysis.plays, recordSummary: [], last7RecordSummary: [],
     ncaamMarket: { consolidation: state.consolidation, sport: "NCAAM" as const, source: "ScoresAndOdds", date, availableDates: [...new Set([date, ...state.archiveDates])].sort(), games, splits,
       scoreboardLines: scoreboardLines.filter(row => gameKeys.has(row["Game Key"])),
-      forecasts: publicForecasts, primarySpreads, primarySpreadRecords, totalGrades, totalsProgressiveActive:ncaamTotalsPublicActive(date), publicHybridGrades, restoredHybridGrades, flipRecords:await readFlipRecords(date),
+      forecasts: publicForecasts, primarySpreads:primarySpreads.map(card=>withNcaamConfidenceRank(card,games)), primarySpreadRecords, totalGrades:totalGrades.map(card=>withNcaamConfidenceRank(card,games)), totalsProgressiveActive:ncaamTotalsPublicActive(date), publicHybridGrades, restoredHybridGrades, flipRecords:await readFlipRecords(date),
       pendingAdjustedGrades:checkedGrades.filter(card => now < card.expiresAt),
       lastCheckedPendingGrades:checkedGrades.filter(card => now >= card.expiresAt),
       modelRecords, modelPlays, ezpzSelections, ezpzRecords, lineups, warrenNolan: sos,

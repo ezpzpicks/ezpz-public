@@ -97,3 +97,30 @@ test('NCAAF exact ESPN final fallback resolves absent native final without cross
  const conflict={Date:date,'Game ID':'123','Game Time':tipoff,'Away Team':'Boise State','Home Team':'Texas',Completed:'TRUE',Status:'STATUS_FINAL','Away Score':'20','Home Score':'44'};
  assert(ncaafCurrentRecords([f],[conflict],now,finals).every(x=>x.result==='Pending'));
 });
+
+test('NCAAM confidence records are separate from existing graded record and show five named emoji tiers',()=>{
+  const {ConfidenceTierRecords}=require('../app/RecordsSurface.tsx');
+  const {confidenceTiers,compareConfidenceRank}=require('../lib/confidenceTiers.ts');
+  const {withNcaamConfidenceRank}=require('../lib/ncaamConfidenceTiers.ts');
+  const {dates}=require('./fixtures/ncaam-confidence-v1.json');
+  const data=dates.flatMap(d=>d.rows).map(({receipt,fixture},i)=>{
+    const ranked=withNcaamConfidenceRank(receipt,[fixture]);
+    assert.ok(ranked.confidenceTier);
+    assert.equal(withNcaamConfidenceRank(receipt,[fixture,fixture]).confidenceTier,undefined);
+    assert.equal(withNcaamConfidenceRank(ranked,[{...fixture,'Game Time':'2026-12-12T14:00Z'}]).confidenceTier,undefined);
+    return {id:String(i),date:receipt.date,selection:'Validated',market:ranked.confidenceTier.market,result:'Pending',confidenceTier:ranked.confidenceTier};
+  });
+  const diamond=data.filter(r=>r.confidenceTier.tier==='Diamond');
+  assert.equal(diamond.length,4);
+  Object.assign(diamond[0],{result:'W',odds:500,netUnits:99});
+  Object.assign(diamond[1],{result:'L',odds:500});
+  Object.assign(diamond[2],{result:'P'});
+  const h=render(ConfidenceTierRecords,{rows:[...data,{id:'legacy',date:'2026-12-13',market:'Spread',selection:'Unranked',result:'W'}]});
+  for(const {tier,emoji} of confidenceTiers)assert.match(h,new RegExp(emoji+' '+tier));
+  const card=h.match(/aria-label="Diamond tier record">(.+?)<\/article>/)[1];
+  assert.match(card,/1–1–1/);assert.match(card,/50\.0%/);assert.match(card,/-0\.09u/);assert.match(card,/-3\.0%/);assert.match(card,/Pending<\/dt><dd>1/);
+  const sorted=data.map(r=>r.confidenceTier).sort(compareConfidenceRank);
+  assert.equal(sorted[0].tier,'Diamond');
+  assert.equal(sorted.at(-1).tier,'Bronze');
+  assert(compareConfidenceRank(undefined,sorted[0])>0);
+});

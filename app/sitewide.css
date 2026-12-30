@@ -73,3 +73,27 @@ body:has(.ez-sitewide)::before{display:none}
 .ncaamSlateTrial [aria-label="Total forecast"] > .nbaMarketHeading { min-height: 27px; }
 .projectionGradeBadge.astraPrimaryBadge{white-space:nowrap;padding-inline:.45em}
 @media(max-width:760px){.ncaamCompactMarket .projectionGradeBadge.astraPrimaryBadge{display:flex;width:fit-content;margin:4px 0 0}}
+
+/* Confidence overlays on saved NCAAM receipts. Color is supplementary: each
+   badge always contains its actual emoji and name, and wraps with other grades. */
+.confidenceTierBadge, .nflAstraLabel .confidenceTierBadge {
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;
+  padding:3px 8px;border:1px solid #6a8098;border-radius:6px;
+  color:#e6edf8;background:#233348;font-size:12px;font-weight:800;line-height:1.25;
+  max-width:100%;
+}
+.confidenceTierBadge[data-tier="Diamond"],.nflAstraLabel .confidenceTierBadge[data-tier="Diamond"] {background:#1e405c;border-color:#70d3ff;color:#d3f2ff}
+.confidenceTierBadge[data-tier="Platinum"],.nflAstraLabel .confidenceTierBadge[data-tier="Platinum"] {background:#364155;border-color:#a8b6d2;color:#f0f5ff}
+.confidenceTierBadge[data-tier="Gold"],.nflAstraLabel .confidenceTierBadge[data-tier="Gold"] {background:#493913;border-color:#dcb65a;color:#ffe0a0}
+.confidenceTierBadge[data-tier="Silver"],.nflAstraLabel .confidenceTierBadge[data-tier="Silver"] {background:#35404d;border-color:#a4b5c8;color:#e1eaf4}
+.confidenceTierBadge[data-tier="Bronze"],.nflAstraLabel .confidenceTierBadge[data-tier="Bronze"] {background:#493226;border-color:#bb8d69;color:#ffd8b9}
+.confidenceSort {margin-block:10px}
+.confidenceTierRecords {margin-top:20px}
+.confidenceTierRecords h4 {margin:0 0 8px}
+.confidenceTierGrid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:10px}
+.confidenceTierRecord {min-width:0;border:1px solid #29405b;border-radius:12px;background:#0c1828;padding:12px}
+.confidenceTierRecord dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 0}
+.confidenceTierRecord dt {font-size:12px;color:#a7b8cc}
+.confidenceTierRecord dd {font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;margin:3px 0 0}
+.officialRecordCard .confidenceTierBadge {margin-left:8px;vertical-align:middle}
+@media(max-width:360px){.confidenceTierBadge,.nflAstraLabel .confidenceTierBadge{font-size:11px;padding:3px 6px}}
