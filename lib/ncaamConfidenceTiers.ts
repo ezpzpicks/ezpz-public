@@ -1,4 +1,4 @@
-import {rankLocked} from "./ncaamConfidenceRank.mjs";
+import {rankLocked,rankPending} from "./ncaamConfidenceRank.mjs";
 import type { ConfidenceRank } from "./confidenceTiers";
 
 // Work's tier overlay starts with the current NCAAM model's actual Dec. 20
@@ -16,4 +16,13 @@ export function withNcaamConfidenceRank<T extends Receipt>(receipt:T,fixtures:Fi
   const matches=fixtures.filter(f=>f.Date===receipt.date && f["Game ID"]===receipt.gameId);
   const confidenceTier=matches.length===1 ? ncaamConfidenceRank(receipt,matches[0]) : undefined;
   return confidenceTier ? {...receipt,confidenceTier} : {...receipt,confidenceTier:undefined};
+}
+
+// Only the projections response uses this distinct provisional field. Records,
+// Work receipts and Graded Plays continue to use verified locked ranks alone.
+export function withNcaamProjectionRanks<T extends Receipt>(receipt:T,fixtures:Fixture[],now:number):T & {confidenceTier?:ConfidenceRank;pendingConfidenceTier?:ConfidenceRank} {
+  const matches=fixtures.filter(f=>f.Date===receipt.date && f["Game ID"]===receipt.gameId);
+  const ranked=withNcaamConfidenceRank(receipt,fixtures);
+  const pendingConfidenceTier=matches.length===1 ? rankPending(receipt,matches[0],now) ?? undefined : undefined;
+  return {...ranked,pendingConfidenceTier};
 }

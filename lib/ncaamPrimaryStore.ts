@@ -63,6 +63,7 @@ export type SpreadView = Identity & {
   expiresAt?: number;
   sealedAt?: string;
   confidenceTier?: ConfidenceRank;
+  pendingConfidenceTier?: ConfidenceRank;
   lastSavedPreview?: boolean;
 };
 
