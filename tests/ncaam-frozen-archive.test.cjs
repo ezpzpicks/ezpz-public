@@ -193,3 +193,6 @@ test('the exact-date board API keeps the restoration separate from publication a
   assert.deepEqual(ordinaryBoard.ncaamMarket.restoredHybridGrades,[]);
   assert.deepEqual(ordinaryBoard.ncaamMarket.publicHybridGrades,published);
 });
+
+// Fixture revision regression coverage runs with the existing archive CI suite.
+require("./ncaam-fixture-recovery.test.cjs");

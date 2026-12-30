@@ -1,4 +1,5 @@
 import { finalCaptureInWindow } from "./pregameFinalWindow";
+import { fixtureMarketMatches } from "./ncaamFixtureIdentity";
 import { createHash } from "node:crypto";
 import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL } from "./ncaamConferenceHybrid";
 /** Forward-only forecasts from a captured team baseline and paired market observations. */
@@ -33,7 +34,7 @@ export function ncaamTrackingInputs(game: Row, splits: Row[], now: number): Trac
     if (primary.length !== 1 || other.length !== 1) throw new Error("Paired spread and total observations are required.");
     const [a, b] = [primary[0], other[0]];
     for (const r of [a, b]) {
-      if (r["Market Policy"] !== NCAAM_MARKET_POLICY || r.Source !== "ScoresAndOdds"
+      if (!fixtureMarketMatches(game,r) || r["Market Policy"] !== NCAAM_MARKET_POLICY || r.Source !== "ScoresAndOdds"
         || marketTime(r["Game Time"]) !== tip || ncaamTeamKey(r["Home Team"]) !== ncaamTeamKey(game["Home Team"])
         || ncaamTeamKey(r["Away Team"]) !== ncaamTeamKey(game["Away Team"])) throw new Error("Unverified market identity.");
       const t = marketTime(r["Updated At"]);

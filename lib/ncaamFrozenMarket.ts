@@ -2,6 +2,7 @@ import { finalCaptureInWindow } from "./pregameFinalWindow";
 import { ncaamDate, NCAAM_MARKET_POLICY, NCAAM_MARKET_SOURCE } from "./ncaamMarketCore";
 import { marketNumber, marketTime } from "./ncaamMarketFlow";
 import type { TursoRow } from "./tursoStore";
+import { fixtureMarketMatches } from "./ncaamFixtureIdentity";
 
 const identityFields = ["Date", "Game Key", "Game ID", "Away Team", "Home Team", "Away Team ID", "Home Team ID"] as const;
 
@@ -21,7 +22,7 @@ export function verifiedNcaamFrozenMarket(game: TursoRow, rows: TursoRow[]) {
     if (!home || !away || !over || !under || over.Side !== "Over" || under.Side !== "Under") return null;
 
     for (const row of rows) {
-      if (identityFields.some(key => row[key] !== game[key]) || marketTime(row["Game Time"]) !== tip
+      if (!fixtureMarketMatches(game,row) || identityFields.some(key => row[key] !== game[key]) || marketTime(row["Game Time"]) !== tip
         || row.Source !== NCAAM_MARKET_SOURCE || row["Source URL"] !== url || row["Market Policy"] !== NCAAM_MARKET_POLICY
         || row["Snapshot Status"] !== "FINAL_PREGAME" || row["Frozen At"] !== quoteAt || row["Updated At"] !== quoteAt
         || (row["Snapshot Time ET"] && row["Snapshot Time ET"] !== quoteAt)) return null;

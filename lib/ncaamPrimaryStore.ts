@@ -97,6 +97,7 @@ function insert(g: Row, value: Enrollment | Evaluation, guard: string) {
     AND (SELECT COUNT(*) FROM dataset_rows WHERE ${schedule})=1
     AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${schedule} AND ${exact}
       AND json_extract(payload_json,'$.Completed')='FALSE' AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED'
+      AND COALESCE(json_extract(payload_json,'$."Fixture Revision"'),'')=${q(g["Fixture Revision"]||"")}
       AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${q(value.tipoff)}))`;
 }
 const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -386,6 +387,7 @@ export async function primaryRecords(date: string) {
     const enrollment: Enrollment = JSON.parse(r.enrollment);
     if (
       enrollment.policy !== v.policy ||
+      (enrollment.fixtureRevision||"")!==(v.fixtureRevision||"") ||
       enrollment.gameId !== v.gameId ||
       enrollment.date !== v.date ||
       enrollment.homeId !== v.homeId ||

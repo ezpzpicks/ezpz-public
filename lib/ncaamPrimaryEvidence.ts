@@ -13,6 +13,7 @@ import { PRIMARY_POLICY, scoreSpread, type SpreadInputs } from "./ncaamPrimarySp
 import { readNcaamProgressivePack } from "./ncaamProgressiveConfig";
 import { NCAAM_PROGRESSIVE, scoreNcaamProgressive, ncaamVenueAdjustment, type VenueFinal } from "./ncaamProgressive";
 import type { TursoRow as Row } from "./tursoStore";
+import { FIXTURE_REVISION, fixtureMarketMatches, fixtureForecastMatches } from "./ncaamFixtureIdentity";
 
 export type Forecast = Record<string, any>;
 export type Identity = ReturnType<typeof identity>;
@@ -26,6 +27,7 @@ export function identity(g: Row, policy: string = PRIMARY_POLICY) {
     home: g["Home Team"],
     awayId: g["Away Team ID"],
     homeId: g["Home Team ID"],
+    ...(g[FIXTURE_REVISION]?{fixtureRevision:g[FIXTURE_REVISION]}:{}),
   };
 }
 export const scheduleSource = "ESPN NCAAM schedule; ScoresAndOdds market lines";
@@ -34,6 +36,7 @@ export function matches(g: Row, id: Identity) {
     (id.policy === PRIMARY_POLICY || id.policy === NCAAM_PROGRESSIVE) &&
     g.Source === scheduleSource &&
     id.date === g.Date &&
+    (id.fixtureRevision||"")===(g[FIXTURE_REVISION]||"") &&
     id.gameId === g["Game ID"] &&
     g["Game Key"] === [id.date, "ncaam", id.gameId].join("|") &&
     Date.parse(id.tipoff) === Date.parse(g["Game Time"]) &&
@@ -93,7 +96,7 @@ export function primaryInputs(
   ].map(([m, s]) => {
     const row = rows.find((r) => r.Market === m && r.Selection === s);
     check(
-      row &&
+      row && fixtureMarketMatches(g,row) &&
         row["Source URL"] === url &&
         row.Source === "ScoresAndOdds" &&
         row["Market Policy"] === NCAAM_MARKET_POLICY &&
@@ -206,7 +209,7 @@ export function evaluatePrimary(
     const at = marketTime(x.quoteAt),
       locked = marketTime(f.lockedAt);
     check(
-      base &&
+      base && fixtureForecastMatches(g,base) && fixtureForecastMatches(g,f) &&
         activation &&
         isConferenceHybridDisplay(f, g) &&
         f.home_id === id.homeId &&

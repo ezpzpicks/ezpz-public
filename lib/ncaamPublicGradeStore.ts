@@ -33,7 +33,7 @@ export function gradeInsert(full: HybridGradeCard, stage: "Sealed" | "Published"
     ? `payload_json=${payload}` : `payload_json IN (${payload},${q(JSON.stringify(full))})`;
   const active = `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='schedule'
     AND date_key=${date} AND game_key=${key} AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED'
-    AND json_extract(payload_json,'$.Completed')='FALSE' AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${q(card.tipoff)})
+    AND json_extract(payload_json,'$.Completed')='FALSE' AND COALESCE(json_extract(payload_json,'$."Fixture Revision"'),'')='' AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${q(card.tipoff)})
     AND json_extract(payload_json,'$."Away Team ID"')=${q(card.awayId)} AND json_extract(payload_json,'$."Home Team ID"')=${q(card.homeId)})`;
   const evidence = stage === "Sealed"
     ? `EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND date_key=${date} AND game_key=${key} AND selection=${id} AND snapshot_time=${q(card.lockedAt)})`
@@ -72,7 +72,7 @@ export async function advancePublicGrades(date: string, schedule: TursoRow[], fo
   }
   const due = games.filter(game => {
     const w = gradeWindow(game["Game Time"]);
-    return game.Date === date && game.Status === "STATUS_SCHEDULED" && now >= w.earliestFinal && now <= w.deadline;
+    return !game["Fixture Revision"] && game.Date === date && game.Status === "STATUS_SCHEDULED" && now >= w.earliestFinal && now <= w.deadline;
   });
   if (!due.length) return;
   const finals = await readTursoDatasetByDateKeys("NCAAM","public_split_snapshots",[date]);

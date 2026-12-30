@@ -26,7 +26,7 @@ export function ncaamScheduleRows(games: NcaamGame[], observedAt: number): Turso
     "Game Time": game.tipoff, Game: `${game.away} @ ${game.home}`, "Away Team": game.away, "Home Team": game.home,
     "Away Team ID": game.awayId, "Home Team ID": game.homeId, Status: game.status, Completed: game.completed ? "TRUE" : "FALSE",
     "Away Score": game.awayScore == null ? "" : String(game.awayScore), "Home Score": game.homeScore == null ? "" : String(game.homeScore),
-    "Neutral Site": game.neutralSite == null ? "" : String(game.neutralSite), Season: String(game.season),
+    "Neutral Site": game.neutralSite == null ? "" : String(game.neutralSite), "Venue ID":game.venueId||"", "Venue Name":game.venueName||"", "Schedule Observed At":new Date(observedAt).toISOString(), Season: String(game.season),
     "Result Updated": game.completed ? new Date(observedAt).toISOString() : "", Source: "ESPN NCAAM schedule; ScoresAndOdds market lines" }));
 }
 export async function readNcaamAnalysis(date: string): Promise<NcaamAnalysisState> {
@@ -57,7 +57,7 @@ export async function refreshNcaamPendingSchedules(date: string, now: number,
       const rows = ncaamScheduleRows(games, now).map(row => {
         const old = savedById.get(row["Game ID"]);
         return old?.Status === "STATUS_FINAL" && old.Completed === "TRUE"
-          && (row.Status !== "STATUS_FINAL" || row.Completed !== "TRUE") ? old : row;
+          && (row.Status !== "STATUS_FINAL" || row.Completed !== "TRUE") ? old : old?.["Fixture Revision"] ? {...row,"Fixture Revision":old["Fixture Revision"],"Fixture Revision At":old["Fixture Revision At"],"Venue ID":row["Venue ID"]||old["Venue ID"],"Venue Name":row["Venue Name"]||old["Venue Name"],"Neutral Site":row["Neutral Site"]||old["Neutral Site"]}:row;
       });
       const refreshed = new Set(rows.map(row => row["Game ID"]));
       const missingPending = saved.some(row => !/FINAL|CANCEL|POSTPON/i.test(row.Status) && !refreshed.has(row["Game ID"]));

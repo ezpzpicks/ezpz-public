@@ -3,6 +3,7 @@ import type { ScoresAndOddsMarketSplit } from "./scoresAndOddsBettingSplits";
 import type { TursoRow } from "./tursoStore";
 import { ncaamDivisionOneMatchup } from "./ncaamDivisionOne";
 import { ncaamMatchupGrade } from "./ncaamMatchupGrades";
+import { FIXTURE_REVISION, REVISION_AT } from "./ncaamFixtureIdentity";
 
 export const NCAAM_MARKET_POLICY = "ncaam-scoresandodds-2026-11-01-v1";
 export const NCAAM_MARKET_SOURCE = "ScoresAndOdds";
@@ -11,7 +12,7 @@ export type NcaamGame = {
   conferenceEvidence?: ConferenceEvidence;
   gameId: string; date: string; tipoff: string; away: string; home: string;
   awayId: string; homeId: string; status: string; completed: boolean;
-  awayScore: number | null; homeScore: number | null; neutralSite: boolean | null; season: number; aliases: { away: string[]; home: string[] };
+  awayScore: number | null; homeScore: number | null; neutralSite: boolean | null; venueId?: string; venueName?: string; season: number; aliases: { away: string[]; home: string[] };
 };
 export const ncaamDate = (now = Date.now()) => new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
@@ -53,6 +54,7 @@ export function normalizeNcaamSlate(payload: any, date: string): NcaamGame[] {
       awayId: String(away.team.id), homeId: String(home.team.id),
       status: competition.timeValid !== true && event.timeValid !== true ? "UNKNOWN_TIME" : status.name,
       completed, awayScore: aScore, homeScore: hScore, neutralSite: typeof competition.neutralSite === "boolean" ? competition.neutralSite : null, season: Number(event.season.year),
+      venueId: String(competition.venue?.id || ""), venueName: String(competition.venue?.fullName || ""),
       aliases: { away: aliases(away.team), home: aliases(home.team) } });
   }
   if (new Set(games.map(g => g.gameId)).size !== games.length) throw new Error("Duplicate NCAAM games.");
@@ -105,8 +107,8 @@ export function bindNcaamSplits(splits: ScoresAndOddsMarketSplit[], games: Ncaam
 
 import { finalCaptureInWindow } from "./pregameFinalWindow";
 
-export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), diagnostics?: {gameKeys: Set<string>; errors: string[]}, earlyReady?:ReadonlySet<string>) {
-  if (!diagnostics) return advanceNcaamMarketRows(incoming, previous, now, earlyReady);
+export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), diagnostics?: {gameKeys: Set<string>; errors: string[]}, earlyReady?:ReadonlySet<string>, revisionSeeds:ReadonlySet<string>=new Set()) {
+  if (!diagnostics) return advanceNcaamMarketRows(incoming, previous, now, earlyReady,revisionSeeds);
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   for (const key of new Set([...incoming, ...previous].map(row=>row["Game Key"]))) {
     try {
@@ -118,7 +120,7 @@ export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], 
         if (row["Details JSON"] && !Array.isArray(JSON.parse(row["Details JSON"]).movementHistory))
           throw Error("NCAAM movement history is malformed.");
       }
-      const updated = advanceNcaamMarketRows(group, old, now, earlyReady);
+      const updated = advanceNcaamMarketRows(group, old, now, earlyReady,revisionSeeds);
       latest.push(...updated.latest); history.push(...updated.history); finals.push(...updated.finals);
     } catch (error) {
       diagnostics.gameKeys.add(key);
@@ -128,15 +130,21 @@ export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], 
   return {latest, history, finals};
 }
 
-function advanceNcaamMarketRows(incoming: TursoRow[], previous: TursoRow[], now: number, earlyReady?:ReadonlySet<string>) {
+function advanceNcaamMarketRows(incoming: TursoRow[], previous: TursoRow[], now: number, earlyReady?:ReadonlySet<string>,revisionSeeds:ReadonlySet<string>=new Set()) {
   const prior = new Map(previous.map(row => [ncaamRowKey(row), row]));
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   for (const row of incoming) {
     const old = prior.get(ncaamRowKey(row));
-    if (old?.["Snapshot Status"] === "FINAL_PREGAME") continue;
+    // Only a verified archived generation can supply historical movement to a
+    // different fixture. Its old freeze never becomes the new quote.
+    const revised=Boolean(row[FIXTURE_REVISION]);
+    const seed=revised && revisionSeeds.has(row["Game Key"]) && old?.[FIXTURE_REVISION]!==row[FIXTURE_REVISION];
+    if (old?.["Snapshot Status"] === "FINAL_PREGAME" && !seed) continue;
+    if (revised && Date.parse(row[REVISION_AT])>now) continue;
     const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
     if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
-    const status = (lead <= 20 || (earlyReady?.has(row["Game Key"]) && finalCaptureInWindow(Date.parse(row["Game Time"]),now))) ? "FINAL_PREGAME" : "LIVE";
+    const finalReady=earlyReady?.has(row["Game Key"]) && finalCaptureInWindow(Date.parse(row["Game Time"]),now);
+    const status = (revised ? finalReady : lead <= 20 || finalReady) ? "FINAL_PREGAME" : "LIVE";
     let points: any[] = [];
     if (old?.["Details JSON"]) {
       const parsed = JSON.parse(old["Details JSON"]);
