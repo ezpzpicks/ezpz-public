@@ -124,3 +124,12 @@ test('NCAAM confidence records are separate from existing graded record and show
   assert.equal(sorted.at(-1).tier,'Bronze');
   assert(compareConfidenceRank(undefined,sorted[0])>0);
 });
+
+test('tiered NCAAM record displays tier instead of letter; untiered records retain letter',()=>{
+ const rank={tier:'Silver',level:4,pointScore:.34,probability:.535,id:'1',market:'S',line:8.5,side:'Away',letter:'B'};
+ const rows=[{id:'1',date:'2026-12-30',selection:'Richmond +8.5',market:'Spread',grade:'B',confidenceTier:rank,result:'W'},
+  {id:'2',date:'2026-12-19',selection:'Historical play',market:'Spread',grade:'A',result:'W'}];
+ const h=render(LeagueResults,{rows,empty:'No plays',standard:true});
+ assert.match(h,/🥈 Silver/);assert.doesNotMatch(h,/Spread · B/);
+ assert.match(h,/Spread · A/);assert.equal(rows[0].grade,'B');
+});

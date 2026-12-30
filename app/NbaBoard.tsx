@@ -106,13 +106,14 @@ function GameScore({ game }: { game?: Row }) {
 }
 function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boolean}) {
   const item=primaryCompact(v,graded), e=v.evaluation, s=e?.score;
-  const status=graded && v.grade==="Primary" ? (s?.letter ? "Graded Play · "+s.letter : "Graded Play") : s?.combinedHome === null ? undefined : item.grade;
+  const visibleTier=graded && v.state==="Locked" ? v.confidenceTier?.tier : undefined;
+  const status=graded && v.grade==="Primary" ? (!visibleTier && s?.letter ? "Graded Play · "+s.letter : "Graded Play") : s?.combinedHome === null ? undefined : item.grade;
   const side=(p:number)=> (p>.5?v.home:p<.5?v.away:"Even")+" "+(100*Math.max(p,1-p)).toFixed(2)+"%";
   return <section className="nbaMarketCard" aria-label={graded?"Spread grade":"Spread forecast"}>
     <div className="nbaMarketHeading">
       <h4>Spread</h4>
       {status && <span className="nbaGrade" data-grade={graded ? v.grade : undefined}>{status}</span>}
-      {graded && <ConfidenceTierBadge tier={v.state==="Locked" ? v.confidenceTier?.tier : undefined}/>}
+      <ConfidenceTierBadge tier={visibleTier}/>
     </div>
     {graded && <strong className="nbaSelection">{item.selection}</strong>}
     {e && s && <>
@@ -387,7 +388,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
         <h3><MatchupWithLogos sport="NCAAM" game={card.away+" @ "+card.home} /></h3>
         <p className="nbaMeta">Tip {time(card.tipoff)} · Locked {time(card.sealedAt)}</p>
         <section className="nbaMarketCard" aria-label="Total grade">
-          <div className="nbaMarketHeading"><h4>Total</h4><span className="astraPrimaryBadge" data-grade={card.grade}>Graded Play · {card.grade}</span><ConfidenceTierBadge tier={card.confidenceTier?.tier}/></div>
+          <div className="nbaMarketHeading"><h4>Total</h4><span className="astraPrimaryBadge" data-grade={card.grade}>Graded Play{!card.confidenceTier && " · "+card.grade}</span><ConfidenceTierBadge tier={card.confidenceTier?.tier}/></div>
           <strong className="nbaSelection">{ncaamTotalLabel(card)}</strong>
           <p className="nbaSmall">{Math.abs(card.edge).toFixed(1)} pt edge · Cover Probability: {(100*card.probability).toFixed(1)}%</p>
           <p className="nbaSmall">{card.result==="Pending" ? "Awaiting final" : {W:"Win",L:"Loss",P:"Push"}[card.result]}</p>

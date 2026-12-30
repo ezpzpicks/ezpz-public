@@ -26,7 +26,7 @@ export function LeagueResults({rows,empty,standard=false}:{rows:ResultRow[];empt
     {!rows.length ? <p className="currentRecordNote">{empty}</p> : <details className="officialHistory"><summary>Results ({results.length})</summary>
       {[...results].sort((a,b)=>b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map(r=>
         <article className="officialRecordCard" key={r.id}>
-          <div><strong>{r.selection}</strong>{r.confidenceTier && <ConfidenceTierBadge tier={r.confidenceTier.tier}/>}<p>{r.date} · {[r.game,r.market,r.grade,r.basis].filter(Boolean).join(" · ")}</p></div>
+          <div><strong>{r.selection}</strong>{r.confidenceTier && <ConfidenceTierBadge tier={r.confidenceTier.tier}/>}<p>{r.date} · {[r.game,r.market,r.confidenceTier ? undefined : r.grade,r.basis].filter(Boolean).join(" · ")}</p></div>
           <div className="officialRecordOutcome"><span className="officialResult" data-result={r.outcome==="Pending"?"PENDING":r.outcome}>{label[r.outcome]}</span>{(() => {const v=performanceUnit(r,standard);return v.units===null?null:<small>{v.estimated?"Est. ":""}{v.units>0?"+":""}{v.units.toFixed(2)}u</small>})()}</div>
         </article>)}
     </details>}
