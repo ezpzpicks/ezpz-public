@@ -1036,10 +1036,14 @@ test('new totals flow locks from exact collector evidence, stays separate from s
   const html=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Board,{tab:"Today’s Model Plays",data:board.ncaamMarket}));
   assert.match(html,/aria-label="Total grade"/);
   assert.match(html,/Cover Probability: 57\.9%/);
-  assert.match(html,/Graded Play · A/);
+  assert.match(html,/Graded Play<\/span>/);
+  assert.match(html,/💎 Diamond/);
+  assert.doesNotMatch(html,/Graded Play · A/);
   const projections=require('react-dom/server').renderToStaticMarkup(require('react').createElement(Board,{tab:"Full Slate",data:board.ncaamMarket}));
   assert.match(projections,/aria-label="Total projection"/);
-  assert.match(projections,/Graded Play · A/);
+  assert.match(projections,/Graded Play<\/span>/);
+  assert.match(projections,/💎 Diamond/);
+  assert.doesNotMatch(projections,/Graded Play · A/);
   assert.match(projections,/Cover Probability: 57\.9%/);
   settle(89,111);
   await research.advanceNcaamTotalsResearch(require('../lib/ncaamMarketCore.ts').ncaamDate(Date.now()),[],[],new Map(),activation,new Map());
@@ -1265,6 +1269,16 @@ test('verified revised fixture re-enrolls and locks both markets from a new base
   const board=(await request('sport-public-data',g.Date)).ncaamMarket;
   assert.deepEqual(board.primarySpreads[0].confidenceTier,records[0].confidenceTier);
   assert.deepEqual(board.totalGrades[0].confidenceTier,totals[0].confidenceTier);
+  const Board=require('../app/NbaBoard.tsx').default;
+  const React=require('react'), {renderToStaticMarkup}=require('react-dom/server');
+  for(const tab of ["Full Slate","Today’s Model Plays"]){
+    const html=renderToStaticMarkup(React.createElement(Board,{tab,data:board}));
+    assert.match(html,/Graded Play<\/span>/);
+    assert.match(html,/confidenceTierBadge/);
+    assert.doesNotMatch(html,/Graded Play · [AB]/);
+  }
+  assert.equal(board.primarySpreads[0].evaluation.score.letter,records[0].grade);
+  assert.equal(board.totalGrades[0].grade,totals[0].grade);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM ncaam_totals_forward_decisions').get().n,1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM ncaam_fixture_revisions_v1 WHERE old_schedule LIKE ?").get('%'+oldSchedule['Game Time']+'%').n,1);
   // Two otherwise matching saved receipts cannot produce a confident rank.
@@ -1342,7 +1356,9 @@ test('actual Richmond preview renders a provisional tier badge, never a locked g
  const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
  const render=(game,primary)=>renderToStaticMarkup(React.createElement(Matchup,{game,primary}));
  const html=render(g,preview);
- assert.match(html,/Pending · B/);
+ assert.match(html,/Pending<\/span>/);
+ assert.doesNotMatch(html,/Pending · B/);
+ assert.match(render(g,{...preview,pendingConfidenceTier:undefined}),/Pending · B/);
  assert.match(html,/data-provisional="true"[^>]*>🥈 Silver/);
  assert.match(html,/8\.5/);
  assert.doesNotMatch(html,/Graded Play/);
