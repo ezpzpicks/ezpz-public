@@ -75,12 +75,12 @@ async function nflRecords(today:string,now:number) {
 }
 
 async function collegeRecords(date:string,now:number) {
-  const [spreads,totals]=await Promise.all([primaryRecords(date),readPublicNcaamTotals(date,false,now)]);
+  const [spreads,totals]=await Promise.all([primaryRecords(date),readPublicNcaamTotals(date,false,now,true)]);
   return [
     ...spreads.filter(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && r.date>="2026-12-13")
-      .map(r=>({id:`${r.date}|${r.gameId}|Spread`,date:r.date,market:"Spread",grade:r.grade,selection:`${r.selection} ${r.line>0?"+":""}${r.line}`,result:r.result})),
+      .map(r=>({id:`${r.date}|${r.gameId}|Spread`,date:r.date,market:"Spread",grade:r.grade,selection:`${r.selection} ${r.line>0?"+":""}${r.line}`,result:r.result, ...(r.confidenceTier ? {confidenceTier:r.confidenceTier} : {})})),
     ...totals.map(r=>({id:`${r.date}|${r.gameId}|Total`,date:r.date,game:`${r.away} @ ${r.home}`,market:"Total",grade:r.grade,
-      selection:ncaamTotalLabel(r),result:r.result})),
+      selection:ncaamTotalLabel(r),result:r.result,...(r.confidenceTier ? {confidenceTier:r.confidenceTier} : {})})),
   ];
 }
 

@@ -1,10 +1,12 @@
 "use client";
+import ConfidenceTierBadge from "./ConfidenceTierBadge";
+import { confidenceTiers, type ConfidenceRank } from "../lib/confidenceTiers";
 import { useEffect, useState, type ReactNode } from "react";
 import { summarizePerformance, performanceUnit } from "../lib/recordPerformance";
 import { recordResult } from "../lib/currentRecordEra";
 import { lateWorkDate, lateWorkRecordRows, type LateResult } from "../lib/nflLateWorkProps";
 
-type ResultRow = {id:string;date:string;game?:string;selection:string;market:string;grade?:string;result:string;basis?:string;odds?:number|null;netUnits?:number|null};
+type ResultRow = {id:string;date:string;game?:string;selection:string;market:string;grade?:string;result:string;basis?:string;odds?:number|null;netUnits?:number|null;confidenceTier?:ConfidenceRank};
 
 export function LeagueResults({rows,empty,standard=false}:{rows:ResultRow[];empty:string;standard?:boolean}) {
   const results=rows.map(row=>({...row,outcome:recordResult(row.result)}));
@@ -24,11 +26,33 @@ export function LeagueResults({rows,empty,standard=false}:{rows:ResultRow[];empt
     {!rows.length ? <p className="currentRecordNote">{empty}</p> : <details className="officialHistory"><summary>Results ({results.length})</summary>
       {[...results].sort((a,b)=>b.date.localeCompare(a.date) || a.id.localeCompare(b.id)).map(r=>
         <article className="officialRecordCard" key={r.id}>
-          <div><strong>{r.selection}</strong><p>{r.date} · {[r.game,r.market,r.grade,r.basis].filter(Boolean).join(" · ")}</p></div>
+          <div><strong>{r.selection}</strong>{r.confidenceTier && <ConfidenceTierBadge tier={r.confidenceTier.tier}/>}<p>{r.date} · {[r.game,r.market,r.grade,r.basis].filter(Boolean).join(" · ")}</p></div>
           <div className="officialRecordOutcome"><span className="officialResult" data-result={r.outcome==="Pending"?"PENDING":r.outcome}>{label[r.outcome]}</span>{(() => {const v=performanceUnit(r,standard);return v.units===null?null:<small>{v.estimated?"Est. ":""}{v.units>0?"+":""}{v.units.toFixed(2)}u</small>})()}</div>
         </article>)}
     </details>}
   </>;
+}
+
+export function ConfidenceTierRecords({rows}:{rows:ResultRow[]}) {
+  const eligible = rows.filter(r=>r.confidenceTier);
+  const pct=(value:number|null,signed=false)=>value===null?"N/A":(signed && value>=0?"+":"")+value.toFixed(1)+"%";
+  return <section className="confidenceTierRecords" aria-label="Graded Plays by confidence tier">
+    <h4>Confidence tier records</h4>
+    <p className="currentRecordNote">Current NCAAM model from Dec. 20. Historical tiers are derived from verified pregame locks. One unit risk at simulated −110; pending results are excluded from ROI.</p>
+    <div className="confidenceTierGrid">{confidenceTiers.map(({tier})=>{
+      const group=eligible.filter(r=>r.confidenceTier?.tier===tier);
+      const s=summarizePerformance(group.map(r=>({outcome:recordResult(r.result)})),true);
+      return <article className="confidenceTierRecord" key={tier} aria-label={tier+" tier record"}>
+        <ConfidenceTierBadge tier={tier}/>
+        <dl><div><dt>Record</dt><dd>{s.wins}–{s.losses}–{s.pushes}</dd></div>
+        <div><dt>Win rate</dt><dd>{pct(s.winPct)}</dd></div>
+        <div><dt>Units</dt><dd>{s.units>=0?"+":""}{s.units.toFixed(2)}u</dd></div>
+        <div><dt>ROI</dt><dd>{pct(s.roi,true)}</dd></div>
+        <div><dt>Pending</dt><dd>{s.pending}</dd></div></dl>
+      </article>;
+    })}</div>
+    {!eligible.length && <p className="currentRecordNote">No verified tiered grades yet.</p>}
+  </section>;
 }
 
 function RecordsList({sport,type,empty}:{sport:string;type:"grades"|"props";empty:string}) {
@@ -49,7 +73,7 @@ function RecordsList({sport,type,empty}:{sport:string;type:"grades"|"props";empt
   if(!supported)return <p className="currentRecordNote">No Work player props for {sport}.</p>;
   if(error)return <p className="currentRecordNote" role="alert">Results unavailable. <button type="button" onClick={()=>retry(n=>n+1)}>Try again</button></p>;
   if(!rows)return <p className="currentRecordNote" role="status">Loading results…</p>;
-  return <LeagueResults rows={rows} empty={empty} standard={type==="grades"}/>;
+  return <><LeagueResults rows={rows} empty={empty} standard={type==="grades"}/>{sport==="NCAAM" && type==="grades" && <ConfidenceTierRecords rows={rows}/>}</>;
 }
 
 function LateWorkPropRecords() {

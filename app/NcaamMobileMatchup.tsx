@@ -1,4 +1,5 @@
 "use client";
+import ConfidenceTierBadge from "./ConfidenceTierBadge";
 import { ncaamTotalLabel, ncaamTotalMatches, type NcaamTotalCard } from "../lib/ncaamTotalsPublic";
 import type { ncaamLineFallbackView } from "../lib/ncaamLineFallbackView";
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
@@ -32,7 +33,7 @@ export default function NcaamMobileMatchup({ fallback, game, forecast, primary, 
  }) : (["Spread","Total"] as const).flatMap(name => fallback[name]
    ? [{name,selection:fallback[name]!.selection,detail:fallback[name]!.detail}] : [])) : rows;
  const totalRow:CompactMarket|undefined=lockedTotal ? {name:"Total",selection:ncaamTotalLabel(lockedTotal),
-   astraLetter:lockedTotal.grade,detail:`${Math.abs(lockedTotal.edge).toFixed(1)} pt edge`,
+   astraLetter:lockedTotal.grade,confidenceTier:lockedTotal.confidenceTier?.tier,detail:`${Math.abs(lockedTotal.edge).toFixed(1)} pt edge`,
    probabilityText:`Cover Probability: ${(100*lockedTotal.probability).toFixed(1)}%`} : undefined;
  const compactRows=totalRow ? [...visibleRows.filter(r=>r.name!=="Total"),totalRow] : visibleRows;
  const stamp = Date.parse(game["Game Time"]);
@@ -104,7 +105,7 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
     </div>)}
     <div className="nflAstraMarkets">
       <section aria-label="Spread projection">
-        <div className="nflAstraLabel">Spread{(spread.astraPrimary || pendingPrimary) && <span className="astraPrimaryBadge">{pendingPrimary ? "Pending" : "Graded Play"}{implied?.letter ? " · "+implied.letter : ""}</span>}</div>
+        <div className="nflAstraLabel">Spread{(spread.astraPrimary || pendingPrimary) && <span className="astraPrimaryBadge">{pendingPrimary ? "Pending" : "Graded Play"}{implied?.letter ? " · "+implied.letter : ""}</span>}{spread.astraPrimary && view.state==="Locked" && <ConfidenceTierBadge tier={view.confidenceTier?.tier}/>}</div>
         <strong title={spreadQuote?.selection ?? spread.selection} aria-label={spreadQuote?.selection ?? spread.selection}>
           {side === "Away" || side === "Home"
             ? <NcaamSpreadLabel teamId={game[side+" Team ID"]} team={game[side+" Team"]} selection={spread.selection} />
@@ -119,7 +120,7 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
         {implied?.combinedHome === null && <div>{spread.grade}</div>}
       </section>
       <section aria-label="Total projection">
-        <div className="nflAstraLabel">Total{lockedTotal && <span className="astraPrimaryBadge">Graded Play · {lockedTotal.grade}</span>}</div>
+        <div className="nflAstraLabel">Total{lockedTotal && <span className="astraPrimaryBadge">Graded Play · {lockedTotal.grade}</span>}<ConfidenceTierBadge tier={lockedTotal?.confidenceTier?.tier}/></div>
         <strong>{totalQuote?.selection ?? (totalPick || "Unavailable")}</strong>
         {totalQuote ? (totalQuote.detail && <div>{totalQuote.detail}</div>)
           : totalEdge != null && <div>{Math.abs(totalEdge).toFixed(1)} pt edge</div>}

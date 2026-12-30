@@ -8,6 +8,7 @@ for (const ext of ['.ts', '.tsx'])
   require.extensions[ext] = (m, f) =>
     m._compile(
       ts.transpileModule(fs.readFileSync(f, 'utf8'), {
+        fileName:f,
         compilerOptions: {
           module: ts.ModuleKind.CommonJS,
           target: ts.ScriptTarget.ES2022,
@@ -988,7 +989,10 @@ test('new totals flow locks from exact collector evidence, stays separate from s
   assert.equal(spreadAfter[0].evaluation.score.line,spreadBefore[0].evaluation.score.line);
   stubOtherSurfaces(t);
   const board=await request('sport-public-data',g.Date);
-  assert.deepEqual(board.ncaamMarket.totalGrades,[total]);
+  const tieredTotal=board.ncaamMarket.totalGrades[0];
+  const {confidenceTier,...nativeTotal}=tieredTotal;
+  assert.deepEqual(nativeTotal,total);
+  assert.deepEqual(confidenceTier,require('../lib/ncaamConfidenceRank.mjs').rankLocked(total,g));
   const compact=await workRequest('sport-public-data',g.Date,[g["Game ID"]]);
   assert.equal(compact.status,200);
   assert.equal(compact.data.games[0].total.state,'qualified');
@@ -1242,7 +1246,35 @@ test('verified revised fixture re-enrolls and locks both markets from a new base
   assert.equal(compact.data.games[0].total.state,'qualified',JSON.stringify(compact.data.games[0]));
   assert.equal(Date.parse(compact.data.games[0].spread.receipt.evaluation.quoteAt),newAt);
   assert.equal(Date.parse(compact.data.games[0].total.receipt.quoteAt),newAt);
-  assert.equal((await store.primaryRecords(g.Date)).length,1);
+  const records=await store.primaryRecords(g.Date);
+  assert.equal(records.length,1);
+  assert.ok(records[0].confidenceTier,JSON.stringify(records[0]));
+  const overlay=require('../lib/ncaamConfidenceRank.mjs');
+  assert.deepEqual(records[0].confidenceTier,overlay.rankLocked(compact.data.games[0].spread.receipt,g));
+  const totalReceipt=compact.data.games[0].total.receipt;
+  const totals=await require('../lib/ncaamTotalsResearchStore.ts').readPublicNcaamTotals(g.Date,true,Date.now(),true);
+  assert.equal(totals.length,1);
+  assert.deepEqual(totals[0].confidenceTier,overlay.rankLocked(totalReceipt,g));
+  const response=await require('../app/api/current-graded-records/route.ts').GET(new NextRequest('https://example.com/api/current-graded-records?sport=NCAAM'));
+  const recordRows=(await response.json()).rows;
+  assert.equal(response.status,200);
+  assert.equal(recordRows.length,2);
+  assert.deepEqual(recordRows.find(r=>r.market==='Spread').confidenceTier,records[0].confidenceTier);
+  assert.deepEqual(recordRows.find(r=>r.market==='Total').confidenceTier,totals[0].confidenceTier);
+  stubOtherSurfaces(t);
+  const board=(await request('sport-public-data',g.Date)).ncaamMarket;
+  assert.deepEqual(board.primarySpreads[0].confidenceTier,records[0].confidenceTier);
+  assert.deepEqual(board.totalGrades[0].confidenceTier,totals[0].confidenceTier);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM ncaam_totals_forward_decisions').get().n,1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM ncaam_fixture_revisions_v1 WHERE old_schedule LIKE ?").get('%'+oldSchedule['Game Time']+'%').n,1);
+  // Two otherwise matching saved receipts cannot produce a confident rank.
+  db.prepare(`INSERT INTO dataset_rows(sport,dataset,row_index,payload_json,date_key,game_key,game,market,selection,result,source_hash,snapshot_time,imported_at)
+    SELECT sport,dataset,(SELECT MAX(row_index)+1 FROM dataset_rows WHERE dataset=?),payload_json,date_key,game_key,game,market,selection,result,source_hash,snapshot_time,imported_at
+    FROM dataset_rows WHERE dataset=? AND market='Locked'`).run(store.primaryDataset,store.primaryDataset);
+  const ambiguous=await store.primaryRecords(g.Date);
+  assert.equal(ambiguous.length,1);
+  assert.equal(ambiguous[0].confidenceTier,undefined);
+  const duplicate=(await request('sport-public-data',g.Date)).ncaamMarket.primarySpreads[0];
+  assert.equal(duplicate.confidenceTier,undefined);
+  assert.equal(duplicate.state,'Unavailable');
 });

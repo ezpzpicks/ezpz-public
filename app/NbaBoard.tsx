@@ -1,5 +1,7 @@
 "use client";
 
+import ConfidenceTierBadge from "./ConfidenceTierBadge";
+import {compareConfidenceRank, type ConfidenceRank} from "../lib/confidenceTiers";
 import CoverProbability from "./CoverProbability";
 import { completedBasketballProjection, missingPregameAdjustment, pregameAdjustmentLabel } from "../lib/completedProjectionDisplay";
 import { formatFullSlateDate } from "../lib/fullSlateDate";
@@ -110,6 +112,7 @@ function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boo
     <div className="nbaMarketHeading">
       <h4>Spread</h4>
       {status && <span className="nbaGrade" data-grade={graded ? v.grade : undefined}>{status}</span>}
+      {graded && <ConfidenceTierBadge tier={v.state==="Locked" ? v.confidenceTier?.tier : undefined}/>}
     </div>
     {graded && <strong className="nbaSelection">{item.selection}</strong>}
     {e && s && <>
@@ -361,10 +364,19 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
   const lineModel = sport === "NBA" && (data.progressiveActive || data.forecasts.some(f => f.lineModel));
   const totals = sport==="NCAAM" ? (data.totalGrades || []).filter(c=>c.date===data.date &&
     data.games.filter(g=>ncaamTotalMatches(c,g)).length===1) : [];
-  const cards = [...primary, ...totals, ...listed].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
+  const [sort,setSort]=useState<"time"|"tier">("time");
+  const rank=(card:typeof primary[number] | typeof totals[number] | typeof listed[number]):ConfidenceRank|undefined =>
+    "confidenceTier" in card ? card.confidenceTier : undefined;
+  const cards = [...primary, ...totals, ...listed].sort((a,b)=>
+    (sport==="NCAAM" && sort==="tier" ? compareConfidenceRank(rank(a),rank(b)) : 0) ||
+    Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
   return <section className="nbaBoard" aria-label={sport+" Graded Plays"}>
     <div className="nbaIntro">
       <h2>{sport} Graded Plays</h2>
+      {sport === "NCAAM" && <div className="nbaControls confidenceSort" role="group" aria-label="Sort graded plays">
+        <button type="button" aria-pressed={sort==="time"} onClick={()=>setSort("time")}>Sort by time</button>
+        <button type="button" aria-pressed={sort==="tier"} onClick={()=>setSort("tier")}>Sort by tier</button>
+      </div>}
       {sport === "NCAAM"
         ? <p>{data.totalsProgressiveActive ? "Totals qualify at B or higher with market confirmation. " : "Current NCAAM grades cover spreads only. "}{enrolled.some(v=>v.policy==="ncaam-progressive-v2") ? " Spread grades require Model 1 above the −110 break-even probability and more money than bets on that side." : enrolled.length > 0 ? " A spread earns the Graded Play label when both models favor the same side at 55% or higher and that side has less than 50% of spread dollars." : ""}</p>
         : lineModel ? <p>Progressive NBA model · Spreads and totals qualify at 55% or higher when the estimate also beats the price. Pending plays can change before lock.</p>
@@ -375,7 +387,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
         <h3><MatchupWithLogos sport="NCAAM" game={card.away+" @ "+card.home} /></h3>
         <p className="nbaMeta">Tip {time(card.tipoff)} · Locked {time(card.sealedAt)}</p>
         <section className="nbaMarketCard" aria-label="Total grade">
-          <div className="nbaMarketHeading"><h4>Total</h4><span className="astraPrimaryBadge" data-grade={card.grade}>Graded Play · {card.grade}</span></div>
+          <div className="nbaMarketHeading"><h4>Total</h4><span className="astraPrimaryBadge" data-grade={card.grade}>Graded Play · {card.grade}</span><ConfidenceTierBadge tier={card.confidenceTier?.tier}/></div>
           <strong className="nbaSelection">{ncaamTotalLabel(card)}</strong>
           <p className="nbaSmall">{Math.abs(card.edge).toFixed(1)} pt edge · Cover Probability: {(100*card.probability).toFixed(1)}%</p>
           <p className="nbaSmall">{card.result==="Pending" ? "Awaiting final" : {W:"Win",L:"Loss",P:"Push"}[card.result]}</p>

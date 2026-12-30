@@ -1,3 +1,4 @@
+import { withNcaamConfidenceRank } from "./ncaamConfidenceTiers";
 import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
 import { gunzipSync } from "node:zlib";
 import { createTotalsScorer, grade, venueFor, VERSION, type TotalDecision, type TotalWeights } from "./ncaamTotalsResearch.mjs";
@@ -230,7 +231,7 @@ export function publicTotalsReceipt(row:Row, g:Row, now:number):NcaamTotalCard[]
     return ncaamTotalMatches(card,g) ? [card] : [];
   } catch { return []; }
 }
-export async function readPublicNcaamTotals(date:string, onlyDate:boolean, now=Date.now()):Promise<NcaamTotalCard[]> {
+export async function readPublicNcaamTotals(date:string, onlyDate:boolean, now=Date.now(), includeConfidenceTier=false):Promise<NcaamTotalCard[]> {
   if (!ncaamTotalsPublicActive(date) || !/^20\d{2}-\d{2}-\d{2}$/.test(date)) return [];
   const filter=onlyDate?"=":"<=";
   try {
@@ -242,7 +243,7 @@ export async function readPublicNcaamTotals(date:string, onlyDate:boolean, now=D
        WHERE d.version=${q(VERSION)} AND d.state='track' AND d.slate_date${filter}${q(date)}
        AND (SELECT COUNT(*) FROM dataset_rows c WHERE c.sport=s.sport AND c.dataset=s.dataset
        AND c.date_key=s.date_key AND c.game_key=s.game_key)=1 ORDER BY d.tip,d.game_id`]);
-    return rows.flatMap(r=>{try {return publicTotalsReceipt(r,JSON.parse(r.schedule),now);} catch {return [];}});
+    return rows.flatMap(r=>{try {const fixture=JSON.parse(r.schedule);const receipts=publicTotalsReceipt(r,fixture,now);return includeConfidenceTier ? receipts.map(card=>withNcaamConfidenceRank(card,[fixture])) : receipts;} catch {return [];}});
   } catch (e) {
     // A first read may precede the first configured collector. Spread rendering is independent.
     if (!/no such table/i.test(String(e))) console.warn("[ncaam-totals] Grade read unavailable");

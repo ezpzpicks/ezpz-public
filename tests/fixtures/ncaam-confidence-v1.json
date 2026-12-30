@@ -1,0 +1,1605 @@
+{
+  "dates": [
+    {
+      "date": "2026-12-20",
+      "rows": [
+        {
+          "fixture": {
+            "Game ID": "401917582",
+            "Game Time": "2026-12-21T00:00Z",
+            "Home Team": "Arizona State Sun Devils",
+            "Away Team": "San Diego Toreros",
+            "Home Team ID": "9",
+            "Away Team ID": "301",
+            "Date": "2026-12-20"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-20",
+            "gameId": "401917582",
+            "tipoff": "2026-12-21T00:00Z",
+            "away": "San Diego Toreros",
+            "home": "Arizona State Sun Devils",
+            "awayId": "301",
+            "homeId": "9",
+            "sealedAt": "2026-12-20T23:40:27.371Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401917582",
+              "tipoff": "2026-12-21T00:00Z",
+              "quoteAt": "2026-12-20T23:40:24.238Z",
+              "lockedAt": "2026-12-20T23:40:24.238Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Away",
+                "marketHome": 0.46818509124622154,
+                "money": 51,
+                "tickets": 36,
+                "homeLine": -13.5,
+                "line": 13.5,
+                "letter": "B"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-21",
+      "rows": [
+        {
+          "fixture": {
+            "Game ID": "401920408",
+            "Game Time": "2026-12-21T23:00Z",
+            "Home Team": "Virginia Tech Hokies",
+            "Away Team": "VMI Keydets",
+            "Home Team ID": "259",
+            "Away Team ID": "2678",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401920408",
+            "tipoff": "2026-12-21T23:00Z",
+            "away": "VMI Keydets",
+            "home": "Virginia Tech Hokies",
+            "awayId": "2678",
+            "homeId": "259",
+            "sealedAt": "2026-12-21T22:40:42.880Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401920408",
+              "tipoff": "2026-12-21T23:00Z",
+              "quoteAt": "2026-12-21T22:40:28.812Z",
+              "lockedAt": "2026-12-21T22:40:28.812Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5364370454925425,
+                "money": 21,
+                "tickets": 15,
+                "homeLine": -27.5,
+                "line": -27.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401920347",
+            "Game Time": "2026-12-21T23:00Z",
+            "Home Team": "Purdue Boilermakers",
+            "Away Team": "California Baptist Lancers",
+            "Home Team ID": "2509",
+            "Away Team ID": "2856",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401920347",
+            "tipoff": "2026-12-21T23:00Z",
+            "away": "California Baptist Lancers",
+            "home": "Purdue Boilermakers",
+            "awayId": "2856",
+            "homeId": "2509",
+            "sealedAt": "2026-12-21T22:40:42.903Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401920347",
+              "tipoff": "2026-12-21T23:00Z",
+              "quoteAt": "2026-12-21T22:40:28.812Z",
+              "lockedAt": "2026-12-21T22:40:28.812Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5480045912533335,
+                "money": 59,
+                "tickets": 17,
+                "homeLine": -22.5,
+                "line": -22.5,
+                "letter": "B+"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909781",
+            "Game Time": "2026-12-21T23:00Z",
+            "Home Team": "Iowa State Cyclones",
+            "Away Team": "Northern Arizona Lumberjacks",
+            "Home Team ID": "66",
+            "Away Team ID": "2464",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401909781",
+            "tipoff": "2026-12-21T23:00Z",
+            "away": "Northern Arizona Lumberjacks",
+            "home": "Iowa State Cyclones",
+            "awayId": "2464",
+            "homeId": "66",
+            "sealedAt": "2026-12-21T22:40:42.909Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909781",
+              "tipoff": "2026-12-21T23:00Z",
+              "quoteAt": "2026-12-21T22:40:28.812Z",
+              "lockedAt": "2026-12-21T22:40:28.812Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.546392349536822,
+                "money": 35,
+                "tickets": 14,
+                "homeLine": -27.5,
+                "line": -27.5,
+                "letter": "B+"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401924725",
+            "Game Time": "2026-12-22T00:00Z",
+            "Home Team": "Monmouth Hawks",
+            "Away Team": "Cornell Big Red",
+            "Home Team ID": "2405",
+            "Away Team ID": "172",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401924725",
+            "tipoff": "2026-12-22T00:00Z",
+            "away": "Cornell Big Red",
+            "home": "Monmouth Hawks",
+            "awayId": "172",
+            "homeId": "2405",
+            "sealedAt": "2026-12-21T23:45:36.451Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401924725",
+              "tipoff": "2026-12-22T00:00Z",
+              "quoteAt": "2026-12-21T23:40:32.797Z",
+              "lockedAt": "2026-12-21T23:40:32.797Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5552703142888912,
+                "money": 73,
+                "tickets": 33,
+                "homeLine": 1.5,
+                "line": 1.5,
+                "letter": "A−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401920420",
+            "Game Time": "2026-12-22T00:00Z",
+            "Home Team": "High Point Panthers",
+            "Away Team": "Loyola Maryland Greyhounds",
+            "Home Team ID": "2272",
+            "Away Team ID": "2352",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401920420",
+            "tipoff": "2026-12-22T00:00Z",
+            "away": "Loyola Maryland Greyhounds",
+            "home": "High Point Panthers",
+            "awayId": "2352",
+            "homeId": "2272",
+            "sealedAt": "2026-12-21T23:45:36.510Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401920420",
+              "tipoff": "2026-12-22T00:00Z",
+              "quoteAt": "2026-12-21T23:40:32.797Z",
+              "lockedAt": "2026-12-21T23:45:22.752Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5294958548959724,
+                "money": 59,
+                "tickets": 20,
+                "homeLine": -29.5,
+                "line": -29.5,
+                "letter": "B−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909715",
+            "Game Time": "2026-12-22T00:00Z",
+            "Home Team": "Pittsburgh Panthers",
+            "Away Team": "Cleveland State Vikings",
+            "Home Team ID": "221",
+            "Away Team ID": "325",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401909715",
+            "tipoff": "2026-12-22T00:00Z",
+            "away": "Cleveland State Vikings",
+            "home": "Pittsburgh Panthers",
+            "awayId": "325",
+            "homeId": "221",
+            "sealedAt": "2026-12-21T23:45:36.523Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909715",
+              "tipoff": "2026-12-22T00:00Z",
+              "quoteAt": "2026-12-21T23:40:32.797Z",
+              "lockedAt": "2026-12-21T23:45:22.752Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5324193728334805,
+                "money": 45,
+                "tickets": 8,
+                "homeLine": -25.5,
+                "line": -25.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401906874",
+            "Game Time": "2026-12-22T01:00Z",
+            "Home Team": "Texas Longhorns",
+            "Away Team": "Prairie View A&M Panthers",
+            "Home Team ID": "251",
+            "Away Team ID": "2504",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401906874",
+            "tipoff": "2026-12-22T01:00Z",
+            "away": "Prairie View A&M Panthers",
+            "home": "Texas Longhorns",
+            "awayId": "2504",
+            "homeId": "251",
+            "sealedAt": "2026-12-22T00:40:37.752Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401906874",
+              "tipoff": "2026-12-22T01:00Z",
+              "quoteAt": "2026-12-22T00:40:29.654Z",
+              "lockedAt": "2026-12-22T00:40:29.654Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5254182695812318,
+                "money": 59,
+                "tickets": 22,
+                "homeLine": -39.5,
+                "line": -39.5,
+                "letter": "B−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401913103",
+            "Game Time": "2026-12-22T01:00Z",
+            "Home Team": "North Carolina Tar Heels",
+            "Away Team": "The Citadel Bulldogs",
+            "Home Team ID": "153",
+            "Away Team ID": "2643",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401913103",
+            "tipoff": "2026-12-22T01:00Z",
+            "away": "The Citadel Bulldogs",
+            "home": "North Carolina Tar Heels",
+            "awayId": "2643",
+            "homeId": "153",
+            "sealedAt": "2026-12-22T00:40:37.867Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401913103",
+              "tipoff": "2026-12-22T01:00Z",
+              "quoteAt": "2026-12-22T00:40:29.654Z",
+              "lockedAt": "2026-12-22T00:40:29.654Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5384895622313939,
+                "money": 44,
+                "tickets": 11,
+                "homeLine": -25.5,
+                "line": -25.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909805",
+            "Game Time": "2026-12-22T01:00Z",
+            "Home Team": "Kansas State Wildcats",
+            "Away Team": "Lindenwood Lions",
+            "Home Team ID": "2306",
+            "Away Team ID": "2815",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401909805",
+            "tipoff": "2026-12-22T01:00Z",
+            "away": "Lindenwood Lions",
+            "home": "Kansas State Wildcats",
+            "awayId": "2815",
+            "homeId": "2306",
+            "sealedAt": "2026-12-22T00:40:37.876Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909805",
+              "tipoff": "2026-12-22T01:00Z",
+              "quoteAt": "2026-12-22T00:40:29.654Z",
+              "lockedAt": "2026-12-22T00:40:29.654Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5616962598533392,
+                "money": 36,
+                "tickets": 9,
+                "homeLine": -18.5,
+                "line": -18.5,
+                "letter": "A−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909748",
+            "Game Time": "2026-12-22T02:00Z",
+            "Home Team": "Arizona Wildcats",
+            "Away Team": "Northern Illinois Huskies",
+            "Home Team ID": "12",
+            "Away Team ID": "2459",
+            "Date": "2026-12-21"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-21",
+            "gameId": "401909748",
+            "tipoff": "2026-12-22T02:00Z",
+            "away": "Northern Illinois Huskies",
+            "home": "Arizona Wildcats",
+            "awayId": "2459",
+            "homeId": "12",
+            "sealedAt": "2026-12-22T01:40:27.575Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909748",
+              "tipoff": "2026-12-22T02:00Z",
+              "quoteAt": "2026-12-22T01:40:21.642Z",
+              "lockedAt": "2026-12-22T01:40:21.642Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5353555535876708,
+                "money": 67,
+                "tickets": 20,
+                "homeLine": -25.5,
+                "line": -25.5,
+                "letter": "B"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-22",
+      "rows": [
+        {
+          "fixture": {
+            "Game ID": "401909769",
+            "Game Time": "2026-12-22T20:00Z",
+            "Home Team": "Colorado Buffaloes",
+            "Away Team": "North Dakota Fighting Hawks",
+            "Home Team ID": "38",
+            "Away Team ID": "155",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-22",
+            "gameId": "401909769",
+            "tipoff": "2026-12-22T20:00Z",
+            "away": "North Dakota Fighting Hawks",
+            "home": "Colorado Buffaloes",
+            "awayId": "155",
+            "homeId": "38",
+            "sealedAt": "2026-12-22T19:40:32.068Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909769",
+              "tipoff": "2026-12-22T20:00Z",
+              "quoteAt": "2026-12-22T19:40:21.645Z",
+              "lockedAt": "2026-12-22T19:40:21.645Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Away",
+                "marketHome": 0.46831979191038103,
+                "money": 54,
+                "tickets": 19,
+                "homeLine": -20.5,
+                "line": 20.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401911062",
+            "Game Time": "2026-12-22T23:00Z",
+            "Home Team": "Rhode Island Rams",
+            "Away Team": "Buffalo Bulls",
+            "Home Team ID": "227",
+            "Away Team ID": "2084",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-22",
+            "gameId": "401911062",
+            "tipoff": "2026-12-22T23:00Z",
+            "away": "Buffalo Bulls",
+            "home": "Rhode Island Rams",
+            "awayId": "2084",
+            "homeId": "227",
+            "sealedAt": "2026-12-22T22:40:31.586Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401911062",
+              "tipoff": "2026-12-22T23:00Z",
+              "quoteAt": "2026-12-22T22:40:22.759Z",
+              "lockedAt": "2026-12-22T22:40:22.759Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5349532322118514,
+                "money": 25,
+                "tickets": 23,
+                "homeLine": -6.5,
+                "line": -6.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401911064",
+            "Game Time": "2026-12-23T00:00Z",
+            "Home Team": "Miami (OH) RedHawks",
+            "Away Team": "Wright State Raiders",
+            "Home Team ID": "193",
+            "Away Team ID": "2750",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-22",
+            "gameId": "401911064",
+            "tipoff": "2026-12-23T00:00Z",
+            "away": "Wright State Raiders",
+            "home": "Miami (OH) RedHawks",
+            "awayId": "2750",
+            "homeId": "193",
+            "sealedAt": "2026-12-22T23:40:52.765Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401911064",
+              "tipoff": "2026-12-23T00:00Z",
+              "quoteAt": "2026-12-22T23:40:22.794Z",
+              "lockedAt": "2026-12-22T23:40:22.794Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Away",
+                "marketHome": 0.46451092237146413,
+                "money": 62,
+                "tickets": 39,
+                "homeLine": -4.5,
+                "line": 4.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909511",
+            "Game Time": "2026-12-23T01:00Z",
+            "Home Team": "DePaul Blue Demons",
+            "Away Team": "Canisius Golden Griffins",
+            "Home Team ID": "305",
+            "Away Team ID": "2099",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-22",
+            "gameId": "401909511",
+            "tipoff": "2026-12-23T01:00Z",
+            "away": "Canisius Golden Griffins",
+            "home": "DePaul Blue Demons",
+            "awayId": "2099",
+            "homeId": "305",
+            "sealedAt": "2026-12-23T00:40:57.088Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909511",
+              "tipoff": "2026-12-23T01:00Z",
+              "quoteAt": "2026-12-23T00:40:40.226Z",
+              "lockedAt": "2026-12-23T00:40:40.226Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Away",
+                "marketHome": 0.4616109773273502,
+                "money": 37,
+                "tickets": 35,
+                "homeLine": -35.5,
+                "line": 35.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909724",
+            "Game Time": "2026-12-22T21:00Z",
+            "Home Team": "Syracuse Orange",
+            "Away Team": "Binghamton Bearcats",
+            "Home Team ID": "183",
+            "Away Team ID": "2066",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-22",
+            "gameId": "401909724",
+            "tipoff": "2026-12-22T21:00:00.000Z",
+            "away": "Binghamton Bearcats",
+            "home": "Syracuse Orange",
+            "awayId": "2066",
+            "homeId": "183",
+            "sealedAt": "2026-12-22T20:45:37.678Z",
+            "grade": "B",
+            "probability": 0.5307649191736281,
+            "edge": 1.2985151408274633,
+            "line": 142.5,
+            "side": "Over",
+            "quoteAt": "2026-12-22T20:40:21.803Z"
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401922519",
+            "Game Time": "2026-12-23T00:00Z",
+            "Home Team": "Drake Bulldogs",
+            "Away Team": "Southern Illinois Salukis",
+            "Home Team ID": "2181",
+            "Away Team ID": "79",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-22",
+            "gameId": "401922519",
+            "tipoff": "2026-12-23T00:00:00.000Z",
+            "away": "Southern Illinois Salukis",
+            "home": "Drake Bulldogs",
+            "awayId": "79",
+            "homeId": "2181",
+            "sealedAt": "2026-12-22T23:45:29.151Z",
+            "grade": "B",
+            "probability": 0.5348591327164207,
+            "edge": 1.4717378346549084,
+            "line": 148.5,
+            "side": "Over",
+            "quoteAt": "2026-12-22T23:40:22.794Z"
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401911831",
+            "Game Time": "2026-12-23T00:30Z",
+            "Home Team": "Tennessee Tech Golden Eagles",
+            "Away Team": "Mercer Bears",
+            "Home Team ID": "2635",
+            "Away Team ID": "2382",
+            "Date": "2026-12-22"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-22",
+            "gameId": "401911831",
+            "tipoff": "2026-12-23T00:30:00.000Z",
+            "away": "Mercer Bears",
+            "home": "Tennessee Tech Golden Eagles",
+            "awayId": "2382",
+            "homeId": "2635",
+            "sealedAt": "2026-12-23T00:15:43.149Z",
+            "grade": "B+",
+            "probability": 0.542990469334185,
+            "edge": 1.81624922644519,
+            "line": 181.5,
+            "side": "Over",
+            "quoteAt": "2026-12-23T00:10:22.902Z"
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-23",
+      "rows": []
+    },
+    {
+      "date": "2026-12-24",
+      "rows": []
+    },
+    {
+      "date": "2026-12-25",
+      "rows": []
+    },
+    {
+      "date": "2026-12-26",
+      "rows": []
+    },
+    {
+      "date": "2026-12-27",
+      "rows": []
+    },
+    {
+      "date": "2026-12-28",
+      "rows": [
+        {
+          "fixture": {
+            "Game ID": "401917946",
+            "Game Time": "2026-12-29T00:30Z",
+            "Home Team": "Central Arkansas Bears",
+            "Away Team": "Stetson Hatters",
+            "Home Team ID": "2110",
+            "Away Team ID": "56",
+            "Date": "2026-12-28"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-28",
+            "gameId": "401917946",
+            "tipoff": "2026-12-29T00:30Z",
+            "away": "Stetson Hatters",
+            "home": "Central Arkansas Bears",
+            "awayId": "56",
+            "homeId": "2110",
+            "sealedAt": "2026-12-29T00:15:31.741Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401917946",
+              "tipoff": "2026-12-29T00:30Z",
+              "quoteAt": "2026-12-29T00:10:22.466Z",
+              "lockedAt": "2026-12-29T00:10:22.466Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Away",
+                "marketHome": 0.4633641540507165,
+                "money": 37,
+                "tickets": 13,
+                "homeLine": -13.5,
+                "line": 13.5,
+                "letter": "B"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
+      "rows": [
+        {
+          "fixture": {
+            "Game ID": "401921752",
+            "Game Time": "2026-12-29T22:00Z",
+            "Home Team": "Cincinnati Bearcats",
+            "Away Team": "Bethune-Cookman Wildcats",
+            "Home Team ID": "2132",
+            "Away Team ID": "2065",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401921752",
+            "tipoff": "2026-12-29T22:00Z",
+            "away": "Bethune-Cookman Wildcats",
+            "home": "Cincinnati Bearcats",
+            "awayId": "2065",
+            "homeId": "2132",
+            "sealedAt": "2026-12-29T21:31:04.772Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401921752",
+              "tipoff": "2026-12-29T22:00Z",
+              "quoteAt": "2026-12-29T21:30:24.098Z",
+              "lockedAt": "2026-12-29T21:30:24.098Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5655449346733701,
+                "money": 19,
+                "tickets": 12,
+                "homeLine": -22.5,
+                "line": -22.5,
+                "letter": "A−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401921190",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Michigan State Spartans",
+            "Away Team": "Pennsylvania Quakers",
+            "Home Team ID": "127",
+            "Away Team ID": "219",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401921190",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "Pennsylvania Quakers",
+            "home": "Michigan State Spartans",
+            "awayId": "219",
+            "homeId": "127",
+            "sealedAt": "2026-12-30T00:31:06.573Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401921190",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5397575982053145,
+                "money": 76,
+                "tickets": 15,
+                "homeLine": -25.5,
+                "line": -25.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909795",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Kansas Jayhawks",
+            "Away Team": "LSU New Orleans Privateers",
+            "Home Team ID": "2305",
+            "Away Team ID": "2443",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401909795",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "LSU New Orleans Privateers",
+            "home": "Kansas Jayhawks",
+            "awayId": "2443",
+            "homeId": "2305",
+            "sealedAt": "2026-12-30T00:31:06.583Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909795",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5368948278151363,
+                "money": 45,
+                "tickets": 9,
+                "homeLine": -36.5,
+                "line": -36.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401920815",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Texas A&M Aggies",
+            "Away Team": "Prairie View A&M Panthers",
+            "Home Team ID": "245",
+            "Away Team ID": "2504",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401920815",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "Prairie View A&M Panthers",
+            "home": "Texas A&M Aggies",
+            "awayId": "2504",
+            "homeId": "245",
+            "sealedAt": "2026-12-30T00:31:06.587Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401920815",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5424078179554117,
+                "money": 71,
+                "tickets": 9,
+                "homeLine": -35.5,
+                "line": -35.5,
+                "letter": "B+"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401925111",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Arkansas Razorbacks",
+            "Away Team": "UT Rio Grande Valley Vaqueros",
+            "Home Team ID": "8",
+            "Away Team ID": "292",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401925111",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "UT Rio Grande Valley Vaqueros",
+            "home": "Arkansas Razorbacks",
+            "awayId": "292",
+            "homeId": "8",
+            "sealedAt": "2026-12-30T00:31:06.597Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401925111",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5370758370003144,
+                "money": 88,
+                "tickets": 11,
+                "homeLine": -23.5,
+                "line": -23.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401919055",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "TCU Horned Frogs",
+            "Away Team": "Oral Roberts Golden Eagles",
+            "Home Team ID": "2628",
+            "Away Team ID": "198",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401919055",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "Oral Roberts Golden Eagles",
+            "home": "TCU Horned Frogs",
+            "awayId": "198",
+            "homeId": "2628",
+            "sealedAt": "2026-12-30T00:31:06.659Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401919055",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5629023379189914,
+                "money": 17,
+                "tickets": 10,
+                "homeLine": -23.5,
+                "line": -23.5,
+                "letter": "A−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401916312",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Minnesota Golden Gophers",
+            "Away Team": "UTSA Roadrunners",
+            "Home Team ID": "135",
+            "Away Team ID": "2636",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401916312",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "UTSA Roadrunners",
+            "home": "Minnesota Golden Gophers",
+            "awayId": "2636",
+            "homeId": "135",
+            "sealedAt": "2026-12-30T00:31:06.664Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401916312",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5524090517356786,
+                "money": 16,
+                "tickets": 10,
+                "homeLine": -22.5,
+                "line": -22.5,
+                "letter": "A−"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909782",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Iowa State Cyclones",
+            "Away Team": "New Hampshire Wildcats",
+            "Home Team ID": "66",
+            "Away Team ID": "160",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401909782",
+            "tipoff": "2026-12-30T01:00Z",
+            "away": "New Hampshire Wildcats",
+            "home": "Iowa State Cyclones",
+            "awayId": "160",
+            "homeId": "66",
+            "sealedAt": "2026-12-30T00:31:06.672Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401909782",
+              "tipoff": "2026-12-30T01:00Z",
+              "quoteAt": "2026-12-30T00:30:23.506Z",
+              "lockedAt": "2026-12-30T00:30:23.506Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5360387570415645,
+                "money": 17,
+                "tickets": 7,
+                "homeLine": -34.5,
+                "line": -34.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401920731",
+            "Game Time": "2026-12-30T01:30Z",
+            "Home Team": "Iowa Hawkeyes",
+            "Away Team": "South Dakota Coyotes",
+            "Home Team ID": "2294",
+            "Away Team ID": "233",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401920731",
+            "tipoff": "2026-12-30T01:30Z",
+            "away": "South Dakota Coyotes",
+            "home": "Iowa Hawkeyes",
+            "awayId": "233",
+            "homeId": "2294",
+            "sealedAt": "2026-12-30T01:10:42.049Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401920731",
+              "tipoff": "2026-12-30T01:30Z",
+              "quoteAt": "2026-12-30T01:00:22.522Z",
+              "lockedAt": "2026-12-30T01:10:21.758Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5347443790120867,
+                "money": 39,
+                "tickets": 5,
+                "homeLine": -21.5,
+                "line": -21.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401917592",
+            "Game Time": "2026-12-30T02:00Z",
+            "Home Team": "Utah State Aggies",
+            "Away Team": "Pacific Tigers",
+            "Home Team ID": "328",
+            "Away Team ID": "279",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401917592",
+            "tipoff": "2026-12-30T02:00Z",
+            "away": "Pacific Tigers",
+            "home": "Utah State Aggies",
+            "awayId": "279",
+            "homeId": "328",
+            "sealedAt": "2026-12-30T01:30:51.707Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401917592",
+              "tipoff": "2026-12-30T02:00Z",
+              "quoteAt": "2026-12-30T01:30:22.905Z",
+              "lockedAt": "2026-12-30T01:30:22.905Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5484120825054122,
+                "money": 61,
+                "tickets": 9,
+                "homeLine": -22.5,
+                "line": -22.5,
+                "letter": "B+"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401920958",
+            "Game Time": "2026-12-30T02:00Z",
+            "Home Team": "Arizona State Sun Devils",
+            "Away Team": "Southern Illinois Salukis",
+            "Home Team ID": "9",
+            "Away Team ID": "79",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401920958",
+            "tipoff": "2026-12-30T02:00Z",
+            "away": "Southern Illinois Salukis",
+            "home": "Arizona State Sun Devils",
+            "awayId": "79",
+            "homeId": "9",
+            "sealedAt": "2026-12-30T01:30:51.746Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401920958",
+              "tipoff": "2026-12-30T02:00Z",
+              "quoteAt": "2026-12-30T01:30:22.905Z",
+              "lockedAt": "2026-12-30T01:30:22.905Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5344287351447747,
+                "money": 26,
+                "tickets": 5,
+                "homeLine": -18.5,
+                "line": -18.5,
+                "letter": "B"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401906768",
+            "Game Time": "2026-12-30T03:00Z",
+            "Home Team": "Alabama Crimson Tide",
+            "Away Team": "Samford Bulldogs",
+            "Home Team ID": "333",
+            "Away Team ID": "2535",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-progressive-v2",
+            "date": "2026-12-29",
+            "gameId": "401906768",
+            "tipoff": "2026-12-30T03:00Z",
+            "away": "Samford Bulldogs",
+            "home": "Alabama Crimson Tide",
+            "awayId": "2535",
+            "homeId": "333",
+            "sealedAt": "2026-12-30T02:30:57.086Z",
+            "grade": "Primary",
+            "state": "Locked",
+            "evaluation": {
+              "policy": "ncaam-progressive-v2",
+              "gameId": "401906768",
+              "tipoff": "2026-12-30T03:00Z",
+              "quoteAt": "2026-12-30T02:30:24.206Z",
+              "lockedAt": "2026-12-30T02:30:24.206Z",
+              "score": {
+                "classification": "Primary",
+                "side": "Home",
+                "marketHome": 0.5742446728426637,
+                "money": 34,
+                "tickets": 5,
+                "homeLine": -24.5,
+                "line": -24.5,
+                "letter": "A"
+              }
+            }
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401919855",
+            "Game Time": "2026-12-29T19:00Z",
+            "Home Team": "Dartmouth Big Green",
+            "Away Team": "Stonehill Skyhawks",
+            "Home Team ID": "159",
+            "Away Team ID": "284",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-29",
+            "gameId": "401919855",
+            "tipoff": "2026-12-29T19:00:00.000Z",
+            "away": "Stonehill Skyhawks",
+            "home": "Dartmouth Big Green",
+            "awayId": "284",
+            "homeId": "159",
+            "sealedAt": "2026-12-29T18:50:28.114Z",
+            "grade": "B+",
+            "probability": 0.5435855366383597,
+            "edge": -1.8414894360681289,
+            "line": 136.5,
+            "side": "Under",
+            "quoteAt": "2026-12-29T18:40:21.535Z"
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401906778",
+            "Game Time": "2026-12-29T23:00Z",
+            "Home Team": "Florida Gators",
+            "Away Team": "Long Island University Sharks",
+            "Home Team ID": "57",
+            "Away Team ID": "112358",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-29",
+            "gameId": "401906778",
+            "tipoff": "2026-12-29T23:00:00.000Z",
+            "away": "Long Island University Sharks",
+            "home": "Florida Gators",
+            "awayId": "112358",
+            "homeId": "57",
+            "sealedAt": "2026-12-29T22:35:35.227Z",
+            "grade": "B",
+            "probability": 0.5325702873396011,
+            "edge": -1.3748806743599655,
+            "line": 146.5,
+            "side": "Under",
+            "quoteAt": "2026-12-29T22:35:23.294Z"
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401909795",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Kansas Jayhawks",
+            "Away Team": "LSU New Orleans Privateers",
+            "Home Team ID": "2305",
+            "Away Team ID": "2443",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-29",
+            "gameId": "401909795",
+            "tipoff": "2026-12-30T01:00:00.000Z",
+            "away": "LSU New Orleans Privateers",
+            "home": "Kansas Jayhawks",
+            "awayId": "2443",
+            "homeId": "2305",
+            "sealedAt": "2026-12-30T00:31:07.056Z",
+            "grade": "B",
+            "probability": 0.5332757239370821,
+            "edge": -1.4047276544562592,
+            "line": 153.5,
+            "side": "Under",
+            "quoteAt": "2026-12-30T00:30:23.506Z"
+          }
+        },
+        {
+          "fixture": {
+            "Game ID": "401921190",
+            "Game Time": "2026-12-30T01:00Z",
+            "Home Team": "Michigan State Spartans",
+            "Away Team": "Pennsylvania Quakers",
+            "Home Team ID": "127",
+            "Away Team ID": "219",
+            "Date": "2026-12-29"
+          },
+          "receipt": {
+            "policy": "ncaam-totals-1.0.0",
+            "date": "2026-12-29",
+            "gameId": "401921190",
+            "tipoff": "2026-12-30T01:00:00.000Z",
+            "away": "Pennsylvania Quakers",
+            "home": "Michigan State Spartans",
+            "awayId": "219",
+            "homeId": "127",
+            "sealedAt": "2026-12-30T00:31:07.032Z",
+            "grade": "B",
+            "probability": 0.5314298315339645,
+            "edge": 1.3266371701105915,
+            "line": 154.5,
+            "side": "Over",
+            "quoteAt": "2026-12-30T00:30:23.506Z"
+          }
+        }
+      ]
+    }
+  ],
+  "expected": [
+    [
+      "401917582",
+      "S",
+      "Bronze",
+      0.2389545654903158
+    ],
+    [
+      "401909805",
+      "S",
+      "Diamond",
+      1.1350846537720358
+    ],
+    [
+      "401924725",
+      "S",
+      "Platinum",
+      0.9416603712919184
+    ],
+    [
+      "401920347",
+      "S",
+      "Gold",
+      0.723481717576186
+    ],
+    [
+      "401909781",
+      "S",
+      "Gold",
+      0.6751365823616402
+    ],
+    [
+      "401913103",
+      "S",
+      "Silver",
+      0.43847751320051
+    ],
+    [
+      "401920408",
+      "S",
+      "Silver",
+      0.3770905167174368
+    ],
+    [
+      "401909748",
+      "S",
+      "Silver",
+      0.3447568569606348
+    ],
+    [
+      "401909715",
+      "S",
+      "Silver",
+      0.25701173156416507
+    ],
+    [
+      "401920420",
+      "S",
+      "Bronze",
+      0.16969738655915031
+    ],
+    [
+      "401906874",
+      "S",
+      "Bronze",
+      0.04799367429209567
+    ],
+    [
+      "401911831",
+      "T",
+      "Platinum",
+      0.8117054276854756
+    ],
+    [
+      "401922519",
+      "T",
+      "Silver",
+      0.4671940358951951
+    ],
+    [
+      "401909511",
+      "S",
+      "Silver",
+      0.43546985937709515
+    ],
+    [
+      "401911064",
+      "S",
+      "Silver",
+      0.34874843436619707
+    ],
+    [
+      "401911062",
+      "S",
+      "Silver",
+      0.3327305501626733
+    ],
+    [
+      "401909724",
+      "T",
+      "Silver",
+      0.2939713420677504
+    ],
+    [
+      "401909769",
+      "S",
+      "Bronze",
+      0.23493095020545227
+    ],
+    [
+      "401917946",
+      "S",
+      "Silver",
+      0.3830349772698811
+    ],
+    [
+      "401906768",
+      "S",
+      "Diamond",
+      1.5142617735747954
+    ],
+    [
+      "401921752",
+      "S",
+      "Diamond",
+      1.251163058062344
+    ],
+    [
+      "401919055",
+      "S",
+      "Diamond",
+      1.1714412450475933
+    ],
+    [
+      "401916312",
+      "S",
+      "Platinum",
+      0.8556785850710472
+    ],
+    [
+      "401919855",
+      "T",
+      "Platinum",
+      0.8369456373084171
+    ],
+    [
+      "401917592",
+      "S",
+      "Gold",
+      0.735704591902585
+    ],
+    [
+      "401920815",
+      "S",
+      "Gold",
+      0.5557518932022601
+    ],
+    [
+      "401921190",
+      "S",
+      "Silver",
+      0.4764173543860602
+    ],
+    [
+      "401909795",
+      "T",
+      "Silver",
+      0.40018385569654635
+    ],
+    [
+      "401925111",
+      "S",
+      "Silver",
+      0.39619240814368856
+    ],
+    [
+      "401909795",
+      "S",
+      "Silver",
+      0.3907793714769899
+    ],
+    [
+      "401906778",
+      "T",
+      "Silver",
+      0.3703368756002531
+    ],
+    [
+      "401909782",
+      "S",
+      "Silver",
+      0.36518185412178544
+    ],
+    [
+      "401920731",
+      "S",
+      "Silver",
+      0.32648787189344686
+    ],
+    [
+      "401921190",
+      "T",
+      "Silver",
+      0.322093371350882
+    ],
+    [
+      "401920958",
+      "S",
+      "Silver",
+      0.31705373417608584
+    ]
+  ]
+}
