@@ -15,7 +15,7 @@ function loadTile(filename = "NcaamMobileMatchup", named = false) {
   }).outputText;
   vm.runInNewContext(code, {
     exports,
-    require: name => name === "./CoverProbability" ? loadTile("CoverProbability", true) : name === "./TeamLogoName" ? { TeamLogoName: ({ team }) => team, NcaamSpreadLabel: ({ selection }) => selection }
+    require: name => name === "./CoverProbability" ? loadTile("CoverProbability", true) : name === "./ConfidenceTierBadge" ? {default:()=>null} : name === "./TeamLogoName" ? { TeamLogoName: ({ team }) => team, NcaamSpreadLabel: ({ selection }) => selection }
       : name === "./CompactMatchup" ? { savedNumber: n => n == null ? null : Number(n) }
       : name.startsWith(".") ? { ncaamProjectionAdjustments: () => null, projectionAdjustments: () => null }
       : require(name),

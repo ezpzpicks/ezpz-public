@@ -1267,4 +1267,14 @@ test('verified revised fixture re-enrolls and locks both markets from a new base
   assert.deepEqual(board.totalGrades[0].confidenceTier,totals[0].confidenceTier);
   assert.equal(db.prepare('SELECT COUNT(*) n FROM ncaam_totals_forward_decisions').get().n,1);
   assert.equal(db.prepare("SELECT COUNT(*) n FROM ncaam_fixture_revisions_v1 WHERE old_schedule LIKE ?").get('%'+oldSchedule['Game Time']+'%').n,1);
+  // Two otherwise matching saved receipts cannot produce a confident rank.
+  db.prepare(`INSERT INTO dataset_rows(sport,dataset,row_index,payload_json,date_key,game_key,game,market,selection,result,source_hash,snapshot_time,imported_at)
+    SELECT sport,dataset,(SELECT MAX(row_index)+1 FROM dataset_rows WHERE dataset=?),payload_json,date_key,game_key,game,market,selection,result,source_hash,snapshot_time,imported_at
+    FROM dataset_rows WHERE dataset=? AND market='Locked'`).run(store.primaryDataset,store.primaryDataset);
+  const ambiguous=await store.primaryRecords(g.Date);
+  assert.equal(ambiguous.length,1);
+  assert.equal(ambiguous[0].confidenceTier,undefined);
+  const duplicate=(await request('sport-public-data',g.Date)).ncaamMarket.primarySpreads[0];
+  assert.equal(duplicate.confidenceTier,undefined);
+  assert.equal(duplicate.state,'Unavailable');
 });

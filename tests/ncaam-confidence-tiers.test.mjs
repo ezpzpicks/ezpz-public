@@ -15,6 +15,9 @@ test('Work frozen Python reference: exact 35 receipt levels, selections, unround
 test('rank is outcome-independent; invalid seals, policy, identity, pending and unqualified receipts excluded',()=>{
  for(const {rows} of dates)for(const {receipt:v,fixture:f} of rows){
    const original=rankLocked(v,f);
+   const quote=v.policy==='ncaam-progressive-v2'?v.evaluation.quoteAt:v.quoteAt;
+   assert.equal(rankLocked({...v,sealedAt:new Date(Date.parse(quote)-1).toISOString()},f),null);
+   assert.equal(rankLocked({...v,sealedAt:new Date(Date.parse(v.tipoff)-419999).toISOString()},f),null);
    for(const rejected of [{...v,grade:null},{...v,sealedAt:null},{...v,policy:'different'},{...v,sealedAt:v.tipoff},{...v,gameId:'mismatch'},{...v,date:'2026-12-19'},{...v,awayId:'wrong'}])
      assert.equal(rankLocked(rejected,f),null);
    assert.equal(rankLocked(v,{...f,'Game Time':'2026-12-01T00:00:00Z'}),null);
