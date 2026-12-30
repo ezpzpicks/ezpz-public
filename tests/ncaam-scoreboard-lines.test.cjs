@@ -140,3 +140,14 @@ test('neutral-site role reversal retains the exact named pregame spread, not a n
   for(const bad of [[pair[0],{...pair[1],'Home Team ID':'999'}],pair.map(x=>({...x,'Updated At':tipoff,'Frozen At':tipoff}))])
     assert.deepEqual(ncaamLineFallbackView(actual,[],bad,tip+60_000,forecast,true),{});
 });
+
+test('saved exact ESPN forecast supplies missing spread line without splits or a grade',()=>{
+  const f={...forecast,away_id:game.awayId,home_id:game.homeId,
+    market:{source:'ESPN',source_url:'https://www.espn.com/mens-college-basketball/game/_/gameId/'+game.gameId,
+      home_spread:-29.5,as_of:new Date(now-120000).toISOString()}};
+  const fallback=ncaamLineFallbackView(saved,[],[],now,f,true);
+  assert.equal(fallback.Spread.selection,'West Georgia Wolves +29.5');
+  assert.equal(fallback.Spread.detail,'5.5 pt edge');
+  assert.equal(ncaamLineFallbackView(saved,[],[],now,{...f,home_id:'wrong'},true).Spread,undefined);
+  assert.equal(ncaamLineFallbackView(saved,[],[],now,{...f,market:{...f.market,as_of:tipoff}},true).Spread,undefined);
+});

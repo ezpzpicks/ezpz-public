@@ -86,6 +86,8 @@ function savedSpreadQuote(game: Row, splits: Row[], now: number) {
 
 export function ncaamLineFallbackView(game: Row, rows: Row[], splits: Row[], now: number, forecast?: {
   gameId:string; tipoff:string; lockedAt:string; away_team:string; home_team:string; fair_home_spread:number; total:number;
+  away_id?:string; home_id?:string;
+  market?:{home_spread:number; as_of?:string; source?:string; source_url?:string}|null;
 }, recoverMissingSpread = false) {
   const out: Partial<Record<"Spread"|"Total",{selection:string; detail?:string; sourceUrl:string}>> = {};
   // Current/frozen split markets stay authoritative. A fallback has no grade.
@@ -97,8 +99,17 @@ export function ncaamLineFallbackView(game: Row, rows: Row[], splits: Row[], now
   for (const market of ["Spread","Total"] as const) {
     const needsSpread = recoverMissingSpread && market === "Spread";
     if (!needsSpread && hasSplits(market)) continue;
+    // Last resort: a verified saved forecast's own pregame market reference.
+    // Do not derive spreads from a missing or post-tip quote; never grade it.
+    const m=forecast?.market, observed=Date.parse(m?.as_of || ""), tip=projectionTip(game,now);
+    const matchingForecastMarket = needsSpread && validForecast && m && tip!==undefined
+      && forecast?.away_id===game["Away Team ID"] && forecast?.home_id===game["Home Team ID"]
+      && observed<=locked && observed<tip && Number.isFinite(m.home_spread) && Math.abs(m.home_spread)<=100
+      && ((m.source==="ScoresAndOdds" && m.source_url?.startsWith(NCAAM_SCOREBOARD_BASE+"/ncaab/"))
+        || (m.source==="ESPN" && m.source_url===`https://www.espn.com/mens-college-basketball/game/_/gameId/${game["Game ID"]}`))
+      ? {line:m.home_spread,observed,sourceUrl:m.source_url!,neutralSwap:false} : undefined;
     const quote = (needsSpread ? savedSpreadQuote(game, splits, now) : undefined)
-      ?? verifiedNcaamProjectionQuote(game, rows, market, now);
+      ?? verifiedNcaamProjectionQuote(game, rows, market, now) ?? matchingForecastMarket;
     if (!quote) continue;
     const {line,sourceUrl,neutralSwap} = quote;
     const edge = validForecast ? (market === "Spread" ? line - forecast!.fair_home_spread : forecast!.total - line) : NaN;

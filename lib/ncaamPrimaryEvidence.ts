@@ -309,3 +309,53 @@ export function evaluatePrimary(
   }
 }
 export type Evaluation = ReturnType<typeof evaluatePrimary>;
+
+/** Display-only recovery of an already saved, exact progressive calculation.
+ * Use the actual four captured histories truncated to its original quote,
+ * and rerun the same validator/scorer at the saved publication clock.
+ * Never use this receipt for a final lock, official review, or settlement.
+ */
+export function lastSavedPrimaryPreview(
+  g: Row, rows: Row[], evidence: ConferenceEvidence | undefined,
+  forecasts: Forecast[], bases: Map<string, Forecast>,
+  activation: NcaamTrackingActivation | null, now: number,
+  venueFinals?: VenueFinal[],
+): Evaluation | undefined {
+  try {
+    const tip = marketTime(g["Game Time"]);
+    if (g.Status !== "STATUS_SCHEDULED" || g.Completed !== "FALSE" || now >= tip || !venueFinals) return;
+    const candidates = forecasts.filter(f => f.gameId === g["Game ID"] &&
+      typeof f.market_tracking?.final_pregame === "boolean");
+    if (candidates.length !== 1 || rows.length !== 4) return;
+    const f = candidates[0], t = f.market_tracking;
+    const at = marketTime(t.decision_as_of), saved = marketTime(f.lockedAt);
+    const { decision, sealBy } = primaryGradeWindow(g.Date,g["Game Time"]);
+    const frozen=t.final_pregame===true;
+    if (!(at <= saved && saved <= now && at <= decision && saved <= (frozen ? sealBy : decision) && at < tip)) return;
+    // Exact actually frozen forecasts can remain visible while the immutable
+    // receipt is waiting to seal, but are still display-only Pending.
+    if (frozen) {
+      const v=evaluatePrimary(g,rows,evidence,[f],bases,activation,saved,true,false,NCAAM_PROGRESSIVE,venueFinals);
+      return v.recordId === f.recordId && v.quoteAt === t.decision_as_of && v.score.combinedHome != null ? v : undefined;
+    }
+    // Do not use later prices or split values. All four sides must actually
+    // contain the same old timestamp (no interpolation or inferred splits).
+    const prior = rows.map(row => {
+      const details = JSON.parse(row["Details JSON"]);
+      const h = details.movementHistory;
+      if (!Array.isArray(h) || details.policy !== NCAAM_MARKET_POLICY ||
+          !(at <= marketTime(row["Updated At"]) && marketTime(row["Updated At"]) <= now)) throw Error("Missing saved tape");
+      const old = h.filter(p => marketTime(p.snapshotTime) <= at);
+      const points = old.filter(p => p.snapshotTime === t.decision_as_of);
+      if (points.length !== 1 || old.at(-1)!==points[0]) throw Error("Missing exact saved quote");
+      const point = points[0];
+      if (![point.line,point.betsPct,point.moneyPct].every(Number.isFinite)) throw Error("Incomplete saved splits");
+      return {...row, "Updated At":t.decision_as_of, "Snapshot Status":"LIVE", "Frozen At":"",
+        "Current Bets %":String(point.betsPct), "Current Handle %":String(point.moneyPct),
+        Line:String(point.line), Odds:"", "Odds Basis":"",
+        "Details JSON":JSON.stringify({...details,movementHistory:old})};
+    });
+    const v=evaluatePrimary(g,prior,evidence,[f],bases,activation,saved,false,false,NCAAM_PROGRESSIVE,venueFinals);
+    return v.recordId === f.recordId && v.quoteAt === t.decision_as_of && v.score.combinedHome != null ? v : undefined;
+  } catch { return undefined; }
+}

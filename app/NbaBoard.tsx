@@ -136,7 +136,7 @@ function ForecastCard({ forecast: saved, neutralTeamScore, primary, totalGrade, 
   const totalView = ncaamProjections ? ncaamReversedTotalView(forecast) : null;
   const fallback = ncaamProjections && game && primary?.state !== "Replay"
     ? ncaamLineFallbackView(game, scoreboardLines || [], splits || [], now ?? Date.now(),
-      forecast, primary?.state === "Unavailable") : undefined;
+      forecast, !!primary && !primary.evaluation) : undefined;
   const liveAstra = ncaamProjections && primary && primary.state !== "Replay"
     && game && gameStatus(game) !== "Final";
   const teamScore = (liveAstra && game ? savedNcaamTeamScore(saved, game) : null) ?? neutralTeamScore;
@@ -470,7 +470,10 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
     const primary:ProjectionSpread|undefined = replay
       ? dec12Replay(game,datedGame)
       : v?.expiresAt && (v.expiresAt<=now || data.pendingRefreshFailed)
-        ? {...v, state:"Unavailable",grade:null,evaluation:undefined,reason:"Awaiting verified spread update"} : v;
+        ? v.policy==="ncaam-progressive-v2" && v.state==="Preview" && v.evaluation?.recordId
+          && game.Status==="STATUS_SCHEDULED" && now<Date.parse(v.tipoff)
+          ? {...v,lastSavedPreview:true,expiresAt:Date.parse(v.tipoff),reason:"Last saved model calculation"}
+          : {...v, state:"Unavailable",grade:null,evaluation:undefined,reason:"Awaiting verified spread update"} : v;
     const totalGrade=sport==="NCAAM" && datedGame && !replay ? data.totalGrades?.find(r=>ncaamTotalMatches(r,game)) : undefined;
     // Recover saved team points and the order-independent pregame total for
     // neutral feed reversals without admitting the forecast as grade evidence.
@@ -486,7 +489,7 @@ function ModelSlate({ tab, data, slateDate }: { tab: string; data: NbaMarketPayl
       : <MissingForecastCard primary={primary} key={game["Game ID"]} game={game} splits={data.splits} sport={sport} />;
     const fallback = sport==="NCAAM" && datedGame && !replay
       ? ncaamLineFallbackView(game,data.scoreboardLines || [],data.splits,now,undefined,
-        primary?.state === "Unavailable") : undefined;
+        !!primary && !primary.evaluation) : undefined;
     const displayFallback = neutralTeamScore?.totalDisplay ? {...fallback,Total:neutralTeamScore.totalDisplay} : fallback;
     return !forecast ? <NcaamMobileMatchup fallback={displayFallback} teamScore={neutralTeamScore} primary={primary} totalGrade={totalGrade} historyLabel={scoreHistoryLabel} key={game["Game ID"]} sport={sport} game={game}>{scoreHistoryLabel && <p className="nbaSmall">{scoreHistoryLabel}</p>}{card}</NcaamMobileMatchup> : card;
   };
