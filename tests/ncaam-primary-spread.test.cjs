@@ -1328,3 +1328,27 @@ test('progressive preview survives newer market tape using only its exact saved 
   corrupt[0]['Details JSON']=JSON.stringify(raw);
   assert.equal(lastSavedPrimaryPreview(g,corrupt,ev,[f],bases,activation,later,[]),undefined);
 });
+
+test('actual Richmond preview renders a provisional tier badge, never a locked grade',()=>{
+ const {fixture:g,receipt:v,observedAt}=require('./fixtures/ncaam-confidence-pending-richmond.json');
+ const {withNcaamProjectionRanks,withNcaamConfidenceRank}=require('../lib/ncaamConfidenceTiers.ts');
+ const now=Date.parse(observedAt);
+ const preview=withNcaamProjectionRanks(v,[g],now);
+ assert.equal(preview.pendingConfidenceTier.tier,'Silver');
+ assert.equal(preview.confidenceTier,undefined);
+ assert.equal(withNcaamConfidenceRank(v,[g]).confidenceTier,undefined);
+ assert.equal(withNcaamProjectionRanks(v,[g,g],now).pendingConfidenceTier,undefined);
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
+ const render=(game,primary)=>renderToStaticMarkup(React.createElement(Matchup,{game,primary}));
+ const html=render(g,preview);
+ assert.match(html,/Pending · B/);
+ assert.match(html,/data-provisional="true"[^>]*>🥈 Silver/);
+ assert.match(html,/8\.5/);
+ assert.doesNotMatch(html,/Graded Play/);
+ const after=withNcaamProjectionRanks(v,[g],Date.parse(v.tipoff));
+ assert.equal(after.pendingConfidenceTier,undefined);
+ assert.doesNotMatch(render({...g,Status:'STATUS_IN_PROGRESS'},after),/confidenceTierBadge/);
+ const noGrade={...v,evaluation:{...v.evaluation,score:{...v.evaluation.score,classification:'Below threshold'}}};
+ assert.doesNotMatch(render(g,withNcaamProjectionRanks(noGrade,[g],now)),/confidenceTierBadge/);
+});
