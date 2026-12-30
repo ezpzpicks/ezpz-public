@@ -8,6 +8,7 @@ import { NCAAM_TRACKING_FORECAST_TAB, type NcaamTrackingActivation } from "./nca
 import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import {
   evaluatePrimary,
+  lastSavedPrimaryPreview,
   identity,
   matches,
   scheduleSource,
@@ -62,6 +63,7 @@ export type SpreadView = Identity & {
   expiresAt?: number;
   sealedAt?: string;
   confidenceTier?: ConfidenceRank;
+  lastSavedPreview?: boolean;
 };
 
 async function readDay(date: string, gameKeys?: string[]) {
@@ -285,7 +287,7 @@ export async function primaryBoard(
   const byId = new Map(bases.map((f) => [f.recordId, f]));
   const progressivePreviews = locksOnly ? [] : games.filter(g=>g.Status==="STATUS_SCHEDULED" && rows.some(r=>
     r.game_key===g["Game Key"] && r.market==="Enrolled" && JSON.parse(r.payload_json).policy===NCAAM_PROGRESSIVE) &&
-    !rows.some(r=>r.game_key===g["Game Key"] && r.market==="Locked") && now < gradeWindow(g["Game Time"]).decision);
+    !rows.some(r=>r.game_key===g["Game Key"] && r.market==="Locked") && now < Date.parse(g["Game Time"]));
   const venueFinals = await venueFor(date,progressivePreviews,now,progressivePreviews.length>0);
   const out: SpreadView[] = [];
   for (const game of games) {
@@ -333,16 +335,26 @@ export async function primaryBoard(
         });
         continue;
       }
+      const quotes = splits.filter((r) => r["Game ID"] === id.gameId);
+      const retained = (): SpreadView | undefined => {
+        if (locksOnly || entry.policy !== NCAAM_PROGRESSIVE) return;
+        const v = lastSavedPrimaryPreview(game,quotes,entry.evidence,forecasts,byId,activation,now,venueFinals);
+        if (!v || !validNcaamEnrollment(Date.parse(entries[0].imported_at),id.tipoff,Date.parse(v.quoteAt))) return;
+        return {...identity(game,entry.policy),evaluation:v,state:"Preview",grade:null,
+          lastSavedPreview:true,expiresAt:Date.parse(id.tipoff),reason:"Last saved model calculation"};
+      };
       if (now >= decision) {
+        const saved = retained();
+        if (saved) { out.push(saved); continue; }
         const { sealBy } = primaryGradeWindow(id.date,id.tipoff);
         const minutes = (Date.parse(id.tipoff)-sealBy)/60_000;
         throw Error(sealBy > decision && now <= sealBy ? "Awaiting final pregame lock"
           : `No paired decision saved by T−${minutes}`);
       }
       if (locksOnly) throw Error("Awaiting final pregame lock");
-      const quotes = splits.filter((r) => r["Game ID"] === id.gameId);
       const frozen = quotes.some((r) => r["Snapshot Status"] === "FINAL_PREGAME");
-      const evaluation = evaluatePrimary(
+      let evaluation: Evaluation;
+      try { evaluation = evaluatePrimary(
         game,
         quotes,
         entry.evidence,
@@ -354,7 +366,15 @@ export async function primaryBoard(
         false,
         entry.policy,
         venueFinals,
-      );
+      ); } catch (e) {
+        const saved = retained();
+        if (saved) { out.push(saved); continue; }
+        throw e;
+      }
+      if (!evaluation.recordId) {
+        const saved = retained();
+        if (saved) { out.push(saved); continue; }
+      }
       out.push({
         ...identity(game,entry.policy),
         evaluation: entry.policy===NCAAM_PROGRESSIVE && !evaluation.recordId ? undefined : evaluation,

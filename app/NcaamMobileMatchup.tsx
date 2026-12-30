@@ -58,8 +58,10 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
   const implied = view.evaluation?.score;
   const spreadQuote = implied ? undefined : fallback?.Spread;
   const progressive = view.policy==="ncaam-progressive-v2" && implied?.totalLine != null;
-  const totalQuote = progressive || lockedTotal ? undefined : fallback?.Total;
-  if (progressive) {
+  const retainedSpread = view.state==="Preview" && view.lastSavedPreview;
+  const progressTotal = progressive && !retainedSpread;
+  const totalQuote = progressTotal || lockedTotal ? undefined : fallback?.Total;
+  if (progressTotal) {
     totalEdge=implied!.total-implied!.totalLine!;
     totalPick=(totalEdge>0 ? "Over " : totalEdge<0 ? "Under " : "Even ")+implied!.totalLine;
   }
@@ -112,6 +114,7 @@ function NcaamAstraCard({ fallback, game, view, teamScore, final, totalPick, tot
             : spreadQuote?.selection ?? spread.selection}
         </strong>
         {spreadQuote?.detail && <div>{spreadQuote.detail}</div>}
+        {view.state==="Preview" && view.lastSavedPreview && view.evaluation && <div className="nbaSmall">Last saved · {new Date(view.evaluation.quoteAt).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"})} ET</div>}
         {implied && <div>{spread.detail}{market && <span style={{display:"block"}}>Model 1: {market}</span>}
           {combined && <span style={{display:"block"}}>Model 2: {combined}</span>}
           {progressive && implied?.money!=null && implied.tickets!=null

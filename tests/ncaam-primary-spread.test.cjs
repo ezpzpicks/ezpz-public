@@ -1278,3 +1278,53 @@ test('verified revised fixture re-enrolls and locks both markets from a new base
   assert.equal(duplicate.confidenceTier,undefined);
   assert.equal(duplicate.state,'Unavailable');
 });
+
+test('progressive preview survives newer market tape using only its exact saved observation', (t) => {
+  const target={scale:12,market:{beta:[.4,0,0,0,0,0,0,0]},team:{beta:[0,0,0,0,0]}};
+  t.mock.method(require('../lib/ncaamProgressiveConfig.ts'),'readNcaamProgressivePack',()=>({
+    weights:{training_cutoff:'2026-11-30T13:00Z',S:target,T:target},seedThrough:'2026-12-12',finals:[]
+  }));
+  const fixture=example(), {g,base,ev,bases,at}=fixture;
+  // Use the same complete genuine-input fixture as the other evaluator tests,
+  // but build a live rather than final preview at its original capture.
+  const rows=fixture.quotes.map(r=>({...r,"Snapshot Status":"LIVE","Frozen At":"","Snapshot Time ET":""}));
+  const input=core.ncaamTrackingInputs(g,rows,at);
+  const hybrid=conferenceHybridDecision(base,ev);
+  const digest=core.ncaamTrackingDigest(core.ncaamTrackingFingerprint(base,input,'uncapped-v1',hybrid));
+  const f=core.buildNcaamTrackedForecast(base,input,activation,at,digest,'uncapped-v1',false,false,hybrid);
+  const {lastSavedPrimaryPreview}=require('../lib/ncaamPrimaryEvidence.ts');
+  const progressive='ncaam-progressive-v2';
+  const original=evaluatePrimary(g,rows,ev,[f],bases,activation,at,false,false,progressive,[]);
+  assert.ok(original.recordId,original.reason);
+  assert.equal(original.score.classification,'Primary');
+  assert.equal(original.score.letter,'A+');
+  const later=at+60_000;
+  const moved=rows.map(r=>{
+    const raw=JSON.parse(r['Details JSON']);
+    const last=raw.movementHistory.at(-1);
+    const line=last.line+(r.Market==='Spread'?(r.Selection===g['Home Team']?1:-1):1);
+    raw.movementHistory.push({...last,line,snapshotTime:iso(later)});
+    return {...r,Line:String(line),'Updated At':iso(later),'Details JSON':JSON.stringify(raw)};
+  });
+  const saved=lastSavedPrimaryPreview(g,moved,ev,[f],bases,activation,later,[]);
+  assert.ok(saved);
+  assert.deepEqual(saved.score,original.score);
+  assert.equal(saved.quoteAt,original.quoteAt);
+  assert.equal(saved.recordId,original.recordId);
+  assert.equal(saved.odds,null);
+  const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+  const Matchup=require('../app/NcaamMobileMatchup.tsx').default;
+  const rendered=renderToStaticMarkup(React.createElement(Matchup,{game:g,primary:{
+    ...saved,state:'Preview',grade:null,evaluation:saved,lastSavedPreview:true
+  },forecast:f}));
+  assert.match(rendered,/Pending · A\+/);
+  assert.match(rendered,/Last saved ·/);
+  assert.doesNotMatch(rendered,/Graded Play/);
+  assert.equal(lastSavedPrimaryPreview(g,moved.slice(0,3),ev,[f],bases,activation,later,[]),undefined);
+  assert.equal(lastSavedPrimaryPreview(g,moved,ev,[f],bases,activation,Date.parse(g['Game Time']),[]),undefined);
+  const corrupt=structuredClone(moved);
+  const raw=JSON.parse(corrupt[0]['Details JSON']);
+  raw.movementHistory.find(p=>p.snapshotTime===original.quoteAt).betsPct+=2;
+  corrupt[0]['Details JSON']=JSON.stringify(raw);
+  assert.equal(lastSavedPrimaryPreview(g,corrupt,ev,[f],bases,activation,later,[]),undefined);
+});
