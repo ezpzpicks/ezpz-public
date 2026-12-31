@@ -1,4 +1,4 @@
-import { NCAAF_RECOVERY_FROM, recoverNcaafInputs } from "./ncaafPregameRecovery";
+import { NCAAF_RECOVERY_FROM, recoverNcaafInputs, selectNcaafRecoveryCandidate } from "./ncaafPregameRecovery";
 import { footballTeamKey } from "./footballTeamTrends";
 import { workloadStillCurrent } from "./nbaConditionalWorkload";
 import { createHash } from "node:crypto";
@@ -141,7 +141,11 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
         && footballTeamKey(r["Away Team"],"NCAAF")===footballTeamKey(base.away_team,"NCAAF")
         && footballTeamKey(r["Home Team"],"NCAAF")===footballTeamKey(base.home_team,"NCAAF")).map(r=>r["Game Key"]).filter(Boolean)])] : [];
       const archive = delayed ? (await runTursoSql([`SELECT row_index,imported_at,payload_json FROM dataset_rows INDEXED BY idx_dataset_rows_date WHERE sport='NCAAF' AND dataset='odds_snapshot' AND date_key=${q(base.date)} AND game_key IN (${knownKeys.map(q).join(",")}) AND julianday(imported_at)<julianday(${q(base.tipoff)}) ORDER BY row_index`]))[0] : [];
-      const firstInputs = delayed ? recoverNcaafInputs(base,archive as any,now) : normalInputs;
+      // A newer native build may postdate the last actual archived quartet.
+      // Try each authoritative candidate before concluding evidence is missing.
+      const recovered = delayed ? selectNcaafRecoveryCandidate(ordered.filter(isStandaloneNcaafBaseline),archive as any,now) : null;
+      if(recovered) base=recovered.candidate;
+      const firstInputs = delayed ? recovered?.inputs : normalInputs;
       if (!firstInputs) {waitingForFreshMarket++;continue;}
       let inputs = firstInputs;
       const cutoff = inputs.finalPregame ? projectionTime(inputs.observedAt) : now;

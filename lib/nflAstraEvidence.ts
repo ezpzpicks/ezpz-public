@@ -37,6 +37,12 @@ export function eventMatches(g:Pick<Fixture,"id"|"away"|"home"|"tip"|"neutral">,
     && event["Neutral Site"]===(g.neutral?"TRUE":"FALSE") && event.Status==="STATUS_SCHEDULED"
     && event.Completed==="FALSE" && isPregame(event);
 }
+export function recoveryEventMatches(g:Pick<Fixture,"id"|"away"|"home"|"tip"|"neutral">,event:Row,week:Pick<typeof pilot,"date">=pilot) {
+  return /^(STATUS_SCHEDULED|STATUS_IN_PROGRESS|STATUS_HALFTIME|STATUS_END_PERIOD|STATUS_FINAL)$/.test(event.Status||"")
+    && event["Game ID"]===g.id && event.Date===week.date && same(g,event["Away Team"],event["Home Team"])
+    && event["Time Valid"]==="TRUE" && clock(event["Source Game Time"])===clock(g.tip)
+    && event["Neutral Site"]===(g.neutral?"TRUE":"FALSE");
+}
 export function readRun(raw:Row) {
   const packed=JSON.parse(raw.payload_json);
   return packed.codec==="zlib-base64" ? JSON.parse(inflateSync(Buffer.from(packed.data,"base64"),{maxOutputLength:16*1024*1024}).toString()) : packed;
@@ -172,31 +178,31 @@ export function displayPreviewExpiry(tip:number,observed:number) {
   if(observed>=tip-finalMaximumLeadMs(observed) && observed<tip) return tip;
   return Math.min(tip,observed+35*minute,Math.max(tip-90*minute,observed+10*minute));
 }
-export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot,displayOnly=false,savedOnly=false) {
-  check((!displayOnly || !final) && (!savedOnly || displayOnly),"Display preview cannot seal a grade");
+export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],now:number,final:boolean,week=pilot,displayOnly=false,savedOnly=false,archiveOnly=false) {
+  check((!archiveOnly || final) && (!displayOnly || !final) && (!savedOnly || displayOnly),"Display preview cannot seal a grade");
   const filter=(r:Row)=>r.date===week.date && same(g,r.awayTeam,r.homeTeam)&&["Spread","Total"].includes(r.market);
   const pub=publicRows.filter(filter),display=weekly.filter(filter);
   const tip=clock(g.tip),w=gradeWindow(g.tip);
-  check(raw.length===4 && pub.length===4 && display.length===4 && new Set(raw.map(r=>r["Game Key"])).size===1,"Waiting for paired market");
+  check(raw.length===4 && (archiveOnly || (pub.length===4 && display.length===4)) && new Set(raw.map(r=>r["Game Key"])).size===1,"Waiting for paired market");
   const sides=raw.map(r=>{
     const p=JSON.parse(r["Details JSON"]),k=sideKey(p);
-    const visible=one(pub.filter(v=>sideKey(v)===k),"Missing public quote");
-    const shown=one(display.filter(v=>sideKey(v)===k),"Missing weekly quote");
+    const visible=archiveOnly?undefined:one(pub.filter(v=>sideKey(v)===k),"Missing public quote");
+    const shown=archiveOnly?undefined:one(display.filter(v=>sideKey(v)===k),"Missing weekly quote");
     const latest=tick(p);
-    check(r.Source==="ScoresAndOdds" && visible.publicSplitSource==="ScoresAndOdds" && r.Date===week.date
+    check(r.Source==="ScoresAndOdds" && (archiveOnly||visible?.publicSplitSource==="ScoresAndOdds") && r.Date===week.date
       && same(g,r["Away Team"],r["Home Team"]) && clock(r["Game Time"])===tip && r["Game Key"] && r["Game Key"]===p.gameKey
       && r.Market===p.market && r.Selection===p.selection && r.Side===p.side,"Market provider identity conflict");
     check(r["Snapshot Status"]===p.snapshotStatus && r["Updated At"]===p.updatedAt
       && numeric(r.Line)===latest.line && typeof p.odds==="string" && r.Odds===p.odds
       && numeric(r["Current Bets %"])===latest.bets && numeric(r["Current Handle %"])===latest.money,
       "Market row and details conflict");
-    check([p,visible,shown].every(x=>filter(x)&&x.gameKey===p.gameKey&&x.market===p.market&&clock(x.gameTime)===tip
+    check((archiveOnly?[p]:[p,visible!,shown!]).every(x=>filter(x)&&x.gameKey===p.gameKey&&x.market===p.market&&clock(x.gameTime)===tip
         && (p.market==="Total"?x.selection===x.side:team(x.selection)===k)
         && x.snapshotStatus===p.snapshotStatus
         && (x.snapshotStatus==="LIVE"?!x.frozenAt:x.snapshotStatus==="FINAL_PREGAME"&&clock(x.frozenAt)===latest.at)),
       "Market identity, kickoff or lock conflict");
-    check(valid(latest)&&clock(p.updatedAt)===latest.at&&latest.at<=Math.min(now,displayOnly?tip-1:w.decision)
-      && (displayOnly ? now<(savedOnly?tip:displayPreviewExpiry(tip,latest.at)) : now<w.decision+1
+    check(valid(latest)&&clock(p.updatedAt)===latest.at&&latest.at<=Math.min(now,archiveOnly||displayOnly?tip-1:w.decision)
+      && (archiveOnly ? latest.at<tip : displayOnly ? now<(savedOnly?tip:displayPreviewExpiry(tip,latest.at)) : now<w.decision+1
         && (final?now>=w.earliest&&latest.at>=w.earliest:now<pendingGradeExpiry(tip,latest.at))),
       "Quote outside the pregame window");
     const ticks=new Map<number,Tick>();
@@ -209,12 +215,11 @@ export function marketProof(g:Fixture,raw:Row[],publicRows:Row[],weekly:Row[],no
     }
     const observed=ticks.get(latest.at);
     check(observed && sameQuote(observed,latest),"Latest quote missing from history");
-    const displayAt=displayOnly ? clock(visible.updatedAt) : latest.at;
+    const displayAt=displayOnly ? clock(visible!.updatedAt) : latest.at;
     const displayed=ticks.get(displayAt);
-    check(displayed && displayAt<=latest.at && (!displayOnly || clock(shown.updatedAt)===displayAt),"Market display clock, line or split conflict");
-    verifyDisplay(visible,displayed);
-    verifyDisplay(shown,displayed);
-    return {k,latest:observed,displayed,displayOdds:displayOnly ? observed.odds||"-110" : visible.odds,ticks,status:p.snapshotStatus};
+    check(displayed && displayAt<=latest.at && (!displayOnly || clock(shown!.updatedAt)===displayAt),"Market display clock, line or split conflict");
+    if(!archiveOnly){verifyDisplay(visible!,displayed);verifyDisplay(shown!,displayed);}
+    return {k,latest:observed,displayed,displayOdds:archiveOnly||displayOnly ? observed.odds||"-110" : visible!.odds,ticks,status:p.snapshotStatus};
   });
   const [home,away,over,under]=[team(g.home),team(g.away),"Over","Under"].map(key=>one(sides.filter(v=>v.k===key),"Missing side"));
   check(new Set(sides.map(p=>p.status)).size===1 && new Set(sides.map(p=>p.latest.at)).size===1
@@ -266,3 +271,17 @@ export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,n
       homeLine:-q.mm,total:q.t,componentHashes:[S_HASH,T_HASH],event}};
 }
 export type Packet=ReturnType<typeof assemble>;
+
+/** Explicit archived-input model recovery. Current live board/status/scores
+ * are not used in the model. The caller proves all five source payloads were
+ * durably committed before kickoff, and retains the actual fixture identity. */
+export function assembleArchived(g:Fixture,n:Row,run:Row,raw:Row[],event:Row,now:number,week=pilot,contextHash=nflAstraContextHash(week.date)){
+  check(contextHash&&/^[a-f0-9]{64}$/.test(contextHash)&&recoveryEventMatches(g,event,week),"Archived fixture identity unavailable");
+  const q=marketProof(g,raw,[],[],now,true,week,false,false,true);
+  const builder=buildProof(g,n,run,q.at,true,week);
+  const x={...reprice(g,n,q.mm,q.t,week),...q.flow},projections=scoreNflAstra(x,n["Away Team"],n["Home Team"]);
+  return {gameId:g.id,nativeId:n["Game ID"],date:week.date,away:n["Away Team"],home:n["Home Team"],tipoff:iso(clock(g.tip)),
+    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash,confirmedAt:iso(q.at),projections,markets:primaryMarkets(projections),
+    evidence:{builder,market:q.evidence,features:x,cutoff:week.cutoff,priorThrough:week.priorThrough,homeLine:-q.mm,total:q.t,
+      componentHashes:[S_HASH,T_HASH],event,archiveRecovered:true}};
+}

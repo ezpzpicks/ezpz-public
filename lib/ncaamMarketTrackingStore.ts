@@ -1,3 +1,4 @@
+import { ncaamRecoveryDue, ncaamRecoveryStatus } from "./ncaamPregameRecovery";
 import { advanceNcaamTotalsResearch } from "./ncaamTotalsResearchStore";
 import { advancePublicGrades } from "./ncaamPublicGradeStore";
 import { conferenceHybridActive, conferenceHybridDecision, NCAAM_CONFERENCE_HYBRID_MODEL, NCAAM_CONFERENCE_HYBRID_FROM, NCAAM_CONFERENCE_HYBRID_FROM_ET, type ConferenceEvidence } from "./ncaamConferenceHybrid";
@@ -129,7 +130,7 @@ export async function refreshNcaamMarketTracking(date: string, schedule: TursoRo
   const scheduled = schedule.filter(g=>g.Date===date && g.Status==="STATUS_SCHEDULED" &&
     Date.parse(g["Game Time"])>now);
   const key = (game: TursoRow) => `${date}|ncaam|${game["Game ID"]}`;
-  const all = [...new Set(scheduled.map(key))];
+  const all = [...new Set([...scheduled,...schedule.filter(g=>g.Date===date && ncaamRecoveryStatus(g) && ncaamRecoveryDue(date,g["Game Time"],now))].map(key))];
   const urgent = [...new Set(scheduled.filter(g=>Date.parse(g["Game Time"])-now<=30*60_000).map(key))];
   const [baseRows, splits, savedRows] = await Promise.all([
     readTursoDatasetByDateKeys("NCAAM","ncaam_model_forecasts",[date]),

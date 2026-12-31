@@ -1,3 +1,4 @@
+import { ncaamRecoveryDue, ncaamRecoveryStatus, recoveryGame, recoveryForecasts, validNcaamRecovery, type NcaamRecovery } from "./ncaamPregameRecovery";
 import { withNcaamConfidenceRank } from "./ncaamConfidenceTiers";
 import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
 import { gunzipSync } from "node:zlib";
@@ -53,23 +54,25 @@ function scheduleWhere(g:Row) {
 function scheduleMatches(g:Row) {
   return identityKeys.map(k=>k==="Fixture Revision"?`COALESCE(json_extract(payload_json,'$."${k}"'),'')=${q(g[k]||"")}`:`json_extract(payload_json,'$."${k}"')=${q(g[k])}`).join(" AND ");
 }
-type GuardProof = { quotePayloads: string[]; forecast: Forecast; baseline: Forecast; baselineDetails: string };
+type GuardProof = { quotePayloads: string[]; forecast: Forecast; baseline: Forecast; baselineDetails: string; recovery?:NcaamRecovery; priorUnavailable?:{payload:string;sealedAt:string} };
 export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:string, proof?:GuardProof) {
   const date=q(g.Date), key=q(g["Game Key"]), gid=q(g["Game ID"]), tip=Date.parse(g["Game Time"]), event=scheduleWhere(g);
   if (!["pass","watch","track","unavailable"].includes(state) || (state!=="unavailable" && !proof)) throw Error("Missing totals proof");
-  const guards = [`${nowSql} >= ${q(iso((proof && earlyFinalEnabled(Date.parse(proof.forecast.market_tracking?.decision_as_of || "")) ? primaryGradeWindow(g.Date,g["Game Time"]).earliestFinal : tip-(proof ? 900_000 : 300_000))))}`,`${nowSql}<${q(iso(tip))}`,
+  const recovery = proof?.recovery;
+  const guards = [`${nowSql} >= ${q(iso((proof && earlyFinalEnabled(Date.parse(proof.forecast.market_tracking?.decision_as_of || "")) ? primaryGradeWindow(g.Date,g["Game Time"]).earliestFinal : tip-(proof ? 900_000 : 300_000))))}`,recovery ? `${nowSql}>${q(iso(primaryGradeWindow(g.Date,g["Game Time"]).sealBy))} AND ${nowSql}>=${q("2026-12-31T19:08:29Z")}` : `${nowSql}<${q(iso(tip))}`,
     `(SELECT COUNT(*) FROM dataset_rows WHERE ${event})=1`,
     `EXISTS(SELECT 1 FROM dataset_rows WHERE ${event} AND ${scheduleMatches(g)}
-       AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED' AND json_extract(payload_json,'$.Completed')='FALSE')`];
+       AND ${recovery ? "json_extract(payload_json,'$.Status') IN ('STATUS_SCHEDULED','STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD','STATUS_FINAL')" : "json_extract(payload_json,'$.Status')='STATUS_SCHEDULED' AND json_extract(payload_json,'$.Completed')='FALSE'"})`];
   if (proof) {
     const { sealBy } = primaryGradeWindow(g.Date, g["Game Time"]);
     const marketScope=`sport='NCAAM' AND date_key=${date} AND game_key=${key}`;
-    guards.push(`${nowSql} >= ${q(proof.forecast.lockedAt)}`, `${nowSql} <= ${q(iso(sealBy))}`);
-    const frozen=`${marketScope} AND dataset='public_split_snapshots'`;
+    guards.push(`${nowSql} >= ${q(proof.forecast.lockedAt)}`);
+    if (!recovery) guards.push(`${nowSql} <= ${q(iso(sealBy))}`);
+    const frozen=`${marketScope} AND dataset=${q(recovery?.source??"public_split_snapshots")}`;
     if (proof.quotePayloads.length!==4 || new Set(proof.quotePayloads).size!==4) throw Error("Missing totals quartet");
     guards.push(`(SELECT COUNT(*) FROM dataset_rows WHERE ${frozen})=4`,
       `(SELECT COUNT(DISTINCT payload_json) FROM dataset_rows WHERE ${frozen}
-        AND payload_json IN (${proof.quotePayloads.map(q).join(",")}))=4`);
+        AND payload_json IN (${proof.quotePayloads.map(q).join(",")}) ${recovery?`AND julianday(imported_at)<julianday(${q(g["Game Time"])}) AND julianday(imported_at)>=julianday(${q(recovery.quoteAt)})`:""})=4`);
     if (typeof proof.baselineDetails !== "string" ||
         JSON.stringify(JSON.parse(proof.baselineDetails)) !== JSON.stringify(proof.baseline)) throw Error("Unmatched totals baseline proof");
     for (const [dataset, value, details] of [
@@ -80,12 +83,15 @@ export function totalsDecisionSql(g:Row,payload:Record<string,unknown>,state:str
       // The baseline dataset is keyed by its JSON record ID rather than Selection.
       guards.push(`(SELECT COUNT(*) FROM dataset_rows WHERE ${where}
         AND json_extract(json_extract(payload_json,'$."Details JSON"'),'$.recordId')=${q(value.recordId)})=1`,
-        `EXISTS(SELECT 1 FROM dataset_rows WHERE ${where} AND json_extract(payload_json,'$."Details JSON"')=${q(details)})`);
+        `EXISTS(SELECT 1 FROM dataset_rows WHERE ${where} AND json_extract(payload_json,'$."Details JSON"')=${q(details)} ${recovery?`AND julianday(imported_at)<julianday(${q(g["Game Time"])})`:""})`);
     }
   }
+  const prior=proof?.priorUnavailable;
+  const update=recovery&&prior?`DO UPDATE SET sealed_at=excluded.sealed_at,state=excluded.state,payload_json=excluded.payload_json
+    WHERE ${ledger}.state='unavailable' AND ${ledger}.game_key=excluded.game_key AND ${ledger}.tip=excluded.tip AND ${ledger}.payload_json=${q(prior.payload)} AND ${ledger}.sealed_at=${q(prior.sealedAt)}`:"DO NOTHING";
   return `INSERT INTO ${ledger}(version,game_id,slate_date,game_key,tip,sealed_at,state,payload_json)
     SELECT ${q(VERSION)},${gid},${date},${key},${q(iso(tip))},${nowSql},${q(state)},${q(JSON.stringify(payload))}
-    WHERE ${guards.join(" AND ")} ON CONFLICT(version,game_id) DO NOTHING`;
+    WHERE ${guards.join(" AND ")} ON CONFLICT(version,game_id) ${update}`;
 }
 
 function observedPrice(row:Row|undefined) {
@@ -141,15 +147,14 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
   if (process.env.VERCEL_ENV!=="production" || !from || !/^20\d{2}-\d{2}-\d{2}$/.test(from) || date<from || ncaamDate(clock)!==date || date>="2027-07-01") return;
   const pack=loadFit(), scorer=createTotalsScorer(pack.weights);
   await runTursoAtomicSql(totalsResearchSchema);
-  const due=games.filter(g=>g.Date===date && g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" &&
-    totalsResearchWindow(g["Game Time"],clock) && matches(g,identity(g)) &&
+  const due=games.filter(g=>g.Date===date && ((g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" && totalsResearchWindow(g["Game Time"],clock)) || (ncaamRecoveryDue(date,g["Game Time"],clock)&&ncaamRecoveryStatus(g))) && matches(g,identity(g)) &&
     games.filter(x=>x["Game ID"]===g["Game ID"]).length===1);
-  const [old] = due.length ? await runTursoSql([`SELECT game_id FROM ${ledger}
+  const [old] = due.length ? await runTursoSql([`SELECT game_id,state,payload_json,sealed_at FROM ${ledger}
     WHERE version=${q(VERSION)} AND game_id IN (${due.map(g=>q(g["Game ID"])).join(",")})`]) : [[]];
-  const open=due.filter(g=>!old.some(r=>r.game_id===g["Game ID"]));
+  const open=due.filter(g=>!old.some(r=>r.game_id===g["Game ID"] && !(r.state==="unavailable" && ncaamRecoveryDue(date,g["Game Time"],clock))));
   const [archive, venueFinals] = open.length ? await Promise.all([
-    runTursoSql([`SELECT game_key,market,selection,payload_json FROM dataset_rows WHERE sport='NCAAM' AND dataset='public_split_snapshots'
-       AND date_key=${q(date)} AND game_key IN (${open.map(g=>q(g["Game Key"])).join(",")})`]).then(r=>r[0]),
+    runTursoSql([`SELECT game_key,market,selection,payload_json,dataset,imported_at FROM dataset_rows WHERE sport='NCAAM' AND dataset IN ('public_split_snapshots','weekly_market_trends')
+       AND date_key=${q(date)} AND game_key IN (${open.map(g=>q(g["Game Key"])).join(",")}) AND (dataset='public_split_snapshots' OR game_key IN (${open.filter(g=>ncaamRecoveryDue(date,g["Game Time"],clock)).map(g=>q(g["Game Key"])).join(",")||"''"}))`]).then(r=>r[0]),
     readNcaamVenueHistory(date,open,clock,pack),
   ]) : [[],[]];
   const statements:string[]=[];
@@ -158,9 +163,14 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
   for (const g of open) {
     const id=g["Game ID"], tip=g["Game Time"], { sealBy }=primaryGradeWindow(date,tip);
     const schedule=Object.fromEntries(identityKeys.map(k=>[k,g[k]]));
-    const source=archive.filter(r=>r.game_key===g["Game Key"]);
+    const recovering=ncaamRecoveryDue(date,tip,clock);
     let reason="Totals evidence unavailable";
     try {
+    let source=archive.filter(r=>r.game_key===g["Game Key"] && (!r.dataset||r.dataset==="public_split_snapshots"));
+    let sourceName:"public_split_snapshots"|"weekly_market_trends"="public_split_snapshots";
+    if(recovering&&!recoveryForecasts(g,forecasts,source.map(r=>JSON.parse(r.payload_json)),sourceName).length){
+      source=archive.filter(r=>r.game_key===g["Game Key"]&&r.dataset==="weekly_market_trends");sourceName="weekly_market_trends";
+    }
       const rows:Row[]=source.map(r=>{
         const x=JSON.parse(r.payload_json);
         if (x.Market!==r.market || x.Selection!==r.selection) throw Error("Archive identity conflict");
@@ -170,30 +180,36 @@ export async function advanceNcaamTotalsResearch(date:string,games:Row[],forecas
         forecast:Forecast; baseline:Forecast; historyDigest:string } | undefined;
       // Exact quote, baseline and ratings remain frozen, with a prospective early slot.
       // The verification clock may follow the processing delay, not the quote cutoff.
-      if (clock>sealBy) throw Error("No paired totals decision saved within pregame grace");
-      const v=evaluatePrimary(g,rows,evidence.get(id),forecasts,bases,activation,clock,true,true,undefined,undefined,x=>{
+      if (clock>sealBy && !recovering) throw Error("No paired totals decision saved within pregame grace");
+      const exact=recovering?recoveryForecasts(g,forecasts,rows,sourceName):forecasts;
+      const calcAt=recovering&&exact.length===1?Date.parse(exact[0].lockedAt):clock;
+      if(recovering&&(exact.length!==1||!source.every(r=>Date.parse(r.imported_at)<Date.parse(tip)&&Date.parse(r.imported_at)>=Date.parse(rows[0]["Updated At"]))))throw Error("No exact pregame archive and matching forecast");
+      const v=evaluatePrimary(recovering?recoveryGame(g):g,rows,evidence.get(id),exact,bases,activation,calcAt,sourceName==="public_split_snapshots",true,undefined,undefined,x=>{
         const frozen=Date.parse(x.quoteAt), neutral=g["Neutral Site"].toLowerCase()==="true";
-        if (!finalCaptureInWindow(Date.parse(tip),frozen,900_000)) throw Error("No timely totals quote");
+        if (!recovering&&!finalCaptureInWindow(Date.parse(tip),frozen,900_000)) throw Error("No timely totals quote");
         const venue=venueFor({ id,home_id:g["Home Team ID"],away_id:g["Away Team ID"],neutral,frozen:x.quoteAt },
           venueFinals.map(t=>({id:t.id,home_id:t.homeId,away_id:t.awayId,neutral:false,tip:iso(t.tip),result_at:iso(t.available),residual:t.total})));
-        receipt={...scorer.fromVerified({verified:true,id,homeId:g["Home Team ID"],awayId:g["Away Team ID"],
+        receipt={...scorer.fromVerified({verified:true,...(recovering?{recovered:true as const}:{}),id,homeId:g["Home Team ID"],awayId:g["Away Team ID"],
           neutral,tip,history:x.history,quoteAt:x.quoteAt,baseAt:x.baseAt,ratingsAt:x.ratingsAt,raw:x.raw,baseTotal:x.baseTotal,venueTotal:venue}),
           forecast:x.forecast,baseline:x.baseline,historyDigest:x.historyDigest};
-      });
+      },recovering);
       if (!v.recordId || !receipt) throw Error(v.reason || reason);
       const rawBaseline=baselineDetails.get(receipt.baseline);
       if (!rawBaseline) throw Error("Missing original totals baseline proof");
-      const result=receipt.decision, proof={quotePayloads:source.map(r=>r.payload_json),forecast:receipt.forecast,
-        baseline:receipt.baseline,baselineDetails:rawBaseline};
+      const result=receipt.decision, recovery=recovering?{source:sourceName,quoteAt:v.quoteAt,forecastAt:v.lockedAt!}:undefined;
+      const unavailable=old.find(r=>r.game_id===id&&r.state==="unavailable");
+      const priorUnavailable=unavailable?{payload:unavailable.payload_json,sealedAt:unavailable.sealed_at}:undefined;
+      const proof={quotePayloads:source.map(r=>r.payload_json),forecast:receipt.forecast,
+        baseline:receipt.baseline,baselineDetails:rawBaseline,recovery,priorUnavailable};
       const offered=observedPrice(rows.find(r=>r.Market==="Total" && r.Side===result.pick));
       statements.push(totalsDecisionSql(g,{schedule,phase:phaseOf(date,evidence.get(id)),
         absSpread:Math.abs(Number(rows.find(r=>r.Market==="Spread")?.Line)), offered, source:"ScoresAndOdds", decision:result,
-        data:receipt.data, historyDigest:receipt.historyDigest, baselineId:v.baselineId, forecastId:v.recordId},result.status,proof));
+        data:receipt.data, historyDigest:receipt.historyDigest, baselineId:v.baselineId, forecastId:v.recordId,...(recovery?{recovery,priorUnavailable}:{})},result.status,proof));
       wanted.push({id,state:result.status});
       continue;
     } catch (e) { reason=e instanceof Error ? e.message : reason; }
     waiting[reason]=(waiting[reason] ?? 0)+1;
-    if (clock>=Date.parse(tip)-300_000) {
+    if (!recovering && clock>=Date.parse(tip)-300_000) {
       statements.push(totalsDecisionSql(g,{schedule,phase:phaseOf(date,evidence.get(id)),reason},"unavailable"));
       wanted.push({id,state:"unavailable"});
     }
@@ -214,20 +230,20 @@ export const ncaamTotalsPublicActive=(date:string) => {
 };
 export function publicTotalsReceipt(row:Row, g:Row, now:number):NcaamTotalCard[] {
   try {
-    const {schedule,decision:d,data}=JSON.parse(row.payload_json);
+    const {schedule,decision:d,data,recovery}=JSON.parse(row.payload_json);
     const tip=Date.parse(row.tip), locked=Date.parse(row.sealed_at), quote=Date.parse(data.frozen);
     if (row.state!=="track" || row.version!==VERSION || d.version!==VERSION || row.game_id!==String(d.id) || d.status!=="track" ||
         !publicBands.has(d.grade) || d.grade!==grade(d.prob) || d.agrees!==true || d.edge*d.support<=0 ||
         (d.pick!=="Over" && d.pick!=="Under") || d.pick!==(d.edge>0?"Over":"Under") ||
         ![d.line,d.edge,d.support,d.prob].every(Number.isFinite) || d.line<=0 || d.line!==data.C ||
-        !finalCaptureInWindow(tip,quote,900_000) || !(quote<=locked) || !totalsResearchWindow(row.tip,locked) || locked>now || (!earlyFinalEnabled(quote) && locked<tip-900_000) || (earlyFinalEnabled(quote) && locked>primaryGradeWindow(row.slate_date,row.tip).sealBy) ||
+        !(validNcaamRecovery(recovery,row.slate_date,row.tip,data.frozen,recovery?.forecastAt,locked,now) || (finalCaptureInWindow(tip,quote,900_000) && quote<=locked && totalsResearchWindow(row.tip,locked) && locked<=now && (earlyFinalEnabled(quote)?locked<=primaryGradeWindow(row.slate_date,row.tip).sealBy:locked>=tip-900_000))) ||
         !identityKeys.every(k=>(schedule[k]||"")===(g[k]||"")) || row.game_key!==g["Game Key"] ||
         String(data.home_id)!==g["Home Team ID"] || String(data.away_id)!==g["Away Team ID"] ||
         Date.parse(data.tip)!==tip) return [];
     const result=row.result==="W" || row.result==="L" || row.result==="P" ? row.result : "Pending";
     const card: NcaamTotalCard={policy:VERSION,date:row.slate_date,gameId:row.game_id,tipoff:row.tip,
       home:schedule["Home Team"],away:schedule["Away Team"],homeId:schedule["Home Team ID"],awayId:schedule["Away Team ID"],
-      sealedAt:row.sealed_at,quoteAt:data.frozen,grade:d.grade,side:d.pick,line:d.line,probability:d.prob,edge:d.edge,result};
+      sealedAt:row.sealed_at,quoteAt:data.frozen,...(recovery?{recoveredPregame:true as const}:{}),grade:d.grade,side:d.pick,line:d.line,probability:d.prob,edge:d.edge,result};
     return ncaamTotalMatches(card,g) ? [card] : [];
   } catch { return []; }
 }
@@ -275,14 +291,14 @@ export async function readNcaamWorkTotals(date:string,games:Row[],now=Date.now()
     if (saved.length!==1) return unavailable(id,"Ambiguous totals receipt");
     const row=saved[0];
     try {
-      const {schedule,decision:d,data,reason}=JSON.parse(row.payload_json);
+      const {schedule,decision:d,data,reason,recovery}=JSON.parse(row.payload_json);
       const seal=Date.parse(row.sealed_at);
       if (row.version!==VERSION || row.slate_date!==date || row.game_key!==g["Game Key"] ||
-          Date.parse(row.tip)!==tip || !(earliestFinal<=seal && seal<=now && seal<tip) ||
+          Date.parse(row.tip)!==tip || !(earliestFinal<=seal && seal<=now && (seal<tip||validNcaamRecovery(recovery,date,g["Game Time"],data?.frozen,recovery?.forecastAt,seal,now))) ||
           !identityKeys.every(k=>(schedule[k]||"")===(g[k]||""))) throw Error("Totals receipt identity or clock mismatch");
       if (row.state==="unavailable" && seal>=decision) return unavailable(id,typeof reason==="string"?reason:"Totals evidence unavailable");
       const quote=Date.parse(data.frozen);
-      if (!finalCaptureInWindow(tip,quote,900_000) || !(quote<=seal && seal<=sealBy) || (!earlyFinalEnabled(quote) && seal<decision) ||
+      if (!(validNcaamRecovery(recovery,date,g["Game Time"],data?.frozen,recovery?.forecastAt,seal,now) || (finalCaptureInWindow(tip,quote,900_000) && quote<=seal && seal<=sealBy && (earlyFinalEnabled(quote)||seal>=decision))) ||
           row.state!==d.status || d.version!==VERSION || String(d.id)!==id || String(data.id)!==id ||
           String(data.home_id)!==g["Home Team ID"] || String(data.away_id)!==g["Away Team ID"] ||
           Date.parse(data.tip)!==tip || Date.parse(data.cut)!==decision ||

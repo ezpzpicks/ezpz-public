@@ -561,7 +561,7 @@ test("ATL–CLE observed Week 14 quartet round-trips the odds_snapshot collector
   assert.throws(()=>priorMarket(fixture,archived.map(r=>({...r,imported_at:tip}))));
 });
 
-test("prospective Astra lock at T-29 publishes immediately, is immutable, and rejects pre-window, wrong-event and postkickoff receipts",async()=>{
+test("prospective Astra lock at T-29 publishes immediately and only recovers late from authentic pregame evidence",async()=>{
   const date="2026-12-31",g={...evidence.week.games[0],id:"401873999",away:"SF",home:"LAC",tip:"2027-01-01T01:15:00.000Z"},
     day={...evidence.week,date,week:17,cutoff:date,priorThrough:"2026-12-28",games:[g]};
   const tip=Date.parse(g.tip),build=tip-3600000,freeze=build-7200000;
@@ -592,7 +592,18 @@ test("prospective Astra lock at T-29 publishes immediately, is immutable, and re
     now=tip-15*60000;await store.sealAstra(x.board);await store.publishAstra();
     assert.deepEqual(await store.readPublishedAstraDate(date),locked);
     now=tip+1000;conn.exec("DELETE FROM dataset_rows WHERE market='Published'");
-    await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Published"),0);
+    x.event.Status="STATUS_IN_PROGRESS";
+    await store.publishAstra();await store.sealAstra(x.board);assert.equal(count("Published"),1);
+    const recovered=await store.readPublishedAstraDate(date);assert.equal(recovered.length,1);
+    assert.equal(recovered[0].confirmedAt,iso(x.obs));assert.equal(recovered[0].publishedAt,iso(now));
+    assert.deepEqual(recovered[0].markets,locked[0].markets);
+    conn.exec("DELETE FROM dataset_rows WHERE market IN ('Published','Sealed')");
+    conn.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset IN ('daily_slate','weekly_market_trends')").run(iso(tip+500));
+    await store.publishAstra();assert.equal(count("Published"),0);
+    conn.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset IN ('daily_slate','weekly_market_trends')").run(iso(x.obs+1));
+    await store.publishAstra();assert.equal(count("Published"),1);
+    const archived=await store.readPublishedAstraDate(date);assert.equal(archived.length,1);
+    assert.equal(archived[0].confirmedAt,iso(x.obs));assert.deepEqual(archived[0].markets,locked[0].markets);
   }finally{[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending]=original;
     keys.forEach((k,i)=>{if(prior[i]==null)delete process.env[k];else process.env[k]=prior[i]});conn.close();}
 });

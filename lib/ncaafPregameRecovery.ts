@@ -97,3 +97,10 @@ export function validRecoveredNcaafInputs(base:ProjectionBaseline, inputs:Projec
   return true;
  }catch{return false;}
 }
+
+export function selectNcaafRecoveryCandidate(baselines:ProjectionBaseline[],raw:ArchiveRow[],now:number) {
+  const ordered=baselines.filter(b=>b.sport==="NCAAF"&&b.sourceDataset==="daily_slate"&&b.original["Build Phase"]!=="preview")
+    .sort((a,b)=>stamp(a.lockedAt)-stamp(b.lockedAt)||a.recordId.localeCompare(b.recordId));
+  for(const candidate of ordered){const inputs=recoverNcaafInputs(candidate,raw,now);if(inputs)return {candidate,inputs};}
+  return null;
+}

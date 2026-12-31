@@ -1,3 +1,4 @@
+import { ncaamRecoveryDue, ncaamRecoveryStatus, recoveryGame, recoveryForecasts, validNcaamRecovery, recoveryReceipt, type NcaamRecovery } from "./ncaamPregameRecovery";
 import type { ConfidenceRank } from "./confidenceTiers";
 import { ncaamConfidenceRank } from "./ncaamConfidenceTiers";
 import { finalCaptureInWindow } from "./pregameFinalWindow";
@@ -77,7 +78,7 @@ async function readDay(date: string, gameKeys?: string[]) {
 
 // Pin ownership before the first possible freeze. Turning off enrollment only
 // affects unassigned games. All writes recheck identity and time under the DB lock.
-function insert(g: Row, value: Enrollment | Evaluation, guard: string) {
+function insert(g: Row, value: Enrollment | (Evaluation & {recovery?:NcaamRecovery}), guard: string) {
   const stage = "score" in value ? "Locked" : "Enrolled";
   const key = q(g["Game Key"]),
     date = q(g.Date);
@@ -102,7 +103,7 @@ function insert(g: Row, value: Enrollment | Evaluation, guard: string) {
     WHERE (${guard}) AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${scope} AND date_key=${date} AND game_key=${key} AND market='${stage}')
     AND (SELECT COUNT(*) FROM dataset_rows WHERE ${schedule})=1
     AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${schedule} AND ${exact}
-      AND json_extract(payload_json,'$.Completed')='FALSE' AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED'
+      AND ${'recovery' in value && value.recovery ? "json_extract(payload_json,'$.Status') IN ('STATUS_SCHEDULED','STATUS_IN_PROGRESS','STATUS_HALFTIME','STATUS_END_PERIOD','STATUS_FINAL')" : "json_extract(payload_json,'$.Completed')='FALSE' AND json_extract(payload_json,'$.Status')='STATUS_SCHEDULED'"}
       AND COALESCE(json_extract(payload_json,'$."Fixture Revision"'),'')=${q(g["Fixture Revision"]||"")}
       AND julianday(json_extract(payload_json,'$."Game Time"'))=julianday(${q(value.tipoff)}))`;
 }
@@ -135,8 +136,7 @@ export async function advancePrimary(
   const statements: string[] = [];
   const due = games.filter(
     (g) =>
-      g.Status === "STATUS_SCHEDULED" &&
-      g.Completed === "FALSE" &&
+      ((g.Status === "STATUS_SCHEDULED" && g.Completed === "FALSE") || (ncaamRecoveryDue(date,g["Game Time"],now) && ncaamRecoveryStatus(g))) &&
       g.Date === date &&
       g.Source === scheduleSource &&
       games.filter((v) => v["Game ID"] === g["Game ID"]).length === 1,
@@ -146,13 +146,13 @@ export async function advancePrimary(
       owned.has(g["Game Key"]) &&
       !rows.some((r) => r.game_key === g["Game Key"] && r.market === "Locked") &&
       now >= gradeWindow(g["Game Time"]).earliestFinal &&
-      now <= primaryGradeWindow(date,g["Game Time"]).sealBy,
+      (now <= primaryGradeWindow(date,g["Game Time"]).sealBy || ncaamRecoveryDue(date,g["Game Time"],now)),
   );
   const [archive] = ready.length
     ? await runTursoSql([
-        `SELECT game_key,market,selection,payload_json FROM dataset_rows
-    WHERE sport='NCAAM' AND dataset='public_split_snapshots' AND date_key=${q(date)}
-    AND game_key IN (${ready.map((g) => q(g["Game Key"])).join(",")})`,
+        `SELECT game_key,market,selection,payload_json,dataset,imported_at FROM dataset_rows
+    WHERE sport='NCAAM' AND dataset IN ('public_split_snapshots','weekly_market_trends') AND date_key=${q(date)}
+    AND game_key IN (${ready.map((g) => q(g["Game Key"])).join(",")}) AND (dataset='public_split_snapshots' OR game_key IN (${ready.filter(g=>ncaamRecoveryDue(date,g["Game Time"],now)).map(g=>q(g["Game Key"])).join(",")||"''"}))`,
       ])
     : [[]];
   const progressiveGames = ready.filter(g => rows.some(r => r.game_key===g["Game Key"] &&
@@ -166,7 +166,7 @@ export async function advancePrimary(
       ev = evidence.get(id.gameId);
     try {
       const enrollmentBy = Date.parse(id.tipoff)-20*60_000;
-      if (enroll && cutover < enrollmentBy && !owned.has(key) && now < enrollmentBy && matches(g, id)) {
+      if (enroll && g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" && cutover < enrollmentBy && !owned.has(key) && now < enrollmentBy && matches(g, id)) {
         statements.push(
           insert(
             g,
@@ -182,28 +182,43 @@ export async function advancePrimary(
       const entry: Enrollment = JSON.parse(binding.payload_json);
       if (!matches(g, entry) || !validNcaamEnrollment(Date.parse(binding.imported_at),id.tipoff))
         throw Error("Enrollment conflict");
-      const source = archive.filter((r) => r.game_key === key);
+      const recovering=ncaamRecoveryDue(date,id.tipoff,now);
+      if(recovering && entry.policy!==NCAAM_PROGRESSIVE) continue;
+      const frozenSource=archive.filter(r=>r.game_key===key&&r.dataset==="public_split_snapshots");
+      const liveSource=archive.filter(r=>r.game_key===key&&r.dataset==="weekly_market_trends");
+      // Existing fixtures in normal non-recovery calls may not expose dataset metadata.
+      let source=frozenSource.length?frozenSource:archive.filter(r=>r.game_key===key&&!r.dataset);
+      let sourceName:"public_split_snapshots"|"weekly_market_trends"="public_split_snapshots";
+      if(recovering&&!recoveryForecasts(g,forecasts,source.map(r=>JSON.parse(r.payload_json)),sourceName).length){
+        source=liveSource;sourceName="weekly_market_trends";
+      }
       const quotes = source.map((r) => {
         const side = JSON.parse(r.payload_json);
         if (side.Market !== r.market || side.Selection !== r.selection) throw Error("Archive identity conflict");
         return side;
       });
-      const v = evaluatePrimary(g, quotes, ev, forecasts, bases, activation, now, true, true, entry.policy, venueFinals);
+      const exact = recovering ? recoveryForecasts(g,forecasts,quotes,sourceName) : forecasts;
+      const calcAt = recovering && exact.length===1 ? Date.parse(exact[0].lockedAt) : now;
+      if(recovering && (exact.length!==1 || !source.every(r=>Date.parse(r.imported_at)<Date.parse(id.tipoff) && Date.parse(r.imported_at)>=Date.parse(quotes[0]["Updated At"])))) throw Error("No exact pregame archive and matching forecast");
+      const v = evaluatePrimary(recovering?recoveryGame(g):g, quotes, recovering?entry.evidence:ev, exact, bases, activation, calcAt, sourceName==="public_split_snapshots",true,entry.policy,venueFinals,undefined,recovering);
+      const restored = recovering ? {...v,recovery:recoveryReceipt(sourceName,v)} : v;
       if (!v.recordId || !v.lockedAt || !validNcaamEnrollment(Date.parse(binding.imported_at),id.tipoff,Date.parse(v.quoteAt))) throw Error(v.reason || "Missing paired spread forecast");
       const event = `sport='NCAAM' AND date_key=${q(date)} AND game_key=${q(key)}`;
-      const frozen = `${event} AND dataset='public_split_snapshots'`;
+      const frozen = `${event} AND dataset='${sourceName}'`;
       const stored = `${event} AND dataset='${NCAAM_TRACKING_FORECAST_TAB}' AND selection=${q(v.recordId)} AND snapshot_time=${q(v.lockedAt)}`;
       attempts.set(key, id.gameId);
       statements.push(
         insert(
           g,
-          v,
-          `${clock} BETWEEN ${q(v.lockedAt)} AND ${q(iso(w.sealBy))}
+          restored,
+          `${recovering ? `${clock}>${q(iso(w.sealBy))} AND ${clock}>=${q(iso(Date.parse("2026-12-31T19:08:29Z")))} AND ${clock}>=${q(v.lockedAt)}` : `${clock} BETWEEN ${q(v.lockedAt)} AND ${q(iso(w.sealBy))}`}
         AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${event} AND dataset='${primaryDataset}' AND market='Enrolled' AND payload_json=${q(binding.payload_json)})
-        AND (SELECT COUNT(*) FROM dataset_rows WHERE ${stored})=1
+        AND (SELECT COUNT(*) FROM dataset_rows WHERE ${stored} ${recovering ? `AND julianday(imported_at)<julianday(${q(id.tipoff)})` : ""})=1
         AND EXISTS (SELECT 1 FROM dataset_rows WHERE ${stored} AND json_extract(payload_json,'$."Details JSON"')=${q(JSON.stringify(forecasts.find((f) => f.recordId === v.recordId)))})
+        AND ${recovering ? `EXISTS(SELECT 1 FROM dataset_rows WHERE ${event} AND dataset='ncaam_model_forecasts' AND json_extract(json_extract(payload_json,'$."Details JSON"'),'$.recordId')=${q(v.baselineId!)} AND julianday(imported_at)<julianday(${q(id.tipoff)}))` : "1"}
         AND (SELECT COUNT(*) FROM dataset_rows WHERE ${frozen})=4
         AND (SELECT COUNT(DISTINCT payload_json) FROM dataset_rows WHERE ${frozen}
+          ${recovering ? `AND julianday(imported_at)<julianday(${q(id.tipoff)}) AND julianday(imported_at)>=julianday(${q(v.quoteAt)})` : ""}
           AND payload_json IN (${source.map((r) => q(r.payload_json)).join(",")}))=4`,
         ),
       );
@@ -229,7 +244,7 @@ export async function advancePrimary(
   return { owned, errors, cutover };
 }
 
-function validLock(v: Evaluation, sealed: string, now: number) {
+function validLock(v: Evaluation & {recovery?:NcaamRecovery}, sealed: string, now: number) {
   const { decision, sealBy } = primaryGradeWindow(v.date,v.tipoff),
     at = Date.parse(v.quoteAt),
     lock = Date.parse(v.lockedAt || "");
@@ -240,11 +255,8 @@ function validLock(v: Evaluation, sealed: string, now: number) {
     v.recordId &&
     v.baselineId &&
     v.historyDigest &&
-    finalCaptureInWindow(Date.parse(v.tipoff),at,15*60_000) &&
-    at <= decision &&
-    at <= lock &&
-    lock <= stamp &&
-    stamp <= sealBy &&
+    (validNcaamRecovery(v.recovery,v.date,v.tipoff,v.quoteAt,v.lockedAt||"",stamp,now) ||
+      (finalCaptureInWindow(Date.parse(v.tipoff),at,15*60_000) && at<=decision && at<=lock && lock<=stamp && stamp<=sealBy)) &&
     stamp <= now &&
     Date.parse(v.baselineAt || "") <= at &&
     Date.parse(v.ratingsAt || "") <= at &&

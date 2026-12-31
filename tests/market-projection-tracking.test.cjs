@@ -761,6 +761,10 @@ test('NCAAF recovers a delayed grade using the last complete archive captured AN
  assert(inputs);assert.equal(inputs.observedAt,iso(tip-630000));assert.equal(inputs.prices.Total.high,-108);
  assert.equal(inputs.histories.Total.at(-1).line,48.5);
  assert.equal(inputs.histories.Total.length,2);
+ const newer={...base,lockedAt:iso(tip-120000),recordId:'too-late'};
+ assert.equal(recovery.selectNcaafRecoveryCandidate([newer],raw,now),null);
+ assert.equal(recovery.selectNcaafRecoveryCandidate([newer,base],raw,now).candidate.recordId,base.recordId);
+
  const make=(p,fields,matchup=false)=>combo.parseCombinedModel(JSON.stringify({intercept:Math.log(p/(1-p)),terms:Object.fromEntries(fields.map(k=>[k,[0,1,0]]))}),matchup);
  const combined={spread:make(.60,combo.NCAAF_COMBINED_FEATURES),total:make(.60,combo.NCAAF_COMBINED_FEATURES),totalMatchup:make(.56,combo.TOTAL_MATCHUP_FEATURES,true)};
  const b={...base,original:{...base.original,'Neutral Site':'False','Conference Game':'True'}};
