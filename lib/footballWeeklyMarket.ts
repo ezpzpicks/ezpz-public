@@ -868,6 +868,7 @@ async function loadPostedSplits(
   const sourceMatchRows = sport === "NCAAF" ? kickoffAuthorityRows : canonicalRows;
   for (const source of loaded.splits) {
     if (source.market !== "Spread" && source.market !== "Total") continue;
+    if (sport === "NCAAF" && ncaafSupersededDate(source,kickoffAuthorityRows)) continue;
     const candidates = sourceMatchRows
       .filter((row) =>
         matchesSourceTeams(row, source.awayTeam, source.homeTeam) &&
@@ -1089,7 +1090,7 @@ export async function inspectPostedFootballMarkets(sport: FootballSport) {
     readSportWorksheet(sport, "schedule"),
     readSportWorksheet(sport, "daily_slate"),
   ]);
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   const result = await loadPostedSplits(sport, canonicalRows, existingGames, kickoffAuthorityRows);
@@ -1638,6 +1639,27 @@ export function isValidNflFinalSnapshot(play: {
     && Date.now() >= kickoff - 10 * 60_000;
 }
 
+// An exact independently corroborated adjacent-date move invalidates only
+// the old active market association. The saved rows and final receipts remain
+// immutable; a differently identified rematch is never suppressed.
+function ncaafSupersededDate(
+  play: Pick<WeeklyTrendPlay, "date" | "awayTeam" | "homeTeam">,
+  rows: SheetRow[],
+) {
+  const samePair = (r: SheetRow) => collegeCanonicalTeamMatch(r["Away Team"], play.awayTeam)
+    && collegeCanonicalTeamMatch(r["Home Team"], play.homeTeam);
+  const oldRows = rows.filter(r => canonicalScheduleDate(r) === play.date && samePair(r));
+  const ids = new Set(oldRows.map(r => r["Game ID"] || r["Verified Event ID"]).filter(id => /^\d+$/.test(id || "")));
+  if (ids.size !== 1 || oldRows.some(r => r.Completed === "TRUE" ||
+    [r["Actual Away"],r["Actual Home"],r["Away Score"],r["Home Score"]].some(v => v != null && String(v).trim() !== ""))) return false;
+  const id = [...ids][0];
+  if(oldRows.some(r=>r["Unresolved Adjacent Date Event"]===id))return true;
+  if (oldRows.some(r => r["Kickoff Source"] === "ESPN" && r["Verified Event ID"] === id)) return false;
+  return rows.some(r => r["Kickoff Source"] === "ESPN" && r["Verified Adjacent Date Move"] === "TRUE"
+    && r["Verified Event ID"] === id && samePair(r) && canonicalScheduleDate(r) !== play.date
+    && Math.abs(Date.parse(canonicalScheduleDate(r)+"T12:00:00Z")-Date.parse(play.date+"T12:00:00Z")) === 86_400_000);
+}
+
 function ncaafAuthoritativeGameTime(
   play: Pick<WeeklyTrendPlay, "date" | "gameTime" | "sourceKickoff" | "awayTeam" | "homeTeam">,
   rows: SheetRow[],
@@ -1670,7 +1692,7 @@ function ncaafAuthoritativeGameTime(
   return play.date >= todayET() ? "" : play.gameTime;
 }
 
-async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
+async function loadNcaafLiveKickoffAuthorityRows(stored: SheetRow[] = []): Promise<SheetRow[]> {
   if (typeof fetch !== "function") return [];
   const targetDate = todayET();
   const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard");
@@ -1729,6 +1751,60 @@ async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
         "Away Team": awayTeam,
         "Home Team": homeTeam,
       });
+    }
+    // If a known current-date fixture disappeared, investigate it individually.
+    // Do not let an absent or conflicting witness delay/erase the other games.
+    const missing = new Map<string, SheetRow>(), conflictingIds=new Set<string>();
+    for (const row of stored) {
+      const id = String(row["Game ID"] || "");
+      if (canonicalScheduleDate(row) !== targetDate || !/^\d+$/.test(id) ||
+          row.Completed === "TRUE" || conflictingIds.has(id) || rows.some(r => r["Verified Event ID"] === id)) continue;
+      if (!row["Away Team"] || !row["Home Team"] ||
+          [row["Actual Away"],row["Actual Home"],row["Away Score"],row["Home Score"]].some(v => v != null && String(v).trim() !== "")) continue;
+      const prior = missing.get(id);
+      if (prior && (!collegeCanonicalTeamMatch(prior["Away Team"],row["Away Team"]) ||
+        !collegeCanonicalTeamMatch(prior["Home Team"],row["Home Team"]))) { missing.delete(id); conflictingIds.add(id); continue; }
+      missing.set(id,row);
+    }
+    if (missing.size) {
+      const adjacent = [-1,1].map(delta => new Date(Date.parse(targetDate+"T12:00:00Z")+delta*86_400_000).toISOString().slice(0,10));
+      const boards = await Promise.allSettled(adjacent.map(day => Promise.resolve().then(()=>loadFootballWeekSchedule("NCAAF",day,day))));
+      const official = boards.flatMap(b => b.status === "fulfilled" ? b.value : []);
+      const adjacentIds=new Set(official.map(r=>r["Game ID"]));
+      const candidates = [...missing].flatMap(([id,old]) => {
+        const allMatches=official.filter(r=>r["Game ID"]===id);
+        const matches = allMatches.filter(r => adjacent.includes(canonicalScheduleDate(r))
+          && r["Time Valid"] === "TRUE" && r.Completed === "FALSE" && r.Status === "STATUS_SCHEDULED"
+          && Date.parse(r["Source Game Time"]) > Date.now()
+          && collegeCanonicalTeamMatch(r["Away Team"],old["Away Team"])
+          && collegeCanonicalTeamMatch(r["Home Team"],old["Home Team"]));
+        const clocks = new Set(matches.map(r => r["Source Game Time"]));
+        return clocks.size === 1 && matches.length===allMatches.length ? [{id,old,match:matches[0]}] : [];
+      }).slice(0,8);
+      const witnesses = await Promise.allSettled(candidates.map(async ({id,old,match}) => {
+        const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary");
+        url.searchParams.set("event",id);
+        const response=await fetch(url,{cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(3000)});
+        if(!response.ok)return null;
+        const header=(await response.json() as any)?.header;
+        const comps=header?.competitions, event=comps?.[0], status=event?.status?.type;
+        if(!Array.isArray(comps)||comps.length!==1||String(header.id)!==id||String(event?.id)!==id
+          ||Date.parse(event.date)!==Date.parse(match["Source Game Time"])
+          ||status?.state!=="pre"||status?.name!=="STATUS_SCHEDULED"||status?.completed!==false) return null;
+        const teams=event.competitors;
+        if(!Array.isArray(teams)||teams.length!==2
+          ||teams.filter((r:any)=>r.homeAway==="away").length!==1||teams.filter((r:any)=>r.homeAway==="home").length!==1
+          ||teams.some((r:any)=>!r.team?.id||String(r.id)!==String(r.team.id)||Number(r.score||0)!==0))return null;
+        const name=(side:string)=>teams.find((r:any)=>r.homeAway===side)?.team?.location;
+        if(!collegeCanonicalTeamMatch(name("away"),old["Away Team"])||!collegeCanonicalTeamMatch(name("home"),old["Home Team"]))return null;
+        return {...match,"Game Time":match["Source Game Time"],"Kickoff Source":"ESPN","Verified Event ID":id,
+          "Verified Pregame":"TRUE","Verified Adjacent Date Move":"TRUE"};
+      }));
+      for(const result of witnesses) if(result.status==="fulfilled"&&result.value) rows.push(result.value);
+      for(const [id,old] of missing) {
+        if(adjacentIds.has(id)&& !rows.some(r=>r["Verified Event ID"]===id))
+          rows.push({...old,"Unresolved Adjacent Date Event":id});
+      }
     }
     return rows;
   } catch {
@@ -2591,7 +2667,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     await writeSportWorksheet(sport, POSTED_GAMES_TAB, POSTED_GAME_HEADERS, sourceFilteredExistingGames);
   }
 
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   let canonicalRows = [...kickoffAuthorityRows, ...effectiveAllGameTrends];
   // Isolate incomplete fixtures before writing: a global feed failure or zero
@@ -2923,7 +2999,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
         // Completed prior dates are immutable historical rows. Only today's
         // games and currently tracked future dates need live kickoff/snapshot
         // reconciliation.
-        if (saved.date < todayET()) continue;
+        if (saved.date < todayET() || ncaafSupersededDate(saved,kickoffAuthorityRows)) continue;
         if (!activeNcaafDates.has(saved.date) && saved.date !== todayET()) continue;
         const authoritativeGameTime = ncaafAuthoritativeGameTime(saved, kickoffAuthorityRows);
         const displayGameTime = ncaafDisplayGameTime(
@@ -3292,7 +3368,7 @@ export async function readWeeklyFootballMarket(
     ? (await readSportWorksheetByDateKeys(sport, MARKET_HISTORY_TAB, hydrationDates, MARKET_HISTORY_HEADERS))
         .filter(isScoresAndOddsCutoverRow)
     : [];
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   // Index once instead of rebuilding every row's normalized identity for every
@@ -3331,6 +3407,7 @@ export async function readWeeklyFootballMarket(
       }
       let ncaafDisplayTime = "";
       if (sport === "NCAAF") {
+        if (ncaafSupersededDate(play,kickoffAuthorityRows)) continue;
         ncaafDisplayTime = ncaafDisplayGameTime(
           play,
           kickoffAuthorityRows,
