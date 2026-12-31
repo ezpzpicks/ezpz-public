@@ -679,3 +679,65 @@ test('dual NCAAF total: same line, same side, unrounded thresholds, paired time 
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,historicalTip,historicalTip-1200001,historicalTip-1200001).status,'ungraded');
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},false,tip,tip-1000000,tip-1000000).status,'pending');
 });
+
+test('active NCAAF board shows only verified progressive projections and separates market line from model output',()=>{
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server'),{parseHTML}=require('linkedom');
+ require.extensions['.tsx']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,'utf8'),{
+   fileName:f,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true,jsx:ts.JsxEmit.ReactJSX}
+ }).outputText,f);
+ const scoreboardHook=require('../app/useNcaafScoreboardLines.ts'),clockHook=require('../app/usePendingGradeClock.ts');
+ const old={lines:scoreboardHook.useNcaafScoreboardLines,clock:clockHook.usePendingGradeClock};
+ let readAt=clock,lines=[];
+ scoreboardHook.useNcaafScoreboardLines=()=>lines;clockHook.usePendingGradeClock=()=>readAt;
+ try{
+  const Board=require('../app/NcaafModelBoard.tsx').default;
+  const render=(rows,day=date,fullSlate=true)=>renderToStaticMarkup(React.createElement(Board,{sport:'NCAAF',fullSlate,rows,groups:[],today:day}));
+  const legacy={...native('NCAAF'),'Game Time':iso(tip),'Source Game Time':iso(tip),'Time Valid':'TRUE',
+    Status:'STATUS_SCHEDULED',Completed:'FALSE','Build Phase':'preview',
+    'Model Version':standalone.NCAAF_STANDALONE_MODEL,'Market Home Spread':'-7','Market Total':'45.5',
+    'Spread Pick':'Away +7','Total Pick':'Over 45.5','Spread Edge':'8.5','Total Edge':'9.5'};
+  const legacyBefore=JSON.stringify(legacy);
+  const missing=render([legacy]);
+  assert.match(missing,/Waiting for verified NCAAF inputs/);
+  assert.match(missing,/data-primary="false"/);
+  assert.match(missing,/Home -7/);assert.match(missing,/O\/U 45\.5/);
+  assert.match(missing,/Last saved market line/);
+  assert.doesNotMatch(missing,/20\.0|30\.0|Away \+7|Over 45\.5|8\.5 pt edge|9\.5 pt edge|Graded Play|Grade A/);
+  assert.equal(JSON.stringify(legacy),legacyBefore);
+  lines=[{date,id:'one',tip,observed:clock,away:'Away',home:'Home',spread:-8.5,total:46.5,providerId:'test',sourceUrl:'https://example.test'}];
+  const market=render([legacy]);
+  assert.match(market,/Home -8\.5/);assert.match(market,/O\/U 46\.5/);assert.match(market,/Market line only/);
+  assert.doesNotMatch(market,/Last saved market line|pt edge|Graded Play/);
+  const dup=render([legacy,legacy]);assert.doesNotMatch(dup,/Home -8\.5|Home -7|O\/U 46\.5|O\/U 45\.5/);
+  readAt=tip+1000;
+  const completed=render([{...legacy,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'24','Home Score':'31'}]);
+  assert.match(completed,/No verified pregame projection/);assert.match(completed,/>24</);assert.match(completed,/>31</);
+  assert.doesNotMatch(completed,/20\.0|30\.0|Graded Play|pt edge/);
+  const older=render([{...legacy,Date:'2026-12-14','Build Phase':'pregame'}],'2026-12-14');
+  assert.match(older,/20\.0/);assert.match(older,/30\.0/);assert.doesNotMatch(older,/Waiting for verified NCAAF inputs/);
+  for(const [at,final,label] of [[clock,false,'Pending'],[tip-960000,true,'Graded Play']]){
+   readAt=at;lines=[];
+   const {base,a,build}=lineFixture(at,final),f=build();
+   const row=core.trackedFootballRow(base.original,f,a);
+   const original=JSON.stringify(row);
+   const s=render([row]);
+   const {document}=parseHTML(s);
+   const tile=document.querySelector('.astraSlateTile');
+   assert.ok(tile);
+   const scores=tile.querySelectorAll('.nflAstraScore');
+   assert.equal(scores[1].querySelector('strong').textContent,Number(row['Projected Away']).toFixed(1));
+   assert.equal(scores[2].querySelector('strong').textContent,Number(row['Projected Home']).toFixed(1));
+   assert.match(s,new RegExp(label));assert.doesNotMatch(s,/Waiting for verified NCAAF inputs/);
+   assert.equal(JSON.stringify(row),original);
+   const invalid=render([{...row,'Market Tracking JSON':'{}'}]);
+   assert.match(invalid,/Waiting for verified NCAAF inputs/);assert.doesNotMatch(invalid,/Graded Play|pt edge/);
+   if(final){
+    readAt=tip+1000;
+    const finalized={...row,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'24','Home Score':'31'};
+    const archived=render([finalized]);
+    assert.match(archived,/Graded Play/);assert.match(archived,/>24</);assert.match(archived,/>31</);
+    assert.match(render([finalized],date,false),/Graded Play/);
+   }
+  }
+ } finally {scoreboardHook.useNcaafScoreboardLines=old.lines;clockHook.usePendingGradeClock=old.clock;}
+});
