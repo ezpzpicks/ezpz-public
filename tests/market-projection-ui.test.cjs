@@ -230,7 +230,7 @@ test('NCAAF progressive validation accepts a known team alias but still requires
  }
 });
 
-test("NCAAF forward fallback and mixed slates never surface legacy grades",()=>{
+test("NCAAF forward fallback is market-only; mixed slates never surface legacy projections or grades",()=>{
  const fresh=require("./fixtures/ncaaf-progressive-example.json");
  const legacy={...row("NCAAF",false),Date:fresh.Date,"Game ID":"legacy-test","Spread Grade":"A Spread","Total Grade":"B Total"};
  const plays=["Spread","Total"].map(m=>({role:m,playType:legacy[m+" Grade"],play:legacy[m+" Pick"]}));
@@ -243,8 +243,10 @@ test("NCAAF forward fallback and mixed slates never surface legacy grades",()=>{
  assert.match(grading.querySelector(".nbaBoard").textContent,/No locked NCAAF grades/);
  assert.equal(grading.querySelector("article"),null);
  const fallback=view([legacy],true);
- assert.ok(fallback.querySelector('[aria-label="Total forecast"]'));
- assert.match(fallback.querySelector('[aria-label="Total forecast"]').textContent,/Under 50/);
+ assert.ok(fallback.querySelector('[aria-label="Total projection"]'));
+ assert.match(fallback.querySelector('[aria-label="Total projection"]').textContent,/O\/U 50.*Last saved market line/);
+ assert.match(fallback.querySelector(".nbaBoard").textContent,/Waiting for verified NCAAF inputs/);
+ assert.doesNotMatch(fallback.querySelector(".nbaBoard").textContent,/17\.0|29\.0|Under 50|pt edge/);
  assert.equal(fallback.querySelector(".nbaGrade,.projectionGradeBadge"),null);
  const mixed=view([legacy,fresh],false);
  assert.equal(mixed.querySelectorAll("article").length,1);
@@ -255,7 +257,7 @@ test("NCAAF forward fallback and mixed slates never surface legacy grades",()=>{
  assert.match(view([archive],false,archive).querySelector(".nbaBoard").textContent,/Under 50/);
 });
 
-test('NCAAF ordinary backup still renders on prospective slates and cannot create grades',t=>{
+test('NCAAF ordinary backup renders market lines only on prospective slates and cannot create projections or grades',t=>{
  const fixture=require('./fixtures/ncaaf-progressive-example.json');
  const tip=Date.parse(fixture.Date+'T20:00:00Z'), now=tip-25*60000;
  t.mock.method(Date,'now',()=>now);
@@ -266,8 +268,9 @@ test('NCAAF ordinary backup still renders on prospective slates and cannot creat
  const renderBoard=(r,fullSlate)=>require('linkedom').parseHTML(render(React.createElement(Board,
    {sport:'NCAAF',fullSlate,rows:[r],groups:[],today:r.Date}))).document;
  const projected=renderBoard(base,true);
- assert.match(projected.querySelector('[aria-label="Spread projection"]').textContent,/Home -4.*8\.0 pt edge/i);
- assert.match(projected.querySelector('[aria-label="Total forecast"]').textContent,/Under 50/);
+ assert.match(projected.querySelector('[aria-label="Spread projection"]').textContent,/Home -4.*Market line only/i);
+ assert.match(projected.querySelector('[aria-label="Total projection"]').textContent,/O\/U 50.*Last saved market line/);
+ assert.doesNotMatch(projected.querySelector(".nbaBoard").textContent,/17\.0|29\.0|Under 50|pt edge/);
  assert.equal(projected.querySelector('.nbaGrade,.projectionGradeBadge'),null);
  assert.doesNotMatch(projected.querySelector('.nbaBoard').textContent,/ScoresAndOdds|Cover Probability/);
  assert.equal(renderBoard(base,false).querySelector('article'),null);

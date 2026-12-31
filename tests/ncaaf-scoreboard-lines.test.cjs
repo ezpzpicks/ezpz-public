@@ -51,7 +51,7 @@ if(process.env.NCAAF_REAL_HTML && process.env.NCAAF_REAL_BOARD) test('real score
   assert.deepEqual([match.spread,match.total,match.providerId],[-4,55.5,'241998440']);
 });
 
-test('Projections desktop entry shows line-only, then optional point edges without grade or provider',()=>{
+test('Active NCAAF projections show market-only lines without an unverified forecast, edge or grade',()=>{
   const React=require('react'), {renderToStaticMarkup}=require('react-dom/server');
   require.extensions['.tsx']=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText,filename);
@@ -81,13 +81,12 @@ test('Projections desktop entry shows line-only, then optional point edges witho
     const noSecondMarket=render({...game,"Home Spread":"unknown"});
     assert.doesNotMatch(noSecondMarket,/aria-label="Spread projection"/);
     quotes=[];
-    assert.match(render({...game,Total:"53.5"}),/Market total/);
+    assert.match(render({...game,Total:"53.5"}),/Last saved market line/);
     quotes=original;
     const withForecast=render({...game,'Projected Away':'24','Projected Home':'27','Spread Grade':'A Spread'});
-    assert.match(withForecast,/South Alabama \+4/);
-    assert.match(withForecast,/Under 55\.5/);
-    assert.match(withForecast,/1\.0 pt edge/);
-    assert.match(withForecast,/4\.5 pt edge/);
-    assert.doesNotMatch(withForecast,/ScoresAndOdds|Graded Play|Cover Probability|Grade A/);
+    assert.match(withForecast,/Fresno St -4/);
+    assert.match(withForecast,/O\/U 55\.5/);
+    assert.match(withForecast,/Waiting for verified NCAAF inputs/);
+    assert.doesNotMatch(withForecast,/pt edge|ScoresAndOdds|Graded Play|Cover Probability|Grade A|>24\.0<|>27\.0</);
   } finally {Date.now=dateNow;hook.useNcaafScoreboardLines=original;}
 });

@@ -14,7 +14,7 @@ import { NCAAF_STANDALONE_MODEL, NCAAF_STANDALONE_TRACKING_MODEL, ncaafPaperOutc
 import { useSlateDisplayFinals } from "./SlateDisplayFinals";
 import { displayFinalForRow, type SlateDisplayFinal } from "../lib/slateDisplayFinals";
 import CompactMatchup, { savedNumber } from "./CompactMatchup";
-import { MatchupWithLogos, SelectionWithTeamLogo } from "./TeamLogoName";
+import { MatchupWithLogos, SelectionWithTeamLogo, TeamLogoName } from "./TeamLogoName";
 import FootballModelFormBadges from "./FootballModelFormBadges";
 import NcaafModelDetails from "./NcaafModelDetails";
 import { ncaafMatchupContext, NCAAF_PROJECTION_MODEL, type NcaafMatchupContext } from "../lib/ncaafMatchupFactors";
@@ -220,6 +220,37 @@ function ForecastCard({ group, sport, qualifiedOnly = false, tracker, today, gra
     returnLabel={qualifiedOnly ? "Back to Model Plays" : "Back to slate"}>{card}</CompactMatchup>;
 }
 
+/** Active-era projections never show native/legacy scores when the progressive receipt is unavailable. */
+function NcaafAwaitingProjection({ row, game, gameTime, scoreboard, unique, today, allowSaved }: {
+  row: Row; game: string; gameTime: string; scoreboard?: NcaafLine; unique: boolean; today?: string; allowSaved: boolean;
+}) {
+  const pair = teams(row, game), gameStatus = status(row);
+  const finalAway = numeric(row["Away Score"]) ?? numeric(row["Actual Away"]);
+  const finalHome = numeric(row["Home Score"]) ?? numeric(row["Actual Home"]);
+  const hasFinal = gameStatus === "Final" && finalAway !== null && finalHome !== null;
+  const exactRow = unique && (row.Date || row["Game Date"]) === today &&
+    !/delay|cancel|postpon|suspend/i.test(row.Status || "");
+  const markets = (["Spread","Total"] as const).flatMap(name => {
+    const quote = name === "Spread" ? scoreboard?.spread : scoreboard?.total;
+    const saved = exactRow && allowSaved ? numeric(name === "Spread" ? row["Market Home Spread"] || row["Home Spread"] : row["Market Total"] || row.Total) : null;
+    const marketLine = quote ?? saved;
+    if (marketLine === null || !Number.isFinite(marketLine) || (name === "Total" && marketLine <= 0)) return [];
+    return [{...ncaafLineMarket(name,marketLine,pair.away,pair.home,null,null), saved:quote === undefined}];
+  });
+  return <article className="nflAstra astraSlateTile" data-game-id={row["Game ID"] || game} data-primary={false} aria-label={pair.away+" at "+pair.home}>
+    <div className="nflAstraMeta"><span>{time(gameTime)}</span><span>{gameStatus || "Awaiting inputs"}</span></div>
+    <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{hasFinal && <span>Final</span>}</div>
+    {([pair.away,pair.home]).map((team,i)=><div key={team} className="nflAstraScore">
+      <TeamLogoName sport="NCAAF" team={team} compact/><strong>—</strong>{hasFinal && <strong>{i ? finalHome : finalAway}</strong>}
+    </div>)}
+    <p role="status">{gameStatus ? "No verified pregame projection" : "Waiting for verified NCAAF inputs"}</p>
+    {markets.length ? <div className="nflAstraMarkets">{markets.map(m=><section key={m.name} aria-label={m.name+" projection"}>
+      <div className="nflAstraLabel">{m.name}</div><strong>{m.selection}</strong>
+      <div>{m.saved ? "Last saved market line" : "Market line only"}</div>
+    </section>)}</div> : null}
+  </article>;
+}
+
 export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, groups, tracker = [], today, boardStale }: { boardStale?:boolean;
   sport?: Sport; fullSlate: boolean; rows: Row[]; groups: Group[]; tracker?: Row[]; today?: string;
 }) {
@@ -261,6 +292,15 @@ export default function NcaafModelBoard({ sport = "NCAAF", fullSlate, rows, grou
       const unique=rows.filter(r=>r["Game ID"]===row["Game ID"]).length===1;
       return <NflAstraCard key={row["Game ID"]||group.game} row={row} time={time(group.time)}
         status={status(row)} view={view} error={error} now={now} stale={!!boardStale} unique={unique}/>;
+    }
+    // NCAAF progressive-era cards are equally strict. Historical pre-cutover
+    // slates retain their original native display; verified progressive cards
+    // above are unchanged, including pending/locked and completed receipts.
+    if (fullSlate && sport === "NCAAF" && group.row &&
+      (progressiveSlate || usesProgressiveSlate(sport,group.row.Date || group.row["Game Date"]))) {
+      const row = group.row, unique = rows.filter(r=>r["Game ID"]===row["Game ID"]).length===1;
+      return <NcaafAwaitingProjection key={row["Game ID"] || group.game} row={row} game={group.game} gameTime={group.time}
+        today={today} unique={unique} allowSaved={!line} scoreboard={unique ? ncaafDisplayLine(scoreboardLines,row,now) : undefined}/>;
     }
     const identity = group.row;
     const presentationGroup = line && identity ? {...group, plays:[], row:{
