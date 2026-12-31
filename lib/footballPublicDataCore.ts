@@ -1,3 +1,4 @@
+import { collegeSourceName } from "./collegeSourceIdentity";
 import { loadFootballWeekSchedule as loadFootballScheduleSource } from "./footballScheduleSource";
 import { classifyNcaafEzpzTrend, selectNcaafEzpzPicks } from "./ncaafEzpzPolicy";
 import {
@@ -250,7 +251,7 @@ const NCAAF_TEAM_ALIASES: Record<string, string> = {
 };
 
 function normalizeCollegeTeamKey(value: unknown) {
-  let key = textKey(value)
+  let key = textKey(collegeSourceName("NCAAF", value) ?? value)
     .replace(/\buniversity\b/g, "")
     .replace(/\bthe\b/g, "")
     .replace(/\baandm\b/g, "am")

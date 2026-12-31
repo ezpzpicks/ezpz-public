@@ -1,3 +1,4 @@
+import { collegeSourceId } from "./collegeSourceIdentity";
 import { parseHTML } from "linkedom";
 import { COLLEGE_FOOTBALL_TEAMS } from "./collegeFootballTeamAliases";
 import { ncaafDisplayDate,ncaafLineAge,type NcaafLine } from "./ncaafScoreboardView";
@@ -11,6 +12,8 @@ COLLEGE_FOOTBALL_TEAMS.forEach((teams,i)=>teams.forEach(team=>{
   ids.add(i); aliases.set(k,ids);
 }));
 function sameTeam(a:string,b:string) {
+  const aId=collegeSourceId("NCAAF",a),bId=collegeSourceId("NCAAF",b);
+  if(aId || bId) return aId!==null && aId===bId;
   const x=key(a),y=key(b);
   const ax=aliases.get(x),by=aliases.get(y);
   return !!x && !!y && ax?.size===1 && by?.size===1 && [...ax][0]===[...by][0];

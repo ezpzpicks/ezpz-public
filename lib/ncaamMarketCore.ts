@@ -1,6 +1,7 @@
 import type { ConferenceEvidence } from "./ncaamConferenceHybrid";
 import type { ScoresAndOddsMarketSplit } from "./scoresAndOddsBettingSplits";
 import type { TursoRow } from "./tursoStore";
+import { matchesCollegeSourceId } from "./collegeSourceIdentity";
 import { ncaamDivisionOneMatchup } from "./ncaamDivisionOne";
 import { ncaamMatchupGrade } from "./ncaamMatchupGrades";
 import { FIXTURE_REVISION, REVISION_AT } from "./ncaamFixtureIdentity";
@@ -63,16 +64,39 @@ export function normalizeNcaamSlate(payload: any, date: string): NcaamGame[] {
 
 export function bindNcaamSplits(splits: ScoresAndOddsMarketSplit[], games: NcaamGame[], now = Date.now()) {
   const rows: TursoRow[] = [], missing: string[] = [], errors: string[] = [];
+  const matchSide = (game: NcaamGame, value: string, side: "away" | "home") =>
+    matchesCollegeSourceId("NCAAM", value, side === "away" ? game.awayId : game.homeId, game.aliases[side]);
+  const matchesFixture = (split: ScoresAndOddsMarketSplit, game: NcaamGame) => {
+    if (split.date && split.date !== game.date) return false;
+    const away = matchSide(game, split.awayTeam, "away"), home = matchSide(game, split.homeTeam, "home");
+    const opposite = matchSide(game, split.awayTeam, "home") && matchSide(game, split.homeTeam, "away");
+    if (!(away && home) && !(game.neutralSite === true && opposite)) return false;
+    // When the source exposes a clock, require the exact Eastern scheduled
+    // minute (or exact ISO instant). A missing clock is usable only if the
+    // ordered team pair uniquely identifies a fixture on this slate.
+    if (!split.eventTime) return true;
+    if (/^([01]\d|2[0-3]):[0-5]\d$/.test(split.eventTime)) {
+      return new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(game.tipoff)) === split.eventTime;
+    }
+    return Date.parse(split.eventTime) === Date.parse(game.tipoff);
+  };
+  const assignments = new Map<string, ScoresAndOddsMarketSplit[]>();
+  for (const split of splits) {
+    if (split.market !== "Spread" && split.market !== "Total") continue;
+    const candidates = games.filter(game => matchesFixture(split, game));
+    if (candidates.length !== 1) continue;
+    const game = candidates[0];
+    const list = assignments.get(game.gameId) || [];
+    list.push(split); assignments.set(game.gameId, list);
+  }
   for (const game of games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > now)) {
-    const matches = (value: string, side: "away" | "home") => game.aliases[side].some(alias => ncaamTeamKey(alias) === ncaamTeamKey(value));
-    const candidates = splits.filter(split => (!split.date || split.date === game.date)
-      && ((matches(split.awayTeam, "away") && matches(split.homeTeam, "home"))
-        || (game.neutralSite === true && matches(split.awayTeam, "home") && matches(split.homeTeam, "away")))
-      && (split.market === "Spread" || split.market === "Total"));
+    const matches = (value: string, side: "away" | "home") => matchSide(game, value, side);
+    const candidates = assignments.get(game.gameId) || [];
     const selected = new Map<string, ScoresAndOddsMarketSplit>();
     let conflict = false;
     for (const split of candidates) {
-      const side = split.market === "Total" ? split.side : matches(split.selectionTeam, "away") ? "away" : matches(split.selectionTeam, "home") ? "home" : "";
+      const a = matches(split.selectionTeam, "away"), h = matches(split.selectionTeam, "home");
+      const side = split.market === "Total" ? split.side : a !== h ? a ? "away" : "home" : "";
       if (!side) continue;
       const key = `${split.market}|${side}`, previous = selected.get(key);
       if (previous && (previous.line !== split.line || previous.betsPct !== split.betsPct || previous.moneyPct !== split.moneyPct)) conflict = true;
