@@ -14,7 +14,7 @@ import { pendingBasketballGrades } from "./pendingBasketballGrades";
 import { flipActivation, readFlipRecords, readPublicHybridGrades } from "./ncaamPublicGradeStore";
 import { loadScoresAndOddsConsensus } from "./scoresAndOddsBettingSplits";
 import { readTursoDatasetByDateKeys, runTursoSql } from "./tursoStore";
-import { advanceNcaamMarkets, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, ncaamRowKey, settleNcaamForecast } from "./ncaamMarketCore";
+import { advanceNcaamMarkets, ncaamMarketReferenceReady, bindNcaamSplits, NCAAM_MARKET_POLICY, ncaamDate, ncaamRowKey, settleNcaamForecast } from "./ncaamMarketCore";
 import { archiveNcaamFinalMarkets, saveNcaamMarketRows } from "./ncaamMarketStore";
 import { ncaamRestoredHybridGrades } from "./ncaamRestoredHybridGrades";
 import { readNcaamForecastBundle } from "./ncaamForecasts";
@@ -129,7 +129,7 @@ export async function collectNcaamMarket({ persist = true, now = Date.now(), ref
           const evidence = games.find(x=>x.gameId===g["Game ID"])?.conferenceEvidence;
           const {x,input}=primaryInputs(g,quote,evidence,capturedAt,true,false);
           scoreSpread(x); // dry-validate the unchanged market scorer before freezing
-          if (!input.histories.Total.some(x=>Date.parse(x.snapshotTime)<=capturedAt-3600_000)) continue;
+          if (!ncaamMarketReferenceReady(g,capturedAt,input.histories.Total.some(x=>Date.parse(x.snapshotTime)<=capturedAt-3600_000))) continue;
           const base = baseline.filter(f=>String(f.gameId)===g["Game ID"] &&
             (f.modelVersion===NCAAM_MARKET_TRACKING.baseline_model || (f.modelVersion===REVISED_NCAAM_BASE &&
               f.away_id===g["Away Team ID"] && f.home_id===g["Home Team ID"])) &&
