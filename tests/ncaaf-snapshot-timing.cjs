@@ -38,7 +38,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
     },
   };
   const source = fs.readFileSync(path.join(__dirname, '../lib/footballWeeklyMarket.ts'), 'utf8') + `
-    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay };
+    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity };
     ${useSource ? '' : 'loadPostedSplits = async () => ({ splits: testFeed(), errors: testWarnings() } as any);'}
   `;
   const code = ts.transpileModule(source, { compilerOptions: {
@@ -726,4 +726,24 @@ test('prospective full NCAAF quartet freezes once at T-27, incomplete evidence k
   const late={...frozen[0],snapshotStatus:'LIVE',frozenAt:undefined};
   h.setTime(tip);
   assert.equal(h.timing.resolveNcaafSnapshot(late,[observation(late,captured)],[]).snapshotStatus,'MISSED_LOCK');
+});
+
+test('season-size weekly upsert derives identical side keys with a date-scoped canonical index',()=>{
+ const {timing}=harness();
+ const date='2026-12-31', rows=[], games=[];
+ let reads=0;
+ for(let offset=1;offset<=75;offset++){
+  const day=new Date(Date.parse(date+'T12:00:00Z')-offset*86400000).toISOString().slice(0,10);
+  for(let n=0;n<25;n++) rows.push({get Date(){reads++;return day;},'Away Team':'Troy','Home Team':'App State'});
+ }
+ const first={get Date(){reads++;return date;},'Away Team':'SMU','Home Team':'UCLA'};
+ rows.push(first,{Date:date,'Away Team':'Southern Methodist','Home Team':'UCLA'});
+ const index=timing.indexCanonicalFootballDates(rows), afterIndex=reads;
+ const market={date,awayTeam:'SMU',homeTeam:'UCLA',market:'Spread',selectionTeam:'SMU',selection:'SMU'};
+ const original=timing.ncaafCanonicalMarketSideIdentity(market,rows);
+ const afterOriginal=reads;
+ assert.equal(timing.ncaafCanonicalMarketSideIdentity(market,index.get(date)),original);
+ assert.equal(index.get(date)[0],first);
+ assert(afterOriginal-afterIndex>=1875);
+ assert(reads-afterOriginal<=2);
 });

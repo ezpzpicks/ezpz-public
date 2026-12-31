@@ -47,3 +47,12 @@ test('wrong ID, wrong date/start, duplicate fixture, and similar-school names ne
  }
  assert(!matchesCollegeSourceId('NCAAF','Louisiana-Monroe','309',['Louisiana-Monroe']));
 });
+
+test('verified current RotoWire source labels match correct ESPN school IDs',()=>{
+ assert.equal(collegeSourceId('NCAAM','UNC-Charlotte'),'2429');
+ assert.equal(collegeSourceId('NCAAM','Illinois-Chicago'),'82');
+ const {ncaamSosForTeam}=require('../lib/ncaamSos.ts');
+ const snapshot={fetchedAt:new Date(now).toISOString(),teams:[{team:'Appalachian State',key:'appalachian st',elo:1500},{team:'North Carolina',key:'north carolina',elo:1400},{team:'North Carolina State',key:'north carolina st',elo:1600}]};
+ assert.equal(ncaamSosForTeam(snapshot,'App State Mountaineers',now).elo,1500);
+ assert.equal(ncaamSosForTeam(snapshot,'NC State Wolfpack',now).elo,1600);
+});

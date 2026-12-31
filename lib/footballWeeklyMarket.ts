@@ -527,6 +527,20 @@ function collegeMarketSide(selection: unknown, away: unknown, home: unknown): "a
   return relaxedAway !== relaxedHome ? relaxedAway ? "away" : "home" : null;
 }
 
+// One stable index for an invocation's canonical row set. Preserve source
+// precedence (array order) and the existing exact date predicate, without
+// rescanning thousands of unrelated season rows for every archived side.
+function indexCanonicalFootballDates(rows: SheetRow[]) {
+  const index = new Map<string, SheetRow[]>();
+  for (const row of rows) {
+    const date = canonicalScheduleDate(row);
+    const bucket = index.get(date) || [];
+    bucket.push(row);
+    index.set(date, bucket);
+  }
+  return index;
+}
+
 function canonicalGameRow(split: Pick<Split, "date" | "awayTeam" | "homeTeam">, sport: FootballSport, rows: SheetRow[]) {
   return rows.find((row) => {
     if (canonicalScheduleDate(row) !== split.date) return false;
@@ -2556,6 +2570,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
   // eligible NFL market pairs still fails closed.
   const dk = await loadPostedSplits(sport, canonicalRows, sourceFilteredExistingGames, kickoffAuthorityRows);
   canonicalRows = dk.reconciledCanonicalRows || canonicalRows;
+  const canonicalDates = sport === "NCAAF" ? indexCanonicalFootballDates(canonicalRows) : new Map<string, SheetRow[]>();
   const activeSourceSplits = dk.splits.filter(
     (split) => split.date >= SCORES_AND_ODDS_CUTOVER_DATE,
   );
@@ -2884,7 +2899,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     if (!raw) return trendKey(row);
     try {
       const play = JSON.parse(raw) as WeeklyTrendPlay;
-      return ncaafCanonicalMarketSideIdentity(play, canonicalRows) || trendKey(row);
+      return ncaafCanonicalMarketSideIdentity(play, canonicalDates.get(play.date) || []) || trendKey(row);
     } catch {
       return trendKey(row);
     }

@@ -1,5 +1,6 @@
 import { parseHTML } from "linkedom";
-import { ncaamTeamKey, type NcaamGame } from "./ncaamMarketCore";
+import { matchesCollegeSourceId } from "./collegeSourceIdentity";
+import { type NcaamGame } from "./ncaamMarketCore";
 import { lineupStatus, type NbaGameLineup, type NbaLineupPlayer } from "./nbaLineupsCore";
 
 export const NCAAM_LINEUP_SOURCE = "https://www.rotowire.com/daily/ncaab/lineups.php";
@@ -22,9 +23,9 @@ export function parseNcaamLineupsHtml(html: string, games: NcaamGame[], observed
       // Neutral-site providers can list the same verified matchup in either
       // order. Bind the player lists back to ESPN's team orientation.
       const matches = games.flatMap(game => (game.neutralSite === true ? [false, true] : [false]).flatMap(reversed =>
-        sides.every(([side, css]) => game.aliases[side].some(alias => ncaamTeamKey(alias) === ncaamTeamKey(text(box.querySelector(
+        sides.every(([side, css]) => matchesCollegeSourceId("NCAAM", text(box.querySelector(
           `.lineup__mteam.${reversed ? css === "is-visit" ? "is-home" : "is-visit" : css}`,
-        ))))) ? [{ game, reversed }] : []));
+        )), side === "away" ? game.awayId : game.homeId, game.aliases[side])) ? [{ game, reversed }] : []));
       if (!matches.length) continue;
       if (matches.length !== 1) throw new Error("Ambiguous college matchup.");
       const { game, reversed } = matches[0], stamp = new Date(game.tipoff);

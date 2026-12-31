@@ -1,3 +1,4 @@
+import { collegeSourceId } from "./collegeSourceIdentity";
 import { readTursoDatasetByDateKeys } from "./tursoStore";
 import { saveNcaamMarketRows } from "./ncaamMarketStore";
 import { ncaamTeamKey } from "./ncaamMarketCore";
@@ -27,7 +28,10 @@ export function ncaamSosForTeam(snapshot: FootballSosSnapshot | null, team: stri
   const observed = Date.parse(snapshot?.fetchedAt || "");
   if (!snapshot || !Number.isFinite(observed) || observed > asOf || asOf - observed > 86_400_000) return null;
   const key = ncaamTeamKey(team);
-  const matches = snapshot.teams.filter(t => t.key === key || key.startsWith(t.key + " "));
+  const id = collegeSourceId("NCAAM", team);
+  const matches = id
+    ? snapshot.teams.filter(t => collegeSourceId("NCAAM", t.team) === id)
+    : snapshot.teams.filter(t => t.key === key || key.startsWith(t.key + " "));
   const found = matches.length === 1 ? matches[0] : null;
   return found;
 }
