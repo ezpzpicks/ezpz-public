@@ -1,3 +1,4 @@
+import { validNcaafRecovery } from "./ncaafPregameRecovery";
 import { NCAAF_PROGRESSIVE, eligibleDay, spreadOutcome } from "./ncaafProgressive";
 import { ncaafPaperOutcome } from "./ncaafStandalone";
 import { footballTeamKey } from "./footballTeamTrends";
@@ -34,7 +35,7 @@ export function ncaafCurrentRecords(forecasts:Record<string,any>[],schedule:Reco
     const date=base?.date, tip=Date.parse(f.tipoff);
     if(f.modelVersion!==NCAAF_PROGRESSIVE || !t?.final_pregame || !p || !base ||
       typeof date!=="string" || !eligibleDay(date) || p.gameId!==f.gameId || !Number.isFinite(tip) ||
-      Date.parse(t.published_at)>=tip || Date.parse(t.published_at)>now ||
+      (Date.parse(t.published_at)>=tip && !validNcaafRecovery(t.pregame_recovery,f.gameId,date,tip,Date.parse(t.decision_as_of),Date.parse(t.published_at))) || Date.parse(t.published_at)>now ||
       forecasts.filter(other=>other.gameId===f.gameId&&other.market_tracking?.baseline?.date===date).length!==1) return [];
     const key=(n:string)=>footballTeamKey(n,"NCAAF");
     const matches=schedule.filter(g=>g["Game ID"]===f.gameId && g.Date===date &&
@@ -56,7 +57,7 @@ export function ncaafCurrentRecords(forecasts:Record<string,any>[],schedule:Reco
       ? external[0] : undefined;
     const scores=final ? [row!["Away Score"],row!["Home Score"]] : fallback ? [fallback.awayScore,fallback.homeScore]:null;
     const results=[];
-    const common={date,game:f.away_team+" @ "+f.home_team,grade:"Primary"};
+    const common={date,game:f.away_team+" @ "+f.home_team,grade:"Primary",...(t.pregame_recovery?{recovered:true,recoveredAt:t.published_at,quoteAt:t.decision_as_of}:{})};
     if(p.status==="locked" && Number.isFinite(p.line) && ["away","home"].includes(p.side)) results.push({
       ...common,id:date+"|"+f.gameId+"|Spread",market:"Spread",selection:f.spread_pick,
       result:scores?spreadOutcome(p.side,p.line,scores[0],scores[1])??"Pending":"Pending",

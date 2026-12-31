@@ -1,3 +1,4 @@
+import { validNcaafRecovery } from "./ncaafPregameRecovery";
 import { finalCaptureInWindow } from "./pregameFinalWindow";
 const config: typeof import("./config/ncaaf_standalone_2026-12-07.json") = require("./config/ncaaf_standalone_2026-12-07.json");
 
@@ -76,14 +77,17 @@ export function ncaafPaperGrades(margin: number, total: number, homeLine: number
 export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: (name: string) => string) {
   const locked = Date.parse(row["Market Tracking Updated At"]), observed = Date.parse(t.decision_as_of);
   const captured = Date.parse(t.baseline_captured_at);
+  const recovery = !!t.pregame_recovery && validNcaafRecovery(t.pregame_recovery,row["Game ID"],etDate.format(tip),tip,observed,locked);
+  const calculationClock = recovery ? observed : locked;
+  if (t.pregame_recovery && !recovery) return null;
   const homeLine = numeric(row["Market Home Spread"]), totalLine = numeric(row["Market Total"]);
   const spread = t.market_models?.spread, points = t.market_models?.total, prices = t.paper_prices;
   if (t.sport !== "NCAAF" || t.baseline_model_version !== NCAAF_STANDALONE_MODEL
     || t.adjustment_policy !== (t.progressive ? NCAAF_PROGRESSIVE : NCAAF_STANDALONE_MARKET_POLICY) || t.adjustment_policy_effective_at !== NCAAF_STANDALONE_EFFECTIVE_AT
     || t.source !== "ScoresAndOdds" || etDate.format(tip) < config.effective_et
     || !["applied", "waiting_for_history"].includes(t.status) || typeof t.final_pregame !== "boolean"
-    || !(captured <= locked && observed <= locked && locked < tip && locked === Date.parse(t.published_at))
-    || (t.final_pregame && !(captured <= observed && finalCaptureInWindow(tip, observed)))
+    || !(captured <= calculationClock && observed <= calculationClock && calculationClock < tip && locked === Date.parse(t.published_at))
+    || (t.final_pregame && !(captured <= observed && (recovery || finalCaptureInWindow(tip, observed))))
     || !spread || !points || !prices?.Spread || !prices?.Total) return null;
   const margin = numeric(row["Projected Margin"]), total = numeric(row["Projected Total"]);
   const lineTotal = t.progressive?.lineTotal;
@@ -92,7 +96,7 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
   if (t.progressive?.confirmation && lineTotal===undefined) return null;
   const totalGradeReceipt = t.progressive?.totalGrade;
   if (totalGradeReceipt !== undefined && (totalGradeReceipt === null ? lineTotal !== null
-    : !lineTotal || !validDualTotalReceipt(totalGradeReceipt,lineTotal,prices.Total,t.final_pregame,tip,observed,locked)
+    : !lineTotal || !validDualTotalReceipt(totalGradeReceipt,lineTotal,prices.Total,t.final_pregame,tip,observed,calculationClock,recovery)
       || ncaafAmericanPrice(row["Total Odds"]) !== (Math.abs(total-totalLine)<1e-9 ? null : totalGradeReceipt.odds))) return null;
   const nativeTotal = t.baseline_total, totalAdjustment = (lineTotal?.projection ?? nativeTotal)-nativeTotal;
   if (!Number.isFinite(homeLine) || !(totalLine > 0) || !(total > Math.abs(margin))
@@ -119,10 +123,10 @@ export function standaloneMarketDisplay(row: Row, t: Row, tip: number, teamKey: 
       const matchesPick = selectedTeam !== "" && pick.endsWith(suffix)
         && teamKey(pick.slice(0, -suffix.length)) === selectedTeam;
       const confirmation = p.confirmation;
-      if (confirmation !== undefined && (!validConfirmationReceipt(confirmation) || locked < Date.parse(NCAAF_COMBINED_CUTOVER))) return null;
+      if (confirmation !== undefined && (!validConfirmationReceipt(confirmation) || calculationClock < Date.parse(NCAAF_COMBINED_CUTOVER))) return null;
       const pairedGrade = c.qualifies && (!confirmation || (confirmation.homeCover !== null &&
         qualifiesSpread(c.side === "home" ? confirmation.homeCover : 1-confirmation.homeCover,c.odds)));
-      const tipStatus = progressiveStatus(t.final_pregame, tip, observed, locked, pairedGrade);
+      const tipStatus = progressiveStatus(t.final_pregame, tip, observed, calculationClock, pairedGrade,recovery);
       if (p.status !== tipStatus || p.qualifies !== c.qualifies || p.odds !== c.odds
         || !close(p.margin, margin) || !close(c.margin, margin) || !close(c.edge, p.edge)
         || !close(c.probability, p.probability) || !close(c.push, p.push) || !close(c.probability, numeric(row["Spread Probability"]))

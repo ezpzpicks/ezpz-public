@@ -60,6 +60,7 @@ export default function NcaafProgressiveCard({row,decision,now,stale,time,status
   const model2 = confirmation?.homeCover == null ? null : p.side === "home" ? confirmation.homeCover : 1-confirmation.homeCover;
   return <article className="nflAstra astraSlateTile" data-game-id={row["Game ID"]} data-primary={locked || pending || totalLocked || totalPending} aria-label={away+" at "+home}>
     <div className="nflAstraMeta"><span>{time}</span><span>{status || (info.final_pregame ? "Pregame lock" : "Preview")}</span></div>
+    {info.pregame_recovery && <p className="nbaSmall">Recovered pregame lock · Quote {clock(info.decision_as_of)} · Saved {clock(info.published_at)}</p>}
     <div className="nflAstraScore"><span>Matchup</span><span>Projected</span>{settled && <span>Final</span>}</div>
     {[away,home].map((team,i)=><div key={team} className="nflAstraScore">
       <TeamLogoName sport="NCAAF" team={team} compact/>
