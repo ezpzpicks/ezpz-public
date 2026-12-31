@@ -163,7 +163,7 @@ export function fixtureDateRevisionSql(old:Row,next:Row,observed:number,destinat
  * reader can trigger a revision. A failed or ambiguous event is quarantined
  * without dropping its neighbors. */
 export async function recoverNcaamFixtures(schedule:Row[],observedAt:number,verify=witness) {
-  const dates=[...new Set(schedule.flatMap(g=>[-1,0,1].map(d=>new Date(Date.parse(g.Date+"T12:00:00Z")+d*86400000).toISOString().slice(0,10))))];
+  const dates=[...new Set(schedule.flatMap(g=>[0,-1,1].map(d=>new Date(Date.parse(g.Date+"T12:00:00Z")+d*86400000).toISOString().slice(0,10))))];
   const oldRows=await readTursoDatasetByDateKeys("NCAAM","schedule",dates);
   const accepted:Row[]=[], rejected=new Set<string>(), errors:string[]=[];
   for (const g of schedule) {
