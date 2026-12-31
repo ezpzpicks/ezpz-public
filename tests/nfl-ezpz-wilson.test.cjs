@@ -46,7 +46,7 @@ function moduleWithStubs(file, imports = {}, appended = '', date = Date, globals
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   vm.runInNewContext(code, { exports, Date: date, Intl, console, process, ...globals,
-    require: name => imports[name] || (name==='./pregameFinalWindow'?earlyWindow:null) || historyDependencies[name] || (name.startsWith('.') ? {} : require(name)),
+    require: name => (name==='./collegeSourceIdentity'?require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')):null) || imports[name] || (name==='./pregameFinalWindow'?earlyWindow:null) || historyDependencies[name] || (name.startsWith('.') ? {} : require(name)),
   });
   return exports;
 }

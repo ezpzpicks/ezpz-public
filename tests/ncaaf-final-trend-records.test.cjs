@@ -20,7 +20,7 @@ function moduleWithStubs(file, imports = {}, appended = '') {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX,
   }}).outputText;
   vm.runInNewContext(code, { exports, Date, Intl, console, process,
-    require: name => imports[name] || (name==='./pregameFinalWindow'?earlyWindow:null) || (name.startsWith('.') ? {} : require(name)),
+    require: name => (name==='./collegeSourceIdentity'?require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')):null) || imports[name] || (name==='./pregameFinalWindow'?earlyWindow:null) || (name.startsWith('.') ? {} : require(name)),
   });
   return exports;
 }

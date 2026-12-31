@@ -6,7 +6,7 @@ const root = path.resolve(__dirname, '..');
 function load(file, overrides = {}) {
   const api = {};
   vm.runInNewContext(ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText,
-    { exports: api, Date, Intl, URL, console, AbortSignal, ...overrides, require: name => overrides.imports?.[name] || (name.startsWith('.') ? load(path.resolve(path.dirname(file), name+'.ts')) : require(name)) });
+    { exports: api, Date, Intl, URL, console, AbortSignal, ...overrides, require: name => overrides.imports?.[name] || (name.startsWith('.') ? (name.endsWith('.json')?require(path.resolve(path.dirname(file),name)):load(path.resolve(path.dirname(file), name+'.ts'))) : require(name)) });
   return api;
 }
 const source = load(path.join(root, 'lib/ncaamLineupsSource.ts')), core = load(path.join(root, 'lib/nbaLineupsCore.ts'));

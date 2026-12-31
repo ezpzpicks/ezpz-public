@@ -35,7 +35,7 @@ function setup() {
     if(cache.has(file))return cache.get(file);
     const exports={};cache.set(file,exports);
     const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
-    vm.runInNewContext(code,{exports,Date,Intl,console,require:name=>name==='./tursoStore'?stub:name.startsWith('.')?load(path.resolve(path.dirname(file),`${name}.ts`)):require(name)});
+    vm.runInNewContext(code,{exports,Date,Intl,console,require:name=>name==='./tursoStore'?stub:name.startsWith('.')?(name.endsWith('.json')?require(path.resolve(path.dirname(file),name)):load(path.resolve(path.dirname(file),`${name}.ts`))):require(name)});
     return exports;
   }
   return { db,state,policy:load(path.join(root,'lib/ncaafTotalForwardPolicy.ts')),store:load(path.join(root,'lib/ncaafTotalForwardStore.ts')) };

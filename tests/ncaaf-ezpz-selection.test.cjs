@@ -13,7 +13,7 @@ const recordPolicy = load(path.join(__dirname,'../lib/ncaafTrendRecordPolicy.ts'
 const api = {};
 vm.runInNewContext(ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/footballPublicDataCore.ts'),'utf8')+'\nexport const regression = { buildFootballEzpzPicks };', {
   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022},
-}).outputText, { exports:api,require:name=>name==='./ncaafEzpzPolicy'?policy:{},Date,Intl,console,setTimeout });
+}).outputText, { exports:api,require:name=>name==='./collegeSourceIdentity'?require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')):name==='./ncaafEzpzPolicy'?policy:{},Date,Intl,console,setTimeout });
 const day='2026-10-08';
 const total={date:day,game:'FIU @ NMSU',gameKey:'401',market:'Total',side:'Over',selection:'Over',awayTeam:'FIU',homeTeam:'NMSU',openingLine:55.5,line:54,odds:'-110',betsPct:40,moneyPct:42,snapshotStatus:'LIVE'};
 const spread={...total,market:'Spread',side:'',selection:'FIU',selectionTeam:'FIU',openingLine:-1.5,line:-2.5,openingBetsPct:40,betsPct:47,publicMovementPct:7,lineMovementValue:1,lineMovementBasis:'Spread Line'};

@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.join(__dirname, "../lib/footballWeeklyMarket
 const api = {};
 vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-}).outputText, { exports: api, require: id => id === './pregameFinalWindow' ? earlyWindow : ({}) });
+}).outputText, { exports: api, require: id => id === './collegeSourceIdentity' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')) : id === './pregameFinalWindow' ? earlyWindow : ({}) });
 const resolve = api.verifiedNflWeek12FlexClock;
 const day = "2026-11-29", team = value => value.trim().toUpperCase();
 const wall = (date, clock) => `${date}T${clock}:00-05:00`;

@@ -19,7 +19,7 @@ function load(file, names = [], imports = {}, extra = '', runtime = {}) {
     constructor(...args) { super(...(args.length ? args : ['2026-09-23T00:50:00Z'])); }
     static now() { return Date.parse('2026-09-23T00:50:00Z'); }
   }
-  const context = { exports, require: id => imports[id] || (id==='./pregameFinalWindow'?earlyWindow:null) || {}, Date: Clock,
+  const context = { exports, require: id => (id==='./collegeSourceIdentity'?require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')):null) || imports[id] || (id==='./pregameFinalWindow'?earlyWindow:null) || {}, Date: Clock,
     console, process, URL, AbortSignal, setTimeout, clearTimeout, ...runtime };
   vm.runInNewContext(code, context, { filename: file });
   return exports;

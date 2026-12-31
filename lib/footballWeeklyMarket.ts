@@ -1,3 +1,4 @@
+import { collegeSourceId } from "./collegeSourceIdentity";
 import { earlyFinalEnabled, finalCaptureInWindow } from "./pregameFinalWindow";
 import { normalizeProjectionBaseline, isStandaloneNcaafBaseline, projectionTrackingInputs, projectionTime } from "./marketProjectionTracking";
 import type { RecoveryCandidate } from "./gameRecoveryDiagnostics";
@@ -488,6 +489,8 @@ function normalizeCollegeMarketTeam(value: unknown) {
 }
 
 function collegeCanonicalTeamMatch(leftValue: unknown, rightValue: unknown) {
+  const leftId = collegeSourceId("NCAAF", leftValue), rightId = collegeSourceId("NCAAF", rightValue);
+  if (leftId || rightId) return leftId !== null && leftId === rightId;
   const left = normalizeCollegeMarketTeam(leftValue);
   const right = normalizeCollegeMarketTeam(rightValue);
   if (!left || !right) return false;

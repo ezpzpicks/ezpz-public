@@ -50,7 +50,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
       json: async () => ({ events: officialGames }) }) } : {}),
     testFeed: () => feed,
     testWarnings: () => [...warnings],
-    require: id => id === './sportSheets' ? storage : id === './pregameFinalWindow' || id === './marketProjectionTracking' ? require('./load-typescript.cjs')(path.resolve(__dirname, '../lib', id.slice(2) + '.ts')) : {
+    require: id => id === './collegeSourceIdentity' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')) : id === './sportSheets' ? storage : id === './pregameFinalWindow' || id === './marketProjectionTracking' ? require('./load-typescript.cjs')(path.resolve(__dirname, '../lib', id.slice(2) + '.ts')) : {
       SCORES_AND_ODDS_SOURCE: 'ScoresAndOdds',
       loadScoresAndOddsConsensus: async () => ({ splits: feed }),
       assessScoresAndOddsMarketCoverage: useSource ? coverageApi.assessScoresAndOddsMarketCoverage
