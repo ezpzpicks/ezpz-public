@@ -48,3 +48,12 @@ test('independent exact summary confirms revised clock only while unstarted',()=
  assert(nbaRevisionWitness(next,payload,observed));assert(!nbaRevisionWitness(next,payload,Date.parse(newTip)));
  assert(!nbaRevisionWitness(next,{header:{...payload.header,competitions:[{...event,date:tip}]}},observed));
 });
+
+test('returning to same tip still needs a newly verified generation',()=>{
+ const revisedAt=Date.parse(tip)-15*60000;
+ const incoming=oldQuotes.map(r=>({...r,'Fixture Revision':'A-returned','Updated At':iso(revisedAt),'Snapshot Status':'LIVE','Frozen At':''}));
+ assert.equal(advanceNbaMarkets(incoming,oldQuotes,revisedAt).finals.length,0);
+ const fresh=advanceNbaMarkets(incoming,oldQuotes,revisedAt,new Set(),new Set([old['Game Key']]));
+ assert.equal(fresh.finals.length,4);
+ assert(fresh.finals.every(r=>r['Fixture Revision']==='A-returned'));
+});
