@@ -165,12 +165,12 @@ export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], no
   for(const [key,gameRows] of groups) {
     const gameLatest:TursoRow[]=[],gameHistory:TursoRow[]=[],gameFinals:TursoRow[]=[];
     try {
-      const seed=(row:TursoRow,old:TursoRow|undefined)=>Boolean(old&&revisionSeeds.has(row["Game Key"])&&Date.parse(old["Game Time"])!==Date.parse(row["Game Time"]));
+      const seed=(row:TursoRow,old:TursoRow|undefined)=>Boolean(old&&revisionSeeds.has(row["Game Key"])&&(Date.parse(old["Game Time"])!==Date.parse(row["Game Time"])||(old["Fixture Revision"]||"")!==(row["Fixture Revision"]||"")));
       const frozen=gameRows.filter(row=>{const old=prior.get(nbaRowKey(row));return old?.["Snapshot Status"]==="FINAL_PREGAME"&&!seed(row,old);}).length;
       if(frozen && frozen!==gameRows.length) throw new Error("Inconsistent partial final NBA market snapshot.");
       for (const row of gameRows) {
         const old = prior.get(nbaRowKey(row));
-        if(old && Date.parse(old["Game Time"])!==Date.parse(row["Game Time"])&&!seed(row,old)) throw Error("Unverified NBA market clock change");
+        if(old && (Date.parse(old["Game Time"])!==Date.parse(row["Game Time"])||(old["Fixture Revision"]||"")!==(row["Fixture Revision"]||""))&&!seed(row,old)) throw Error("Unverified NBA market clock change");
         if (old?.["Snapshot Status"] === "FINAL_PREGAME" && !seed(row,old)) continue;
         const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
         if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
