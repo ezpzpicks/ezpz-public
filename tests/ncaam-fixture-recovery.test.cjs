@@ -8,7 +8,7 @@ require.extensions['.ts']=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f
 const turso=require('../lib/tursoStore.ts');
 const {fixtureRecoverySchema,fixtureRevisionSql,revisedFixture,validFixtureWitness,recoverNcaamFixtures,readRevisionMarketSeed}=require('../lib/ncaamFixtureRecovery.ts');
 const {fixtureForecastMatches}=require('../lib/ncaamFixtureIdentity.ts');
-const {advanceNcaamMarkets}=require('../lib/ncaamMarketCore.ts');
+const {advanceNcaamMarkets,ncaamMarketReferenceReady}=require('../lib/ncaamMarketCore.ts');
 const {verifiedNcaamFrozenMarket}=require('../lib/ncaamFrozenMarket.ts');
 const {saveNcaamMarketRows}=require('../lib/ncaamMarketStore.ts');
 const date='2026-12-29', key=date+'|ncaam|401921196', iso=n=>new Date(n).toISOString();
@@ -115,4 +115,15 @@ test('venue-only and clock-only revisions require fresh exact revision-aware bas
  const base={fixture_revision:revised['Fixture Revision'],fixture_venue_id:'9012',tipoff:newTip,neutral_site:false,home_id:'2771',away_id:'314',schedule_observed_at:iso(observed+1000),lockedAt:iso(observed+2000)};
  assert(fixtureForecastMatches(revised,base));
  for(const change of [{fixture_revision:''},{fixture_venue_id:'1218'},{tipoff:oldTip},{neutral_site:true},{schedule_observed_at:quote}])assert(!fixtureForecastMatches(revised,{...base,...change}));
+});
+
+
+test('short-history revised fixture can freeze at standard window without relaxing totals',()=>{
+ const tip=Date.parse('2026-12-31T22:00:00Z'), game={...next,'Game Time':iso(tip),'Fixture Revision':'signed-revision'};
+ assert.equal(ncaamMarketReferenceReady(game,tip-25*60000,false),false);
+ assert.equal(ncaamMarketReferenceReady(game,tip-19*60000,false),true);
+ assert.equal(ncaamMarketReferenceReady(game,tip-9*60000,false),false);
+ assert.equal(ncaamMarketReferenceReady(game,tip,false),false);
+ assert.equal(ncaamMarketReferenceReady({...game,'Fixture Revision':''},tip-19*60000,false),false);
+ assert.equal(ncaamMarketReferenceReady(game,tip-25*60000,true),true);
 });

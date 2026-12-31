@@ -131,6 +131,19 @@ export function bindNcaamSplits(splits: ScoresAndOddsMarketSplit[], games: Ncaam
 
 import { finalCaptureInWindow } from "./pregameFinalWindow";
 
+/** The optional early freeze protects the full hour required by totals.
+ * A late verified revision can have shorter market history; after T−20
+ * allow the existing spread scorer to use its own opening fallback.
+ * The totals grader still independently rejects missing hourly reference.
+ * The caller must still verify enrollment, paired market and exact baseline.
+ */
+export function ncaamMarketReferenceReady(game: TursoRow, capturedAt: number, hasHourlyTotal: boolean) {
+  if (hasHourlyTotal) return true;
+  const tip = Date.parse(game["Game Time"]);
+  return Boolean(game[FIXTURE_REVISION]) && tip-capturedAt<=20*60_000 && finalCaptureInWindow(tip,capturedAt);
+}
+
+
 export function advanceNcaamMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), diagnostics?: {gameKeys: Set<string>; errors: string[]}, earlyReady?:ReadonlySet<string>, revisionSeeds:ReadonlySet<string>=new Set()) {
   if (!diagnostics) return advanceNcaamMarketRows(incoming, previous, now, earlyReady,revisionSeeds);
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
