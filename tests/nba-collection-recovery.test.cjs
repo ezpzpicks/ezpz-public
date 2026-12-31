@@ -18,6 +18,7 @@ function harness(date='2026-10-22'){
   './nbaMarketCore':core,
   './gameRecoveryDiagnostics':load(path.join(__dirname,'../lib/gameRecoveryDiagnostics.ts')),
   './scoresAndOddsBettingSplits':{loadScoresAndOddsConsensus:async(sport,request)=>{requests.push({sport,request});return{splits:rows,url:'https://www.scoresandodds.com/nba/consensus-picks?date='+date};}},
+  './nbaFixtureRecovery':{recoverNbaFixtures:async schedule=>({schedule,rejected:new Set(),errors:[]}),readNbaRevisionMarketSeeds:async()=>[]},
   './tursoStore':{readTursoDatasetByDateKeys:async(_,tab)=>tables[tab]||[]},
   './nbaMarketStore':{saveNbaMarketRows:async(tab,values,history)=>{
    const key=r=>core.nbaRowKey(r)+(history?'|'+r['Snapshot Time ET']:'');

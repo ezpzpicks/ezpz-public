@@ -36,7 +36,8 @@ function combinedActive(date: string) {
     && date>=from && decisionForDate(date)===nbaLineDecision);
 }
 
-async function combinedBundles(date: string, ids: string[]) {
+async function combinedBundles(date: string, games: TursoRow[]) {
+  const ids=games.map(g=>g["Game ID"]);
   const bundleMap = new Map<string,NbaCombinedBundle>();
   if (!ids.length) return bundleMap;
   const matches = `date_key=${quoted(date)} AND game_id IN (${[...new Set(ids)].map(quoted).join(",")})`;
@@ -45,16 +46,20 @@ async function combinedBundles(date: string, ids: string[]) {
     catch (e) {
       // New collectors have no table until their first valid report.
       // That specific state is a missing report pair, not a failed lookup.
-      if (table==="nba_spread_report_receipts" && /no such table.*nba_spread_report_receipts/i.test(String(e))) return [];
+      if ((table==="nba_spread_report_receipts"||table==="nba_combined_spread_history_revisions") && String(e).toLowerCase().includes("no such table")) return [];
       if (!String(e).includes("no such table")) console.warn("[NBA v2] spread inputs unavailable", table);
       return null;
     }
   };
-  const [predictions,reports] = await Promise.all([read("nba_combined_spread_history"),read("nba_spread_report_receipts")]);
+  const [predictions,revised,reports] = await Promise.all([read("nba_combined_spread_history"),read("nba_combined_spread_history_revisions"),read("nba_spread_report_receipts")]);
   const goodHistory = new Map<string,NbaCombinedBundle["history"]>(), duplicate = new Set<string>();
-  for (const r of predictions??[]) {
-    if (goodHistory.has(r.game_id)) { duplicate.add(r.game_id); continue; }
-    try { goodHistory.set(r.game_id,JSON.parse(r.payload_json)); } catch { duplicate.add(r.game_id); }
+  for (const r of [...(predictions??[]),...(revised??[])]) {
+    try {
+      const value=JSON.parse(r.payload_json),game=games.find(g=>g["Game ID"]===r.game_id);
+      if(game?.["Fixture Revision"] && (Date.parse(value.tipoff)!==Date.parse(game["Game Time"])||value.fixtureRevision!==game["Fixture Revision"])) continue;
+      if (goodHistory.has(r.game_id)) { duplicate.add(r.game_id); continue; }
+      goodHistory.set(r.game_id,value);
+    } catch { duplicate.add(r.game_id); }
   }
   for (const id of ids) bundleMap.set(id,{history:duplicate.has(id)?null:goodHistory.get(id)??null,reports:[],reportsUnavailable:reports===null,strictReportIdentity:true});
   for (const r of reports??[]) {
@@ -63,6 +68,10 @@ async function combinedBundles(date: string, ids: string[]) {
     try {
       const report=JSON.parse(r.payload_json);
       if(!report||typeof report!=="object"||Array.isArray(report)) throw new Error("Invalid report payload");
+      const game=games.find(g=>g["Game ID"]===r.game_id);
+      if(game?.["Fixture Revision"] && report.date===game.Date&&report.gameId===game["Game ID"]&&
+         report.homeId===game["Home Team ID"]&&report.awayId===game["Away Team ID"]&&
+         Date.parse(report.tipoff)!==Date.parse(game["Game Time"])) continue;
       bundle.reports.push(report);
     } catch { bundle.reportsUnavailable=true; }
   }
@@ -102,7 +111,7 @@ export async function readyEarlyNbaReceipts(date:string,schedule:TursoRow[],fina
   const due=schedule.filter(g=>g.Date===date && g.Status==="STATUS_SCHEDULED" && g.Completed==="FALSE" && nbaEarlyWindow(Date.parse(g["Game Time"]),now));
   if(!due.length) return ready;
   const saved=await rollingForecasts(date);
-  const bundles=combinedActive(date)?await combinedBundles(date,due.map(g=>g["Game ID"])):null;
+  const bundles=combinedActive(date)?await combinedBundles(date,due):null;
   for(const game of due) {
     const id=game["Game ID"];
     try {
@@ -158,7 +167,7 @@ export async function advanceNbaPaperGrades(date: string, schedule: TursoRow[]) 
   const closed=new Set(issued.map(row=>row.game_key));
   if (!saved.length || (!finals.length&&!latest.length)) return;
   const isCombined=combinedActive(date);
-  const bundles=isCombined?await combinedBundles(date,due.map(game=>game["Game ID"])):null;
+  const bundles=isCombined?await combinedBundles(date,due):null;
   const statements:Array<{id:string;sql:string}>=[],deferredGameIds:string[]=[];
   for (const game of due) {
     const id = game["Game ID"];
@@ -221,8 +230,7 @@ export async function readNbaPaperSlate(date: string, games: TursoRow[], splits:
     runTursoSql([`SELECT payload_json,imported_at FROM dataset_rows WHERE sport='NBA' AND dataset='${dataset}'
       AND date_key=${quoted(date)} AND market='Published' ORDER BY snapshot_time,game_key`]), rollingForecasts(date),
   ]);
-  const bundles=combinedActive(date)?await combinedBundles(date,games.filter(g=>g.Status==="STATUS_SCHEDULED"&&g.Completed==="FALSE")
-    .map(g=>g["Game ID"])):null;
+  const bundles=combinedActive(date)?await combinedBundles(date,games.filter(g=>g.Status==="STATUS_SCHEDULED"&&g.Completed==="FALSE")):null;
   const finals: PublishedNbaPaperGrade[] = [], pending: Array<NbaPaperGrade & {expiresAt:number}> = [];
   const forecasts: (ReturnType<typeof projectRollingNba> & {spreadPreview?: CombinedMarginPreview})[] = [];
   const preview = (f:SavedRollingForecast["forecast"], q:PaperQuote, card:NbaPaperGrade | undefined, bundle:NbaCombinedBundle | undefined) => {

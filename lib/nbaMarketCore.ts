@@ -153,7 +153,7 @@ export function nbaEarlyWindow(tip: number, now: number) {
   return earlyFinalEnabled(now) && lead>20*60_000 && lead<=finalMaximumLeadMs(now);
 }
 
-export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), earlyEligible: ReadonlySet<string> = new Set()) {
+export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], now = Date.now(), earlyEligible: ReadonlySet<string> = new Set(), revisionSeeds: ReadonlySet<string> = new Set()) {
   const prior = new Map(previous.map(row => [nbaRowKey(row), row]));
   const latest: TursoRow[] = [], history: TursoRow[] = [], finals: TursoRow[] = [];
   const groups=new Map<string,TursoRow[]>();
@@ -165,11 +165,13 @@ export function advanceNbaMarkets(incoming: TursoRow[], previous: TursoRow[], no
   for(const [key,gameRows] of groups) {
     const gameLatest:TursoRow[]=[],gameHistory:TursoRow[]=[],gameFinals:TursoRow[]=[];
     try {
-      const frozen=gameRows.filter(row=>prior.get(nbaRowKey(row))?.["Snapshot Status"]==="FINAL_PREGAME").length;
+      const seed=(row:TursoRow,old:TursoRow|undefined)=>Boolean(old&&revisionSeeds.has(row["Game Key"])&&(Date.parse(old["Game Time"])!==Date.parse(row["Game Time"])||(old["Fixture Revision"]||"")!==(row["Fixture Revision"]||"")));
+      const frozen=gameRows.filter(row=>{const old=prior.get(nbaRowKey(row));return old?.["Snapshot Status"]==="FINAL_PREGAME"&&!seed(row,old);}).length;
       if(frozen && frozen!==gameRows.length) throw new Error("Inconsistent partial final NBA market snapshot.");
       for (const row of gameRows) {
         const old = prior.get(nbaRowKey(row));
-        if (old?.["Snapshot Status"] === "FINAL_PREGAME") continue;
+        if(old && (Date.parse(old["Game Time"])!==Date.parse(row["Game Time"])||(old["Fixture Revision"]||"")!==(row["Fixture Revision"]||""))&&!seed(row,old)) throw Error("Unverified NBA market clock change");
+        if (old?.["Snapshot Status"] === "FINAL_PREGAME" && !seed(row,old)) continue;
         const lead = (Date.parse(row["Game Time"]) - now) / 60_000;
         if (lead < 10) continue; // Never manufacture a missed final lock from late/in-game data.
         const status = lead <= 20 || (nbaEarlyWindow(Date.parse(row["Game Time"]),now) && earlyEligible.has(row["Game ID"])) ? "FINAL_PREGAME" : "LIVE";
