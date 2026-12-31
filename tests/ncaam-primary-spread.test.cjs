@@ -192,7 +192,7 @@ function database(t, i = 0, upcoming = true, dateShift = 0, earlyLead = 0) {
       .prepare('SELECT payload_json FROM dataset_rows WHERE dataset=? AND date_key=?')
       .all(d, date)
       .map((r) => JSON.parse(r.payload_json));
-  t.mock.method(turso, 'readTursoDatasetByDateKeys', async (_, d, dates) => payloads(d, dates[0]));
+  t.mock.method(turso, 'readTursoDatasetByDateKeys', async (_, d, dates) => dates.flatMap(day=>payloads(d,day)));
   const seed = (d, r) =>
     db
       .prepare(
