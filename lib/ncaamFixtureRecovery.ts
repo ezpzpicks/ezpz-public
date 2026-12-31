@@ -107,17 +107,84 @@ export function fixtureRevisionSql(old:Row,next:Row,observedAt:number) {
   return {revision,revised,statements};
 }
 
+/** Adjacent Eastern-date move of the same scheduled event. Both schedule
+ * keys remain auditable; old active grades are archived without touching any
+ * official selection, raw market history, settlement or baseline archive. */
+const stableIdentity=scheduleIdentityFields.filter(k=>k!=="Date"&&k!=="Game Key");
+const adjacentDay=(a:string,b:string)=>Math.abs(Date.parse(a+"T12:00:00Z")-Date.parse(b+"T12:00:00Z"))===86400000;
+const exactOnOwnDate=(g:Row)=>Number.isFinite(Date.parse(g["Game Time"]))&&g["Game Key"]===g.Date+"|ncaam|"+g["Game ID"]&&g.Date===ncaamDate(Date.parse(g["Game Time"]));
+const pendingStatus=(g:Row)=>["STATUS_SCHEDULED","STATUS_POSTPONED"].includes(g.Status)&&g.Completed==="FALSE"&&
+  !g["Away Score"]&&!g["Home Score"]&&!g["Rescheduled To"];
+export function revisedDateFixture(old:Row,next:Row,observed:number){
+  return adjacentDay(old.Date,next.Date)&&stableIdentity.every(k=>Boolean(old[k])&&old[k]===next[k])&&
+    exactOnOwnDate(old)&&exactOnOwnDate(next)&&pendingStatus(old)&&next.Status==="STATUS_SCHEDULED"&&next.Completed==="FALSE"&&
+    !next["Away Score"]&&!next["Home Score"]&&next.Source==="ESPN NCAAM schedule; ScoresAndOdds market lines"&&
+    next.Date===ncaamDate(observed)&&Date.parse(next["Game Time"])>observed&&
+    [ "true","false" ].includes(next["Neutral Site"])&&Boolean(next[VENUE_ID])&&
+    (!old[SCHEDULE_OBSERVED]||Date.parse(old[SCHEDULE_OBSERVED])<observed);
+}
+export function fixtureDateRevisionSql(old:Row,next:Row,observed:number,destination?:Row){
+  if(!revisedDateFixture(old,next,observed))throw Error("Invalid adjacent-day fixture revision");
+  const revision=createHash("sha256").update(JSON.stringify([old[FIXTURE_REVISION]||"",old["Game Key"],next["Game Key"],next["Game Time"],iso(observed)])).digest("hex");
+  const revised:Row={...next,[FIXTURE_REVISION]:revision,[REVISION_AT]:iso(observed),[SCHEDULE_OBSERVED]:iso(observed)};
+  delete revised["Rescheduled To"];delete revised["Rescheduled Tip"];
+  const tombstone={...old,Status:"STATUS_POSTPONED",[FIXTURE_REVISION]:revision,[REVISION_AT]:iso(observed),[SCHEDULE_OBSERVED]:iso(observed),"Rescheduled To":next.Date,"Rescheduled Tip":next["Game Time"]};
+  const oldScope=datasetScope(old),newScope=datasetScope(next),oldSchedule=oldScope+" AND dataset='schedule'",newSchedule=newScope+" AND dataset='schedule'";
+  const scheduleMatch=(g:Row)=>[...scheduleIdentityFields,"Status","Completed","Game Time","Away Score","Home Score",FIXTURE_REVISION,SCHEDULE_OBSERVED,"Rescheduled To"].map(k=>`COALESCE(json_extract(payload_json,${q('$."'+k+'"')}),'')=${q(g[k])}`).join(" AND ");
+  const savedOld=scheduleMatch(old)+" AND COALESCE(json_extract(payload_json,'$.\"Away Score\"'),'')='' AND COALESCE(json_extract(payload_json,'$.\"Home Score\"'),'')=''";
+  const newRows=destination? `(SELECT COUNT(*) FROM dataset_rows WHERE ${newSchedule})=1 AND EXISTS(SELECT 1 FROM dataset_rows WHERE ${newSchedule} AND ${scheduleMatch(destination)})`:
+    `NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${newSchedule})`;
+  if(destination&&(!sameNcaamFixtureIdentity(destination,next)||destination.Completed!=="FALSE"||destination["Away Score"]||destination["Home Score"]||
+     (destination["Rescheduled To"]?destination.Status!=="STATUS_POSTPONED":destination.Status!=="STATUS_SCHEDULED"||Date.parse(destination["Game Time"])!==Date.parse(next["Game Time"]))))throw Error("Conflicting destination schedule");
+  const active=`${oldScope} AND dataset IN (${[...activeDatasets,"posted_games"].map(q).join(",")})`;
+  const oldSettled=`NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${active} AND (UPPER(result) IN ('W','L','P','WIN','LOSS','PUSH') OR UPPER(COALESCE(json_extract(payload_json,'$.Result'),'')) IN ('W','L','P','WIN','LOSS','PUSH')))`;
+  const newActive=`${newScope} AND dataset IN (${activeDatasets.map(q).join(",")})`;
+  const oldTotal=`slate_date=${q(old.Date)} AND game_key=${q(old["Game Key"])}`;
+  const newTotal=`slate_date=${q(next.Date)} AND game_key=${q(next["Game Key"])}`;
+  const owns=`EXISTS(SELECT 1 FROM ${revisions} WHERE revision=${q(revision)}) AND EXISTS(SELECT 1 FROM dataset_rows WHERE ${oldSchedule} AND ${savedOld})`;
+  const copied=`NOT EXISTS(SELECT 1 FROM dataset_rows d WHERE ${active} AND NOT EXISTS(SELECT 1 FROM ${superseded} a WHERE a.revision=${q(revision)} AND a.dataset=d.dataset AND a.original_key=CAST(d.row_index AS TEXT) AND a.original_json=${jsonRow("d")}))
+    AND NOT EXISTS(SELECT 1 FROM ${totals} d WHERE ${oldTotal} AND NOT EXISTS(SELECT 1 FROM ${superseded} a WHERE a.revision=${q(revision)} AND a.dataset='${totals}' AND a.original_key=d.version||'|'||d.game_id AND a.original_json=${totalJson("d")}))`;
+  const ready=`${owns} AND ${copied} AND ${newRows} AND ${oldSettled} AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${newActive}) AND NOT EXISTS(SELECT 1 FROM ${totals} WHERE ${newTotal}) AND NOT EXISTS(SELECT 1 FROM ${settlements} WHERE game_id=${q(next["Game ID"])}) AND julianday(${clock})<julianday(${q(next["Game Time"])})`;
+  const destinationWrite=destination?
+    `UPDATE dataset_rows SET payload_json=${q(canonical(revised))},result='STATUS_SCHEDULED',source_hash='',imported_at=${clock} WHERE ${newSchedule} AND ${scheduleMatch(destination)} AND ${ready}`:
+    `INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT 'NCAAM','schedule',(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='schedule'),${q(canonical(revised))},'',${q(next.Date)},${q(next["Game Key"])},${q(next.Game)},'','','STATUS_SCHEDULED','',${clock} WHERE ${ready}`;
+  const statements=[...fixtureRecoverySchema,
+    `INSERT OR IGNORE INTO ${revisions} SELECT ${q(revision)},${q(next.Date)},${q(next["Game Key"])},payload_json,${q(canonical(revised))},${q(iso(observed))},${clock} FROM dataset_rows WHERE ${oldSchedule} AND ${savedOld} AND (SELECT COUNT(*) FROM dataset_rows WHERE ${oldSchedule})=1 AND ${newRows} AND ${oldSettled} AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${newActive}) AND NOT EXISTS(SELECT 1 FROM ${totals} WHERE ${newTotal}) AND NOT EXISTS(SELECT 1 FROM ${settlements} WHERE game_id=${q(next["Game ID"])}) AND julianday(${clock})<julianday(${q(next["Game Time"])})`,
+    `INSERT OR IGNORE INTO ${superseded} SELECT ${q(revision)},d.dataset,CAST(d.row_index AS TEXT),${jsonRow("d")} FROM dataset_rows d WHERE ${active} AND ${owns}`,
+    `INSERT OR IGNORE INTO ${superseded} SELECT ${q(revision)},'${totals}',d.version||'|'||d.game_id,${totalJson("d")} FROM ${totals} d WHERE ${oldTotal} AND ${owns}`,
+    destinationWrite,
+    `DELETE FROM dataset_rows AS d WHERE ${active} AND ${owns} AND ${copied} AND EXISTS(SELECT 1 FROM dataset_rows WHERE ${newSchedule} AND json_extract(payload_json,'$."Fixture Revision"')=${q(revision)}) AND EXISTS(SELECT 1 FROM ${superseded} a WHERE a.revision=${q(revision)} AND a.dataset=d.dataset AND a.original_key=CAST(d.row_index AS TEXT) AND a.original_json=${jsonRow("d")})`,
+    `DELETE FROM ${totals} AS d WHERE ${oldTotal} AND ${owns} AND ${copied} AND EXISTS(SELECT 1 FROM dataset_rows WHERE ${newSchedule} AND json_extract(payload_json,'$."Fixture Revision"')=${q(revision)}) AND EXISTS(SELECT 1 FROM ${superseded} a WHERE a.revision=${q(revision)} AND a.dataset='${totals}' AND a.original_key=d.version||'|'||d.game_id AND a.original_json=${totalJson("d")})`,
+    `UPDATE dataset_rows SET payload_json=${q(canonical(tombstone))},result='STATUS_POSTPONED',source_hash='',imported_at=${clock} WHERE ${oldSchedule} AND ${savedOld} AND ${owns} AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE ${active}) AND NOT EXISTS(SELECT 1 FROM ${totals} WHERE ${oldTotal}) AND EXISTS(SELECT 1 FROM dataset_rows WHERE ${newSchedule} AND json_extract(payload_json,'$."Fixture Revision"')=${q(revision)})`];
+  return {revision,revised,tombstone,statements};
+}
+
 /** Called by the collector before the ordinary schedule upsert. No public
  * reader can trigger a revision. A failed or ambiguous event is quarantined
  * without dropping its neighbors. */
 export async function recoverNcaamFixtures(schedule:Row[],observedAt:number,verify=witness) {
-  const dates=[...new Set(schedule.map(g=>g.Date))];
+  const dates=[...new Set(schedule.flatMap(g=>[0,-1,1].map(d=>new Date(Date.parse(g.Date+"T12:00:00Z")+d*86400000).toISOString().slice(0,10))))];
   const oldRows=await readTursoDatasetByDateKeys("NCAAM","schedule",dates);
   const accepted:Row[]=[], rejected=new Set<string>(), errors:string[]=[];
   for (const g of schedule) {
     const old=oldRows.filter(x=>x["Game Key"]===g["Game Key"]);
     if (old.length>1) {rejected.add(g["Game ID"]); errors.push(`Fixture ${g["Game ID"]}: ambiguous prior schedule`);continue;}
     const prior=old[0];
+    const duplicates=oldRows.filter(x=>x.Date!==g.Date&&x["Game ID"]===g["Game ID"]&&adjacentDay(x.Date,g.Date)&&pendingStatus(x));
+    if(duplicates.length||prior?.["Rescheduled To"]){
+      try{
+        if(duplicates.length!==1||!revisedDateFixture(duplicates[0],g,observedAt)||!await verify(g))throw Error("Unverified adjacent-date fixture revision");
+        const tx=fixtureDateRevisionSql(duplicates[0],g,observedAt,prior);
+        await runTursoAtomicSql(tx.statements);
+        for(const d of ["schedule",...activeDatasets,"posted_games"])invalidateTursoDatasetReadCache("NCAAM",d);
+        const [current,previous]=await runTursoSql([`SELECT payload_json FROM dataset_rows WHERE ${datasetScope(g)} AND dataset='schedule'`,
+          `SELECT payload_json FROM dataset_rows WHERE ${datasetScope(duplicates[0])} AND dataset='schedule'`]);
+        if(current.length!==1||previous.length!==1||JSON.parse(current[0].payload_json)[FIXTURE_REVISION]!==tx.revision||
+          JSON.parse(previous[0].payload_json)["Rescheduled To"]!==g.Date)throw Error("Adjacent-date revision not committed");
+        accepted.push(tx.revised);
+      }catch(e){rejected.add(g["Game ID"]);errors.push(`Fixture ${g["Game ID"]}: ${e instanceof Error?e.message:String(e)}`);}
+      continue;
+    }
     if (prior && (!["Away Team ID","Home Team ID"].every(k=>prior[k]===g[k]) || prior["Game ID"]!==g["Game ID"])) {
       rejected.add(g["Game ID"]);errors.push(`Fixture ${g["Game ID"]}: conflicting ordered identity`);continue;
     }

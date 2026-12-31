@@ -127,3 +127,58 @@ test('short-history revised fixture can freeze at standard window without relaxi
  assert.equal(ncaamMarketReferenceReady({...game,'Fixture Revision':''},tip-19*60000,false),false);
  assert.equal(ncaamMarketReferenceReady(game,tip-25*60000,true),true);
 });
+
+test('verified adjacent-date rotation archives the old active grade and blocks stale old-date writers',async t=>{
+ const d=setup(t), now=Date.parse('2026-12-30T05:10:00Z'), newDate='2026-12-30', newKey=newDate+'|ncaam|401921196';
+ const changed={...next,Date:newDate,'Game Key':newKey,'Game Time':'2026-12-30T06:00:00Z','Schedule Observed At':iso(now)};
+ d.clock(now);
+ const f=require('../lib/ncaamFixtureRecovery.ts');
+ assert(f.revisedDateFixture(old,changed,now));
+ const tx=f.fixtureDateRevisionSql(old,changed,now);
+ d.execute(tx.statements);
+ const a=d.payloads('schedule').find(x=>x.Date===date),b=d.payloads('schedule').find(x=>x.Date===newDate);
+ assert.equal(a.Status,'STATUS_POSTPONED');assert.equal(a['Rescheduled To'],newDate);assert.equal(b['Fixture Revision'],tx.revision);
+ assert.equal(d.rows('weekly_market_trends').length,1);assert.equal(d.rows('odds_snapshot').length,4);
+ assert.equal(d.db.prepare('SELECT COUNT(*) n FROM ncaam_totals_forward_decisions').get().n,0);
+ assert.equal(d.db.prepare('SELECT COUNT(*) n FROM ezpz_publishing_journal_v1').get().n,1);
+ const n=d.db.prepare('SELECT COUNT(*) n FROM ncaam_fixture_superseded_rows_v1').get().n;
+ d.execute(tx.statements);assert.equal(d.db.prepare('SELECT COUNT(*) n FROM ncaam_fixture_superseded_rows_v1').get().n,n);
+ await saveNcaamMarketRows('schedule',[{...old,'Schedule Observed At':iso(now+1)}]);
+ assert.equal(d.payloads('schedule').find(x=>x.Date===date).Status,'STATUS_POSTPONED');
+ const result=await recoverNcaamFixtures([changed],now+1000,async()=>true);
+ assert.equal(result.rejected.size,0);assert.equal(result.schedule[0]['Fixture Revision'],tx.revision);
+});
+test('date move honors verified pregame identity and preserves settled or populated destination evidence',t=>{
+ const d=setup(t), now=Date.parse('2026-12-30T05:10:00Z'), newDate='2026-12-30', newKey=newDate+'|ncaam|401921196';
+ const changed={...next,Date:newDate,'Game Key':newKey,'Game Time':'2026-12-30T06:00:00Z','Schedule Observed At':iso(now)};
+ d.clock(now);
+ const f=require('../lib/ncaamFixtureRecovery.ts');
+ assert(!f.revisedDateFixture({...old,Completed:'TRUE',Status:'STATUS_FINAL'},changed,now));
+ assert(!f.revisedDateFixture(old,{...changed,'Away Team ID':'x'},now));
+ assert(!f.revisedDateFixture(old,changed,Date.parse(changed['Game Time'])));
+ // Destination may have been discovered as tomorrow's schedule already.
+ d.seed('schedule',[changed]);
+ d.seed('weekly_market_trends',[{...quotes[0],Date:newDate,'Game Key':newKey,'Game Time':changed['Game Time']}]);
+ d.execute(f.fixtureDateRevisionSql(old,changed,now,changed).statements);
+ assert.equal(d.rows('weekly_market_trends').length,6);assert.equal(d.payloads('schedule')[0].Status,'STATUS_SCHEDULED');
+});
+test('collector rotates a verified changed Eastern date using destination schedule and never reanimates old date',async t=>{
+ const d=setup(t), now=Date.parse('2026-12-30T05:10:00Z'), newDate='2026-12-30', newKey=newDate+'|ncaam|401921196';
+ const changed={...next,Date:newDate,'Game Key':newKey,'Game Time':'2026-12-30T06:00:00Z','Schedule Observed At':iso(now)};
+ d.clock(now);d.seed('schedule',[changed]);
+ const denied=await recoverNcaamFixtures([changed],now,async()=>false);
+ assert(denied.rejected.has(old['Game ID']));assert.equal(d.rows('weekly_market_trends').length,5);
+ const ok=await recoverNcaamFixtures([changed],now,async()=>true);
+ assert.equal(ok.rejected.size,0);assert(ok.schedule[0]['Fixture Revision']);
+ assert.equal(d.rows('weekly_market_trends').length,1);
+ assert.equal(d.payloads('schedule').find(x=>x.Date===date).Status,'STATUS_POSTPONED');
+ const stale=await recoverNcaamFixtures([old],now+1000,async()=>false);
+ assert(stale.rejected.has(old['Game ID']));assert.equal(d.payloads('schedule').find(x=>x.Date===date).Status,'STATUS_POSTPONED');
+});
+test('cross-date rotation refuses old settled spread evidence',t=>{
+ const d=setup(t), now=Date.parse('2026-12-30T05:10:00Z'), day='2026-12-30';
+ const changed={...next,Date:day,'Game Key':day+'|ncaam|401921196','Game Time':'2026-12-30T06:00:00Z','Schedule Observed At':iso(now)};
+ d.clock(now);d.seed('ncaam_primary_spreads_v1',[{...old,Market:'Settled',Result:'W'}]);
+ d.execute(require('../lib/ncaamFixtureRecovery.ts').fixtureDateRevisionSql(old,changed,now).statements);
+ assert.equal(d.rows('ncaam_primary_spreads_v1').length,3);assert.equal(d.rows('schedule').length,1);
+});

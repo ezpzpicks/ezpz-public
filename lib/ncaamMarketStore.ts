@@ -42,13 +42,19 @@ export async function saveNcaamMarketRows(dataset: string, rows: TursoRow[], his
       AND (COALESCE(json_extract(s.payload_json,'$."Fixture Revision"'),'')<>${q(row["Fixture Revision"])}
         OR (COALESCE(json_extract(s.payload_json,'$."Schedule Observed At"'),'')<>'' AND ${q(row["Schedule Observed At"])}<>'' AND
            julianday(json_extract(s.payload_json,'$."Schedule Observed At"'))>julianday(${q(row["Schedule Observed At"])}))))` : "";
+    // An old Eastern-date tombstone can only reopen via the independently
+    // witnessed generation transaction, never an in-flight ordinary writer.
+    const retiredGuard = ["schedule","posted_games","weekly_market_trends",NCAAM_SCOREBOARD_LINES].includes(dataset)
+      ? ` AND NOT EXISTS (SELECT 1 FROM dataset_rows AS s WHERE s.sport='NCAAM' AND s.dataset='schedule'
+      AND s.date_key=${q(row.Date)} AND s.game_key=${q(row["Game Key"])}
+      AND COALESCE(json_extract(s.payload_json,'$."Rescheduled To"'),'')<>'')` : "";
     const weeklyGuard = dataset === "weekly_market_trends" ? ` AND julianday(${dbClock}) < julianday(${q(row["Game Time"])})
       AND NOT EXISTS (SELECT 1 FROM dataset_rows WHERE sport='NCAAM' AND dataset='weekly_market_trends'
         AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])}
         AND json_extract(payload_json,'$."Snapshot Status"')='FINAL_PREGAME'
         AND COALESCE(json_extract(payload_json,'$."Frozen At"'),'')<>${q(row["Frozen At"])})` : "";
     const quoteGuard = dataset === NCAAM_SCOREBOARD_LINES ? ` AND julianday(${dbClock}) < julianday(${q(row["Game Time"])})` : "";
-    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${weeklyGuard}${quoteGuard}${revisionGuard}${scheduleGuard}`);
+    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${weeklyGuard}${quoteGuard}${revisionGuard}${scheduleGuard}${retiredGuard}`);
     // Keep stable indexed identity columns out of ordinary freshness updates.
     const old = previousRows.get(key(row));
     const resultUpdate = (old?.Result || old?.Status || "") !== (row.Result || row.Status || "") ? `,result=${q(row.Result || row.Status)}` : "";
@@ -57,7 +63,7 @@ export async function saveNcaamMarketRows(dataset: string, rows: TursoRow[], his
     const preserveFinal = schedule && !isSavedFinal(row)
       ? ` AND NOT (COALESCE(json_extract(payload_json,'$.Status'),'')='STATUS_FINAL' AND COALESCE(json_extract(payload_json,'$.Completed'),'')='TRUE')` : "";
     const preserveFrozen = weeklyGuard ? ` AND COALESCE(json_extract(payload_json,'$."Snapshot Status"'),'')<>'FINAL_PREGAME'` : "";
-    statements.push(`UPDATE dataset_rows SET payload_json=${q(payload)},source_hash='',imported_at=${q(saved)}${resultUpdate} WHERE ${identity} AND payload_json!=${q(payload)}${preserveFinal}${weeklyGuard}${preserveFrozen}${quoteGuard}${revisionGuard}${scheduleGuard}`);
+    statements.push(`UPDATE dataset_rows SET payload_json=${q(payload)},source_hash='',imported_at=${q(saved)}${resultUpdate} WHERE ${identity} AND payload_json!=${q(payload)}${preserveFinal}${weeklyGuard}${preserveFrozen}${quoteGuard}${revisionGuard}${scheduleGuard}${retiredGuard}`);
   }
   const headers = [...new Set(rows.flatMap(Object.keys))];
   // These append/upsert-only datasets allocate contiguous positions under the
