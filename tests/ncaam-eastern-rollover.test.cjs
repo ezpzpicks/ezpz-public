@@ -184,3 +184,29 @@ test('collector persists valid paired receipts and skips corrupt history and mal
   assert.match(result.errors.join(' '),/401927401/);
   assert.match(result.missingMarkets.join(' '),/Duke/);
 });
+
+test('adjacent ESPN clock conflicts recover an exact independent future summary, not stale or unrelated games',async()=>{
+ const old=game('401909800','2026-11-25T05:30:00Z'), revised=game(old.id,'2026-11-25T06:30:00Z');
+ for(const g of [old,revised]){g.competitions[0].id=g.id;g.competitions[0].venue={id:'11945'};}
+ const peer=game('401927399','2026-11-25T18:00:00Z');
+ const readAt=Date.parse('2026-11-25T04:00:00Z');
+ const reader=(witness,earlier=old,later=revised)=>createNcaamEspnScheduleReader(async url=>{
+  if(url.includes('/summary?'))return {ok:true,json:async()=>witness};
+  const date=parseDate(url);return {ok:true,json:async()=>wrap(date===first?[earlier]:[later,peer])};
+ },()=>readAt);
+ const witness=g=>({header:{id:g.id,competitions:[structuredClone(g.competitions[0])]},gameInfo:{venue:{id:'11945'}}});
+ for(const candidate of [revised,old]){
+  const result=await reader(witness(candidate))(second);
+  assert.equal(result.games.find(g=>g.gameId===old.id)?.tipoff,candidate.competitions[0].date);
+  assert.equal(result.games.length,2);assert.equal(result.rejectedGameIds.length,0);
+ }
+ const invalid=witness(revised);invalid.header.competitions[0].competitors[0].team.id='150';
+ const rejected=await reader(invalid)(second);assert.equal(rejected.games.map(g=>g.gameId).join(),peer.id);assert(rejected.rejectedGameIds.includes(old.id));
+ const started=witness(revised);started.header.competitions[0].status.type={name:'STATUS_IN_PROGRESS',state:'in',completed:false};
+ assert.equal((await reader(started)(second)).games.map(g=>g.gameId).join(),peer.id);
+ // A genuine clock crossing midnight is accepted on the revised Eastern day;
+ // no provider's stale event is presented on the other day.
+ const previous=game(old.id,'2026-11-25T04:30:00Z');previous.competitions[0].id=old.id;previous.competitions[0].venue={id:'11945'};
+ const moved=await reader(witness(revised),previous,revised)(second);
+ assert.equal(moved.games.find(g=>g.gameId===old.id)?.date,second);
+});

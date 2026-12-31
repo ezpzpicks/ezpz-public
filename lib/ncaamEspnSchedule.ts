@@ -84,8 +84,41 @@ export function mergeNcaamEspnGames(previous: NcaamGame[], current: NcaamGame[])
    return { games, rejected, errors };
  }
 
+/** Resolve only a clock/venue disagreement between two genuine scheduled copies.
+ * Independent exact-event ESPN summary is required; never select a stale copy,
+ * relax team identity, or turn an already started game back into pregame. */
+async function reconcileScheduledClock(fetcher:typeof fetch, candidates:NcaamGame[], now:number) {
+  if(candidates.length!==2)return null;
+  const [a,b]=candidates;
+  if(a.gameId!==b.gameId||a.awayId!==b.awayId||a.homeId!==b.homeId||a.season!==b.season||
+     candidates.some(g=>g.status!=="STATUS_SCHEDULED"||g.completed||!g.venueId||g.neutralSite===null))return null;
+  if(!candidates.some(g=>Date.parse(g.tipoff)>now))return null;
+  try {
+    const r=await fetcher(`https://site.api.espn.com/apis/site/v2/sports/basketball/mens-college-basketball/summary?event=${a.gameId}`,{cache:"no-store",signal:AbortSignal.timeout(5000)});
+    if(!r.ok)return null;
+    const p=await r.json(), cs=p?.header?.competitions, c=Array.isArray(cs)&&cs.length===1?cs[0]:null;
+    if(!c||String(p.header.id)!==a.gameId||String(c.id)!==a.gameId||c.status?.type?.name!=="STATUS_SCHEDULED"||
+       c.status.type.state!=="pre"||c.status.type.completed!==false||Date.parse(c.date)<=now||
+       !Array.isArray(c.competitors)||c.competitors.length!==2)return null;
+    const identity=["away","home"].every(side=>{
+      const x=c.competitors.filter((t:any)=>t.homeAway===side);
+      return x.length===1&&String(x[0].team?.id||x[0].id)===a[side==="away"?"awayId":"homeId"]&&Number(x[0].score||0)===0;
+    });
+    if(!identity)return null;
+    const chosen=candidates.filter(g=>Date.parse(g.tipoff)===Date.parse(c.date)&&g.neutralSite===c.neutralSite&&
+      String(p.gameInfo?.venue?.id||"")===g.venueId);
+    if(chosen.length!==1)return null;
+    // Preserve only undisputed conference evidence from both scoreboard copies.
+    const g=chosen[0], x=a.conferenceEvidence, y=b.conferenceEvidence;
+    const same=(k:"awayConferenceId"|"homeConferenceId")=>x?.[k]===y?.[k]?g.conferenceEvidence?.[k]||null:null;
+    return {...g,conferenceEvidence:g.conferenceEvidence?{...g.conferenceEvidence,
+      conferenceCompetition:x?.conferenceCompetition===y?.conferenceCompetition?g.conferenceEvidence.conferenceCompetition:undefined,
+      awayConferenceId:same("awayConferenceId"),homeConferenceId:same("homeConferenceId")}:undefined};
+  }catch{return null;}
+}
+
 /** Per-collection cache prevents re-fetching the same provider day during settlement. */
-export function createNcaamEspnScheduleReader(fetcher = fetch) {
+export function createNcaamEspnScheduleReader(fetcher = fetch, clock = Date.now) {
   const requests = new Map<string, Promise<ReturnType<typeof isolateNcaamProvider>>>();
   function provider(date: string) {
     if (!requests.has(date)) requests.set(date, (async () => {
@@ -107,24 +140,30 @@ export function createNcaamEspnScheduleReader(fetcher = fetch) {
     const relevantIds = new Set([...(older?.games.get(date) || []), ...(currentGames.get(date) || []), ...following].map(game => game.gameId));
     const rejected = new Set([...current.rejected, ...(older?.rejected || [])]);
     const errors = [...current.errors, ...(older?.errors || [])];
-    // Never choose either of two conflicting identities; only the exact ID
-    // is excluded. Previous-day-only conflicts cannot block today's slate.
+    // Quarantine conflicts by exact ID. An independently verified pregame
+    // clock revision is recoverable; unrelated fixtures never wait serially.
+    const resolved=new Map<string,NcaamGame>();
     if (older) {
-      for (const id of relevantIds) {
-        if (rejected.has(id)) continue;
-        try {
-          mergeNcaamEspnGames([...older.games.values()].flat().filter(game => game.gameId === id),
-            [...currentGames.values()].flat().filter(game => game.gameId === id));
-        } catch (error) {
-          rejected.add(id);
-          errors.push(error instanceof Error ? error.message : String(error));
-        }
+      const before=[...older.games.values()].flat(),after=[...currentGames.values()].flat();
+      const conflicts:Array<{id:string,candidates:NcaamGame[],error:string}>=[];
+      for(const id of relevantIds){
+        if(rejected.has(id))continue;
+        const a=before.filter(g=>g.gameId===id),b=after.filter(g=>g.gameId===id);
+        try{mergeNcaamEspnGames(a,b);}catch(error){conflicts.push({id,candidates:[...a,...b],error:error instanceof Error?error.message:String(error)});}
       }
+      // A bounded group of independent exact summary requests keeps a bad
+      // provider slate from exhausting the collection window for its peers.
+      await Promise.all(conflicts.slice(0,8).map(async x=>{
+        const g=await reconcileScheduledClock(fetcher,x.candidates,clock());
+        if(g)resolved.set(x.id,g);else{rejected.add(x.id);errors.push(x.error);}
+      }));
+      for(const x of conflicts.slice(8)){rejected.add(x.id);errors.push(x.error);}
     }
-    const accepted = (games: NcaamGame[]) => games.filter(game => !rejected.has(game.gameId));
+    const accepted=(games:NcaamGame[])=>games.filter(g=>!rejected.has(g.gameId)&&!resolved.has(g.gameId));
+    const recovered=[...resolved.values()];
     return {
-      games: mergeNcaamEspnGames(accepted(older?.games.get(date) || []), accepted(currentGames.get(date) || [])),
-      following: accepted(following).sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff)),
+      games:mergeNcaamEspnGames(accepted(older?.games.get(date)||[]),[...accepted(currentGames.get(date)||[]),...recovered.filter(g=>g.date===date)]),
+      following:[...accepted(following),...recovered.filter(g=>g.date===shiftNcaamScheduleDate(date,1))].sort((a,b)=>Date.parse(a.tipoff)-Date.parse(b.tipoff)),
       warning: [adjacent.warning, ...errors].filter(Boolean).join("; "),
       rejectedGameIds:[...rejected].filter(id=>current.rejected.has(id)||relevantIds.has(id)),
     };
