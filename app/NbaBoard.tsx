@@ -106,16 +106,18 @@ function GameScore({ game }: { game?: Row }) {
 }
 function PrimarySpread({view:v, graded=false}:{view:ProjectionSpread;graded?:boolean}) {
   const item=primaryCompact(v,graded), e=v.evaluation, s=e?.score;
-  const visibleTier=graded && v.state==="Locked" ? v.confidenceTier?.tier : undefined;
-  const status=graded && v.grade==="Primary" ? (!visibleTier && s?.letter ? "Graded Play · "+s.letter : "Graded Play") : s?.combinedHome === null ? undefined : item.grade;
+  const pending=graded && v.state==="Preview" && Boolean(v.pendingConfidenceTier);
+  const visibleTier=graded ? (pending ? v.pendingConfidenceTier?.tier : v.state==="Locked" ? v.confidenceTier?.tier : undefined) : undefined;
+  const status=pending ? "Pending" : graded && v.grade==="Primary" ? (!visibleTier && s?.letter ? "Graded Play · "+s.letter : "Graded Play") : s?.combinedHome === null ? undefined : item.grade;
   const side=(p:number)=> (p>.5?v.home:p<.5?v.away:"Even")+" "+(100*Math.max(p,1-p)).toFixed(2)+"%";
   return <section className="nbaMarketCard" aria-label={graded?"Spread grade":"Spread forecast"}>
     <div className="nbaMarketHeading">
       <h4>Spread</h4>
       {status && <span className="nbaGrade" data-grade={graded ? v.grade : undefined}>{status}</span>}
-      <ConfidenceTierBadge tier={visibleTier}/>
+      <ConfidenceTierBadge tier={visibleTier} provisional={pending}/>
     </div>
     {graded && <strong className="nbaSelection">{item.selection}</strong>}
+    {pending && v.lastSavedPreview && e && <p className="nbaSmall">Last saved · {time(e.quoteAt)}</p>}
     {e && s && <>
       {graded && <p className="nbaSmall">{item.detail} · Projected spread {item.projection} · {Math.abs(s.edge).toFixed(2)} pt edge</p>}
       <p className="nbaSmall">Model 1 · {side(s.marketHome)}<br/>Model 2 · {s.combinedHome===null?"Unavailable":side(s.combinedHome)}</p>
@@ -350,13 +352,44 @@ function visibleNcaamRestorations(data: NbaMarketPayload, now: number) {
 function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM"}) {
   const finals = sport === "NBA" ? data.publicTrialGrades || [] : (data.publicHybridGrades || []).filter(c=>c.policy==="ncaam-public-same-line-flips-v2");
   const pending = [...(data.pendingAdjustedGrades || []), ...(sport === "NCAAM" ? data.lastCheckedPendingGrades || [] : [])];
-  const now=usePendingGradeClock(pending.flatMap(card => [card, {expiresAt:card.displayUntil}]));
-  const visible = pending.filter(c => (sport !== "NCAAM" || c.policy==="ncaam-public-same-line-flips-v2") && now < (c.displayUntil ?? c.expiresAt) && !finals.some(f => f.gameId === c.gameId));
   const enrolled=sport==="NCAAM" ? data.primarySpreads||[] : [];
+  const now=usePendingGradeClock([...pending.flatMap(card => [card, {expiresAt:card.displayUntil}]),
+    ...enrolled.filter(v=>v.state==="Preview").flatMap(v=>[v,{expiresAt:Date.parse(v.tipoff)}])]);
+  const visible = pending.filter(c => (sport !== "NCAAM" || c.policy==="ncaam-public-same-line-flips-v2") && now < (c.displayUntil ?? c.expiresAt) && !finals.some(f => f.gameId === c.gameId));
   const primary=enrolled.filter(v=>(v.policy==="ncaam-primary-spread-v1" || v.policy==="ncaam-progressive-v2") && v.date===data.date && v.grade==="Primary"
     && v.state==="Locked" && v.sealedAt && v.evaluation?.score.classification==="Primary"
     && data.games.some(g=>g["Game ID"]===v.gameId && g["Away Team ID"]===v.awayId && g["Home Team ID"]===v.homeId
       && g["Away Team"]===v.away && g["Home Team"]===v.home && Date.parse(g["Game Time"])===Date.parse(v.tipoff)));
+  // These are display-only previews with a server-supplied pending rank, never
+  // locked grades. Exact identity, tip expiry and final supersession are kept
+  // separate from the official receipt and records paths.
+  const primaryPending=enrolled.flatMap(v=>{
+    if (v.date!==data.date || v.policy!=="ncaam-progressive-v2" || v.state!=="Preview" ||
+        v.grade!==null || v.sealedAt || enrolled.filter(r=>r.gameId===v.gameId).length!==1 ||
+        primary.some(r=>r.gameId===v.gameId)) return [];
+    const fixtures=data.games.filter(g=>g["Game ID"]===v.gameId);
+    const game=fixtures[0], e=v.evaluation, s=e?.score, rank=v.pendingConfidenceTier, tip=Date.parse(v.tipoff);
+    if (fixtures.length!==1 || game.Date!==v.date || game.Status!=="STATUS_SCHEDULED" ||
+        game.Completed!=="FALSE" || !(now<tip) || Date.parse(game["Game Time"])!==tip ||
+        game["Away Team ID"]!==v.awayId || game["Home Team ID"]!==v.homeId ||
+        game["Away Team"]!==v.away || game["Home Team"]!==v.home ||
+        !e?.recordId || !e.baselineId || !e.historyDigest || e.policy!==v.policy ||
+        e.gameId!==v.gameId || e.date!==v.date || Date.parse(e.tipoff)!==tip ||
+        e.awayId!==v.awayId || e.homeId!==v.homeId || e.away!==v.away || e.home!==v.home ||
+        !(Date.parse(e.quoteAt)<=Date.parse(e.lockedAt!) && Date.parse(e.lockedAt!)<=now) ||
+        !s || s.classification!=="Primary" || s.combinedHome==null || !rank ||
+        !["Home","Away"].includes(s.side) || !Number.isFinite(s.line) ||
+        s.line!==(s.side==="Home"?s.homeLine:-s.homeLine) ||
+        rank.id!==v.gameId || rank.market!=="S" || rank.side!==s.side ||
+        rank.line!==s.line || rank.letter!==s.letter ||
+        rank.probability!==(s.side==="Home"?s.marketHome:1-s.marketHome) ||
+        !(rank.probability>11/21 && rank.probability<1 && Number.isFinite(rank.pointScore)) ||
+        !Number.isFinite(s.money) || !Number.isFinite(s.tickets) || !(s.money!>s.tickets!)) return [];
+    // Exact existing retained-preview behavior used by Projections while a
+    // refresh fails or expires, valid only until the actual scheduled tip.
+    return [v.expiresAt && (v.expiresAt<=now || data.pendingRefreshFailed)
+      ? {...v,lastSavedPreview:true,expiresAt:tip,reason:"Last saved model calculation"} : v];
+  });
   // Resolve final/pending precedence before filtering for display. A total-only
   // final must still retire an earlier provisional spread for the same game.
   const showMarket = (m: { market: string }) => sport !== "NCAAM" || m.market === "Spread";
@@ -367,8 +400,9 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
     data.games.filter(g=>ncaamTotalMatches(c,g)).length===1) : [];
   const [sort,setSort]=useState<"time"|"tier">("time");
   const rank=(card:typeof primary[number] | typeof totals[number] | typeof listed[number]):ConfidenceRank|undefined =>
+    "state" in card && card.state==="Preview" ? card.pendingConfidenceTier :
     "confidenceTier" in card ? card.confidenceTier : undefined;
-  const cards = [...primary, ...totals, ...listed].sort((a,b)=>
+  const cards = [...primary, ...primaryPending, ...totals, ...listed].sort((a,b)=>
     (sport==="NCAAM" && sort==="tier" ? compareConfidenceRank(rank(a),rank(b)) : 0) ||
     Date.parse(a.tipoff)-Date.parse(b.tipoff) || a.gameId.localeCompare(b.gameId));
   return <section className="nbaBoard" aria-label={sport+" Graded Plays"}>
@@ -396,7 +430,7 @@ function BasketballGrades({data,sport}:{data:NbaMarketPayload;sport:"NBA"|"NCAAM
       </article>;
       if ("state" in card) return <article className="nbaCard astraGradeTile" data-primary="true" key={"primary-"+card.gameId} data-game-id={card.gameId}>
         <h3><MatchupWithLogos sport="NCAAM" game={card.away+" @ "+card.home} /></h3>
-        <p className="nbaMeta">Tip {time(card.tipoff)} · Locked {time(card.sealedAt!)}</p>
+        <p className="nbaMeta">Tip {time(card.tipoff)} · {card.state==="Preview" ? "Line checked "+time(card.evaluation!.quoteAt) : "Locked "+time(card.sealedAt!)}</p>
         <PrimarySpread view={card} graded/>
       </article>;
       const pending = "expiresAt" in card;

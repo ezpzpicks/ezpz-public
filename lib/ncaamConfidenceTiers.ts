@@ -18,8 +18,8 @@ export function withNcaamConfidenceRank<T extends Receipt>(receipt:T,fixtures:Fi
   return confidenceTier ? {...receipt,confidenceTier} : {...receipt,confidenceTier:undefined};
 }
 
-// Only the projections response uses this distinct provisional field. Records,
-// Work receipts and Graded Plays continue to use verified locked ranks alone.
+// The presentation response uses this distinct provisional field for both
+// Projections and the pending shortlist. Records and Work require locked ranks.
 export function withNcaamProjectionRanks<T extends Receipt>(receipt:T,fixtures:Fixture[],now:number):T & {confidenceTier?:ConfidenceRank;pendingConfidenceTier?:ConfidenceRank} {
   const matches=fixtures.filter(f=>f.Date===receipt.date && f["Game ID"]===receipt.gameId);
   const ranked=withNcaamConfidenceRank(receipt,fixtures);
