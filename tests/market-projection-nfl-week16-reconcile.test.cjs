@@ -185,3 +185,23 @@ test('same-date conflicting ESPN IDs cannot receive fresh quotes and do not bloc
   assert.equal(result.marketHistoryRowsAppended,8);
   assert.ok(h.tables.odds_snapshot.every(r=>r['Away Team']!=='HOU'));
 });
+
+test('same-date verified kickoff move preserves old final and records a fresh new-time market generation',async()=>{
+ const shifted=[...fixtures[0]];shifted[4]='2026-12-25T02:15:00Z';
+ const authority=fixtures.map(live);
+ const h=harness({authority,now:Date.parse('2026-12-25T01:00:00Z')});
+ await h.api.syncPostedFootballMarkets('NFL');
+ h.setTime('2026-12-25T01:05:00Z');
+ await h.api.syncPostedFootballMarkets('NFL');
+ const saved=structuredClone(h.tables.weekly_market_trends.filter(r=>r['Away Team']==='HOU'));
+ assert.equal(saved.length,4);assert(saved.every(r=>r['Snapshot Status']==='FINAL_PREGAME'));
+ authority[0]=live(shifted);
+ h.setTime('2026-12-25T01:12:00Z');
+ const updated=await h.api.syncPostedFootballMarkets('NFL');
+ assert.equal(updated.refreshCompleted,true);
+ const newRows=h.tables.weekly_market_trends.filter(r=>r['Away Team']==='HOU');
+ assert.equal(newRows.length,4);assert(newRows.every(r=>Date.parse(r['Game Time'])===Date.parse(shifted[4])&&r['Snapshot Status']==='LIVE'));
+ assert.equal(h.tables.fixture_market_revision_archive.length,4);
+ assert.deepEqual(h.tables.fixture_market_revision_archive.map(r=>JSON.parse(r['Original JSON'])),saved);
+ assert(h.tables.odds_snapshot.some(r=>r['Away Team']==='HOU'&&r['Snapshot Time ET']===saved[0]['Updated At']));
+});

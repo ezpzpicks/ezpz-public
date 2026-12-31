@@ -35,7 +35,9 @@ test("collector applies the corrected schedule clock when binding and when writi
   assert.match(source, /function rowEventTime[\s\S]*?return verifiedNflWeek12FlexClock\(/);
   assert.match(source, /const matchedEventTime = rowEventTime\(matched\)/);
   assert.match(source, /const gameTime = nflKickoffIso\(split.date, rowEventTime\(scheduleRow \|\| \{\}\) \|\| split.eventTime\)/);
-  assert.match(source, /if \(saved\?\.snapshotStatus === "FINAL_PREGAME"\) continue;/);
+  assert.match(source, /const revisedClock=revisedFootballMarketKeys\.has\(gameKey\(split\)\);/);
+  assert.match(source, /if \(saved\?\.snapshotStatus === "FINAL_PREGAME" && !revisedClock\) continue;/);
+  assert.match(source, /if\(blockedFootballRevisions\.has\(gameKey\(split\)\)\)continue;/);
 });
 test("Week 14 flex binds fresh KC at CIN observations only at the official 1 pm start",()=>{
   const date="2026-12-13",early="2026-12-13T18:00:00Z";

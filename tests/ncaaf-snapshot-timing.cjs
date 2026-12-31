@@ -749,3 +749,25 @@ test('season-size weekly upsert derives identical side keys with a date-scoped c
  assert(afterOriginal-afterIndex>=1875);
  assert(reads-afterOriginal<=2);
 });
+
+test('verified bowl kickoff revision archives the original final and uses fresh market rows at new tip',async()=>{
+  const date='2026-12-29', old='2026-12-30T00:00:00Z', revised='2026-12-30T01:00:00Z', away='Houston',home='Oregon';
+  const status={type:{name:'STATUS_SCHEDULED',completed:false,state:'pre'}};
+  const event={id:'401874426',date:old,status,competitions:[{id:'401874426',date:old,timeValid:true,status,competitors:[
+    {homeAway:'away',team:{location:away}},{homeAway:'home',team:{location:home}}]}]};
+  const h=harness('2026-12-29T23:45:00Z',false,[event]);
+  h.tables.schedule=[{Date:date,'Game ID':event.id,'Game Time':old,'Away Team':away,'Home Team':home}];
+  const quotes=tip=>[['Spread',away,6.5],['Spread',home,-6.5],['Total','Over',60.5],['Total','Under',60.5]].map(([market,selection,line])=>({
+    date,eventTime:tip,sourceKickoff:tip,game:away+' @ '+home,awayTeam:away,homeTeam:home,market,selection,
+    selectionTeam:market==='Spread'?selection:'',side:market==='Total'?selection:'',line,odds:'-110',betsPct:50,moneyPct:50
+  }));
+  h.setFeed(quotes(old));await h.syncPostedFootballMarkets('NCAAF');
+  h.setTime('2026-12-29T23:50:00Z');await h.syncPostedFootballMarkets('NCAAF');
+  const frozen=structuredClone(h.tables.weekly_market_trends);
+  assert.equal(frozen.length,4);assert(frozen.every(r=>r['Snapshot Status']==='FINAL_PREGAME'));
+  event.date=revised;event.competitions[0].date=revised;
+  h.setTime('2026-12-29T23:55:00Z');h.setFeed(quotes(revised));await h.syncPostedFootballMarkets('NCAAF');
+  assert.equal(h.tables.fixture_market_revision_archive.length,4);
+  assert.deepEqual(h.tables.fixture_market_revision_archive.map(r=>JSON.parse(r['Original JSON'])),frozen);
+  assert(h.tables.weekly_market_trends.every(r=>Date.parse(r['Game Time'])===Date.parse(revised)&&r['Snapshot Status']==='LIVE'));
+});
