@@ -24,9 +24,16 @@ function indexes(sport: Sport) {
 }
 const bySport = { NCAAM: indexes("NCAAM"), NCAAF: indexes("NCAAF") };
 
+// A football refresh touches repeated school names while reconciling season
+// history. Bounded memoization avoids re-normalizing those exact labels.
+const memo = { NCAAM: new Map<string, string | null>(), NCAAF: new Map<string, string | null>() };
 export function collegeSourceId(sport: Sport, value: unknown): string | null {
-  const ids = bySport[sport].get(collegeSourceKey(value));
-  return ids?.size === 1 ? [...ids][0] : null;
+  const raw = String(value ?? ""), cache = memo[sport];
+  if (cache.has(raw)) return cache.get(raw)!;
+  const ids = bySport[sport].get(collegeSourceKey(raw));
+  const id = ids?.size === 1 ? [...ids][0] : null;
+  if (raw.length <= 200 && cache.size < 4096) cache.set(raw, id);
+  return id;
 }
 export function collegeAliasesForId(sport: Sport, id: string): string[] {
   const school = schools[sport][id];
