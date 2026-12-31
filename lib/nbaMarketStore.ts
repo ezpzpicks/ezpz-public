@@ -35,11 +35,12 @@ export async function saveNbaMarketRows(dataset: string, rows: TursoRow[], histo
         json_extract(s.payload_json,'$."Away Team ID"')<>${q(row["Away Team ID"])} OR json_extract(s.payload_json,'$."Home Team ID"')<>${q(row["Home Team ID"])} OR
         COALESCE(json_extract(s.payload_json,'$."Fixture Revision"'),'')<>${q(row["Fixture Revision"]||"")}
         ${schedule&&row.Completed!=="TRUE"?" OR json_extract(s.payload_json,'$.Completed')='TRUE'":""}))`:"";
-    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${scheduleConflict}`);
+    const retiredGuard=(schedule||market||dataset==="posted_games")?` AND NOT EXISTS (SELECT 1 FROM dataset_rows s WHERE s.sport='NBA' AND s.dataset='schedule' AND s.date_key=${q(row.Date)} AND s.game_key=${q(row["Game Key"])} AND COALESCE(json_extract(s.payload_json,'$."Rescheduled To"'),'')<>'')`:"";
+    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${scheduleConflict}${retiredGuard}`);
     // Keep stable indexed identity columns out of ordinary freshness updates.
     const old = previousRows.get(key(row));
     const resultUpdate = (old?.Result || old?.Status || "") !== (row.Result || row.Status || "") ? `,result=${q(row.Result || row.Status)}` : "";
-    statements.push(`UPDATE dataset_rows SET payload_json=${q(payload)},source_hash='',imported_at=${q(saved)}${resultUpdate} WHERE ${identity} AND payload_json!=${q(payload)}${scheduleConflict}`);
+    statements.push(`UPDATE dataset_rows SET payload_json=${q(payload)},source_hash='',imported_at=${q(saved)}${resultUpdate} WHERE ${identity} AND payload_json!=${q(payload)}${scheduleConflict}${retiredGuard}`);
   }
   const headers = [...new Set(rows.flatMap(Object.keys))];
   // These append/upsert-only datasets allocate contiguous positions under the
