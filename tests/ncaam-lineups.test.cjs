@@ -11,7 +11,7 @@ function load(file, overrides = {}) {
 }
 const source = load(path.join(root, 'lib/ncaamLineupsSource.ts')), core = load(path.join(root, 'lib/nbaLineupsCore.ts'));
 const html = fs.readFileSync(path.join(__dirname, 'fixtures/ncaam-rotowire-2026-11-01.html'), 'utf8');
-const game = { gameId:'401920982', date:'2026-11-01', tipoff:'2026-11-01T14:30:00Z', away:'Notre Dame Fighting Irish', home:'Villanova Wildcats', status:'STATUS_SCHEDULED', aliases:{away:['Notre Dame'],home:['Villanova']} };
+const game = { gameId:'401920982', date:'2026-11-01', tipoff:'2026-11-01T14:30:00Z', away:'Notre Dame Fighting Irish', home:'Villanova Wildcats', awayId:'87', homeId:'222', status:'STATUS_SCHEDULED', aliases:{away:['Notre Dame'],home:['Villanova']} };
 const at = '2026-11-01T06:00:00Z';
 const parse = (page = html) => source.parseNcaamLineupsHtml(page, [game], at);
 
@@ -38,7 +38,7 @@ test('wrong time, duplicates and conflicting injury labels cannot bind a lineup'
 });
 
 test('neutral-site reversed listings retain the correct team players and strict game identity', () => {
-  const reversed = { ...game, neutralSite: true, away: game.home, home: game.away,
+  const reversed = { ...game, neutralSite: true, away: game.home, home: game.away, awayId: game.homeId, homeId: game.awayId,
     aliases: { away: game.aliases.home, home: game.aliases.away } };
   const result = source.parseNcaamLineupsHtml(html, [reversed], at);
   assert.equal(result.rejected.length, 0);
@@ -121,4 +121,12 @@ test('current source ratings and missing player metrics display without invented
   assert.match(markup,/2 D1 games through yesterday/);
   assert.match(markup,/Unavailable/);
   assert.doesNotMatch(markup,/2025–26 prior: 0%|ten-game prior/);
+});
+
+test('verified RotoWire UNC-Charlotte alias binds only the actual Charlotte school',()=>{
+ const renamed=html.replaceAll('Notre Dame','UNC-Charlotte');
+ const actual={...game,away:'Charlotte 49ers',awayId:'2429',aliases:{...game.aliases,away:['Charlotte']}};
+ const [lineup]=source.parseNcaamLineupsHtml(renamed,[actual],at).lineups;
+ assert(lineup);assert.equal(lineup.away.team,'Charlotte 49ers');
+ assert.equal(source.parseNcaamLineupsHtml(renamed,[{...actual,awayId:'153'}],at).lineups.length,0);
 });
