@@ -57,3 +57,51 @@ test('returning to same tip still needs a newly verified generation',()=>{
  assert.equal(fresh.finals.length,4);
  assert(fresh.finals.every(r=>r['Fixture Revision']==='A-returned'));
 });
+test('NBA independently verified adjacent Eastern-date move archives old active generation and keeps old date tombstone',()=>{
+ const {nbaRevisedDateFixture,nbaFixtureDateRevisionSql}=load(path.join(__dirname,'../lib/nbaFixtureRecovery.ts'));
+ const db=setup(),nextDay='2027-01-01',at=Date.parse('2027-01-01T05:10Z');
+ const moved={...next,Date:nextDay,'Game Key':nextDay+'|nba|401910999','Game Time':'2027-01-01T06:00Z'};
+ assert(nbaRevisedDateFixture(old,moved,at));
+ assert(!nbaRevisedDateFixture({...old,Status:'STATUS_FINAL',Completed:'TRUE'},moved,at));
+ assert(!nbaRevisedDateFixture(old,{...moved,'Away Team ID':'99'},at));
+ assert(!nbaRevisedDateFixture(old,moved,Date.parse(moved['Game Time'])));
+ const tx=nbaFixtureDateRevisionSql(old,moved,at),clock="strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+ for(const sql of tx.statements)db.exec(sql.replaceAll(clock,"'2027-01-01T05:10:01Z'"));
+ const rows=db.prepare("SELECT payload_json FROM dataset_rows WHERE dataset='schedule' ORDER BY date_key").all().map(x=>JSON.parse(x.payload_json));
+ assert.equal(rows.length,2);assert.equal(rows[0].Status,'STATUS_POSTPONED');assert.equal(rows[0]['Rescheduled To'],nextDay);
+ assert.equal(rows[1]['Fixture Revision'],tx.revision);assert.equal(rows[1]['Game Time'],moved['Game Time']);
+ assert.equal(db.prepare("SELECT count(*) n FROM dataset_rows WHERE dataset='weekly_market_trends'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM dataset_rows WHERE dataset='odds_snapshot'").get().n,4);
+ assert.equal(db.prepare("SELECT count(*) n FROM dataset_rows WHERE dataset='market_projection_updates'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM nba_fixture_superseded_rows_v1").get().n,9);
+ for(const sql of tx.statements)db.exec(sql.replaceAll(clock,"'2027-01-01T05:10:02Z'"));
+ assert.equal(db.prepare("SELECT count(*) n FROM nba_fixture_superseded_rows_v1").get().n,9);
+});
+test('NBA adjacent-day move will not supersede settled record or an already populated destination',()=>{
+ const {nbaFixtureDateRevisionSql}=load(path.join(__dirname,'../lib/nbaFixtureRecovery.ts'));
+ const db=setup(),nextDay='2027-01-01',at=Date.parse('2027-01-01T05:10Z');
+ const moved={...next,Date:nextDay,'Game Key':nextDay+'|nba|401910999','Game Time':'2027-01-01T06:00Z'};
+ db.exec("UPDATE dataset_rows SET result='W' WHERE dataset='nba_selective_paper_grades_v1'");
+ const tx=nbaFixtureDateRevisionSql(old,moved,at),clock="strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+ for(const sql of tx.statements)db.exec(sql.replaceAll(clock,"'2027-01-01T05:10:01Z'"));
+ assert.equal(db.prepare("SELECT count(*) n FROM dataset_rows WHERE dataset='schedule'").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM dataset_rows WHERE dataset='weekly_market_trends'").get().n,5);
+});
+test('ordinary NBA schedule and market writes cannot recreate an archived old-date generation',async()=>{
+ const {nbaFixtureDateRevisionSql}=load(path.join(__dirname,'../lib/nbaFixtureRecovery.ts'));
+ const db=setup(),day='2027-01-01',at=Date.parse('2027-01-01T05:10Z'),moved={...next,Date:day,'Game Key':day+'|nba|401910999','Game Time':'2027-01-01T06:00Z'};
+ db.exec("CREATE TABLE dataset_manifest(sport TEXT,dataset TEXT,source_workbook TEXT,source_worksheet TEXT,headers_json TEXT,row_count INTEGER,imported_at TEXT,source_kind TEXT,PRIMARY KEY(sport,dataset))");
+ const tx=nbaFixtureDateRevisionSql(old,moved,at),clock="strftime('%Y-%m-%dT%H:%M:%fZ','now')";
+ for(const sql of tx.statements)db.exec(sql.replaceAll(clock,"'2027-01-01T05:10:01Z'"));
+ const api={},ts=require('typescript'),fs=require('fs'),vm=require('vm');
+ const content=ts.transpileModule(fs.readFileSync(path.join(__dirname,'../lib/nbaMarketStore.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ vm.runInNewContext(content,{exports:api,require:name=>name==='./tursoStore'?{
+  readTursoDatasetByDateKeys:async(s,d,ds)=>db.prepare('SELECT payload_json,date_key FROM dataset_rows WHERE sport=? AND dataset=?').all(s,d).filter(r=>ds.includes(r.date_key)).map(r=>JSON.parse(r.payload_json)),
+  runTursoAtomicSql:async ss=>{for(const sql of ss)db.exec(sql)},invalidateTursoDatasetReadCache:()=>{}
+ }:load(path.join(__dirname,'../lib/nbaMarketCore.ts'))});
+ await api.saveNbaMarketRows('schedule',[old]);
+ await api.saveNbaMarketRows('weekly_market_trends',oldQuotes);
+ const oldSchedule=JSON.parse(db.prepare("SELECT payload_json FROM dataset_rows WHERE dataset='schedule' AND date_key=?").get(date).payload_json);
+ assert.equal(oldSchedule.Status,'STATUS_POSTPONED');
+ assert.equal(db.prepare("SELECT count(*) n FROM dataset_rows WHERE dataset='weekly_market_trends'").get().n,1);
+});
