@@ -140,7 +140,7 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
       const knownKeys = delayed ? [...new Set([rawKey,...splits.filter(r=>r.Date===base.date && projectionTime(r["Game Time"])===projectionTime(base.tipoff)
         && footballTeamKey(r["Away Team"],"NCAAF")===footballTeamKey(base.away_team,"NCAAF")
         && footballTeamKey(r["Home Team"],"NCAAF")===footballTeamKey(base.home_team,"NCAAF")).map(r=>r["Game Key"]).filter(Boolean)])] : [];
-      const archive = delayed ? (await runTursoSql([`SELECT row_index,imported_at,payload_json FROM dataset_rows WHERE sport='NCAAF' AND dataset='odds_snapshot' AND date_key=${q(base.date)} AND game_key IN (${knownKeys.map(q).join(",")}) AND julianday(imported_at)<julianday(${q(base.tipoff)}) ORDER BY row_index`]))[0] : [];
+      const archive = delayed ? (await runTursoSql([`SELECT row_index,imported_at,payload_json FROM dataset_rows INDEXED BY idx_dataset_rows_date WHERE sport='NCAAF' AND dataset='odds_snapshot' AND date_key=${q(base.date)} AND game_key IN (${knownKeys.map(q).join(",")}) AND julianday(imported_at)<julianday(${q(base.tipoff)}) ORDER BY row_index`]))[0] : [];
       const firstInputs = delayed ? recoverNcaafInputs(base,archive as any,now) : normalInputs;
       if (!firstInputs) {waitingForFreshMarket++;continue;}
       let inputs = firstInputs;
