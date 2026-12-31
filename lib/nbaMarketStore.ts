@@ -12,7 +12,15 @@ export async function saveNbaMarketRows(dataset: string, rows: TursoRow[], histo
   const canonical = (r: TursoRow) => JSON.stringify(Object.fromEntries(Object.entries(r).sort(([a],[b]) => a.localeCompare(b))));
   const before = new Map(existing.map(r => [key(r), canonical(r)]));
   const previousRows = new Map(existing.map(r => [key(r), r]));
-  const changed = rows.filter(r => before.get(key(r)) !== canonical(r));
+  const schedule=dataset==="schedule";
+  const market=["weekly_market_trends","public_split_snapshots"].includes(dataset);
+  const normalized=rows.map(r=>{
+    const old=previousRows.get(key(r));
+    if(schedule&&old?.["Fixture Revision"]&&Date.parse(old["Game Time"])===Date.parse(r["Game Time"]))
+      return {...r,"Fixture Revision":old["Fixture Revision"],"Fixture Revision At":old["Fixture Revision At"],"Schedule Observed At":old["Schedule Observed At"]};
+    return r;
+  });
+  const changed = normalized.filter(r => before.get(key(r)) !== canonical(r));
   if (!changed.length) return;
   const statements: string[] = [];
   for (const row of changed) {
@@ -22,11 +30,15 @@ export async function saveNbaMarketRows(dataset: string, rows: TursoRow[], histo
     const values = ["'NBA'", q(dataset), `(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE sport='NBA' AND dataset=${q(dataset)})`,
       q(payload), "''", q(row.Date), q(row["Game Key"] || row["Game ID"]), q(row.Game), q(row.Market), q(row.Selection),
       q(row.Result || row.Status), q(row["Snapshot Time ET"]), q(saved)];
-    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})`);
+    const scheduleConflict=(schedule||market)?` AND NOT EXISTS (SELECT 1 FROM dataset_rows s WHERE s.sport='NBA' AND s.dataset='schedule' AND s.date_key=${q(row.Date)} AND s.game_key=${q(row["Game Key"])}
+      AND (julianday(json_extract(s.payload_json,'$."Game Time"'))<>julianday(${q(row["Game Time"])}) OR
+        json_extract(s.payload_json,'$."Away Team ID"')<>${q(row["Away Team ID"])} OR json_extract(s.payload_json,'$."Home Team ID"')<>${q(row["Home Team ID"])}
+        ${schedule&&row.Completed!=="TRUE"?" OR json_extract(s.payload_json,'$.Completed')='TRUE'":""}))`:"";
+    statements.push(`INSERT INTO dataset_rows (sport,dataset,row_index,payload_json,source_hash,date_key,game_key,game,market,selection,result,snapshot_time,imported_at) SELECT ${values.join(",")} WHERE NOT EXISTS (SELECT 1 FROM dataset_rows WHERE ${identity})${scheduleConflict}`);
     // Keep stable indexed identity columns out of ordinary freshness updates.
     const old = previousRows.get(key(row));
     const resultUpdate = (old?.Result || old?.Status || "") !== (row.Result || row.Status || "") ? `,result=${q(row.Result || row.Status)}` : "";
-    statements.push(`UPDATE dataset_rows SET payload_json=${q(payload)},source_hash='',imported_at=${q(saved)}${resultUpdate} WHERE ${identity} AND payload_json!=${q(payload)}`);
+    statements.push(`UPDATE dataset_rows SET payload_json=${q(payload)},source_hash='',imported_at=${q(saved)}${resultUpdate} WHERE ${identity} AND payload_json!=${q(payload)}${scheduleConflict}`);
   }
   const headers = [...new Set(rows.flatMap(Object.keys))];
   // These append/upsert-only datasets allocate contiguous positions under the
