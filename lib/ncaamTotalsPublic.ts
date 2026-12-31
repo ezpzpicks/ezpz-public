@@ -5,7 +5,7 @@ export type NcaamTotalCard = {
   policy: "ncaam-totals-1.0.0"; date:string; gameId:string; tipoff:string;
   away:string; awayId:string; home:string; homeId:string;
   sealedAt:string; quoteAt:string; grade:NcaamTotalGrade; side:"Over"|"Under"; line:number;
-  probability:number; edge:number; result:"Pending"|"W"|"L"|"P"; confidenceTier?:ConfidenceRank;
+  probability:number; edge:number; result:"Pending"|"W"|"L"|"P"; confidenceTier?:ConfidenceRank; recoveredPregame?:true;
 };
 export function ncaamTotalMatches(card:NcaamTotalCard,game:Record<string,string>) {
   return card.policy==="ncaam-totals-1.0.0" && card.date===game.Date && card.gameId===game["Game ID"] &&

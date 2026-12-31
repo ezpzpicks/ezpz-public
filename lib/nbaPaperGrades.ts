@@ -33,7 +33,7 @@ export type NbaPaperMarket = Price & {
 export type NbaPaperGrade = Pick<RollingForecast,"date"|"gameId"|"tipoff"|"away"|"home"|"awayId"|"homeId"|"lockedAt"|"recordId"> & {
   policy: typeof NBA_PAPER_POLICY | typeof NBA_LINE_POLICY | typeof NBA_COMBINED_SPREAD_POLICY; lineModel?: NbaLineScore; combinedSpread?: CombinedSpreadView; quoteAt: string; markets: NbaPaperMarket[];
 };
-export type PublishedNbaPaperGrade = NbaPaperGrade & { publishedAt: string; outcomes?: Partial<Record<"Spread"|"Total",string>> };
+export type PublishedNbaPaperGrade = NbaPaperGrade & { publishedAt: string; recoveredPregame?: true; outcomes?: Partial<Record<"Spread"|"Total",string>> };
 
 export function nbaPaperWindow(tipoff: string, observedAt = Date.now()) {
   const tip = Date.parse(tipoff);

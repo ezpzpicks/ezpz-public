@@ -57,6 +57,7 @@ export function primaryInputs(
   now: number,
   frozen: boolean,
   archive = true,
+  recovering = false,
 ) {
   const id = identity(g),
     tip = marketTime(id.tipoff);
@@ -81,8 +82,8 @@ export function primaryInputs(
     quoted = marketTime(at);
   const url = "https://www.scoresandodds.com/ncaab/consensus-picks?date=" + id.date;
   const { decision, sealBy } = primaryGradeWindow(id.date, id.tipoff);
-  check(quoted <= now && quoted <= decision, "Outside T−15 quote window");
-  check(now <= (frozen ? sealBy : decision), "Outside pregame decision window");
+  check(quoted <= now && (recovering ? quoted<tip : quoted <= decision), "Outside T−15 quote window");
+  check(recovering ? now<tip : now <= (frozen ? sealBy : decision), "Outside pregame decision window");
   if (frozen)
     check(
       verifiedNcaamFrozenMarket(g, rows) && (!archive || rows.every((r) => r["Snapshot Time ET"] === at)),
@@ -172,9 +173,10 @@ export function evaluatePrimary(
   policy: string = PRIMARY_POLICY,
   venueFinals?: VenueFinal[],
   onVerifiedTotal?: (value: { history: SpreadInputs["history"]; raw: number; baseTotal: number; quoteAt: string; baseAt: string; ratingsAt: string; forecast: Forecast; baseline: Forecast; historyDigest: string }) => void,
+  recovering = false,
 ) {
   const id = identity(g, policy);
-  const { x, input, home, away } = primaryInputs(g, rows, evidence, now, frozen, archive);
+  const { x, input, home, away } = primaryInputs(g, rows, evidence, now, frozen, archive,recovering);
   const receipt = (score: ReturnType<typeof scoreSpread> & Partial<Omit<ReturnType<typeof scoreNcaamProgressive>, keyof ReturnType<typeof scoreSpread>>>) => {
     const side = score.side === "Home" ? home : away;
     const { history, ...context } = x;
@@ -274,7 +276,7 @@ export function evaluatePrimary(
     if (policy === NCAAM_PROGRESSIVE) check(venueFinals, "Verified venue history unavailable");
     const sameQuote = t.decision_as_of === x.quoteAt && ncaamTrackingDigest(t.histories) === fallback.historyDigest;
     // Research receives only the same final evidence; no output enters a spread or public receipt.
-    if (onVerifiedTotal && frozen && sameQuote) onVerifiedTotal({
+    if (onVerifiedTotal && (frozen||recovering) && sameQuote) onVerifiedTotal({
       history: input.histories.Total, raw: t.market_models.total.raw_adjustment, baseTotal: t.baseline_total,
       quoteAt: x.quoteAt, baseAt: base.lockedAt, ratingsAt: f.ratings_observed_at, forecast: f, baseline: base,
       historyDigest: fallback.historyDigest,

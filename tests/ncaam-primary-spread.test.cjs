@@ -144,7 +144,7 @@ function database(t, i = 0, upcoming = true, dateShift = 0, earlyLead = 0) {
   const original = example(i);
   const data = upcoming
     ? JSON.parse(
-        JSON.stringify(original).replace(/2026-12-(1[0-3])/g, (_, d) => '2026-12-' + (Number(d) + 1 + dateShift)),
+        JSON.stringify(original).replace(/2026-12-(1[0-3])/g, (_, d) => new Date(Date.UTC(2026,11,Number(d)+1+dateShift)).toISOString().slice(0,10)),
       )
     : original;
   if (earlyLead) {
@@ -1367,4 +1367,26 @@ test('actual Richmond preview renders a provisional tier badge, never a locked g
  assert.doesNotMatch(render({...g,Status:'STATUS_IN_PROGRESS'},after),/confidenceTierBadge/);
  const noGrade={...v,evaluation:{...v.evaluation,score:{...v.evaluation.score,classification:'Below threshold'}}};
  assert.doesNotMatch(render(g,withNcaamProjectionRanks(noGrade,[g],now)),/confidenceTierBadge/);
+});
+
+test('current NCAAM spread recovers an enrolled pregame model after the old save deadline without admitting in-game inputs',async t=>{
+ const {g,w,set,skew,refresh,freeze,read,db,payloads,at}=database(t,0,true,18);
+ const envKeys=['NCAAM_PROGRESSIVE_FROM_ET','NCAAM_PROGRESSIVE_V2_PACK'];const before=Object.fromEntries(envKeys.map(k=>[k,process.env[k]]));
+ t.after(()=>{for(const [k,v] of Object.entries(before))if(v==null)delete process.env[k];else process.env[k]=v;});
+ process.env.NCAAM_PROGRESSIVE_FROM_ET=g.Date;
+ const target={scale:12,market:{beta:[.4,0,0,0,0,0,0,0]},team:{beta:[0,0,0,0,0]}};
+ process.env.NCAAM_PROGRESSIVE_V2_PACK=require('node:zlib').gzipSync(JSON.stringify({weights:{training_cutoff:'2026-11-30T13:00Z',S:target,T:target},seedThrough:'2026-12-12',
+ finals:[{id:'999',tip:Date.parse('2026-12-01T00:00Z'),available:Date.parse('2026-12-01T03:00Z'),homeId:g['Home Team ID'],awayId:g['Away Team ID'],spread:4,total:6}]})).toString('base64');
+ await refresh();
+ assert.equal(payloads(store.primaryDataset).length,1);
+ skew(120*60000);await freeze();skew(0);
+ assert.equal(payloads(store.primaryDataset).length,1);
+ const after=Math.max(Date.parse(g["Game Time"])+120000,Date.parse("2026-12-31T19:10:00Z"));
+ set(after);
+ const stamp=db.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset='public_split_snapshots'");
+ stamp.run(iso(after));await refresh();assert.equal(payloads(store.primaryDataset).length,1);
+ stamp.run(iso(at));await refresh();await refresh();
+ assert.equal(payloads(store.primaryDataset).length,2);
+ const [card]=await read();assert.equal(card.state,"Locked");assert.equal(card.grade,"Primary");
+ assert.equal(card.evaluation.recovery.source,"public_split_snapshots");assert.equal(card.sealedAt,iso(after));
 });

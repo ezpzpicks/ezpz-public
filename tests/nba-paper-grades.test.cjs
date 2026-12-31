@@ -298,3 +298,34 @@ test('prospective NBA T-30 finalization publishes immediately only with validate
     sqlite.close();
   }
 });
+
+test('NBA delayed current-model save recovers an exact pregame quartet, not a quote persisted after tip',async t=>{
+ const d='2026-12-31',nt=Date.parse(d+'T20:00:00Z'),rclock=nt+120000,at=nt-31*60000;
+ const g={...game,Date:d,'Game Time':iso(nt),'Game Key':d+'|nba|'+game['Game ID'],Status:'STATUS_IN_PROGRESS'};
+ const f={...forecast,date:d,tipoff:iso(nt),lockedAt:iso(nt-34*60000),baseline:{...forecast.baseline,historyThrough:'2026-12-30',margin:-4}};
+ const quartet=withHistory(fixture({spread:-1.5,opener:2,final:false})).map(row=>({...row,Date:d,'Game Time':iso(nt),'Game Key':g['Game Key'],
+  'Source URL':'https://www.scoresandodds.com/nba/consensus-picks?date='+d,'Updated At':iso(at),'Trial Price At':iso(at-20000),'First Tracked At':iso(nt-240*60000)}));
+ const sqlite=new DatabaseSync(':memory:');
+ sqlite.exec(`CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,payload_json TEXT,source_hash TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE TABLE nba_rolling_forecasts(record_id,date_key,game_id,saved_at,payload_json);`);
+ sqlite.function('strftime',{varargs:true},()=>iso(rclock));
+ const insert=sqlite.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,date_key,game_key,market,selection,payload_json,imported_at) VALUES('NBA',?,?,?,?,?,?,?,?)");
+ const canonical=row=>JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a],[b])=>a.localeCompare(b))));
+ insert.run('schedule',1,d,g['Game Key'],'','',JSON.stringify(g),iso(rclock));
+ quartet.forEach((r,i)=>insert.run('weekly_market_trends',i+1,d,g['Game Key'],r.Market,r.Selection,canonical(r),iso(nt+1)));
+ sqlite.prepare('INSERT INTO nba_rolling_forecasts VALUES (?,?,?,?,?)').run(f.recordId,d,f.gameId,iso(nt-33*60000),JSON.stringify(f));
+ const prev={sql:db.runTursoSql,atomic:db.runTursoAtomicSql,rows:db.readTursoDatasetByDateKeys,now:Date.now,env:process.env.VERCEL_ENV,line:process.env.EZPZ_NBA_LINE_FROM,combo:process.env.EZPZ_NBA_COMBINED_SPREAD_FROM};
+ t.after(()=>{db.runTursoSql=prev.sql;db.runTursoAtomicSql=prev.atomic;db.readTursoDatasetByDateKeys=prev.rows;Date.now=prev.now;
+  for(const [key,v] of [['VERCEL_ENV',prev.env],['EZPZ_NBA_LINE_FROM',prev.line],['EZPZ_NBA_COMBINED_SPREAD_FROM',prev.combo]])if(v===undefined)delete process.env[key];else process.env[key]=v;sqlite.close();});
+ process.env.VERCEL_ENV='production';process.env.EZPZ_NBA_LINE_FROM='2026-12-14';delete process.env.EZPZ_NBA_COMBINED_SPREAD_FROM;Date.now=()=>rclock;
+ db.runTursoSql=async stmts=>stmts.map(s=>sqlite.prepare(s).all());
+ db.runTursoAtomicSql=async stmts=>{sqlite.exec('BEGIN');try{for(const s of stmts)sqlite.exec(s);sqlite.exec('COMMIT');}catch(e){sqlite.exec('ROLLBACK');throw e;}};
+ db.readTursoDatasetByDateKeys=async(_sport,table)=>sqlite.prepare("SELECT payload_json FROM dataset_rows WHERE dataset=?").all(table).map(r=>JSON.parse(r.payload_json));
+ const read=()=>readNbaPaperSlate(d,[g],quartet,rclock);
+ await advanceNbaPaperGrades(d,[g]);assert.equal((await read()).finals.length,0);
+ sqlite.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset='weekly_market_trends'").run(iso(at+1000));
+ await advanceNbaPaperGrades(d,[g]);await advanceNbaPaperGrades(d,[g]);
+ const result=await read();assert.equal(result.finals.length,1);assert.equal(result.finals[0].recoveredPregame,true);
+ assert.equal(result.finals[0].quoteAt,iso(at));assert.equal(result.finals[0].publishedAt,iso(rclock));
+ assert(result.finals[0].markets.some(m=>m.pick==='Under 226.5'));
+ assert.equal((await readNbaProgressiveRecords(d,rclock)).length,result.finals[0].markets.length);
+});

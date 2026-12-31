@@ -109,3 +109,34 @@ for (const state of ["watch","pass"]) {
   assert.deepEqual(publicTotalsReceipt({...cardRow,payload_json:JSON.stringify(redacted)},g,Date.parse(tip)),[]);
 }
 console.log('Totals research scorer, locked DB clocks, immutable rows, no 100-play cap, settlement and isolation verified.');
+
+// Recovery is a separate evidence-bound publication after a processing miss.
+// It may resolve an unavailable marker, but it cannot replace a scored grade.
+{
+ const db2=new DatabaseSync(':memory:');
+ db2.exec('CREATE TABLE dataset_rows (sport TEXT,dataset TEXT,date_key TEXT,game_key TEXT,payload_json TEXT,imported_at TEXT)');
+ totalsResearchSchema.forEach(sql=>db2.exec(sql));
+ const nt='2026-12-31T20:00:00.000Z',qt='2026-12-31T19:42:00.000Z',ft='2026-12-31T19:43:00.000Z',pt='2026-12-31T20:06:00.000Z';
+ const game2={...g,Date:'2026-12-31','Game Key':'2026-12-31|ncaam|101','Game Time':nt,Status:'STATUS_IN_PROGRESS'};
+ const f2={...f,lockedAt:ft,market_tracking:{decision_as_of:qt}}, recovery={source:'public_split_snapshots',quoteAt:qt,forecastAt:ft};
+ const output=calc.fromVerified({...exact,tip:nt,quoteAt:qt,baseAt:'2026-12-31T18:30:00Z',ratingsAt:'2026-12-31T18:00:00Z',
+  history:[{snapshotTime:'2026-12-31T17:00:00Z',line:144},{snapshotTime:'2026-12-31T18:41:00Z',line:145},{snapshotTime:qt,line:149,moneyPct:60,betsPct:48}]});
+ const prior={payload:JSON.stringify({schedule:game2,reason:'save deadline'}),sealedAt:'2026-12-31T19:55:00.000Z'};
+ db2.prepare('INSERT INTO ncaam_totals_forward_decisions VALUES (?,?,?,?,?,?,?,?)').run(VERSION,'101',game2.Date,game2['Game Key'],nt,prior.sealedAt,'unavailable',prior.payload);
+ const src=(dataset,payload,stamp)=>db2.prepare("INSERT INTO dataset_rows VALUES ('NCAAM',?,?,?,?,?)").run(dataset,game2.Date,game2['Game Key'],payload,stamp);
+ src('schedule',JSON.stringify(game2),pt);src(scope,JSON.stringify({'Details JSON':JSON.stringify(f2)}),ft);
+ src('ncaam_model_forecasts',JSON.stringify({'Details JSON':baselineDetails}),qt);
+ raw.forEach(x=>src('public_split_snapshots',JSON.stringify(x),pt));
+ const args={...proof,forecast:f2,recovery,priorUnavailable:prior};
+ const value={schedule:game2,...output,recovery,priorUnavailable:prior};
+ const run=()=>db2.exec(totalsDecisionSql(game2,value,'track',args).replaceAll("strftime('%Y-%m-%dT%H:%M:%fZ','now')","'"+pt+"'"));
+ run();assert.equal(db2.prepare('SELECT state FROM ncaam_totals_forward_decisions').get().state,'unavailable');
+ db2.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset='public_split_snapshots'").run(qt);
+ run();run();const saved=db2.prepare('SELECT * FROM ncaam_totals_forward_decisions').get();
+ assert.equal(saved.state,'track');assert.equal(JSON.parse(saved.payload_json).priorUnavailable.sealedAt,prior.sealedAt);
+ assert.equal(publicTotalsReceipt(saved,game2,Date.parse(pt))[0].recoveredPregame,true);
+ const later='2026-12-31T19:55:00.000Z',lateHistory=[{snapshotTime:'2026-12-31T17:00:00Z',line:144},{snapshotTime:'2026-12-31T18:41:00Z',line:145},{snapshotTime:later,line:149,moneyPct:60,betsPct:48}];
+ const late={...exact,tip:nt,quoteAt:later,baseAt:'2026-12-31T18:30:00Z',ratingsAt:'2026-12-31T18:00:00Z',history:lateHistory};
+ assert.throws(()=>calc.fromVerified(late),/T−15/);assert.equal(calc.fromVerified({...late,recovered:true}).decision.status,'track');
+ db2.close();
+}

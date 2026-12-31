@@ -14,7 +14,7 @@ export interface TotalDecision {
   pick:'Over'|'Under'|'Pass'; grade:Grade; status:'pass'|'watch'|'track'; reason:string; liveEligible:false;
 }
 export interface VerifiedMarket {
-  verified:true; history:ReadonlyArray<{snapshotTime:string;line:number;moneyPct?:number|null;betsPct?:number|null}>;
+  verified:true; recovered?:true; history:ReadonlyArray<{snapshotTime:string;line:number;moneyPct?:number|null;betsPct?:number|null}>;
   quoteAt:string; tip:string; baseAt:string; ratingsAt:string; raw:number; baseTotal:number;
   venueTotal:number; id:Id; homeId:Id; awayId:Id; neutral:boolean;
 }

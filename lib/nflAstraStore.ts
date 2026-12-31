@@ -6,11 +6,12 @@ import { loadFootballWeekSchedule } from "./footballScheduleSource";
 import { pendingGradeExpiry } from "./pendingGradeExpiry";
 import { etDate, astraGradeWindow as gradeWindow, type EvidenceRow as Row } from "./nflPublicGrades";
 import { NFL_ASTRA, NFL_ASTRA_HASH, scoreNflAstra } from "./nflAstra";
-import { assemble, BUILDER, check, displayPreviewExpiry, eventMatches, one, same, contextForDate, week as pilot, nflTotalFlow, primaryMarkets, type Fixture, type Packet } from "./nflAstraEvidence";
+import { assemble, assembleArchived, recoveryEventMatches, BUILDER, check, displayPreviewExpiry, eventMatches, one, same, contextForDate, week as pilot, nflTotalFlow, primaryMarkets, type Fixture, type Packet } from "./nflAstraEvidence";
 
 import {readCheckpoint,type DatedCheckpoint} from "./nflAstraCheckpoints";
 import { nflAstraContextHash } from "./nflAstraPolicy";
 
+const recoveryDate="2026-12-31", recoveryClock=Date.parse("2026-12-31T19:08:29Z");
 const active=()=>process.env.EZPZ_NFL_ASTRA_MODE==="live" && process.env.VERCEL_ENV==="production";
 export const useAstraWriter=()=>active() && etDate(Date.now())>=pilot.date;
 type Day = NonNullable<ReturnType<typeof contextForDate>>;
@@ -51,7 +52,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     // A single OR across datasets plus ORDER BY picked the row-position index
     // with only sport constrained. Bound both arms before reading large charts.
     // Keep the original row order and bytes for the seal and publication hashes.
-    const dated="SELECT row_index,dataset,game_key,payload_json FROM dataset_rows INDEXED BY idx_dataset_rows_date"+
+    const dated="SELECT row_index,dataset,game_key,payload_json,imported_at FROM dataset_rows INDEXED BY idx_dataset_rows_date"+
       " WHERE sport='NFL' AND date_key="+date+" AND dataset=";
     const [rows,runs]=await runTursoSql([
       dated+"'daily_slate' UNION ALL "+dated+"'weekly_market_trends'"+
@@ -139,10 +140,10 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
   }
 
   function verified(p:Proof,g:Fixture,sealedAt:string){
-    const c=p.card,w=gradeWindow(g.tip);
+    const c=p.card,w=gradeWindow(g.tip),archived=(c.evidence as Row).archiveRecovered===true;
     if((c.evidence.builder.phase==="early" && (c.evidence.builder.availabilityUnconfirmed!==true || c.evidence.builder.inactiveAt!==null)) || c.gameId!==g.id || !same(g,c.away,c.home) || c.date!==week.date || Date.parse(c.tipoff)!==Date.parse(g.tip)
-      || c.hash!==NFL_ASTRA_HASH || c.contextHash!==WEEK_HASH || c.policy!==NFL_ASTRA || !eventMatches(g,c.evidence.event,week)
-      || !(Date.parse(c.confirmedAt)>=w.earliest && Date.parse(c.confirmedAt)<=Date.parse(sealedAt) && Date.parse(sealedAt)<=w.decision)
+      || c.hash!==NFL_ASTRA_HASH || c.contextHash!==WEEK_HASH || c.policy!==NFL_ASTRA || !(archived?recoveryEventMatches(g,c.evidence.event,week):eventMatches(g,c.evidence.event,week))
+      || !(archived ? canRecover(g,Date.parse(sealedAt)) && Date.parse(c.confirmedAt)<Date.parse(g.tip) && Date.parse(c.confirmedAt)<=Date.parse(sealedAt) : Date.parse(c.confirmedAt)>=w.earliest && Date.parse(c.confirmedAt)<=Date.parse(sealedAt) && Date.parse(sealedAt)<=w.decision)
       || p.hash!==digest({card:c,refs:p.refs}))return false;
     const {market,features}=c.evidence;
     const points=market.path.map(([at,line,bets,money])=>({at,line,bets,money,odds:""}));
@@ -152,6 +153,44 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     return digest(scores)===digest(c.projections) && digest(primaryMarkets(scores))===digest(c.markets);
   }
 
+  const canRecover=(g:Fixture,now:number)=>week.date>=recoveryDate && now>=recoveryClock && now>gradeWindow(g.tip).deadline;
+  function recoveryEvent(g:Fixture,e:Row){
+    // The current schedule may have a result now. Keep only fixture identity;
+    // the grade itself comes entirely from the original immutable seal.
+    const status=e.Status;
+    const selected=Object.fromEntries(["Game ID","Date","Away Team","Home Team","Time Valid","Source Game Time","Neutral Site"].map(k=>[k,e[k]]));
+    return /^(STATUS_SCHEDULED|STATUS_IN_PROGRESS|STATUS_HALFTIME|STATUS_END_PERIOD|STATUS_FINAL)$/.test(status)
+      && recoveryEventMatches(g,{...selected,Status:status},week) ? {...selected,Status:status} : null;
+  }
+  function recoverSeal(g:Fixture,w:Witness,current:Row,now:number){
+    const event=recoveryEvent(g,current),tip=Date.parse(g.tip);
+    if(!event||!canRecover(g,now)||w.rows.length!==5||w.rows.some(r=>!(Date.parse(r.imported_at)<tip))) return null;
+    const card=assembleArchived(g,w.rows.find(r=>r.dataset==="daily_slate")!.row,w.run,
+      w.rows.filter(r=>r.dataset==="weekly_market_trends").map(r=>r.row),event,now,week,WEEK_HASH);
+    const body={card,refs:refs(w)},p={...body,hash:digest(body)};
+    const guards=w.rows.map(r=>"EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NFL' AND date_key="+sql(week.date)+
+      " AND dataset="+sql(r.dataset)+" AND row_index="+Number(r.row_index)+" AND game_key="+sql(r.game_key)+
+      " AND payload_json="+sql(r.payload_json)+" AND imported_at="+sql(r.imported_at)+" AND julianday(imported_at)<julianday("+sql(g.tip)+"))");
+    const run=w.run;
+    guards.push("EXISTS(SELECT 1 FROM nfl_auto_runs WHERE game_id="+sql(card.nativeId)+" AND date_key="+sql(week.date)+
+      " AND policy="+sql(BUILDER)+" AND phase="+sql(run.phase)+" AND input_hash="+sql(run.input_hash)+" AND observed_at="+sql(run.observed_at)+" AND payload_json="+sql(run.payload_json)+")",
+      "EXISTS(SELECT 1 FROM dataset_rows WHERE "+activation+" AND imported_at<="+sql(card.confirmedAt)+")",
+      dbClock+">"+sql(iso(gradeWindow(g.tip).deadline)),dbClock+">="+sql(iso(recoveryClock)),
+      "NOT EXISTS(SELECT 1 FROM dataset_rows WHERE "+byId(g.id)+" AND market IN ('Sealed','Published'))");
+    return append(g.id,"Sealed",p.hash,JSON.stringify(p),guards.join(" AND "));
+  }
+  function recoverPublication(p:Proof,g:Fixture,seal:Row,current:Row,now:number){
+    const event=recoveryEvent(g,current),w=gradeWindow(g.tip),at=iso(now);
+    if(!event||!canRecover(g,now)||!verified(p,g,seal.imported_at)||seal.source_hash!==p.hash||JSON.stringify(p)!==seal.payload_json)return null;
+    const receipt=JSON.stringify({...p,publication:{at,event:p.card.evidence.event,recovery:event}});
+    return append(g.id,"Published",p.hash,receipt,[
+      dbClock+">"+sql(iso(w.deadline)),dbClock+">="+sql(at),
+      "EXISTS(SELECT 1 FROM dataset_rows WHERE "+byId(g.id)+" AND market='Sealed' AND source_hash="+sql(p.hash)+
+      " AND payload_json="+sql(seal.payload_json)+" AND imported_at="+sql(seal.imported_at)+" AND imported_at<="+sql(at)+")",
+      "NOT EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NFL' AND dataset IN ('nfl_public_full_game_grades_v1',"+sql(ledger)+") AND date_key="+sql(week.date)+
+        " AND game_key="+sql(key(g.id))+" AND market='Published')"
+    ].join(" AND "));
+  }
   function publicCard(c:Packet){
     // Keep the full paired path in both immutable receipts, off the public polling response.
     const {path,...market}=c.evidence.market;
@@ -176,20 +215,31 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
       await runTursoAtomicSql([append("policy","Activation",NFL_ASTRA,activationPayload,dbClock+" BETWEEN "+sql(iso(from))+" AND "+
         sql(iso(Math.max(...week.games.map(g=>gradeWindow(g.tip).decision))))+" AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE "+activationRows+")")]);
     }
-    const now=Date.now(),gs=week.games.filter(g=>now>=gradeWindow(g.tip).publishEarliest&&now<=gradeWindow(g.tip).deadline);
+    const now=Date.now(),gs=week.games.filter(g=>now>=gradeWindow(g.tip).publishEarliest&&(now<=gradeWindow(g.tip).deadline||canRecover(g,now)));
     if(!gs.length)return;
     const [sealed]=await runTursoSql(["SELECT game_key,payload_json,source_hash,imported_at FROM dataset_rows WHERE "+scope+
       " AND market='Sealed' ORDER BY imported_at DESC,row_index DESC"]);
-    if(!sealed.length)return;
-    const [source,events]=await Promise.all([loadSources(gs),schedule()]);
+    const normalOrMissing=gs.filter(g=>!canRecover(g,now)||!sealed.some(s=>s.game_key===key(g.id)));
+    const [source,events]=await Promise.all([normalOrMissing.length?loadSources(normalOrMissing):Promise.resolve(null),schedule()]);
     const at=iso(Date.now());
     for(const g of gs){
-      const row=sealed.find(r=>r.game_key===key(g.id));
-      if(!row)continue;
+      let row=sealed.find(r=>r.game_key===key(g.id));
       try{
+        if(!row&&source&&canRecover(g,Date.now())){
+          const current=one(events.filter(e=>e["Game ID"]===g.id),"Recovery fixture not uniquely verified");
+          const command=recoverSeal(g,source(g),current,Date.now());
+          if(command)await runTursoAtomicSql([command]);
+          const [saved]=await runTursoSql(["SELECT game_key,payload_json,source_hash,imported_at FROM dataset_rows WHERE "+byId(g.id)+" AND market='Sealed'"]);
+          if(saved.length===1)row=saved[0];
+        }
+        if(!row)continue;
         const p:Proof=JSON.parse(row.payload_json);
         if(row.source_hash!==p.hash || !verified(p,g,row.imported_at))continue;
-        await runTursoAtomicSql([insert(p,source(g),{at,event:exactEvent(g,events)})]);
+        if(canRecover(g,Date.now())){
+          const current=one(events.filter(e=>e["Game ID"]===g.id),"Recovery fixture not uniquely verified");
+          const command=recoverPublication(p,g,row,current,Date.now());
+          if(command)await runTursoAtomicSql([command]);
+        }else if(source)await runTursoAtomicSql([insert(p,source(g),{at,event:exactEvent(g,events)})]);
       }catch{console.warn("NFL Astra decision unverified",g.id);}
     }
   }
@@ -204,9 +254,9 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
         const seal=one(rows.filter(s=>s.market==="Sealed"&&s.game_key===r.game_key&&s.source_hash===r.source_hash),"Missing seal");
         const ms=Date.parse(r.imported_at);
         if(!verified(p,g,seal.imported_at)||r.game_key!==key(g.id)||p.hash!==r.source_hash||JSON.stringify(p)!==seal.payload_json
-          ||!eventMatches(g,publication.event,week)||!(Date.parse(publication.at)>=w.publishEarliest&&Date.parse(seal.imported_at)<=Date.parse(publication.at)&&Date.parse(publication.at)<=ms&&ms<=w.deadline&&ms<=Date.now()))return [];
+          ||!((c.evidence as Row).archiveRecovered===true?recoveryEventMatches(g,publication.event,week):eventMatches(g,publication.event,week))||!(Date.parse(publication.at)>=w.publishEarliest&&Date.parse(seal.imported_at)<=Date.parse(publication.at)&&Date.parse(publication.at)<=ms&&ms<=Date.now()&&(ms<=w.deadline||(canRecover(g,ms)&&publication.recovery&&recoveryEvent(g,publication.recovery)))))return [];
         return [{...publicCard(c),publishedAt:r.imported_at,proof:p.hash,sealedAt:seal.imported_at,
-          source:c.evidence.market.status==="FINAL_PREGAME"?"Final pregame lock":"Pregame snapshot"}];
+          source:publication.recovery?"Recovered pregame lock":c.evidence.market.status==="FINAL_PREGAME"?"Final pregame lock":"Pregame snapshot"}];
       }catch{return [];}
     });
   }
