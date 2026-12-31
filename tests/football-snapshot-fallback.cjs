@@ -54,8 +54,9 @@ function harness(rows = [snapshot]) {
   const sourceExports = {};
   vm.runInNewContext(sourceCode, { exports: sourceExports, require: () => ({}), process, Date: Clock });
   const weeklyExports = {};
-  vm.runInNewContext(weeklyCode, { exports: weeklyExports, require: id => id === './pregameFinalWindow' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname, '../lib/pregameFinalWindow.ts')) : ({}), process, Date: Clock, Intl, console });
+  vm.runInNewContext(weeklyCode, { exports: weeklyExports, require: id => id === './collegeSourceIdentity' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')) : id === './pregameFinalWindow' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname, '../lib/pregameFinalWindow.ts')) : ({}), process, Date: Clock, Intl, console });
   const imports = {
+    './collegeSourceIdentity': require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')),
     './ncaafEzpzPolicy': ncaafPolicy,
     './footballScheduleSource': { loadFootballWeekSchedule: async () => [] },
     './ncaafTrendRecordPolicy': load(path.join(__dirname, '../lib/ncaafTrendRecordPolicy.ts')),

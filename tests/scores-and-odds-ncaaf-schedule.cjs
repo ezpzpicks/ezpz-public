@@ -10,6 +10,7 @@ function loadModule(file, imports = {}, extra = "") {
   const context = {
     exports: {}, Date, Intl, Map, Set, AbortSignal, console,
     require: (name) => {
+      if(name==='./collegeSourceIdentity')return require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts'));
       assert.ok(name in imports, `Unexpected import: ${name}`);
       return imports[name];
     },

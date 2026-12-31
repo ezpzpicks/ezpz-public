@@ -11,7 +11,7 @@ function load(file, extra = '', imports = {}, globals = {}) {
   const source = fs.readFileSync(path.join(__dirname, '..', file), 'utf8') + extra;
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: {
     module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022,
-  }}).outputText, { exports: api, require: id => imports[id] || (id==='./pregameFinalWindow'?earlyWindow:null) || {},
+  }}).outputText, { exports: api, require: id => (id==='./collegeSourceIdentity'?require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')):null) || imports[id] || (id==='./pregameFinalWindow'?earlyWindow:null) || {},
     Date, Intl, URL, AbortSignal, process: { env: {} }, console, ...globals });
   return api;
 }

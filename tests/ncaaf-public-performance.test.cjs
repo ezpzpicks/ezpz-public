@@ -122,7 +122,7 @@ test('public NCAAF reads use the verified final ledger and never replay archived
   };
   const source = fs.readFileSync(path.join(root,'lib/footballPublicDataCore.ts'),'utf8');
   vm.runInNewContext(ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,
-    {exports:api,require:id=>imports[id]||{},Date:Clock,Intl,URL,AbortSignal,process:{env:{}},
+    {exports:api,require:id=>id==='./collegeSourceIdentity'?require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')):imports[id]||{},Date:Clock,Intl,URL,AbortSignal,process:{env:{}},
       console:{warn(){},error(){}}, fetch:async()=>({ok:true,json:async()=>({events:[]})})});
   const result = await api.buildFootballPublicData('NCAAF',{publicDisplay:true});
   assert.equal(result.ok,true);
