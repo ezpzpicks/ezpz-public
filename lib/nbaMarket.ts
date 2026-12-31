@@ -52,6 +52,10 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   const loaded = await loadScoresAndOddsConsensus("NBA", { date });
   const capturedAt = Date.now();
   const bound = bindNbaSplits(loaded.splits, games, capturedAt);
+  for(const row of bound.rows){
+    const game=schedule.find(g=>g["Game Key"]===row["Game Key"]);
+    if(game?.["Fixture Revision"]){row["Fixture Revision"]=game["Fixture Revision"];row["Fixture Revision At"]=game["Fixture Revision At"];}
+  }
   const upcoming = games.filter(g => g.status === "STATUS_SCHEDULED" && Date.parse(g.tipoff) > capturedAt);
   if (upcoming.length && !bound.rows.length) throw Object.assign(new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`),
     {recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,bound.errors,[],[],date,capturedAt)});
