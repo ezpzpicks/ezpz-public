@@ -100,7 +100,7 @@ function LateWorkPropRecords() {
 
 export default function RecordsSurface({sport,official}:{sport:string;official:ReactNode}) {
   return <div className="recordsSurface" aria-label={`${sport} Records`}>
-    <div className="nbaIntro"><h2>{sport} Records</h2><p className="currentRecordNote">Current models and Work picks only.</p></div>
+    <div className="nbaIntro"><h2>{sport} Records</h2><p className="currentRecordNote">{sport==="NCAAM" ? "Current model and its EZPZ picks since Dec. 20 only." : "Current models and Work picks only."}</p></div>
     <section className="currentRecordSection" aria-label="EZPZ Picks"><h3>EZPZ Picks</h3>{official}</section>
     <section className="currentRecordSection" aria-label="Graded Plays"><h3>Graded Plays</h3>
       <RecordsList key={sport+":grades"} sport={sport} type="grades" empty="No graded plays from the current model yet."/>

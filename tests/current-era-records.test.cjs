@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),ts=require('typescript');
-for(const ext of ['.ts','.tsx'])require.extensions[ext]=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,filename);
+for(const ext of ['.ts','.tsx'])require.extensions[ext]=(module,filename)=>module._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{fileName:filename,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,filename);
 const {isCurrentOfficialRecord,recordResult}=require('../lib/currentRecordEra.ts');
 const {default:RecordsSurface,LeagueResults}=require('../app/RecordsSurface.tsx');
 const React=require('react'),{renderToStaticMarkup}=require('react-dom/server'),{NextRequest}=require('next/server');
@@ -15,7 +15,9 @@ test('five leagues use only the three Records sections in the same order',()=>{
 test('official model cutovers exclude pre-upgrade and automatic entries; official Work props have their own start',()=>{
  const row={pickCategory:'manual'};
  assert.equal(isCurrentOfficialRecord('NFL',{...row,date:'2026-12-12'}),false);
- assert.equal(isCurrentOfficialRecord('NCAAM',{...row,date:'2026-12-13'}),true);
+ assert.equal(isCurrentOfficialRecord('NCAAM',{...row,date:'2026-12-13'}),false);
+ assert.equal(isCurrentOfficialRecord('NCAAM',{...row,date:'2026-12-19'}),false);
+ assert.equal(isCurrentOfficialRecord('NCAAM',{...row,date:'2026-12-20'}),true);
  assert.equal(isCurrentOfficialRecord('NBA',{...row,date:'2026-12-13'}),false);
  assert.equal(isCurrentOfficialRecord('NBA',{...row,date:'2026-12-13',pickType:'official-work-player-prop'}),true);
  assert.equal(isCurrentOfficialRecord('NBA',{...row,date:'2026-12-14',pickCategory:'model'}),false);
@@ -132,4 +134,32 @@ test('tiered NCAAM record displays tier instead of letter; untiered records reta
  const h=render(LeagueResults,{rows,empty:'No plays',standard:true});
  assert.match(h,/🥈 Silver/);assert.doesNotMatch(h,/Spread · B/);
  assert.match(h,/Spread · A/);assert.equal(rows[0].grade,'B');
+});
+
+test('NCAAM records feed includes only Dec. 20 onward exact current policy receipts',async t=>{
+ const spreads=require('../lib/ncaamPrimaryStore.ts');
+ const totals=require('../lib/ncaamTotalsResearchStore.ts');
+ const route=require('../app/api/current-graded-records/route.ts');
+ const tier={tier:'Silver',level:4,pointScore:.34,probability:.535,id:'current-spread',market:'S',line:8.5,side:'Away',letter:'B'};
+ const spread={date:'2026-12-20',policy:'ncaam-progressive-v2',grade:'B',selection:'Current',line:8.5,result:'W',confidenceTier:tier};
+ const total={date:'2026-12-20',policy:'ncaam-totals-1.0.0',away:'Away',home:'Home',grade:'B',side:'Over',line:150.5,result:'L'};
+ t.mock.method(spreads,'primaryRecords',async()=>[
+   {...spread,gameId:'old-era',date:'2026-12-19'},
+   {...spread,gameId:'legacy-policy',policy:'ncaam-primary-spread-v1'},
+   {...spread,gameId:'current-spread'},
+   {...spread,gameId:'pending-spread',result:'Pending',confidenceTier:undefined},
+ ]);
+ t.mock.method(totals,'readPublicNcaamTotals',async()=>[
+   {...total,gameId:'old-total',date:'2026-12-19'},
+   {...total,gameId:'other-policy',policy:'ncaam-totals-shadow'},
+   {...total,gameId:'current-total'},
+ ]);
+ const body=await (await route.GET(new NextRequest('https://example.com/api/current-graded-records?sport=NCAAM'))).json();
+ assert.equal(body.ok,true);
+ assert.deepEqual(body.rows.map(r=>r.id),['2026-12-20|current-spread|Spread','2026-12-20|pending-spread|Spread','2026-12-20|current-total|Total']);
+ assert.deepEqual(body.rows.map(r=>r.result),['W','Pending','L']);
+ assert.deepEqual(body.rows[0].confidenceTier,tier);
+ assert.equal(body.rows[1].confidenceTier,undefined);
+ const view=render(LeagueResults,{rows:body.rows,empty:'No grades',standard:true});
+ assert.match(view,/1–1–0/);assert.match(view,/Pending<\/span><strong>1/);assert.doesNotMatch(view,/legacy-policy|old-total/);
 });

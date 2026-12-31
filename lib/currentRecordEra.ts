@@ -1,6 +1,7 @@
 // Presentation-only floors. The signed and issued ledgers remain immutable.
+export const NCAAM_CURRENT_RECORD_FROM = "2026-12-20";
 const activeModelEra: Record<string, string> = {
-  NCAAM: "2026-12-13",
+  NCAAM: NCAAM_CURRENT_RECORD_FROM,
   NFL: "2026-12-13",
   NBA: "2026-12-14",
 };

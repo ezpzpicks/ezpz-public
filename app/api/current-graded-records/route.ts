@@ -3,6 +3,9 @@ import {readMarketProjectionBundle} from "../../../lib/marketProjectionStore";
 import {MARKET_PROJECTION_UPDATES} from "../../../lib/marketProjectionPolicy";
 import {readPublicNcaamTotals} from "../../../lib/ncaamTotalsResearchStore";
 import {ncaamTotalLabel} from "../../../lib/ncaamTotalsPublic";
+import {NCAAM_PROGRESSIVE} from "../../../lib/ncaamProgressive";
+import {VERSION as NCAAM_TOTALS_VERSION} from "../../../lib/ncaamTotalsResearch.mjs";
+import {NCAAM_CURRENT_RECORD_FROM} from "../../../lib/currentRecordEra";
 import {NextRequest,NextResponse} from "next/server";
 import {MCP_SPORTS,type McpSport} from "../../../lib/ezpzMcpPicks";
 import {primaryRecords} from "../../../lib/ncaamPrimaryStore";
@@ -77,9 +80,9 @@ async function nflRecords(today:string,now:number) {
 async function collegeRecords(date:string,now:number) {
   const [spreads,totals]=await Promise.all([primaryRecords(date),readPublicNcaamTotals(date,false,now,true)]);
   return [
-    ...spreads.filter(r=>(r.policy==="ncaam-primary-spread-v1" || r.policy==="ncaam-progressive-v2") && r.date>="2026-12-13")
+    ...spreads.filter(r=>r.policy===NCAAM_PROGRESSIVE && r.date>=NCAAM_CURRENT_RECORD_FROM)
       .map(r=>({id:`${r.date}|${r.gameId}|Spread`,date:r.date,market:"Spread",grade:r.grade,selection:`${r.selection} ${r.line>0?"+":""}${r.line}`,result:r.result, ...(r.confidenceTier ? {confidenceTier:r.confidenceTier} : {})})),
-    ...totals.map(r=>({id:`${r.date}|${r.gameId}|Total`,date:r.date,game:`${r.away} @ ${r.home}`,market:"Total",grade:r.grade,
+    ...totals.filter(r=>r.policy===NCAAM_TOTALS_VERSION && r.date>=NCAAM_CURRENT_RECORD_FROM).map(r=>({id:`${r.date}|${r.gameId}|Total`,date:r.date,game:`${r.away} @ ${r.home}`,market:"Total",grade:r.grade,
       selection:ncaamTotalLabel(r),result:r.result,...(r.confidenceTier ? {confidenceTier:r.confidenceTier} : {})})),
   ];
 }
