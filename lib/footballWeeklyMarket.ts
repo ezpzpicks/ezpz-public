@@ -2526,9 +2526,19 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     ensureSportWorksheet(sport, WEEKLY_TRENDS_TAB, WEEKLY_TREND_HEADERS),
     ensureSportWorksheet(sport, MARKET_HISTORY_TAB, MARKET_HISTORY_HEADERS),
   ]);
+  // NCAAF only reconciles today and the existing seven-day tracking window.
+  // Do not deserialize prior weeks' large immutable movement histories.
+  const activeWeeklyDateKeys = sport === "NCAAF" ? Array.from(
+    { length: FOOTBALL_TRACKING_LOOKAHEAD_DAYS + 1 }, (_, offset) => {
+      const date = new Date(Date.parse(todayET() + "T12:00:00Z") + offset * 86_400_000).toISOString().slice(0, 10);
+      const [year, month, day] = date.split("-");
+      return [date, `${month}/${day}/${year}`, `${Number(month)}/${Number(day)}/${year}`];
+    }).flat() : undefined;
   const [existingGames, existingTrends, allGameTrends, scheduleRows, slateRows] = await Promise.all([
     readSportWorksheet(sport, POSTED_GAMES_TAB, POSTED_GAME_HEADERS),
-    readSportWorksheet(sport, WEEKLY_TRENDS_TAB, WEEKLY_TREND_HEADERS),
+    activeWeeklyDateKeys
+      ? readSportWorksheetByDateKeys(sport, WEEKLY_TRENDS_TAB, activeWeeklyDateKeys, WEEKLY_TREND_HEADERS)
+      : readSportWorksheet(sport, WEEKLY_TRENDS_TAB, WEEKLY_TREND_HEADERS),
     readSportWorksheet(sport, "all_game_trends"),
     readSportWorksheet(sport, "schedule"),
     readSportWorksheet(sport, "daily_slate"),
@@ -2556,7 +2566,9 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     ? repairWeeklyTrendRows(sourceFilteredExistingTrends, repairedHistory)
     : { rows: sourceFilteredExistingTrends, changed: 0 };
   const effectiveExistingTrends = weeklyRepair.rows;
-  if (weeklyRepair.changed || removedLegacyTrendRows > 0) {
+  // The date-scoped NCAAF read must never replace the entire dataset.
+  // Non-current source rows are excluded from selection and left untouched.
+  if (sport === "NFL" && (weeklyRepair.changed || removedLegacyTrendRows > 0)) {
     await writeSportWorksheet(sport, WEEKLY_TRENDS_TAB, WEEKLY_TREND_HEADERS, effectiveExistingTrends);
   }
   if (removedLegacyGameRows > 0) {
@@ -2911,6 +2923,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
       WEEKLY_TREND_HEADERS,
       rows,
       weeklyStorageKey,
+      activeWeeklyDateKeys,
     );
   }
 

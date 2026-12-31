@@ -6,6 +6,7 @@ import {
   readTursoDatasetByDateKeys,
   readTursoDatasetState,
   replaceTursoDataset,
+  upsertTursoDatasetByDateKeys,
   type TursoRow,
 } from "./tursoStore";
 
@@ -186,8 +187,14 @@ export async function upsertSportRows(
   headers: string[],
   rows: SheetRow[],
   keyFor: (row: SheetRow) => string,
+  dateKeys?: string[],
 ) {
   assertTursoConfigured();
+  if (dateKeys) {
+    await upsertTursoDatasetByDateKeys(sport, worksheetName, dateKeys, rows.map(row => normalizeRow(row, headers)),
+      keyFor, (previous, candidate) => maybeThrottleVolatileOnlyUpdate(worksheetName, previous, { ...previous, ...candidate }), headers);
+    return;
+  }
 
   const state = await readTursoDatasetState(sport, worksheetName, headers);
   const existing = normalizeRows(state.rows.map((item) => item.row), headers);

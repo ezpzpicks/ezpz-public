@@ -199,3 +199,39 @@ test('custom atomic dataset writes can invalidate the scoped date cache before t
   assert.equal(after.length,1);assert.equal(after[0].Line,'150.5');
  });
 });
+
+test('date-scoped football upsert changes active rows without loading, renumbering or rewriting historical markets', async () => {
+  const f=fixture();
+  const make=(date,side,stamp,status='LIVE')=>({Date:date,'Game Key':date+'|smu|ucla',Market:'Total',Selection:side,'Updated At':stamp,'Snapshot Status':status,'Details JSON':JSON.stringify({stamp,series:'x'.repeat(4096)})});
+  const archived = Array.from({length:80}, (_,i)=>make('2026-10-10',String(i),'old','FINAL_PREGAME'));
+  const over=make('2026-12-31','Over','old'), under=make('2026-12-31','Under','new');
+  await f.store.appendTursoDataset('NCAAF','weekly_market_trends',[...archived,over]);
+  const before=f.rows().slice(0,80);
+  f.queries.length=0;
+  const key=r=>[r.Date,r['Game Key'],r.Market,r.Selection].join('|');
+  await f.store.withTursoReadCache(async()=>{
+    await f.store.upsertTursoDatasetByDateKeys('NCAAF','weekly_market_trends',['2026-12-31'],[
+      make('2026-12-31','Over','new','FINAL_PREGAME'),under],key,(a,b)=>({...a,...b}),['Date']);
+    const reads=f.queries.filter(q=>q.includes('SELECT row_index,payload_json'));
+    assert.ok(reads.length && reads.every(q=>q.includes("date_key IN ('2026-12-31')")));
+    assert.equal((await f.store.readTursoDataset('NCAAF','weekly_market_trends')).length,82);
+  });
+  assert.deepEqual(f.rows().slice(0,80),before);
+  assert.equal(f.rows()[80].row_index,81);
+  assert.equal(JSON.parse(f.rows()[80].payload_json)['Snapshot Status'],'FINAL_PREGAME');
+  assert.equal(f.rows()[81].row_index,82);
+  assert.equal(f.count(),82);
+  await assert.rejects(f.store.upsertTursoDatasetByDateKeys('NCAAF','weekly_market_trends',['2026-12-31'],[archived[0]],key,(a,b)=>({...a,...b}),['Date']),/outside its allowed dates/);
+});
+
+test('date-scoped football upsert rolls back a concurrent change and never overwrites a frozen row', async () => {
+  const f=fixture(), date='2026-12-31', original={Date:date,'Game Key':date+'|smu|ucla',Market:'Total',Selection:'Over','Updated At':'old','Snapshot Status':'LIVE'};
+  await f.store.appendTursoDataset('NCAAF','weekly_market_trends',[original]);
+  const locked={...original,'Updated At':'locked','Snapshot Status':'FINAL_PREGAME'};
+  const key=r=>r.Selection;
+  await assert.rejects(f.store.upsertTursoDatasetByDateKeys('NCAAF','weekly_market_trends',[date],[{...original,'Updated At':'new'}],key,(a,b)=>{
+    f.db.prepare('UPDATE dataset_rows SET payload_json=?').run(JSON.stringify(locked));return {...a,...b};
+  },['Date']),/malformed JSON/);
+  assert.deepEqual(JSON.parse(f.rows()[0].payload_json),locked);
+  assert.equal(f.count(),1);
+});
