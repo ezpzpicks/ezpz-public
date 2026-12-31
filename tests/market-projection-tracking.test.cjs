@@ -517,7 +517,7 @@ test('NCAAF line model pins the frozen weights and gates on unrounded probabilit
  assert(cfb.qualifiesSpread(.60001,-150));
  assert.equal(cfb.progressiveStatus(false,tip,clock,clock,true),'pending');
  assert.equal(cfb.progressiveStatus(true,tip,tip-900000,tip-800000,true),'locked');
- assert.equal(cfb.progressiveStatus(true,tip,tip-899999,tip-800000,true),'ungraded');
+ assert.equal(cfb.progressiveStatus(true,tip,tip-899999,tip-800000,true),'locked');
  assert.equal(cfb.progressiveStatus(true,tip,tip-960000,tip,true),'ungraded');
  assert.equal(cfb.spreadOutcome('away',3,'14','17'),'Push');
  assert.equal(cfb.spreadOutcome('away',3,14,16),'Win');
@@ -560,7 +560,7 @@ test('NCAAF verified spread replaces the old margin once, keeps the native total
   const bad={...row,[field]:'0'};assert.equal(ui(bad,'NCAAF'),bad);
  }
  assert.equal(lineFixture(clock,false).build().market_tracking.progressive.status,'pending');
- assert.equal(lineFixture(tip-720000).build().market_tracking.progressive.status,'ungraded');
+ assert.equal(lineFixture(tip-720000).build().market_tracking.progressive.status,'locked');
  if (process.env.NCAAF_SMOKE) fs.writeFileSync(process.env.NCAAF_SMOKE,JSON.stringify(row));
 });
 
@@ -671,7 +671,7 @@ test('dual NCAAF total: same line, same side, unrounded thresholds, paired time 
  assert.equal(build(models,odds(-130,-105)).market_tracking.progressive.totalGrade.status,'ungraded');
  assert.equal(build(models,odds(null,-105)).market_tracking.progressive.totalGrade.odds,null);
  assert.equal(build({...models,total:C(.40),totalMatchup:M(.43)},odds(-140,-112)).market_tracking.progressive.totalGrade.status,'locked');
- assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-899999,tip-899999).status,'ungraded');
+ assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-899999,tip-899999).status,'locked');
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1200001,tip-1200001).status,'locked');
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1800000,tip-1800000).status,'locked');
  assert.equal(c.dualTotalReceipt(p.lineTotal,.56,{high:-112,low:-105},true,tip,tip-1800001,tip-1800001).status,'ungraded');
@@ -740,4 +740,61 @@ test('active NCAAF board shows only verified progressive projections and separat
    }
   }
  } finally {scoreboardHook.useNcaafScoreboardLines=old.lines;clockHook.usePendingGradeClock=old.clock;}
+});
+
+test('NCAAF recovers a delayed grade using the last complete archive captured AND persisted before kickoff',async t=>{
+ const {base,a}=lineFixture(),recovery=require('../lib/ncaafPregameRecovery.ts'),combo=require('../lib/ncaafCombined.ts');
+ const raw=[];
+ function quartet(t,line,total,saved=t+1000){
+  for(const [market,selection,n,b,m,odds] of [
+   ['Spread','Home',line,70,44,-110],['Spread','Away',-line,30,56,-110],
+   ['Total','Over',total,63,62,-108],['Total','Under',total,37,38,'']]){
+    const payload={Date:date,'Game Time':iso(tip),'Away Team':'Away','Home Team':'Home',Source:'ScoresAndOdds',Market:market,Selection:selection,
+      Side:market==='Total'?selection:'',Line:String(n),Odds:String(odds),'Bets %':String(b),'Handle %':String(m),'Snapshot Time ET':iso(t)};
+    raw.push({row_index:String(raw.length+1), imported_at:iso(saved), payload_json:JSON.stringify(payload)});
+  }
+ }
+ quartet(lock,-7,50);quartet(tip-630000,-6.5,48.5);
+ quartet(tip-60000,-20,80,tip+1000); // late ingestion cannot count
+ quartet(tip+10000,-20,90); // live stats cannot count
+ const now=tip+180000,inputs=recovery.recoverNcaafInputs(base,raw,now);
+ assert(inputs);assert.equal(inputs.observedAt,iso(tip-630000));assert.equal(inputs.prices.Total.high,-108);
+ assert.equal(inputs.histories.Total.at(-1).line,48.5);
+ assert.equal(inputs.histories.Total.length,2);
+ const make=(p,fields,matchup=false)=>combo.parseCombinedModel(JSON.stringify({intercept:Math.log(p/(1-p)),terms:Object.fromEntries(fields.map(k=>[k,[0,1,0]]))}),matchup);
+ const combined={spread:make(.60,combo.NCAAF_COMBINED_FEATURES),total:make(.60,combo.NCAAF_COMBINED_FEATURES),totalMatchup:make(.56,combo.TOTAL_MATCHUP_FEATURES,true)};
+ const b={...base,original:{...base.original,'Neutral Site':'False','Conference Game':'True'}};
+ const digest=store.projectionDigest(core.projectionFingerprint(b,inputs,'uncapped-v1',true,true,true));
+ const f=core.buildMarketTrackedProjection(b,inputs,a,now,digest,'uncapped-v1',true,true,combined);
+ assert.equal(f.market_tracking.progressive.totalGrade.status,'locked');
+ assert.equal(f.market_tracking.published_at,iso(now));assert.equal(f.market_tracking.decision_as_of,iso(tip-630000));
+ assert(core.validMarketTrackedProjection(f,a,now,combined));
+ assert.equal(f.official_pick_eligible,false);
+ const records=require('../lib/ncaafCurrentRecords.ts').ncaafCurrentRecords([f],[],now);
+ assert(records.some(r=>r.market==='Total'&&r.selection==='Over 48.5'&&r.recovered));
+ const marked=core.trackedFootballRow(b.original,f,a);
+ assert(standalone.standaloneMarketDisplay(marked,f.market_tracking,tip,n=>n.toLowerCase()));
+ const tampered=structuredClone(f);tampered.market_tracking.pregame_recovery.rawRows[0].persistedAt=iso(tip+1);
+ assert(!core.validMarketTrackedProjection(tampered,a,now,combined));
+ const biased=structuredClone(inputs);biased.histories.Total.at(-1).line=25;
+ assert.throws(()=>core.buildMarketTrackedProjection(b,biased,a,now,digest,'uncapped-v1',true,true,combined));
+ assert.equal(recovery.recoverNcaafInputs(base,raw.filter(r=>JSON.parse(r.payload_json).Selection!=='Under'),now),null);
+ // Verify the actual guarded SQL, not just the pure forecast calculation.
+ const sql=new DatabaseSync(':memory:'); const old=db.runTursoAtomicSql;
+ sql.exec("CREATE TABLE dataset_rows(sport TEXT,dataset TEXT,row_index INTEGER,payload_json TEXT,source_hash TEXT,date_key TEXT,game_key TEXT,game TEXT,market TEXT,selection TEXT,result TEXT,snapshot_time TEXT,imported_at TEXT,PRIMARY KEY(sport,dataset,row_index));CREATE TABLE dataset_manifest(sport TEXT,dataset TEXT,source_workbook TEXT,source_worksheet TEXT,headers_json TEXT,row_count INTEGER,imported_at TEXT,source_kind TEXT,PRIMARY KEY(sport,dataset));");
+ sql.function('julianday',x=>(x==='now'?now:Date.parse(x))/86400000);
+ db.runTursoAtomicSql=async statements=>{sql.exec('BEGIN');try{for(const statement of statements)sql.exec(statement);sql.exec('COMMIT');}catch(e){sql.exec('ROLLBACK');throw e;}};
+ t.after(()=>{db.runTursoAtomicSql=old;sql.close();});
+ const insert=sql.prepare("INSERT INTO dataset_rows(sport,dataset,row_index,payload_json,date_key,game_key,imported_at) VALUES('NCAAF',?,?,?,?,?,?)");
+ insert.run('daily_slate',1,JSON.stringify(b.original),date,b.gameId,b.lockedAt);
+ for(const r of raw)insert.run('odds_snapshot',Number(r.row_index),r.payload_json,date,date+'|away|home',r.imported_at);
+ const row={Date:date,'Game Key':'test-game','Game ID':b.gameId,Game:'Away @ Home',Market:'Final Forecast',Selection:f.recordId,'Updated At':f.lockedAt,'Details JSON':JSON.stringify(f)};
+ const count=()=>sql.prepare("SELECT COUNT(*) n FROM dataset_rows WHERE dataset='market_projection_updates'").get().n;
+ const last=inputs.recovery.rawRows[0];
+ sql.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset='odds_snapshot' AND row_index=?").run(iso(tip+1),last.index);
+ await store.appendMarketProjectionRows('NCAAF',policy.MARKET_PROJECTION_UPDATES,[row]);assert.equal(count(),0);
+ sql.prepare("UPDATE dataset_rows SET imported_at=? WHERE dataset='odds_snapshot' AND row_index=?").run(last.persistedAt,last.index);
+ await store.appendMarketProjectionRows('NCAAF',policy.MARKET_PROJECTION_UPDATES,[row]);assert.equal(count(),1);
+ await store.appendMarketProjectionRows('NCAAF',policy.MARKET_PROJECTION_UPDATES,[row]);assert.equal(count(),1);
+
 });

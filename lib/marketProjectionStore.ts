@@ -1,3 +1,5 @@
+import { NCAAF_RECOVERY_FROM, recoverNcaafInputs } from "./ncaafPregameRecovery";
+import { footballTeamKey } from "./footballTeamTrends";
 import { workloadStillCurrent } from "./nbaConditionalWorkload";
 import { createHash } from "node:crypto";
 import { readTursoDatasetByDateKeys, runTursoSql, runTursoAtomicSql, invalidateTursoDatasetReadCache, type TursoRow } from "./tursoStore";
@@ -67,7 +69,14 @@ export async function appendMarketProjectionRows(sport: TrackingSport, dataset: 
           AND CAST(json_extract(payload_json,'$."Projected Away"') AS REAL)=${Number(finalInfo.baseline.original["Projected Away"])}
           AND datetime(COALESCE(NULLIF(json_extract(payload_json,'$."Build At"'),''),json_extract(payload_json,'$."Build Captured At"')))<=datetime(${q(finalInfo.decision_as_of)}))` : "";
       const where = `sport=${q(sport)} AND dataset=${q(dataset)} AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])} AND market=${q(row.Market)} AND selection=${q(row.Selection)}`;
-      const dbClock = finalInfo?.progressive ? ` AND julianday('now') >= julianday(${q(finalInfo.decision_as_of)})
+      const recovery = finalInfo?.pregame_recovery;
+      const rawGate = recovery ? recovery.rawRows.map((r:any)=>
+        ` AND EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NCAAF' AND dataset='odds_snapshot' AND row_index=${Number(r.index)}
+          AND date_key=${q(row.Date)} AND imported_at=${q(r.persistedAt)} AND payload_json=${q(r.payload)}
+          AND julianday(imported_at)<julianday(${q(finalInfo.baseline.tipoff)}))`).join("") +
+        ` AND EXISTS(SELECT 1 FROM dataset_rows WHERE sport='NCAAF' AND dataset='daily_slate' AND date_key=${q(row.Date)} AND game_key=${q(row["Game ID"])}
+          AND julianday(imported_at)<julianday(${q(finalInfo.baseline.tipoff)}))` : "";
+      const dbClock = recovery ? ` AND julianday('now') >= julianday(${q(finalInfo.published_at)})${rawGate}` : finalInfo?.progressive ? ` AND julianday('now') >= julianday(${q(finalInfo.decision_as_of)})
         AND julianday('now') < julianday(${q(finalInfo.baseline.tipoff)})` : "";
       const freezeGate = dataset === UPDATES ? ` AND NOT EXISTS(SELECT 1 FROM dataset_rows WHERE sport=${q(sport)} AND dataset=${q(dataset)} AND date_key=${q(row.Date)} AND game_key=${q(row["Game Key"])} AND market='Final Forecast')` : "";
       const values = [q(sport), q(dataset), `(SELECT COALESCE(MAX(row_index),0)+1 FROM dataset_rows WHERE sport=${q(sport)} AND dataset=${q(dataset)})`, q(JSON.stringify(row)), "''",
@@ -95,7 +104,7 @@ export function verifiedMarketProjections(rows: Row[], activation: MarketProject
     const t = f.market_tracking;
     return t.input_digest === projectionDigest(projectionFingerprint(t.baseline, { histories: t.histories,
       observedAt: t.decision_as_of, finalPregame: t.final_pregame, source: t.source,
-      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}) }, t.adjustment_cap_policy, f.modelVersion === NCAAF_PROGRESSIVE, !!t.progressive?.confirmation, t.progressive?.totalGrade!==undefined));
+      ...(isStandaloneNcaafBaseline(t.baseline) ? { prices: t.paper_prices } : {}), ...(t.pregame_recovery ? {recovery:t.pregame_recovery} : {}) }, t.adjustment_cap_policy, f.modelVersion === NCAAF_PROGRESSIVE, !!t.progressive?.confirmation, t.progressive?.totalGrade!==undefined));
   });
 }
 export async function readMarketProjectionBundle(sport: TrackingSport, dates: string[], now = Date.now()) {
@@ -107,7 +116,7 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
   const activation = await activate(sport, now), saved = verifiedMarketProjections(await readMarketProjectionUpdates(sport, dates), activation, now);
   const previous = new Map(saved.map(f => [projectionGameKey(sport, f.market_tracking.baseline.date, f.away_team, f.home_team, f.tipoff), f]));
   const grouped = new Map<string, ProjectionBaseline[]>();
-  for (const base of baselines.filter(b => b.sport === sport && workloadStillCurrent(b,now) && projectionTime(b.tipoff) > now && projectionTime(b.lockedAt) <= now)) {
+  for (const base of baselines.filter(b => b.sport === sport && workloadStillCurrent(b,now) && (projectionTime(b.tipoff) > now || (sport === "NCAAF" && b.date >= NCAAF_RECOVERY_FROM && isStandaloneNcaafBaseline(b) && b.sourceDataset === "daily_slate")) && projectionTime(b.lockedAt) <= now)) {
     const key = projectionGameKey(sport, base.date, base.away_team, base.home_team, base.tipoff);
     grouped.set(key, [...(grouped.get(key) || []), base]);
   }
@@ -121,21 +130,39 @@ export async function refreshMarketProjections(sport: TrackingSport, baselines: 
       const ordered = candidates.sort((a,b) => (sport === "NCAAF" ? Number(b.sourceDataset === "daily_slate") - Number(a.sourceDataset === "daily_slate") : 0)
         || preferStandalone(a,b) || projectionTime(b.lockedAt) - projectionTime(a.lockedAt) || b.recordId.localeCompare(a.recordId));
       let base = ordered[0];
-      let inputs = projectionTrackingInputs(base, splits, now);
+      // Prefer an ordinary verified final. If the regular cutoff has passed
+      // without one, recover from the durable original pregame archive.
+      const normalInputs = projectionTime(base.tipoff)>now
+        ? (()=>{try{return projectionTrackingInputs(base,splits,now)}catch(e){if(e instanceof ProjectionDataPending)return null;throw e;}})() : null;
+      const delayed = sport === "NCAAF" && base.date>=NCAAF_RECOVERY_FROM && projectionTime(base.tipoff)-now<=10*60000 && !normalInputs?.finalPregame;
+      if (delayed && (!isStandaloneNcaafBaseline(base) || base.sourceDataset !== "daily_slate" || process.env.EZPZ_NCAAF_PROGRESSIVE !== "1")) continue;
+      const rawKey = `${base.date}|${footballTeamKey(base.away_team,"NCAAF")}|${footballTeamKey(base.home_team,"NCAAF")}`;
+      const knownKeys = delayed ? [...new Set([rawKey,...splits.filter(r=>r.Date===base.date && projectionTime(r["Game Time"])===projectionTime(base.tipoff)
+        && footballTeamKey(r["Away Team"],"NCAAF")===footballTeamKey(base.away_team,"NCAAF")
+        && footballTeamKey(r["Home Team"],"NCAAF")===footballTeamKey(base.home_team,"NCAAF")).map(r=>r["Game Key"]).filter(Boolean)])] : [];
+      const archive = delayed ? (await runTursoSql([`SELECT row_index,imported_at,payload_json FROM dataset_rows WHERE sport='NCAAF' AND dataset='odds_snapshot' AND date_key=${q(base.date)} AND game_key IN (${knownKeys.map(q).join(",")}) AND julianday(imported_at)<julianday(${q(base.tipoff)}) ORDER BY row_index`]))[0] : [];
+      const firstInputs = delayed ? recoverNcaafInputs(base,archive as any,now) : normalInputs;
+      if (!firstInputs) {waitingForFreshMarket++;continue;}
+      let inputs = firstInputs;
       const cutoff = inputs.finalPregame ? projectionTime(inputs.observedAt) : now;
-      const eligible = ordered.filter(b => (!(sport === "NCAAF" && inputs.finalPregame) || (b.sourceDataset === "daily_slate" && b.original["Build Phase"] !== "preview")) && projectionTime(b.lockedAt) <= cutoff && now - projectionTime(b.lockedAt) <= 30 * 3600000);
+      const eligible = ordered.filter(b => (!(sport === "NCAAF" && inputs.finalPregame) || (b.sourceDataset === "daily_slate" && b.original["Build Phase"] !== "preview")) && projectionTime(b.lockedAt) <= cutoff && (inputs.recovery ? cutoff : now) - projectionTime(b.lockedAt) <= 30 * 3600000);
       if (!eligible.length) { waitingForBaseline++; continue; }
       if (sport === "NCAAF" && inputs.finalPregame) eligible.sort((a,b) => preferStandalone(a,b)
         || projectionTime(a.lockedAt)-projectionTime(b.lockedAt) || a.recordId.localeCompare(b.recordId));
       base = eligible[0];
       const standalone = isStandaloneNcaafBaseline(base);
-      if (Boolean(inputs.prices) !== standalone) inputs = projectionTrackingInputs(base, splits, now);
+      if (delayed) {
+        const replay = recoverNcaafInputs(base,archive as any,now);
+        if (!replay) {waitingForFreshMarket++;continue;}
+        inputs = replay;
+      } else if (Boolean(inputs.prices) !== standalone) inputs = projectionTrackingInputs(base, splits, now);
       const capPolicy = standalone ? "uncapped-v1" : defaultCapPolicy;
       if (projectionTime(base.tipoff) - now < 10 * 60000 && !inputs.finalPregame) continue;
       const progressive = standalone && process.env.EZPZ_NCAAF_PROGRESSIVE === "1" && eligibleDay(base.date)
         && base.sourceDataset === "daily_slate" && base.original["Build Phase"] !== "preview";
-      const combined = progressive && now >= Date.parse(NCAAF_COMBINED_CUTOVER)
-        ? combinedParameters(now >= Date.parse(NCAAF_DUAL_TOTAL_CUTOVER)) : undefined;
+      const asOf = inputs.recovery ? projectionTime(inputs.observedAt) : now;
+      const combined = progressive && asOf >= Date.parse(NCAAF_COMBINED_CUTOVER)
+        ? combinedParameters(asOf >= Date.parse(NCAAF_DUAL_TOTAL_CUTOVER)) : undefined;
       const digest = projectionDigest(projectionFingerprint(base, inputs, capPolicy, progressive, !!combined, !!combined?.totalMatchup));
       if (old?.market_tracking.input_digest === digest) continue;
       const f = buildMarketTrackedProjection(base, inputs, activation, now, digest, capPolicy, reversedMarketForCapture(projectionTime(inputs.observedAt)), progressive, combined);

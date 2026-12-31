@@ -96,20 +96,20 @@ export function validTotalProjection(x:any): x is CombinedTotalReceipt {
 }
 
 export function dualTotalReceipt(lineTotal: CombinedTotalReceipt, matchupOver: number, prices: TotalPrices,
-    final: boolean, tip: number, observed: number, locked: number) {
+    final: boolean, tip: number, observed: number, locked: number, recovered = false) {
   const over = lineTotal.overProbability > .5;
   const model1 = over ? lineTotal.overProbability : 1-lineTotal.overProbability;
   const model2 = over ? matchupOver : 1-matchupOver;
   const odds = over ? prices.high : prices.low;
   const qualifies = qualifiesSpread(model1, odds) && qualifiesSpread(model2, odds);
   return {policy:NCAAF_DUAL_TOTAL, hash:NCAAF_DUAL_TOTAL_HASH, side: over ? "Over" : "Under", line:lineTotal.line,
-    matchupOver, model1, model2, odds, status:progressiveStatus(final,tip,observed,locked,qualifies)};
+    matchupOver, model1, model2, odds, status:progressiveStatus(final,tip,observed,locked,qualifies,recovered)};
 }
 
 export function validDualTotalReceipt(receipt:any, lineTotal:CombinedTotalReceipt, prices:TotalPrices,
-    final:boolean, tip:number, observed:number, locked:number) {
+    final:boolean, tip:number, observed:number, locked:number, recovered = false) {
   if (!receipt || locked < Date.parse(NCAAF_DUAL_TOTAL_CUTOVER) || typeof receipt.matchupOver!=="number"
     || !(receipt.matchupOver > 0 && receipt.matchupOver < 1)) return false;
-  const rebuilt=dualTotalReceipt(lineTotal,receipt.matchupOver,prices,final,tip,observed,locked);
+  const rebuilt=dualTotalReceipt(lineTotal,receipt.matchupOver,prices,final,tip,observed,locked,recovered);
   return (Object.keys(rebuilt) as (keyof typeof rebuilt)[]).every(k=>rebuilt[k]===receipt[k]);
 }

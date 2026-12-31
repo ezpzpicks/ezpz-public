@@ -1,3 +1,4 @@
+import { NCAAF_RECOVERY_APPROVED_AT } from "./ncaafPregameRecovery";
 import { finalCaptureInWindow } from "./pregameFinalWindow";
 const policy: typeof import("./config/ncaaf-progressive-v1.json") = require("./config/ncaaf-progressive-v1.json");
 import type { MarketPoint } from "./ncaamMarketFlow";
@@ -76,10 +77,10 @@ export function spreadEvidence(history: MarketPoint[], originalAdjustment: numbe
   return {first:pick(history[0]), last:pick(history.at(-1)!), count:history.length, originalAdjustment};
 }
 
-export function progressiveStatus(final: boolean, tip: number, observed: number, locked: number, qualifies: boolean) {
+export function progressiveStatus(final: boolean, tip: number, observed: number, locked: number, qualifies: boolean, recovered = false) {
   if (!qualifies || !(observed <= locked && locked < tip)) return "ungraded";
   if (!final) return tip - locked > 900000 ? "pending" : "ungraded";
-  return finalCaptureInWindow(tip, observed, 900000) ? "locked" : "ungraded";
+  return recovered || finalCaptureInWindow(tip, observed, observed>=NCAAF_RECOVERY_APPROVED_AT?600000:900000) ? "locked" : "ungraded";
 }
 
 export function spreadOutcome(side: string, line: number, away: unknown, home: unknown) {

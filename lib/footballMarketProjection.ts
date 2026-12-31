@@ -15,7 +15,7 @@ const isoDay = (v: unknown) => String(v || "").replace(/^(\d{1,2})\/(\d{1,2})\/(
 const kickoff = (r: Row) => nflKickoffIso(isoDay(r.Date || r["Game Date"]), String(r["Game Time"] || r.Time || ""));
 const key = (sport: Sport, r: Row) => projectionGameKey(sport, isoDay(r.Date || r["Game Date"]), r["Away Team"], r["Home Team"], kickoff(r));
 export async function refreshFootballMarketProjections(sport: Sport, now: number) {
-  const dates = Array.from({length:8},(_,i) => day(now + i * 86400000));
+  const dates = Array.from({length:sport === "NCAAF" ? 9 : 8},(_,i) => day(now + (sport === "NCAAF" ? i-1 : i) * 86400000));
   const dateKeys = dates.flatMap(d => {const [y,m,a]=d.split("-");return [d,`${m}/${a}/${y}`,`${Number(m)}/${Number(a)}/${y}`];});
   const [slate, previews, splits] = await Promise.all([
     readTursoDatasetByDateKeys(sport,"daily_slate",dateKeys),
