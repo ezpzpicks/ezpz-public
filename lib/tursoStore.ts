@@ -668,3 +668,64 @@ export async function tursoDatasetCount(sport: TursoSport, dataset: string) {
   logTursoIo({ op: "count", sport, dataset, rowsRead: rows.length, rowsWritten: 0, rowsDeleted: 0 });
   return count;
 }
+
+/** Upsert an active date window without loading, renumbering, or serializing
+ * historical rows. Exact prior market identity and saved update timestamp are
+ * verified inside the transaction, so concurrent changes fail and retry. */
+export async function upsertTursoDatasetByDateKeys(
+  sport: TursoSport, dataset: string, dateKeys: string[], incoming: TursoRow[],
+  keyFor: (row: TursoRow) => string,
+  merge: (previous: TursoRow | undefined, candidate: TursoRow) => TursoRow,
+  headers: string[],
+) {
+  const dates = [...new Set(dateKeys)];
+  if (!incoming.length) return;
+  if (!dates.length || incoming.some(row => !dates.includes(metadata(row).dateKey))) {
+    throw new Error("Date-scoped upsert received a row outside its allowed dates");
+  }
+  const stored = await readIndexedDataset(sport, dataset, dates);
+  const indexed = new Map<string, TursoIndexedRow>();
+  for (const item of stored) {
+    const key = keyFor(item.row);
+    if (key) indexed.set(key, item);
+  }
+  const updates = new Map<string, TursoRow>();
+  for (const row of incoming) {
+    const key = keyFor(row);
+    if (!key) throw new Error("Date-scoped upsert received an unidentified market");
+    updates.set(key, merge(updates.get(key) || indexed.get(key)?.row, row));
+  }
+  const savedAt = new Date().toISOString();
+  const selector = `sport=${sqlText(sport)} AND dataset=${sqlText(dataset)}`;
+  const statements: string[] = [];
+  const additions: TursoRow[] = [];
+  const identity = (row: TursoRow) => {
+    const info = metadata(row);
+    if (!info.dateKey || !info.gameKey || !info.market || !info.selection) {
+      throw new Error("Date-scoped market row lacks exact identity");
+    }
+    return `date_key=${sqlText(info.dateKey)} AND game_key=${sqlText(info.gameKey)} AND market=${sqlText(info.market)} AND selection=${sqlText(info.selection)}`;
+  };
+  // A failed assertion aborts the atomic Hrana sequence rather than reporting
+  // success after silently overwriting a changed or shifted row.
+  const assertChanged = "SELECT CASE WHEN changes()=1 THEN 1 ELSE json_extract('invalid concurrent market row', '$') END";
+  for (const [key, row] of updates) {
+    const prior = indexed.get(key);
+    if (!prior) { additions.push(row); continue; }
+    if (sameRow(prior.row, row)) continue;
+    const info = metadata(row), payload = JSON.stringify(row);
+    statements.push(`UPDATE dataset_rows SET payload_json=${sqlText(payload)},source_hash=${sqlText(hashText(payload))},date_key=${sqlText(info.dateKey)},game_key=${sqlText(info.gameKey)},game=${sqlText(info.game)},market=${sqlText(info.market)},selection=${sqlText(info.selection)},result=${sqlText(info.result)},snapshot_time=${sqlText(info.snapshotTime)},imported_at=${sqlText(savedAt)} WHERE ${selector} AND row_index=${prior.index} AND ${identity(prior.row)} AND coalesce(json_extract(payload_json,'$."Updated At"'),'')=${sqlText(prior.row["Updated At"] || "")} AND coalesce(json_extract(payload_json,'$."Snapshot Status"'),'')=${sqlText(prior.row["Snapshot Status"] || "")}`);
+    statements.push(assertChanged);
+  }
+  for (const row of additions) {
+    // Check the exact incoming side under the same write lock before appending.
+    statements.push(`SELECT CASE WHEN EXISTS(SELECT 1 FROM dataset_rows WHERE ${selector} AND ${identity(row)}) THEN json_extract('duplicate concurrent market row', '$') ELSE 1 END`);
+    statements.push(...insertStatements(sport, dataset, [{index:1,row}], savedAt, true));
+    statements.push(assertChanged);
+  }
+  if (!statements.length) return;
+  statements.push(`INSERT OR REPLACE INTO dataset_manifest (sport,dataset,source_workbook,source_worksheet,headers_json,row_count,imported_at,source_kind) VALUES (${sqlText(sport)},${sqlText(dataset)},'turso-native',${sqlText(dataset)},${sqlText(JSON.stringify(headers))},COALESCE((SELECT row_count+${additions.length} FROM dataset_manifest WHERE ${selector}),(SELECT COUNT(*) FROM dataset_rows WHERE ${selector})),${sqlText(savedAt)},'turso')`);
+  try { await pipeline(statements, true); }
+  finally { invalidateScopedRows(sport, dataset); }
+  logTursoIo({op:"date-scoped-upsert",sport,dataset,dateKeys:dates,rowsRead:stored.length,rowsWritten:updates.size+1,rowsDeleted:0,atomic:true});
+}

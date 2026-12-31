@@ -11,7 +11,7 @@ const coverageApi = require('./load-typescript.cjs')(path.resolve(__dirname, '..
 function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames) {
   let currentTime = Date.parse(now);
   const tables = {};
-  const writes = [];
+  const writes = [], reads = [];
   let feed = [];
   let warnings = [], appendError = null;
   class Clock extends Date {
@@ -20,15 +20,15 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
   }
   const storage = {
     ensureSportWorksheet: async () => {},
-    readSportWorksheet: async (_sport, table) => tables[table] || [],
-    readSportWorksheetByDateKeys: async (_sport, table, dates) => (tables[table] || []).filter(row => dates.includes(row.Date)),
+    readSportWorksheet: async (_sport, table) => { reads.push({table}); return tables[table] || []; },
+    readSportWorksheetByDateKeys: async (_sport, table, dates) => { reads.push({table, dates}); return (tables[table] || []).filter(row => dates.includes(row.Date)); },
     appendSportRows: async (sport, table, _headers, rows) => {
       if (appendError && table === 'odds_snapshot') throw appendError;
       writes.push({ sport, table, rows });
       tables[table] = [...(tables[table] || []), ...rows];
     },
-    upsertSportRows: async (sport, table, _headers, rows, key) => {
-      writes.push({ sport, table, rows });
+    upsertSportRows: async (sport, table, _headers, rows, key, dates) => {
+      writes.push({ sport, table, rows, dates });
       const map = new Map((tables[table] || []).map(row => [key(row), row]));
       for (const row of rows) map.set(key(row), row);
       tables[table] = [...map.values()];
@@ -57,7 +57,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
         : () => ({ ok: true, receivedGames: 1, expectedGames: 1, missingGames: [], incompleteGames: [] }),
     },
   });
-  return { ...exports, tables, writes, setFeed: rows => { feed = rows; }, setWarnings: rows => { warnings = rows; }, failAppend: error => { appendError = error; }, setTime: time => { currentTime = Date.parse(time); } };
+  return { ...exports, tables, writes, reads, setFeed: rows => { feed = rows; }, setWarnings: rows => { warnings = rows; }, failAppend: error => { appendError = error; }, setTime: time => { currentTime = Date.parse(time); } };
 }
 
 function play(kickoff = '2026-09-25T16:00:00-04:00') {
@@ -112,6 +112,8 @@ test('CMU and EMU stay separate through abbreviated schedule names, a favorite c
   ];
   h.setFeed(quotes(1.5));
   await h.syncPostedFootballMarkets('NCAAF');
+  assert.ok(h.reads.filter(r=>r.table==='weekly_market_trends').every(r=>r.dates?.includes('2026-11-04') && !r.dates.includes('2026-09-01')));
+  assert.ok(h.writes.filter(r=>r.table==='weekly_market_trends').every(r=>r.dates?.includes('2026-11-04')));
   assert.equal(h.tables.weekly_market_trends.length, 2, 'Both spread sides must survive the canonical storage key');
   h.setTime('2026-11-05T00:14:00Z');
   h.setFeed(quotes(-3));
