@@ -1,3 +1,4 @@
+import { recoverNbaFixtures, readNbaRevisionMarketSeeds } from "./nbaFixtureRecovery";
 import { basketballRecoveryCandidates } from "./gameRecoveryDiagnostics";
 import { workloadLineupValid } from "./nbaConditionalWorkload";
 import { readPublicNbaGrades, readNbaPublicGradeActivation } from "./nbaPublicGradeStore";
@@ -31,11 +32,17 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   });
   if (!response.ok) throw new Error(`ESPN NBA schedule request failed: ${response.status}`);
   const payload = await response.json();
-  const {games,rejected:scheduleIssues} = normalizeNbaSlateIsolated(payload, date, Date.now());
+  let {games,rejected:scheduleIssues} = normalizeNbaSlateIsolated(payload, date, Date.now());
   if(!games.length&&scheduleIssues.length) throw Object.assign(new Error(`NBA schedule has no verified events: ${JSON.stringify(scheduleIssues)}`),
     {recoveryCandidates:basketballRecoveryCandidates([],[],[],[],scheduleIssues.map(e=>e.gameId),date,Date.now())});
   if(scheduleIssues.length) console.warn("NBA isolated malformed schedule events",scheduleIssues);
-  const schedule = nbaScheduleRows(games, now);
+  let schedule = nbaScheduleRows(games, now);
+  if (persist) {
+    const recovered=await recoverNbaFixtures(schedule,Date.now());
+    schedule=recovered.schedule;
+    games=games.filter(g=>!recovered.rejected.has(g.gameId));
+    scheduleIssues=[...scheduleIssues,...[...recovered.rejected].map(gameId=>({gameId,reason:"Unverified revised fixture"}))];
+  }
   // Persist the verified schedule even while lines are unpublished. Otherwise
   // a cold/new-date collector cannot know when to enter the final countdown.
   if (persist) {
@@ -49,15 +56,24 @@ export async function collectNbaMarket({ persist = true, now = Date.now(), refre
   if (upcoming.length && !bound.rows.length) throw Object.assign(new Error(`NBA ScoresAndOdds returned no complete matching spread/total pairs: ${bound.missing.join(", ")}`),
     {recoveryCandidates:basketballRecoveryCandidates(games,bound.missing,bound.errors,[],[],date,capturedAt)});
   const previous = await readTursoDatasetByDateKeys("NBA", "weekly_market_trends", [date]);
+  const seedNeeded=schedule.filter(g=>g["Fixture Revision"]&&!previous.some(r=>r["Game Key"]===g["Game Key"]));
+  let seeds:typeof previous=[];
+  if(seedNeeded.length)try{seeds=await readNbaRevisionMarketSeeds(seedNeeded);}
+  catch(error){
+    const blocked=new Set(seedNeeded.map(g=>g["Game Key"]));
+    bound.rows=bound.rows.filter(r=>!blocked.has(r["Game Key"]));
+    bound.errors.push(...seedNeeded.map(g=>`Fixture ${g["Game ID"]}: revised market tape unavailable`));
+  }
+  const seedKeys=new Set(seeds.map(r=>r["Game Key"])),prior=[...previous,...seeds];
   let earlyEligible = new Set<string>();
   const earlyCandidates = new Set(games.filter(g=>nbaEarlyWindow(Date.parse(g.tipoff),capturedAt)).map(g=>g.gameId));
   if (persist && earlyCandidates.size) {
     try {
-      const tentative = advanceNbaMarkets(bound.rows,previous,capturedAt,earlyCandidates);
+      const tentative = advanceNbaMarkets(bound.rows,prior,capturedAt,earlyCandidates,seedKeys);
       earlyEligible = await readyEarlyNbaReceipts(date,schedule,tentative.finals,capturedAt);
     } catch (error) { console.warn("[NBA] Early receipt preflight deferred; normal lock window retained",error); }
   }
-  const advanced = advanceNbaMarkets(bound.rows, previous, capturedAt, earlyEligible);
+  const advanced = advanceNbaMarkets(bound.rows, prior, capturedAt, earlyEligible,seedKeys);
   if(advanced.errors.length) console.warn("NBA isolated malformed market histories",advanced.errors);
   let analysis, marketTracking, publicGrades;
   if (persist) {
