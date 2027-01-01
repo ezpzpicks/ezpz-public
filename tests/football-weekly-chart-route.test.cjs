@@ -47,3 +47,13 @@ test('NFL and CFB weekly chart requests read only the selected week and preserve
     assert.equal(h.calls[0].hydrateHistory, sport === 'NFL' ? 'missing' : false);
   }
 });
+
+test('repaired January slate defaults to the continuing football week without hiding archived week labels', () => {
+  const games=[{Date:'2027-01-01',Week:'Week 0'},{Date:'2027-01-01',Week:'Week 18'},
+    {Date:'2027-01-03',Week:'Week 19'}];
+  assert.equal(weeks.selectFootballPublicWeek(games,'2027-01-01').selectedWeek,'Week 18');
+  assert.equal(weeks.selectFootballPublicWeek(games,'2027-01-01','Week 0').selectedWeek,'Week 0');
+  assert.equal(weeks.selectFootballPublicWeek([{Date:'2027-01-03',Week:'Preseason'},
+    {Date:'2027-01-03',Week:'Week 17'}],'2027-01-02').selectedWeek,'Week 17');
+  assert.equal(weeks.selectFootballPublicWeek([{Date:'2027-08-28',Week:'Week 0'}],'2027-08-28').selectedWeek,'Week 0');
+});

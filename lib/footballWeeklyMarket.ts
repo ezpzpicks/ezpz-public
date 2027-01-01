@@ -583,10 +583,84 @@ function validFootballMarketSplit(split: Split, sport: FootballSport, rows: Shee
 function storedFootballWeek(sport: FootballSport, split: Pick<Split, "date" | "awayTeam" | "homeTeam">, rows: SheetRow[]) {
   const matched = canonicalGameRow(split, sport, rows);
   const rawWeek = String(matched?.Week || "").trim();
-  if (sport === "NCAAF" && /^\d+$/.test(rawWeek)) return `Week ${Number(rawWeek)}`;
-  if (sport === "NFL" && /^\d+$/.test(rawWeek)) return `Week ${Number(rawWeek)}`;
-  return footballWeekLabel(sport, split.date);
+  const calendarWeek = footballWeekLabel(sport, split.date);
+  // ESPN resets the week counter in postseason (e.g. bowl Week 1). Our
+  // football market history uses continuous fall-season week labels instead.
+  if (sport === "NCAAF" && (isFootballNewYearDate(split.date) || matched?.["Season Type"] === "3")) return calendarWeek;
+  if (sport === "NFL" && (matched?.["Season Type"] === "3" || (isFootballNewYearDate(split.date) && calendarWeek === "Postseason"))) return "Postseason";
+  if (/^\d+$/.test(rawWeek) && (sport !== "NFL" || !isFootballNewYearDate(split.date) || Number(rawWeek) >= 16)) return `Week ${Number(rawWeek)}`;
+  return calendarWeek;
 }
+
+function isFootballNewYearDate(date: string) {
+  return /^\d{4}-0[12]-\d{2}$/.test(date);
+}
+
+function staleFootballRolloverWeek(sport: FootballSport, date: string, label: string) {
+  if (!isFootballNewYearDate(date)) return false;
+  const text = String(label || "").trim();
+  if (sport === "NFL" && /^Preseason$/i.test(text)) return true;
+  const week = text.match(/^Week\s+(\d+)$/i);
+  return Boolean(week && Number(week[1]) < 16);
+}
+
+// Only repair the known rollover metadata on a canonically matched unstarted
+// fixture. Never infer or alter a market quote, clock, receipt or grade. Saved
+// final receipts remain immutable; a read-only correction is safe pregame.
+function correctUpcomingFootballWeek(
+  sport: FootballSport,
+  split: Pick<Split, "date" | "awayTeam" | "homeTeam" | "eventTime" | "sourceKickoff">,
+  stored: string,
+  rows: SheetRow[],
+) {
+  if (split.date < todayET() || !staleFootballRolloverWeek(sport, split.date, stored)) return stored;
+  const matched = canonicalGameRow(split, sport, rows);
+  if (!matched || !(matched["Game ID"] || matched["Verified Event ID"])) return stored;
+  if (sport === "NCAAF" && (!collegeCanonicalTeamMatch(matched["Away Team"], split.awayTeam)
+      || !collegeCanonicalTeamMatch(matched["Home Team"], split.homeTeam))) return stored;
+  if (matched.Completed === "TRUE" || matched["Verified Pregame"] === "FALSE"
+      || (matched.Status && matched.Status !== "STATUS_SCHEDULED")) return stored;
+  if (matched["Verified Pregame"] !== "TRUE" && matched.Status !== "STATUS_SCHEDULED"
+      && matched.Completed !== "FALSE") return stored;
+  // Explicit conflicting season metadata must not be inferred away.
+  const season = String(matched.Season || "").trim();
+  if (season && season !== String(Number(split.date.slice(0, 4)) - 1)) return stored;
+  const clock = ncaafKickoffEpoch(split.date, rowEventTime(matched), matched["Source Game Time"]);
+  const observed = ncaafKickoffEpoch(split.date, split.eventTime, split.sourceKickoff);
+  if (!Number.isFinite(clock) || clock !== observed || clock <= Date.now()) return stored;
+  // The ordinary clock normalizer can rebind a stale timestamp to an ET
+  // game date; the rollover repair must not accept a conflicting witness.
+  if ((matched["Source Game Time"] && Date.parse(matched["Source Game Time"]) !== clock)
+      || (split.sourceKickoff && Date.parse(split.sourceKickoff) !== clock)) return stored;
+  if (matched["Time Valid"] === "FALSE") return stored;
+  // A current verified league kickoff supersedes archived copies. Without
+  // that authority, do not relabel an ambiguous fixture or conflicting clock.
+  if (!matched["Verified Event ID"]) {
+    const conflicting = rows.some(row => {
+      if (row === matched || canonicalScheduleDate(row) !== split.date || !row["Game ID"]) return false;
+      const exact = sport === "NFL"
+        ? nflMarketTeamCode(row["Away Team"]) === nflMarketTeamCode(split.awayTeam)
+          && nflMarketTeamCode(row["Home Team"]) === nflMarketTeamCode(split.homeTeam)
+        : collegeCanonicalTeamMatch(row["Away Team"], split.awayTeam)
+          && collegeCanonicalTeamMatch(row["Home Team"], split.homeTeam);
+      if (!exact) return false;
+      const other = ncaafKickoffEpoch(split.date, rowEventTime(row), row["Source Game Time"]);
+      return (Number.isFinite(other) && other !== clock) || row.Completed === "TRUE"
+        || row["Verified Pregame"] === "FALSE" || (row.Status && row.Status !== "STATUS_SCHEDULED");
+    });
+    if (conflicting) return stored;
+  }
+  return storedFootballWeek(sport, split, rows);
+}
+
+function correctUpcomingFootballPostedGame(sport: FootballSport, row: SheetRow, canonicalRows: SheetRow[]) {
+  const week = correctUpcomingFootballWeek(sport, {
+    date: canonicalScheduleDate(row), awayTeam: row["Away Team"], homeTeam: row["Home Team"],
+    eventTime: rowEventTime(row), sourceKickoff: row["Source Game Time"],
+  }, String(row.Week || ""), canonicalRows);
+  return week !== row.Week ? { ...row, Week: week } : row;
+}
+
 
 type LoadedPostedSplits = {
   splits: Split[];
@@ -1190,7 +1264,9 @@ function firstSaturdayOfSeptember(year: number) {
 export function footballWeekLabel(sport: FootballSport, date: string) {
   const stamp = Date.parse(`${date}T12:00:00Z`);
   if (!Number.isFinite(stamp)) return "Upcoming";
-  const year = new Date(stamp).getUTCFullYear();
+  // January and February games belong to the previous autumn's season.
+  // The calendar year is not the football season year.
+  const year = new Date(stamp).getUTCFullYear() - (isFootballNewYearDate(date) ? 1 : 0);
   if (sport === "NFL") {
     const laborDay = firstMondayOfSeptember(year);
     const weekOneStart = laborDay.getTime() + 86_400_000; // Tuesday market-cycle start.
@@ -1797,6 +1873,9 @@ async function loadNcaafLiveKickoffAuthorityRows(stored: SheetRow[] = []): Promi
         Date: eventDate,
         "Game Time": rawKickoff,
         "Kickoff Source": "ESPN",
+        ...(Number.isInteger(event.season?.year) ? { Season: String(event.season.year) } : {}),
+        ...(Number.isInteger(event.season?.type) ? { "Season Type": String(event.season.type) } : {}),
+        ...(Number.isInteger(event.week?.number) ? { Week: String(event.week.number) } : {}),
         ...((competition.timeValid ?? event.timeValid) === true && event.id && String(event.id) === String(competition.id)
           ? { "Verified Event ID": String(event.id) } : {}),
         "Verified Pregame": (competition.status ?? event.status)?.type?.name === "STATUS_SCHEDULED"
@@ -2786,7 +2865,9 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     const existing = gameMap.get(key);
     postedRows.push({
       Date: split.date,
-      Week: storedFootballWeek(sport, split, canonicalRows),
+      Week: existing?.Week && staleFootballRolloverWeek(sport, split.date, String(existing.Week))
+        ? correctUpcomingFootballWeek(sport, split, String(existing.Week), canonicalRows)
+        : storedFootballWeek(sport, split, canonicalRows),
       "Game Key": key,
       "Game Time": split.eventTime,
       Game: split.game,
@@ -3005,6 +3086,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
         ? {
             ...saved,
             date: split.date,
+            week: saved.snapshotStatus === "FINAL_PREGAME" ? saved.week : correctUpcomingFootballWeek(sport, split, saved.week, canonicalRows),
             gameKey: gameKey(split),
             gameTime: split.eventTime,
             sourceKickoff: split.sourceKickoff,
@@ -3036,7 +3118,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     if(saved&&revisedClock)saved={...saved,snapshotStatus:"LIVE",frozenAt:undefined};
     const sideKey = splitTrendKey(split);
     const sideHistory = nflHistoryBySide.get(sideKey) || [];
-    const base = saved ? { ...saved, gameTime } : {
+    const base = saved ? { ...saved, gameTime, week: correctUpcomingFootballWeek(sport, { ...split, eventTime: gameTime }, saved.week, canonicalRows) } : {
       ...buildPlay({ ...split, eventTime: gameTime }, existing, history, sideHistory),
       week: footballWeekLabel(sport, split.date),
     };
@@ -3063,7 +3145,10 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
           kickoffAuthorityRows,
           [...effectiveAllGameTrends, ...sourceFilteredExistingGames, ...marketHistoryRows],
         );
-        const authoritative = { ...saved, gameTime: authoritativeGameTime };
+        const authoritative = { ...saved, gameTime: authoritativeGameTime,
+          week: saved.snapshotStatus === "FINAL_PREGAME" ? saved.week : correctUpcomingFootballWeek(sport, {
+            ...saved, eventTime: authoritativeGameTime,
+          }, saved.week, canonicalRows) };
         const sideHistory = normalizeNcaafHistoryForPlay(
           authoritative,
           persistedNcaafMarketHistoryRowsForPlay(saved),
@@ -3500,7 +3585,8 @@ export async function readWeeklyFootballMarket(
         }
         trendPlays.push({
           ...play,
-          week: String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)),
+          week: correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
+          String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
           movementHistory: Array.isArray(play.movementHistory) ? play.movementHistory : [],
         });
         continue;
@@ -3537,7 +3623,8 @@ export async function readWeeklyFootballMarket(
       const correctedMove = movement(storedSplit, row, sideHistory);
       trendPlays.push({
         ...play,
-        week: String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)),
+        week: correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
+          String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
         openingBetsPct: correctedMove.openingBetsPct,
         openingMoneyPct: correctedMove.openingMoneyPct,
         publicMovementPct: correctedMove.publicMovementPct,
@@ -3788,7 +3875,7 @@ export async function readWeeklyFootballMarket(
       date: canonicalScheduleDate(row), awayTeam: String(row["Away Team"] || ""), homeTeam: String(row["Home Team"] || ""),
     };
     return !!probe.date && !!canonicalGameRow(probe, sport, canonicalRows);
-  });
+  }).map(row => correctUpcomingFootballPostedGame(sport, row, canonicalRows));
   return { ok: true, sport, games: validGames, trendPlays: displayTrendPlays, splits, updatedAt: nowET() };
 }
 
@@ -4047,7 +4134,9 @@ export async function syncExternalFootballMarkets(
     const existing = gameMap.get(key);
     postedRows.push({
       Date: split.date,
-      Week: storedFootballWeek(sport, split, canonicalRows),
+      Week: existing?.Week && staleFootballRolloverWeek(sport, split.date, String(existing.Week))
+        ? correctUpcomingFootballWeek(sport, split, String(existing.Week), canonicalRows)
+        : storedFootballWeek(sport, split, canonicalRows),
       "Game Key": key,
       "Game Time": split.eventTime,
       Game: split.game,
@@ -4291,7 +4380,8 @@ export async function readExternalFootballMarket(
       if (!validFootballMarketSplit(storedSplit, sport, canonicalRows)) continue;
       trendPlays.push({
         ...play,
-        week: String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)),
+        week: correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
+          String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
         odds: String(play.odds || "").trim() || "-110",
       });
     } catch { }
@@ -4320,7 +4410,7 @@ export async function readExternalFootballMarket(
       homeTeam: String(row["Home Team"] || ""),
     };
     return !!probe.date && !!canonicalGameRow(probe, sport, canonicalRows);
-  });
+  }).map(row => correctUpcomingFootballPostedGame(sport, row, canonicalRows));
 
   return {
     ok: true,

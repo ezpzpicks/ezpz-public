@@ -38,7 +38,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames,
     },
   };
   const source = fs.readFileSync(path.join(__dirname, '../lib/footballWeeklyMarket.ts'), 'utf8') + `
-    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity, loadNcaafLiveKickoffAuthorityRows, ncaafSupersededDate };
+    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity, loadNcaafLiveKickoffAuthorityRows, ncaafSupersededDate, storedFootballWeek, correctUpcomingFootballWeek };
     ${useSource ? '' : 'loadPostedSplits = async () => ({ splits: testFeed(), errors: testWarnings() } as any);'}
   `;
   const code = ts.transpileModule(source, { compilerOptions: {
@@ -811,4 +811,95 @@ test('an exact adjacent-day college flex isolates the old date and admits only t
   const conflict=harness('2026-12-31T17:00:00Z',true,[],{rows:[newEvent,{...newEvent,'Source Game Time':'2027-01-01T20:00:00Z'}],summary:witness});
   const conflictRows=await conflict.timing.loadNcaafLiveKickoffAuthorityRows([old]);
   assert.equal(conflictRows.length,1);assert.equal(conflictRows[0]['Unresolved Adjacent Date Event'],id);
+});
+
+test('football week labels keep the same fall-season anchor across January 1', () => {
+  const h = harness('2027-01-01T17:10:00Z');
+  for (const [sport,date,expected] of [
+    ['NCAAF','2026-12-31','Week 18'], ['NCAAF','2027-01-01','Week 18'],
+    ['NCAAF','2027-01-03','Week 19'], ['NCAAF','2027-01-10','Week 20'],
+    ['NFL','2026-12-31','Week 17'], ['NFL','2027-01-01','Week 17'],
+    ['NFL','2027-01-03','Week 17'], ['NFL','2027-01-10','Week 18'],
+    ['NFL','2027-01-17','Postseason'], ['NFL','2027-02-14','Postseason'],
+    ['NFL','2027-08-28','Preseason'], ['NCAAF','2027-08-28','Week 0'],
+    ['NCAAF','2027-09-04','Week 1'],
+  ]) assert.equal(h.footballWeekLabel(sport,date),expected,`${sport} ${date}`);
+});
+
+test('correct only verified unstarted rollover metadata, including ESPN postseason Week 1', () => {
+  const h = harness('2027-01-01T17:10:00Z');
+  const split = {date:'2027-01-01',awayTeam:'BYU',homeTeam:'Georgia',eventTime:'2027-01-01T21:00:00Z'};
+  const row = {Date:split.date,'Game ID':'401874342','Away Team':'BYU','Home Team':'Georgia',
+    'Game Time':split.eventTime,'Source Game Time':split.eventTime,'Time Valid':'TRUE',
+    Season:'2026','Season Type':'3',Week:'1',Completed:'FALSE',Status:'STATUS_SCHEDULED'};
+  assert.equal(h.timing.storedFootballWeek('NCAAF',split,[row]),'Week 18');
+  assert.equal(h.timing.correctUpcomingFootballWeek('NCAAF',split,'Week 0',[row]),'Week 18');
+  assert.equal(h.timing.correctUpcomingFootballWeek('NCAAF',split,'Week 1',[row]),'Week 18');
+  for (const bad of [ {...row,Status:'STATUS_IN_PROGRESS'}, {...row,Completed:'TRUE'},
+    {...row,Season:'2027'}, {...row,'Time Valid':'FALSE'}, {...row,'Game ID':''},
+    {...row,'Away Team':'Boise State'}, {...row,'Source Game Time':'2027-01-01T20:00:00Z'} ]) {
+    assert.equal(h.timing.correctUpcomingFootballWeek('NCAAF',split,'Week 0',[bad]),'Week 0');
+  }
+  const conflicting = {...row,'Game Time':'2027-01-01T22:00:00Z','Source Game Time':'2027-01-01T22:00:00Z'};
+  assert.equal(h.timing.correctUpcomingFootballWeek('NCAAF',split,'Week 0',[row,conflicting]),'Week 0');
+  const nfl = {date:'2027-01-03',awayTeam:'LAR',homeTeam:'TB',eventTime:'2027-01-03T18:00:00Z'};
+  const nflRow = {Date:nfl.date,'Game ID':'401873159','Away Team':'Los Angeles Rams','Home Team':'Tampa Bay Buccaneers',
+    'Game Time':nfl.eventTime,'Source Game Time':nfl.eventTime,Season:'2026','Season Type':'2',Week:'17',
+    Completed:'FALSE',Status:'STATUS_SCHEDULED','Time Valid':'TRUE'};
+  assert.equal(h.timing.correctUpcomingFootballWeek('NFL',nfl,'Preseason',[nflRow]),'Week 17');
+  assert.equal(h.timing.correctUpcomingFootballWeek('NFL',nfl,'Week 17',[nflRow]),'Week 17');
+  h.setTime('2027-01-01T21:00:00Z');
+  assert.equal(h.timing.correctUpcomingFootballWeek('NCAAF',split,'Week 0',[row]),'Week 0','no poststart repair');
+});
+
+test('actual Jan 1 bowl identities: read and collector correct both future games, leave completed/in-progress frozen evidence unchanged', async () => {
+  const h = harness('2027-01-01T17:10:00Z');
+  const date = '2027-01-01';
+  const fixtures=[
+    ['401874320','Iowa','Notre Dame','2027-01-01T17:00:00Z',true],
+    ['401874342','BYU','Georgia','2027-01-01T21:00:00Z',false],
+    ['401874321','Texas','Wake Forest','2027-01-02T01:00:00Z',false],
+  ];
+  h.tables.schedule=fixtures.map(([id,away,home,kickoff,started])=>({Date:date,'Game ID':id,
+    'Away Team':away,'Home Team':home,'Game Time':kickoff,'Source Game Time':kickoff,
+    Season:'2026','Season Type':'3',Week:'1','Time Valid':'TRUE',Completed:'FALSE',
+    Status:started?'STATUS_IN_PROGRESS':'STATUS_SCHEDULED'}));
+  let plays=[], feed=[];
+  h.tables.posted_games=fixtures.map(([id,away,home,kickoff])=>({Date:date,Week:'Week 0',
+    'Game Key':`${date}|${away.toLowerCase()}|${home.toLowerCase()}`, 'Game Time':kickoff,
+    Game:`${away} @ ${home}`,'Away Team':away,'Home Team':home,Source:'ScoresAndOdds'}));
+  for(const [id,away,home,kickoff,started] of fixtures){
+    for(const [market,selection,selectionTeam,side,sideGroup,line,betsPct,moneyPct] of [
+      ['Spread',away,away,'','Underdog',10.5,54,46],['Spread',home,home,'','Favorite',-10.5,46,54],
+      ['Total','Over','','Over','Over',44.5,73,74],['Total','Under','','Under','Under',44.5,27,26],
+    ]){
+      const updatedAt=started?'2027-01-01T16:33:51Z':'2027-01-01T16:03:51Z';
+      const quote={date,week:'Week 0', game:`${away} @ ${home}`,gameKey:`${date}|${away.toLowerCase()}|${home.toLowerCase()}`,
+        gameTime:kickoff,sourceKickoff:kickoff,awayTeam:away,homeTeam:home,market,selection,selectionTeam,side,sideGroup,
+        line,betsPct,moneyPct,odds:'-110',gapPct:moneyPct-betsPct,signals:[],score:50,tier:'Pass',
+        updatedAt,snapshotStatus:started?'FINAL_PREGAME':'LIVE',...(started?{frozenAt:updatedAt}:{}),
+        movementHistory:[{snapshotTime:updatedAt,line,odds:'-110',betsPct,moneyPct}]};
+      plays.push(quote);
+      if(!started)feed.push({...quote,eventTime:kickoff,warningKey:'BALANCED_PUBLIC_SHARP_SPLIT',
+        warning:'Balanced Bets / Handle',warningTone:'neutral',warningNegative:false});
+    }
+  }
+  h.tables.weekly_market_trends=plays.map(h.timing.weeklyRow);
+  const immutable=h.tables.weekly_market_trends.filter(r=>r['Away Team']==='Iowa').map(r=>r['Details JSON']);
+  const read=await h.readWeeklyFootballMarket('NCAAF',{dateKeys:[date],hydrateHistory:false});
+  assert.equal(read.trendPlays.length,12);
+  for(const p of read.trendPlays) assert.equal(p.week,p.awayTeam==='Iowa'?'Week 0':'Week 18',p.game);
+  assert.equal(read.games.filter(r=>r.Week==='Week 18').length,2);
+  assert.equal(h.writes.length,0,'read-only normalization must not write odds or final locks');
+  h.setFeed(feed);
+  await h.syncPostedFootballMarkets('NCAAF');
+  const stored=h.tables.weekly_market_trends;
+  assert.equal(stored.length,12);
+  assert.deepEqual(stored.filter(r=>r['Away Team']==='Iowa').map(r=>r['Details JSON']),immutable);
+  assert.equal(h.tables.posted_games.find(r=>r['Away Team']==='Iowa').Week,'Week 0');
+  for(const r of stored.filter(r=>r['Away Team']!=='Iowa')){
+    assert.equal(r.Week,'Week 18');const q=JSON.parse(r['Details JSON']);
+    assert.equal(q.week,'Week 18');assert.equal(q.snapshotStatus,'LIVE');assert.equal(q.frozenAt,undefined);
+  }
+  for(const r of h.tables.posted_games.filter(r=>r['Away Team']!=='Iowa')) assert.equal(r.Week,'Week 18');
 });
