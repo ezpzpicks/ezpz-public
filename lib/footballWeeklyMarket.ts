@@ -603,6 +603,8 @@ type LoadedPostedSplits = {
   missingPages: number[];
   coverage: ScoresAndOddsMarketCoverage;
   reconciledCanonicalRows?: SheetRow[];
+  supersededFixtureKeys?: Set<string>;
+  blockedFixtureKeys?: Set<string>;
   recoveryCandidates?: RecoveryCandidate[];
 };
 
@@ -755,9 +757,12 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     const date = canonicalScheduleDate(row);
     const recentPast = date < todayET() && Date.parse(date+"T12:00:00Z")>=Date.parse(todayET()+"T12:00:00Z")-6*86_400_000;
     if (!isWithinFootballTrackingWindow(date) && !recentPast) return "";
-    const week = footballWeekLabel("NFL", date);
+    const stamp=Date.parse(date+"T12:00:00Z"), calendar=new Date(stamp);
+    const season=calendar.getUTCFullYear()-(calendar.getUTCMonth()<7?1:0);
+    const offset=Math.floor((stamp-firstMondayOfSeptember(season).getTime()-86_400_000)/(7*86_400_000));
+    const week=offset>=0&&offset<=17?`Week ${offset+1}`:"";
     const away = nflMarketTeamCode(row["Away Team"]), home = nflMarketTeamCode(row["Home Team"]);
-    return /^Week \d+$/.test(week) && away && home && away !== home ? `${date.slice(0, 4)}|${week}|${away}|${home}` : "";
+    return week && away && home && away !== home ? `${season}|${week}|${away}|${home}` : "";
   };
   for (const row of [...canonicalRows, ...existingGames]) {
     const key = keyFor(row);
@@ -770,19 +775,62 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
   // handling for adjacent dates. A failed optional read cannot erase peers.
   const today=todayET(), todayFixtures=[...grouped].filter(([,rows])=>rows.some(r=>canonicalScheduleDate(r)===today));
   const dates = [...new Set([...conflicts.flatMap(([, rows]) => rows.map(canonicalScheduleDate)),...todayFixtures.length?[today]:[]])];
-  if (!dates.length) return {canonicalRows,existingGames,warnings:[] as string[],blockedFixtureKeys:new Set<string>()};
+  if (!dates.length) return {canonicalRows,existingGames,warnings:[] as string[],blockedFixtureKeys:new Set<string>(),supersededFixtureKeys:new Set<string>()};
   // One bounded official read per implicated date; identical authoritative
   // events returned on adjacent queries can corroborate each other.
   const lookups = await Promise.allSettled(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true, true)));
   const live = lookups.flatMap(result => result.status === "fulfilled" ? result.value : []);
   const failedDates = new Set(dates.filter((_, index) => lookups[index].status === "rejected"));
+  // A known today's fixture can move to a date absent from every stored row.
+  // Consult adjacent dates only for missing known current fixtures; never
+  // bind a date-less consensus quote to an uncorroborated replacement.
+  const missingToday=todayFixtures.filter(([key])=>!live.some(r=>keyFor(r)===key));
+  if(missingToday.length&&!failedDates.has(today)){
+    const adjacent=[-1,1].map(delta=>new Date(Date.parse(today+"T12:00:00Z")+delta*86_400_000).toISOString().slice(0,10))
+      .filter(day=>!dates.includes(day));
+    const results=await Promise.allSettled(adjacent.map(day=>loadFootballWeekSchedule("NFL",day,day,true,true)));
+    for(const result of results)if(result.status==="fulfilled")live.push(...result.value);
+  }
+  const adjacentVerified = new Set<string>();
+  const adjacentClaims = new Set<string>();
+  const candidates = missingToday.flatMap(([key,rows])=>{
+    const matches=live.filter(r=>keyFor(r)===key&&Math.abs(Date.parse(canonicalScheduleDate(r)+"T12:00:00Z")-Date.parse(today+"T12:00:00Z"))===86_400_000);
+    if(!matches.length)return [];
+    adjacentClaims.add(key);
+    const unique=new Set(matches.map(r=>r["Game ID"]+"|"+r["Source Game Time"]));
+    const match=matches[0];
+    if(unique.size!==1||match["Time Valid"]!=="TRUE"||match.Status!=="STATUS_SCHEDULED"||match.Completed!=="FALSE"||
+      Date.parse(match["Source Game Time"])<=Date.now()||!/^\d+$/.test(match["Game ID"]||"")||
+      rows.some(r=>r.Completed==="TRUE"||[r["Actual Away"],r["Actual Home"],r["Away Score"],r["Home Score"]].some(v=>v!=null&&String(v).trim()!=="")))return [];
+    return [{key,match}];
+  }).slice(0,8);
+  if(typeof fetch==="function"){
+    const checks=await Promise.allSettled(candidates.map(async({key,match})=>{
+      const id=match["Game ID"],[season,,away,home]=key.split("|");
+      const url=new URL("https://site.api.espn.com/apis/site/v2/sports/football/nfl/summary");
+      url.searchParams.set("event",id);
+      const response=await fetch(url,{cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(3000)});
+      if(!response.ok)return "";
+      const header=(await response.json() as any)?.header, comps=header?.competitions, event=comps?.[0], status=event?.status?.type;
+      if(String(header?.id)!==id||String(header?.season?.year)!==season||!Array.isArray(comps)||comps.length!==1||
+        String(event?.id)!==id||Date.parse(event.date)!==Date.parse(match["Source Game Time"])||
+        status?.state!=="pre"||status?.name!=="STATUS_SCHEDULED"||status?.completed!==false)return "";
+      const teams=event.competitors;
+      if(!Array.isArray(teams)||teams.length!==2||teams.filter((r:any)=>r.homeAway==="away").length!==1||
+        teams.filter((r:any)=>r.homeAway==="home").length!==1||
+        teams.some((r:any)=>!r.team?.id||String(r.id)!==String(r.team.id)||Number(r.score||0)!==0))return "";
+      const teamCode=(side:string)=>nflMarketTeamCode(teams.find((r:any)=>r.homeAway===side)?.team?.abbreviation);
+      return teamCode("away")===away&&teamCode("home")===home?key:"";
+    }));
+    for(const checked of checks)if(checked.status==="fulfilled"&&checked.value)adjacentVerified.add(checked.value);
+  }
   const repaired = new Map<string, SheetRow>();
   const warnings: string[] = [];
   const conflictingKeys=new Set(conflicts.map(([key])=>key));
   for(const [key,rows] of todayFixtures){
     if(conflictingKeys.has(key))continue;
     const official=live.filter(r=>keyFor(r)===key);
-    if(official.some(r=>r["Time Valid"]==="TRUE"&&Number.isFinite(Date.parse(r["Source Game Time"]))&&
+    if(adjacentClaims.has(key)||official.some(r=>r["Time Valid"]==="TRUE"&&Number.isFinite(Date.parse(r["Source Game Time"]))&&
        !clocks(rows).has(new Date(Date.parse(r["Source Game Time"])).toISOString()))){
       conflicts.push([key,rows]);conflictingKeys.add(key);
     }
@@ -799,8 +847,9 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     const started = kickoff <= Date.now() && (
       /^(STATUS_IN_PROGRESS|STATUS_HALFTIME|STATUS_END_PERIOD)$/.test(official.Status) && official.Completed === "FALSE"
       || /^(STATUS_FINAL|STATUS_FINAL_OVERTIME)$/.test(official.Status) && official.Completed === "TRUE");
+    const newDate=!rows.some(row=>canonicalScheduleDate(row)===date);
     if (!official["Game ID"] || official["Time Valid"] !== "TRUE" || !Number.isFinite(kickoff) ||
-        !(pregame || started) || !rows.some(row => canonicalScheduleDate(row) === date)) continue;
+        !(pregame || started) || (newDate&&(!pregame||!adjacentVerified.has(key)))) continue;
     const [season, week, away, home] = key.split("|");
     const nativeId = `${season}_${week.replace("Week ", "")}_${away}_${home}`;
     const isExactId = (row: SheetRow) => row["Game ID"] === official["Game ID"] || row["Game ID"] === nativeId;
@@ -808,7 +857,8 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
     // are never silently collapsed based on nicknames alone.
     if (!rows.some(isExactId) || rows.some(row => row["Game ID"] && !isExactId(row))) continue;
     const preferred = rows.find(row => canonicalScheduleDate(row) === date && isExactId(row))
-      || rows.find(row => canonicalScheduleDate(row) === date)!;
+      || rows.find(row => canonicalScheduleDate(row) === date)
+      || rows.find(isExactId)!;
     const awayTeam = preferred["Away Team"], homeTeam = preferred["Home Team"];
     // Use the existing exact team representation (and stable native game key)
     // but only current authoritative identity/clock, not historical forecasts.
@@ -825,9 +875,12 @@ async function reconcileNflCollectorSchedule(canonicalRows: SheetRow[], existing
   }
   const blockedFixtureKeys = new Set(conflicts.filter(([key]) => !repaired.has(key))
     .flatMap(([, rows]) => rows.map(row => coverageGameKey("NFL", canonicalScheduleDate(row), row["Away Team"], row["Home Team"]))));
-  if (!repaired.size) return { canonicalRows, existingGames, warnings, blockedFixtureKeys };
+  const supersededFixtureKeys=new Set([...repaired].flatMap(([key,current])=>(grouped.get(key)||[])
+    .filter(r=>canonicalScheduleDate(r)!==canonicalScheduleDate(current))
+    .map(r=>coverageGameKey("NFL",canonicalScheduleDate(r),r["Away Team"],r["Home Team"]))).filter(Boolean));
+  if (!repaired.size) return { canonicalRows, existingGames, warnings, blockedFixtureKeys, supersededFixtureKeys };
   const keep = (row: SheetRow) => !repaired.has(keyFor(row));
-  return { canonicalRows: [...repaired.values(), ...canonicalRows.filter(keep)], existingGames: existingGames.filter(keep), warnings, blockedFixtureKeys };
+  return { canonicalRows: [...repaired.values(), ...canonicalRows.filter(keep)], existingGames: existingGames.filter(keep), warnings, blockedFixtureKeys, supersededFixtureKeys };
 }
 
 async function loadPostedSplits(
@@ -839,12 +892,13 @@ async function loadPostedSplits(
   const sourceSport = sport === "NCAAF" ? "NCAAF" : "NFL";
   const loaded = await loadScoresAndOddsConsensus(sourceSport);
   const errors: string[] = [];
-  let blockedFixtureKeys = new Set<string>();
+  let blockedFixtureKeys = new Set<string>(),supersededFixtureKeys=new Set<string>();
   if (sport === "NFL") {
     const reconciliation = await reconcileNflCollectorSchedule(canonicalRows, existingGames);
     canonicalRows = reconciliation.canonicalRows;
     existingGames = reconciliation.existingGames;
     blockedFixtureKeys = reconciliation.blockedFixtureKeys;
+    supersededFixtureKeys=reconciliation.supersededFixtureKeys;
     errors.push(...reconciliation.warnings);
   }
   const expectedRows = [...existingGames, ...canonicalRows];
@@ -868,6 +922,7 @@ async function loadPostedSplits(
   const sourceMatchRows = sport === "NCAAF" ? kickoffAuthorityRows : canonicalRows;
   for (const source of loaded.splits) {
     if (source.market !== "Spread" && source.market !== "Total") continue;
+    if (sport === "NCAAF" && ncaafSupersededDate(source,kickoffAuthorityRows)) continue;
     const candidates = sourceMatchRows
       .filter((row) =>
         matchesSourceTeams(row, source.awayTeam, source.homeTeam) &&
@@ -1078,7 +1133,7 @@ async function loadPostedSplits(
     pagesWithRows: splits.length ? [1] : [],
     missingPages: [],
     coverage, recoveryCandidates,
-    ...(sport === "NFL" ? { reconciledCanonicalRows: canonicalRows } : {}),
+    ...(sport === "NFL" ? { reconciledCanonicalRows: canonicalRows, supersededFixtureKeys,blockedFixtureKeys } : {}),
   };
 }
 
@@ -1089,7 +1144,7 @@ export async function inspectPostedFootballMarkets(sport: FootballSport) {
     readSportWorksheet(sport, "schedule"),
     readSportWorksheet(sport, "daily_slate"),
   ]);
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   const result = await loadPostedSplits(sport, canonicalRows, existingGames, kickoffAuthorityRows);
@@ -1638,6 +1693,27 @@ export function isValidNflFinalSnapshot(play: {
     && Date.now() >= kickoff - 10 * 60_000;
 }
 
+// An exact independently corroborated adjacent-date move invalidates only
+// the old active market association. The saved rows and final receipts remain
+// immutable; a differently identified rematch is never suppressed.
+function ncaafSupersededDate(
+  play: Pick<WeeklyTrendPlay, "date" | "awayTeam" | "homeTeam">,
+  rows: SheetRow[],
+) {
+  const samePair = (r: SheetRow) => collegeCanonicalTeamMatch(r["Away Team"], play.awayTeam)
+    && collegeCanonicalTeamMatch(r["Home Team"], play.homeTeam);
+  const oldRows = rows.filter(r => canonicalScheduleDate(r) === play.date && samePair(r));
+  const ids = new Set(oldRows.map(r => r["Game ID"] || r["Verified Event ID"]).filter(id => /^\d+$/.test(id || "")));
+  if (ids.size !== 1 || oldRows.some(r => r.Completed === "TRUE" ||
+    [r["Actual Away"],r["Actual Home"],r["Away Score"],r["Home Score"]].some(v => v != null && String(v).trim() !== ""))) return false;
+  const id = [...ids][0];
+  if(oldRows.some(r=>r["Unresolved Adjacent Date Event"]===id))return true;
+  if (oldRows.some(r => r["Kickoff Source"] === "ESPN" && r["Verified Event ID"] === id)) return false;
+  return rows.some(r => r["Kickoff Source"] === "ESPN" && r["Verified Adjacent Date Move"] === "TRUE"
+    && r["Verified Event ID"] === id && samePair(r) && canonicalScheduleDate(r) !== play.date
+    && Math.abs(Date.parse(canonicalScheduleDate(r)+"T12:00:00Z")-Date.parse(play.date+"T12:00:00Z")) === 86_400_000);
+}
+
 function ncaafAuthoritativeGameTime(
   play: Pick<WeeklyTrendPlay, "date" | "gameTime" | "sourceKickoff" | "awayTeam" | "homeTeam">,
   rows: SheetRow[],
@@ -1670,7 +1746,7 @@ function ncaafAuthoritativeGameTime(
   return play.date >= todayET() ? "" : play.gameTime;
 }
 
-async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
+async function loadNcaafLiveKickoffAuthorityRows(stored: SheetRow[] = []): Promise<SheetRow[]> {
   if (typeof fetch !== "function") return [];
   const targetDate = todayET();
   const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard");
@@ -1729,6 +1805,60 @@ async function loadNcaafLiveKickoffAuthorityRows(): Promise<SheetRow[]> {
         "Away Team": awayTeam,
         "Home Team": homeTeam,
       });
+    }
+    // If a known current-date fixture disappeared, investigate it individually.
+    // Do not let an absent or conflicting witness delay/erase the other games.
+    const missing = new Map<string, SheetRow>(), conflictingIds=new Set<string>();
+    for (const row of stored) {
+      const id = String(row["Game ID"] || "");
+      if (canonicalScheduleDate(row) !== targetDate || !/^\d+$/.test(id) ||
+          row.Completed === "TRUE" || conflictingIds.has(id) || rows.some(r => r["Verified Event ID"] === id)) continue;
+      if (!row["Away Team"] || !row["Home Team"] ||
+          [row["Actual Away"],row["Actual Home"],row["Away Score"],row["Home Score"]].some(v => v != null && String(v).trim() !== "")) continue;
+      const prior = missing.get(id);
+      if (prior && (!collegeCanonicalTeamMatch(prior["Away Team"],row["Away Team"]) ||
+        !collegeCanonicalTeamMatch(prior["Home Team"],row["Home Team"]))) { missing.delete(id); conflictingIds.add(id); continue; }
+      missing.set(id,row);
+    }
+    if (missing.size) {
+      const adjacent = [-1,1].map(delta => new Date(Date.parse(targetDate+"T12:00:00Z")+delta*86_400_000).toISOString().slice(0,10));
+      const boards = await Promise.allSettled(adjacent.map(day => Promise.resolve().then(()=>loadFootballWeekSchedule("NCAAF",day,day))));
+      const official = boards.flatMap(b => b.status === "fulfilled" ? b.value : []);
+      const adjacentIds=new Set(official.map(r=>r["Game ID"]));
+      const candidates = [...missing].flatMap(([id,old]) => {
+        const allMatches=official.filter(r=>r["Game ID"]===id);
+        const matches = allMatches.filter(r => adjacent.includes(canonicalScheduleDate(r))
+          && r["Time Valid"] === "TRUE" && r.Completed === "FALSE" && r.Status === "STATUS_SCHEDULED"
+          && Date.parse(r["Source Game Time"]) > Date.now()
+          && collegeCanonicalTeamMatch(r["Away Team"],old["Away Team"])
+          && collegeCanonicalTeamMatch(r["Home Team"],old["Home Team"]));
+        const clocks = new Set(matches.map(r => r["Source Game Time"]));
+        return clocks.size === 1 && matches.length===allMatches.length ? [{id,old,match:matches[0]}] : [];
+      }).slice(0,8);
+      const witnesses = await Promise.allSettled(candidates.map(async ({id,old,match}) => {
+        const url = new URL("https://site.api.espn.com/apis/site/v2/sports/football/college-football/summary");
+        url.searchParams.set("event",id);
+        const response=await fetch(url,{cache:"no-store",headers:{Accept:"application/json"},signal:AbortSignal.timeout(3000)});
+        if(!response.ok)return null;
+        const header=(await response.json() as any)?.header;
+        const comps=header?.competitions, event=comps?.[0], status=event?.status?.type;
+        if(!Array.isArray(comps)||comps.length!==1||String(header.id)!==id||String(event?.id)!==id
+          ||Date.parse(event.date)!==Date.parse(match["Source Game Time"])
+          ||status?.state!=="pre"||status?.name!=="STATUS_SCHEDULED"||status?.completed!==false) return null;
+        const teams=event.competitors;
+        if(!Array.isArray(teams)||teams.length!==2
+          ||teams.filter((r:any)=>r.homeAway==="away").length!==1||teams.filter((r:any)=>r.homeAway==="home").length!==1
+          ||teams.some((r:any)=>!r.team?.id||String(r.id)!==String(r.team.id)||Number(r.score||0)!==0))return null;
+        const name=(side:string)=>teams.find((r:any)=>r.homeAway===side)?.team?.location;
+        if(!collegeCanonicalTeamMatch(name("away"),old["Away Team"])||!collegeCanonicalTeamMatch(name("home"),old["Home Team"]))return null;
+        return {...match,"Game Time":match["Source Game Time"],"Kickoff Source":"ESPN","Verified Event ID":id,
+          "Verified Pregame":"TRUE","Verified Adjacent Date Move":"TRUE"};
+      }));
+      for(const result of witnesses) if(result.status==="fulfilled"&&result.value) rows.push(result.value);
+      for(const [id,old] of missing) {
+        if(adjacentIds.has(id)&& !rows.some(r=>r["Verified Event ID"]===id))
+          rows.push({...old,"Unresolved Adjacent Date Event":id});
+      }
     }
     return rows;
   } catch {
@@ -2591,7 +2721,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     await writeSportWorksheet(sport, POSTED_GAMES_TAB, POSTED_GAME_HEADERS, sourceFilteredExistingGames);
   }
 
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   let canonicalRows = [...kickoffAuthorityRows, ...effectiveAllGameTrends];
   // Isolate incomplete fixtures before writing: a global feed failure or zero
@@ -2829,6 +2959,8 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
       try {
         const saved = JSON.parse(String(row["Details JSON"] || "")) as WeeklyTrendPlay;
         if (saved.snapshotStatus === "FINAL_PREGAME" || saved.date > todayET()) continue;
+        const dateKey=coverageGameKey("NFL",saved.date,saved.awayTeam,saved.homeTeam);
+        if(dk.supersededFixtureKeys?.has(dateKey)||dk.blockedFixtureKeys?.has(dateKey))continue;
         const scheduleRow = canonicalGameRow(saved as unknown as Split, sport, canonicalRows);
         const gameTime = nflKickoffIso(saved.date, rowEventTime(scheduleRow || {}) || saved.gameTime);
         if(scheduleRow?.["Verified Revised Kickoff"]==="TRUE"&&gameTime!==nflKickoffIso(saved.date,saved.gameTime))continue;
@@ -2923,7 +3055,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
         // Completed prior dates are immutable historical rows. Only today's
         // games and currently tracked future dates need live kickoff/snapshot
         // reconciliation.
-        if (saved.date < todayET()) continue;
+        if (saved.date < todayET() || ncaafSupersededDate(saved,kickoffAuthorityRows)) continue;
         if (!activeNcaafDates.has(saved.date) && saved.date !== todayET()) continue;
         const authoritativeGameTime = ncaafAuthoritativeGameTime(saved, kickoffAuthorityRows);
         const displayGameTime = ncaafDisplayGameTime(
@@ -2949,6 +3081,8 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
         continue;
       }
       if (saved.snapshotStatus === "FINAL_PREGAME" || saved.date > todayET()) continue;
+      const dateKey=coverageGameKey("NFL",saved.date,saved.awayTeam,saved.homeTeam);
+      if(dk.supersededFixtureKeys?.has(dateKey)||dk.blockedFixtureKeys?.has(dateKey))continue;
       const scheduleRow = canonicalGameRow(saved as unknown as Split, sport, canonicalRows);
       const gameTime = nflKickoffIso(saved.date, rowEventTime(scheduleRow || {}) || saved.gameTime);
       if(scheduleRow?.["Verified Revised Kickoff"]==="TRUE"&&gameTime!==nflKickoffIso(saved.date,saved.gameTime))continue;
@@ -3292,7 +3426,7 @@ export async function readWeeklyFootballMarket(
     ? (await readSportWorksheetByDateKeys(sport, MARKET_HISTORY_TAB, hydrationDates, MARKET_HISTORY_HEADERS))
         .filter(isScoresAndOddsCutoverRow)
     : [];
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows() : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   // Index once instead of rebuilding every row's normalized identity for every
@@ -3331,6 +3465,7 @@ export async function readWeeklyFootballMarket(
       }
       let ncaafDisplayTime = "";
       if (sport === "NCAAF") {
+        if (ncaafSupersededDate(play,kickoffAuthorityRows)) continue;
         ncaafDisplayTime = ncaafDisplayGameTime(
           play,
           kickoffAuthorityRows,

@@ -8,7 +8,7 @@ const coverageApi = require('./load-typescript.cjs')(path.resolve(__dirname, '..
 
 // Exercise production parsing, recovery, read and scheduled-write paths with
 // an in-memory store and clock. No test contacts a feed or production database.
-function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames) {
+function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames, adjacent = {}) {
   let currentTime = Date.parse(now);
   const tables = {};
   const writes = [], reads = [];
@@ -38,7 +38,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
     },
   };
   const source = fs.readFileSync(path.join(__dirname, '../lib/footballWeeklyMarket.ts'), 'utf8') + `
-    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity };
+    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity, loadNcaafLiveKickoffAuthorityRows, ncaafSupersededDate };
     ${useSource ? '' : 'loadPostedSplits = async () => ({ splits: testFeed(), errors: testWarnings() } as any);'}
   `;
   const code = ts.transpileModule(source, { compilerOptions: {
@@ -46,11 +46,11 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames)
   }}).outputText;
   const exports = {};
   vm.runInNewContext(code, { exports, Date: Clock, Error, Intl, console, process,
-    ...(officialGames ? { URL, AbortSignal, fetch: async () => ({ ok: true,
-      json: async () => ({ events: officialGames }) }) } : {}),
+    ...(officialGames ? { URL, AbortSignal, fetch: async (url) => ({ ok: true,
+      json: async () => String(url).includes('/summary?') ? adjacent.summary : ({ events: officialGames }) }) } : {}),
     testFeed: () => feed,
     testWarnings: () => [...warnings],
-    require: id => id === './collegeSourceIdentity' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')) : id === './sportSheets' ? storage : id === './pregameFinalWindow' || id === './marketProjectionTracking' ? require('./load-typescript.cjs')(path.resolve(__dirname, '../lib', id.slice(2) + '.ts')) : {
+    require: id => id === './footballScheduleSource' ? { loadFootballWeekSchedule: async (_s,d) => adjacent.rows?.filter(r=>r.Date===d)||[] } : id === './collegeSourceIdentity' ? require('./load-typescript.cjs')(require('node:path').resolve(__dirname,'../lib/collegeSourceIdentity.ts')) : id === './sportSheets' ? storage : id === './pregameFinalWindow' || id === './marketProjectionTracking' ? require('./load-typescript.cjs')(path.resolve(__dirname, '../lib', id.slice(2) + '.ts')) : {
       SCORES_AND_ODDS_SOURCE: 'ScoresAndOdds',
       loadScoresAndOddsConsensus: async () => ({ splits: feed }),
       assessScoresAndOddsMarketCoverage: useSource ? coverageApi.assessScoresAndOddsMarketCoverage
@@ -770,4 +770,45 @@ test('verified bowl kickoff revision archives the original final and uses fresh 
   assert.equal(h.tables.fixture_market_revision_archive.length,4);
   assert.deepEqual(h.tables.fixture_market_revision_archive.map(r=>JSON.parse(r['Original JSON'])),frozen);
   assert(h.tables.weekly_market_trends.every(r=>Date.parse(r['Game Time'])===Date.parse(revised)&&r['Snapshot Status']==='LIVE'));
+});
+
+test('an exact adjacent-day college flex isolates the old date and admits only the fresh new quote', async()=>{
+  const day='2026-12-31', next='2027-01-01', tip='2027-01-01T19:00:00Z', id='401874430';
+  const old={Date:day,'Game ID':id,'Game Time':'2026-12-31T19:00:00Z','Away Team':'Army','Home Team':'Temple',Completed:'FALSE'};
+  const newEvent={Date:next,'Game ID':id,'Game Time':'2:00 PM ET','Source Game Time':tip,'Time Valid':'TRUE','Away Team':'Army','Home Team':'Temple',Status:'STATUS_SCHEDULED',Completed:'FALSE'};
+  const witness={header:{id,competitions:[{id,date:tip,status:{type:{name:'STATUS_SCHEDULED',state:'pre',completed:false}},
+    competitors:[{id:'1',homeAway:'away',team:{id:'1',location:'Army'}},{id:'2',homeAway:'home',team:{id:'2',location:'Temple'}}]}]}};
+  const h=harness('2026-12-31T17:00:00Z',true,[],{rows:[newEvent],summary:witness});
+  const timeline=await h.timing.loadNcaafLiveKickoffAuthorityRows([old]);
+  assert.equal(timeline.length,1);
+  assert.equal(timeline[0]['Verified Adjacent Date Move'],'TRUE');
+  const rows=[...timeline,old];
+  const oldPlay={...play(old['Game Time']),date:day};
+  const newPlay={...oldPlay,date:next,gameTime:tip};
+  assert.equal(h.timing.ncaafSupersededDate(oldPlay,rows),true);
+  assert.equal(h.timing.ncaafSupersededDate(newPlay,rows),false);
+  assert.equal(h.timing.ncaafSupersededDate(oldPlay,[...rows,{...old,'Game ID':'401874431'}]),false);
+  assert.equal(h.timing.ncaafSupersededDate(oldPlay,[...timeline,{...old,Completed:'TRUE'}]),false);
+  h.setFeed([{...oldPlay,eventTime:'14:00'},{...newPlay,eventTime:'14:00'}]);
+  const mapped=await h.timing.loadPostedSplits('NCAAF',rows);
+  assert.equal(mapped.splits.length,1);
+  assert.equal(mapped.splits[0].date,next);
+  const peer={Date:day,"Game ID":"401874432","Game Time":"2026-12-31T20:00:00Z","Away Team":"Florida","Home Team":"Nebraska",Completed:"FALSE"};
+  const peerPlay={...oldPlay,awayTeam:"Florida",homeTeam:"Nebraska",game:"Florida @ Nebraska",gameKey:day+"|florida|nebraska",gameTime:peer["Game Time"],eventTime:"15:00"};
+  const oldRow=h.timing.weeklyRow(oldPlay);
+  h.tables.schedule=[old,peer];h.tables.weekly_market_trends=[oldRow];
+  // The true peer stays eligible while the old rescheduled market remains
+  // byte-for-byte preserved, not newly finalized at its stale clock.
+  h.setFeed([{...oldPlay,eventTime:"14:00"},{...newPlay,eventTime:"14:00"},peerPlay]);
+  await h.syncPostedFootballMarkets("NCAAF");
+  assert.deepEqual(h.tables.weekly_market_trends.find(r=>r.Date===day&&r["Away Team"]==="Army"),oldRow);
+  assert.ok(h.tables.weekly_market_trends.some(r=>r.Date===next&&r["Away Team"]==="Army"));
+  assert.ok(h.tables.weekly_market_trends.some(r=>r.Date===day&&r["Away Team"]==="Florida"));
+  const bad=harness('2026-12-31T17:00:00Z',true,[],{rows:[newEvent],summary:{header:{...witness.header,id:'different'}}});
+  const badRows=await bad.timing.loadNcaafLiveKickoffAuthorityRows([old]);
+  assert.equal(badRows.length,1);assert.equal(badRows[0]['Unresolved Adjacent Date Event'],id);
+  assert.equal(bad.timing.ncaafSupersededDate(oldPlay,badRows),true);
+  const conflict=harness('2026-12-31T17:00:00Z',true,[],{rows:[newEvent,{...newEvent,'Source Game Time':'2027-01-01T20:00:00Z'}],summary:witness});
+  const conflictRows=await conflict.timing.loadNcaafLiveKickoffAuthorityRows([old]);
+  assert.equal(conflictRows.length,1);assert.equal(conflictRows[0]['Unresolved Adjacent Date Event'],id);
 });
