@@ -337,3 +337,32 @@ test('NCAAF total-only lock appears in Graded Plays without showing an ungraded 
  p.totalGrade.odds=odds===-112?-111:-112;
  assert(!show(false).querySelector('[aria-label="Total projection"]'),'a mismatched price receipt cannot display a grade');
 });
+
+test("NBA late recovered spread and total stay visible in both live and completed projections",t=>{
+ const Board=component('app/NbaBoard.tsx').default;
+ const {NBA_ROLLING_VERSION}=require('../lib/nbaPaperGrades.ts');
+ const date='2026-12-31', tipoff='2027-01-01T02:00:00Z', lockedAt='2027-01-01T01:15:00Z';
+ const now=Date.parse(tipoff)+600000; t.mock.method(Date,'now',()=>now);
+ const game={Date:date,'Game ID':'401910234','Game Time':tipoff,'Away Team':'New York Knicks','Home Team':'Phoenix Suns',
+  'Away Team ID':'18','Home Team ID':'21',Status:'STATUS_IN_PROGRESS',Completed:'FALSE'};
+ const forecast={gameId:game['Game ID'],modelVersion:NBA_ROLLING_VERSION,recordId:'a'.repeat(64),lockedAt,tipoff,phase:'pregame',
+  away_team:game['Away Team'],home_team:game['Home Team'],away_score:109,home_score:113,total:222,fair_home_spread:-4,
+  market:{home_spread:-1.5,total:218,source:'ScoresAndOdds',as_of:'2027-01-01T01:50:00Z'},
+  spread_pick:'Phoenix Suns -1.5',total_pick:'Over 218',home_spread_edge:2.5,total_edge:4,
+  spread_grade:'Ungraded',total_grade:'Ungraded',rollingFinal:true};
+ const receipt={date,gameId:forecast.gameId,away:forecast.away_team,home:forecast.home_team,awayId:'18',homeId:'21',tipoff,lockedAt,
+  recordId:forecast.recordId,quoteAt:forecast.market.as_of,publishedAt:'2027-01-01T02:02:00Z',recoveredPregame:true,
+  markets:[{market:'Spread',grade:'Primary',line:-1.5,pick:forecast.spread_pick},{market:'Total',grade:'A',line:218,pick:forecast.total_pick}]};
+ function display(g,c=receipt) {
+  const html=render(React.createElement(Board,{tab:'Full Slate',data:{sport:'NBA',date,games:[g],forecasts:[forecast],splits:[],publicTrialGrades:[c]}}));
+  return require('linkedom').parseHTML(html).document;
+ }
+ for(const g of [game,{...game,Status:'STATUS_FINAL',Completed:'TRUE','Away Score':'105','Home Score':'114'}]) {
+  const doc=display(g);
+  assert.match(doc.querySelector('[aria-label="Spread projection"]').textContent,/Phoenix Suns -1\.5/);
+  assert.match(doc.querySelector('[aria-label="Total projection"]').textContent,/Over 218/);
+  assert.equal(doc.querySelectorAll('.nflAstraMarkets .projectionGradeBadge').length,2);
+  const wrong=display(g,{...receipt,recordId:'b'.repeat(64)});
+  assert.equal(wrong.querySelectorAll('.nflAstraMarkets .projectionGradeBadge').length,0);
+ }
+});

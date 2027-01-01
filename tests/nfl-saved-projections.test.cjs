@@ -256,3 +256,47 @@ test("stale Astra stays visible with exact scores but cannot appear as a grade",
     now=Date.parse(tip);assert.doesNotMatch(show([row],opts),/Saved Astra ·/);
   }finally{now=original;}
 });
+
+test("recovered NFL receipt remains visible on Projections and Graded Plays after the old publication cutoff",t=>{
+  const date="2026-12-31",tip="2027-01-01T01:15:00Z",id="401873156";
+  t.mock.method(Date,"now",()=>Date.parse(tip)+3600000);
+  const row=game(id,"Baltimore Ravens","Cincinnati Bengals","21.2","27.6",{
+    Date:date,"Game Time":"8:15 PM",Completed:"FALSE",Status:"STATUS_IN_PROGRESS"});
+  const contextReceipt={date,hash:"1d41c374754300d75e6ebc9afd13132e2da0517843db85667e933d64439b4cb6",
+    frozenAt:"2026-12-31T05:27:09.288Z",games:[{id,tip,away:"BAL",home:"CIN"}]};
+  const spread={market:"Spread",side:"CIN",line:-11.5,edge:1.6235422620344826,projection:13.123542262034483,probability:0.5502103873746762,qualified:true,push:0};
+  const total={market:"Total",side:"Over",line:52.5,edge:0.7441811829311187,projection:53.24418118293112,probability:0.5224056689828508,qualified:false,push:0};
+  const receipt={gameId:id,date,away:"BAL",home:"CIN",tipoff:tip,confirmedAt:"2027-01-01T00:57:09.000Z",
+    sealedAt:"2027-01-01T01:06:42.206Z",publishedAt:"2027-01-01T01:06:42.315Z",source:"Recovered pregame lock",
+    policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash:contextReceipt.hash,proof:"f46321d438aed1a8653e38114e8ccd8dbb1d3b9f35165c0a4f993868dc254eb5",
+    evidence:{archiveRecovered:true,market:{source:"ScoresAndOdds",paired:138},homeLine:-11.5,total:52.5,builder:{phase:"pregame"}},
+    markets:[{market:"Spread",side:spread.side,line:spread.line,edge:spread.edge,grade:"Primary"}],projections:[spread,total]};
+  const opts={date,contextReceipt};
+  const gradeBoard=require("../app/NflGradedPlays.tsx").default;
+  function visible(r,g=row) {
+    const html=show([g],{...opts,decisions:[r]});
+    assert.match(html,/>20\.1</);assert.match(html,/>33\.2</);
+    assert.match(html,/CIN -11\.5/);assert.match(html,/Over 52\.5/);
+    assert.match(html,/Recovered pregame lock/);assert.match(html,/Graded Play/);
+    assert.doesNotMatch(html,/21\.2|27\.6|No verified pregame projection/);
+    assert.match(renderToStaticMarkup(React.createElement(gradeBoard,{date,slate:[g],boardStale:false})),/Graded Play · CIN -11\.5/);
+  }
+  visible(receipt);
+  visible({...receipt,sealedAt:"2027-01-01T01:18:00Z",publishedAt:"2027-01-01T01:18:01Z"},
+    {...row,Completed:"TRUE",Status:"STATUS_FINAL","Away Score":"14","Home Score":"35"});
+  // An ordinary timely seal can also have a delayed, verified publication.
+  visible({...receipt,sealedAt:"2027-01-01T00:59:00Z",evidence:{...receipt.evidence,archiveRecovered:undefined}});
+  for(const invalid of [
+    {...receipt,source:"Final pregame lock"},
+    {...receipt,sealedAt:undefined},
+    {...receipt,confirmedAt:tip},
+    {...receipt,sealedAt:"2027-01-01T01:07:00Z"},
+    {...receipt,publishedAt:"2027-01-01T03:00:00Z"},
+    {...receipt,home:"KC"},
+    {...receipt,evidence:{...receipt.evidence,archiveRecovered:undefined}},
+  ]) {
+    const html=show([row],{...opts,decisions:[invalid]});
+    assert.match(html,/No verified pregame projection/);
+    assert.doesNotMatch(html,/Graded Play|>20\.1<|>33\.2</);
+  }
+});

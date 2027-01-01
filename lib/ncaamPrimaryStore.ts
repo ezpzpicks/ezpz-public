@@ -58,7 +58,7 @@ function cutoverTime(rows: Row[]) {
 type Enrollment = Identity & { evidence?: ConferenceEvidence };
 export type SpreadView = Identity & {
   state: "Preview" | "Locked" | "Market only" | "Unavailable";
-  evaluation?: Evaluation;
+  evaluation?: Evaluation & {recovery?:NcaamRecovery};
   grade: "Primary" | null;
   reason: string;
   expiresAt?: number;

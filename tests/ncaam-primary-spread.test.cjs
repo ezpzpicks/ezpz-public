@@ -1389,4 +1389,22 @@ test('current NCAAM spread recovers an enrolled pregame model after the old save
  assert.equal(payloads(store.primaryDataset).length,2);
  const [card]=await read();assert.equal(card.state,"Locked");assert.equal(card.grade,"Primary");
  assert.equal(card.evaluation.recovery.source,"public_split_snapshots");assert.equal(card.sealedAt,iso(after));
+ // The verified receipt also has to illuminate the Projections badge,
+ // even when its actual archive publication happened after the old cutoff.
+ assert.equal(primaryCompact(card).astraPrimary,true);
+ const malformed=structuredClone(card);
+ malformed.evaluation.recovery.forecastAt=iso(after);
+ assert.equal(primaryCompact(malformed).astraPrimary,false);
+ const unmarked=structuredClone(card); delete unmarked.evaluation.recovery;
+ assert.equal(primaryCompact(unmarked).astraPrimary,false);
+ const React=require("react"),{renderToStaticMarkup}=require("react-dom/server");
+ const Tile=require("../app/NcaamMobileMatchup.tsx").default;
+ const total={policy:"ncaam-totals-1.0.0",date:g.Date,gameId:g["Game ID"],tipoff:g["Game Time"],
+   away:g["Away Team"],home:g["Home Team"],awayId:g["Away Team ID"],homeId:g["Home Team ID"],
+   sealedAt:iso(after),quoteAt:card.evaluation.quoteAt,grade:"B",side:"Over",line:150.5,probability:.56,edge:2,
+   result:"Pending",recoveredPregame:true};
+ const html=renderToStaticMarkup(React.createElement(Tile,{game:{...g,Status:"STATUS_IN_PROGRESS"},primary:card,totalGrade:total}));
+ assert.match(html,/data-primary="true"/);
+ const document=require("linkedom").parseHTML(html).document;
+ for(const market of ["Spread","Total"])assert.match(document.querySelector('[aria-label="'+market+' projection"]').textContent,/Graded Play/);
 });

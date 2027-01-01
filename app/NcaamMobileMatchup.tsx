@@ -4,6 +4,7 @@ import { ncaamTotalLabel, ncaamTotalMatches, type NcaamTotalCard } from "../lib/
 import type { ncaamLineFallbackView } from "../lib/ncaamLineFallbackView";
 import type { ProjectionSpread } from "../lib/ncaamDec12Replay";
 import { primaryGradeWindow } from "../lib/ncaamGradeWindow";
+import { validNcaamRecovery } from "../lib/ncaamPregameRecovery";
 import type { GradeBadge } from "../lib/projectionGradeBadge";
 import type { ReactNode } from "react";
 import { NcaamSpreadLabel, TeamLogoName } from "./TeamLogoName";
@@ -151,7 +152,9 @@ function isPrimaryTile(v:ProjectionSpread) {
   const { earliestFinal, decision, sealBy } = primaryGradeWindow(v.date,v.tipoff);
   const quote=Date.parse(v.evaluation.quoteAt), lock=Date.parse(v.evaluation.lockedAt ?? ""), seal=Date.parse(v.sealedAt);
   return (v.policy==="ncaam-primary-spread-v1" || v.policy==="ncaam-progressive-v2")
-    && earliestFinal <= quote && quote <= decision && quote <= lock && lock <= seal && seal <= sealBy;
+    && (v.evaluation.recovery ? validNcaamRecovery(v.evaluation.recovery,v.date,v.tipoff,
+      v.evaluation.quoteAt,v.evaluation.lockedAt??"",seal,Date.now())
+      : earliestFinal <= quote && quote <= decision && quote <= lock && lock <= seal && seal <= sealBy);
 }
 
 const primaryStatus = (v:ProjectionSpread) => !v.evaluation || v.state==="Unavailable" ? "Unavailable"
