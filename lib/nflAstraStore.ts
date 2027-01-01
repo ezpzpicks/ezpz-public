@@ -11,7 +11,7 @@ import { assemble, assembleArchived, recoveryEventMatches, BUILDER, check, displ
 import {readCheckpoint,type DatedCheckpoint} from "./nflAstraCheckpoints";
 import { nflAstraContextHash } from "./nflAstraPolicy";
 
-const recoveryDate="2026-12-31", recoveryClock=Date.parse("2026-12-31T19:08:29Z");
+import { NFL_ASTRA_RECOVERY_CLOCK as recoveryClock, nflAstraRecoveryDue } from "./nflAstraTiming";
 const active=()=>process.env.EZPZ_NFL_ASTRA_MODE==="live" && process.env.VERCEL_ENV==="production";
 export const useAstraWriter=()=>active() && etDate(Date.now())>=pilot.date;
 type Day = NonNullable<ReturnType<typeof contextForDate>>;
@@ -153,7 +153,7 @@ function datedStore(week:Day,checkpoint?:DatedCheckpoint) {
     return digest(scores)===digest(c.projections) && digest(primaryMarkets(scores))===digest(c.markets);
   }
 
-  const canRecover=(g:Fixture,now:number)=>week.date>=recoveryDate && now>=recoveryClock && now>gradeWindow(g.tip).deadline;
+  const canRecover=(g:Fixture,now:number)=>nflAstraRecoveryDue(week.date,Date.parse(g.tip),now);
   function recoveryEvent(g:Fixture,e:Row){
     // The current schedule may have a result now. Keep only fixture identity;
     // the grade itself comes entirely from the original immutable seal.

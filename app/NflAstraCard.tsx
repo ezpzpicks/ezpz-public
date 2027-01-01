@@ -1,5 +1,5 @@
 "use client";
-import { earlyFinalEnabled } from "../lib/pregameFinalWindow";
+import { nflAstraWindow, nflAstraRecoveryDue } from "../lib/nflAstraTiming";
 import CoverProbability from "./CoverProbability";
 import { NFL_ASTRA, NFL_ASTRA_HASH, nflAstraContextHash, qualifies } from "../lib/nflAstraPolicy";
 import { TeamLogoName } from "./TeamLogoName";
@@ -12,6 +12,22 @@ type Row=Record<string,string>;
 const signed=(line:number)=>line>0?"+"+line:String(line);
 const eastern=(t:string)=>new Date(t).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"});
 const points=(x:number)=>Math.abs(x)>0&&Math.abs(x)<.005?"<0.01":Math.abs(x).toFixed(2);
+
+// The API has already verified the immutable pregame receipt. Recovery has a
+// different save deadline from ordinary locks, but never a post-kickoff input.
+function publishedTiming(c:Card) {
+  const tip=Date.parse(c.tipoff), quote=Date.parse(c.confirmedAt), published=Date.parse(c.publishedAt);
+  const window=nflAstraWindow(tip);
+  if(c.source!=="Recovered pregame lock") return c.evidence?.archiveRecovered!==true &&
+    published>=window.publishEarliest && quote<=published && published<=window.deadline;
+  const seal=Date.parse(c.sealedAt||"");
+  // Recovered publication can use either a recovered seal or an existing
+  // ordinary seal. Preserve the original source and clocks in both cases.
+  return nflAstraRecoveryDue(c.date,tip,published) && published<=Date.now() && quote<tip && quote<=seal && seal<=published
+    && (c.evidence?.archiveRecovered===true
+      ? nflAstraRecoveryDue(c.date,tip,seal)
+      : quote>=window.earliest && seal<=window.decision);
+}
 
 export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
   const saved="expiresAt" in c && c.displayOnly===true && c.savedDisplay===true;
@@ -30,7 +46,7 @@ export function matchesAstra(c:Card|PendingCard,r:Row,receipt?:ContextReceipt) {
     && c.evidence.market.paired>=2 && c.projections?.length===2
     && ("expiresAt" in c || c.evidence.builder?.phase!=="early" || c.evidence.builder.availabilityUnconfirmed===true)
     && ("expiresAt" in c ? c.expiresAt<=Date.parse(c.tipoff)-(c.displayOnly===true?0:900000) && c.expiresAt>Date.parse(c.confirmedAt)
-      : Date.parse(c.publishedAt)>=Date.parse(c.tipoff)-(earlyFinalEnabled(Date.parse(c.tipoff)-1800000)?1800000:900000) && Date.parse(c.confirmedAt)<=Date.parse(c.publishedAt) && Date.parse(c.publishedAt)<=Date.parse(c.tipoff)-720000)
+      : publishedTiming(c))
     && c.projections[0].market==="Spread" && c.projections[1].market==="Total"
     && c.markets.length===c.projections.filter(p=>p.qualified).length && c.projections.every(p=>
       Number.isFinite(p.edge) && Number.isFinite(p.projection) && Number.isFinite(p.line)
@@ -76,6 +92,7 @@ export default function NflAstraCard({row,time,status,view,error,now,stale,uniqu
       {hasFinal&&<strong>{i?finalHome:finalAway}</strong>}
     </div>)}
     {c && c.evidence ? <>
+      {!("expiresAt" in c) && c.source==="Recovered pregame lock" && <p className="nbaSmall">Recovered pregame lock · Quote {eastern(c.confirmedAt)} ET · Saved {eastern(c.publishedAt)} ET</p>}
       {c.evidence.builder.availabilityUnconfirmed===true && <p className="nbaSmall">Astra · Final market verified · Inactive report unconfirmed</p>}
       {"expiresAt" in c && c.displayOnly===true && <p className="nbaSmall">{savedAstra?"Saved Astra · Fresh quote pending":"Pending preview"} · Quote {eastern(c.confirmedAt)} ET · Not locked</p>}
       <div className="nflAstraMarkets">{c.projections!.map(p=><section key={p.market} aria-label={p.market+" projection"}>

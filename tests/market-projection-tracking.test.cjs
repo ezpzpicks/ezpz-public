@@ -778,6 +778,19 @@ test('NCAAF recovers a delayed grade using the last complete archive captured AN
  assert(records.some(r=>r.market==='Total'&&r.selection==='Over 48.5'&&r.recovered));
  const marked=core.trackedFootballRow(b.original,f,a);
  assert(standalone.standaloneMarketDisplay(marked,f.market_tracking,tip,n=>n.toLowerCase()));
+ // Validate the same completed receipt through the actual progressive tile.
+ require.extensions['.tsx']=(m,file)=>m._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{
+   compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}
+ }).outputText,file);
+ const React=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const {default:Progressive,checkedSpread}=require('../app/NcaafProgressiveCard.tsx');
+ const live={...marked,Status:'STATUS_IN_PROGRESS',Completed:'FALSE'};
+ const accepted=checkedSpread(live,date,true);assert.ok(accepted);
+ const html=renderToStaticMarkup(React.createElement(Progressive,{row:live,decision:accepted,now,stale:false,time:'8 PM ET',status:'In progress',grades:false}));
+ const doc=require('linkedom').parseHTML(html).document;
+ assert.match(html,/Recovered pregame lock/);
+ assert.match(doc.querySelector('[aria-label="Total projection"]').textContent,/Graded Play.*Over 48\.5/);
+ assert.match(doc.querySelector('[aria-label="Spread projection"]').textContent,/pt edge/);
  const tampered=structuredClone(f);tampered.market_tracking.pregame_recovery.rawRows[0].persistedAt=iso(tip+1);
  assert(!core.validMarketTrackedProjection(tampered,a,now,combined));
  const biased=structuredClone(inputs);biased.histories.Total.at(-1).line=25;
