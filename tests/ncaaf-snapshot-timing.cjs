@@ -38,7 +38,7 @@ function harness(now = '2026-09-26T01:09:00Z', useSource = false, officialGames,
     },
   };
   const source = fs.readFileSync(path.join(__dirname, '../lib/footballWeeklyMarket.ts'), 'utf8') + `
-    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity, loadNcaafLiveKickoffAuthorityRows, ncaafSupersededDate, storedFootballWeek, correctUpcomingFootballWeek };
+    export const timing = { ncaafKickoffEpoch, ncaafMinutesUntilEvent, resolveNcaafSnapshot, ncaafHistoryForPlay, weeklyRow, loadPostedSplits, normalizeNcaafHistoryForPlay, indexCanonicalFootballDates, ncaafCanonicalMarketSideIdentity, loadNcaafLiveKickoffAuthorityRows, ncaafSupersededDate, storedFootballWeek, correctUpcomingFootballWeek, loadNflRolloverAuthorityRows };
     ${useSource ? '' : 'loadPostedSplits = async () => ({ splits: testFeed(), errors: testWarnings() } as any);'}
   `;
   const code = ts.transpileModule(source, { compilerOptions: {
@@ -936,4 +936,27 @@ test('NFL rollover read verifies exact future ESPN fixture despite conflicting s
   h.tables.weekly_market_trends=[h.timing.weeklyRow({...saved,snapshotStatus:'FINAL_PREGAME',frozenAt:saved.updatedAt})];
   const locked=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
   assert.equal(locked.trendPlays[0].week,'Preseason');
+});
+
+test('Jan 3 rollover authority retains stable NFL codes and read collapses duplicate live quartets without rewriting raw history',async()=>{
+ const date='2027-01-03',kickoff='2027-01-03T21:25:00Z',stale='2027-01-04T01:20:00Z';
+ const official={Date:date,'Game ID':'401873170','Away Team':'Philadelphia Eagles','Home Team':'San Francisco 49ers','Game Time':'4:25 PM','Source Game Time':kickoff,'Time Valid':'TRUE',Status:'STATUS_SCHEDULED',Completed:'FALSE',Season:'2026',Week:'17','Season Type':'2'};
+ const old={...official,'Game ID':'2026_17_PHI_SF','Away Team':'PHI','Home Team':'SF','Game Time':stale,'Source Game Time':stale};
+ const shell={Date:date,'Game ID':'401873170','Away Team':'PHI','Home Team':'SF',Season:'2027',Notes:'Schedule-only shell recovered from football trend tracking; model projections populate when the matchup is built.'};
+ const h=harness('2027-01-01T18:39:00Z',false,undefined,{rows:[official]});
+ h.tables.schedule=[old];h.tables.daily_slate=[shell];
+ const quotes=[];for(const [away,home,key,updatedAt] of [['PHI','SF',`${date}|phi|sf`,'2027-01-01T17:27:04Z'],['Philadelphia Eagles','San Francisco 49ers',`${date}|philadelphia eagles|san francisco 49ers`,'2027-01-01T18:27:21Z']]){
+  for(const [market,selection,selectionTeam,side,sideGroup,line] of [['Spread',away,away,'','Underdog',3.5],['Spread',home,home,'','Favorite',-3.5],['Total','Over','','Over','Over',44.5],['Total','Under','','Under','Under',44.5]]){
+   quotes.push({...play(stale),date,week:'Week 17',game:`${away} @ ${home}`,gameKey:key,awayTeam:away,homeTeam:home,market,selection,selectionTeam,side,sideGroup,line,updatedAt,snapshotStatus:'LIVE',frozenAt:undefined});
+  }
+ }
+ h.tables.weekly_market_trends=quotes.map(h.timing.weeklyRow);
+ h.tables.posted_games=[...new Map(quotes.map(p=>[p.gameKey,{Date:date,Week:'Week 17','Game Key':p.gameKey,'Game Time':kickoff,Game:p.game,'Away Team':p.awayTeam,'Home Team':p.homeTeam,Source:'ScoresAndOdds'}])).values()];
+ const authority=await h.timing.loadNflRolloverAuthorityRows([old,shell],h.tables.weekly_market_trends,h.tables.posted_games);
+ assert.equal(authority.length,1);assert.equal(authority[0]['Away Team'],'PHI');assert.equal(authority[0]['Home Team'],'SF');assert.equal(authority[0]['Verified Event ID'],'401873170');
+ const before=JSON.stringify(h.tables.weekly_market_trends);
+ const read=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
+ assert.equal(read.trendPlays.length,4);assert.equal(read.games.length,1);assert.equal(new Set(read.trendPlays.map(p=>p.gameKey)).size,1);
+ assert(read.trendPlays.every(p=>p.updatedAt==='2027-01-01T18:27:21Z'&&p.gameTime==='2027-01-03T21:25:00.000Z'));
+ assert.equal(JSON.stringify(h.tables.weekly_market_trends),before);assert.equal(h.writes.length,0);
 });
