@@ -662,6 +662,44 @@ function correctUpcomingFootballPostedGame(sport: FootballSport, row: SheetRow, 
 }
 
 
+// Future NFL schedule rows may retain an older provider clock/status while the
+// saved Week 0/Preseason label survives a normal refresh. Require an exact
+// current ESPN fixture and season witness before repairing those live labels.
+// Only consult dates with affected stored upcoming rows; never touch finals.
+async function loadNflRolloverAuthorityRows(canonicalRows: SheetRow[], marketRows: SheetRow[]) {
+  const affected = marketRows.filter(row => {
+    const date = canonicalScheduleDate(row);
+    return isWithinFootballTrackingWindow(date) && staleFootballRolloverWeek("NFL", date, String(row.Week || ""))
+      && row["Snapshot Status"] !== "FINAL_PREGAME";
+  });
+  const dates = [...new Set(affected.map(canonicalScheduleDate))];
+  const official = (await Promise.allSettled(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true))))
+    .flatMap(result => result.status === "fulfilled" ? result.value : []);
+  const proven: SheetRow[] = [];
+  for (const row of official) {
+    const date = canonicalScheduleDate(row), season = String(Number(date.slice(0,4)) - 1);
+    const away = nflMarketTeamCode(row["Away Team"]), home = nflMarketTeamCode(row["Home Team"]);
+    const kickoff = Date.parse(row["Source Game Time"]);
+    if (!away || !home || away === home || !/^\d+$/.test(row["Game ID"] || "") ||
+        row.Season !== season || row["Time Valid"] !== "TRUE" || row.Status !== "STATUS_SCHEDULED" ||
+        row.Completed !== "FALSE" || !Number.isFinite(kickoff) || kickoff <= Date.now() ||
+        !isFootballNewYearDate(date) || !/^\d+$/.test(row.Week || "")) continue;
+    const same = (v: SheetRow) => canonicalScheduleDate(v) === date &&
+      nflMarketTeamCode(v["Away Team"]) === away && nflMarketTeamCode(v["Home Team"]) === home;
+    if (!affected.some(same) || official.filter(same).length !== 1) continue;
+    const old = canonicalRows.filter(same), nativeId = `${season}_${row.Week}_${away}_${home}`;
+    if (!old.some(v => v["Game ID"] === row["Game ID"] || v["Game ID"] === nativeId) ||
+        old.some(v => (v["Game ID"] && v["Game ID"] !== row["Game ID"] && v["Game ID"] !== nativeId) ||
+          v.Completed === "TRUE" || (v.Status && v.Status !== "STATUS_SCHEDULED") ||
+          (v.Season && v.Season !== season) || [v["Actual Away"],v["Actual Home"],v["Away Score"],v["Home Score"]]
+          .some(score => score != null && String(score).trim() !== ""))) continue;
+    proven.push({ ...row, "Game Time": new Date(kickoff).toISOString(), "Verified Event ID": row["Game ID"],
+      "Verified Pregame": "TRUE", "Kickoff Source": "ESPN" });
+  }
+  return proven;
+}
+
+
 type LoadedPostedSplits = {
   splits: Split[];
   errors: string[];
@@ -2800,7 +2838,8 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
     await writeSportWorksheet(sport, POSTED_GAMES_TAB, POSTED_GAME_HEADERS, sourceFilteredExistingGames);
   }
 
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows])
+    : await loadNflRolloverAuthorityRows([...scheduleRows, ...slateRows, ...effectiveAllGameTrends], effectiveExistingTrends);
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   let canonicalRows = [...kickoffAuthorityRows, ...effectiveAllGameTrends];
   // Isolate incomplete fixtures before writing: a global feed failure or zero
@@ -3511,7 +3550,8 @@ export async function readWeeklyFootballMarket(
     ? (await readSportWorksheetByDateKeys(sport, MARKET_HISTORY_TAB, hydrationDates, MARKET_HISTORY_HEADERS))
         .filter(isScoresAndOddsCutoverRow)
     : [];
-  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows]) : [];
+  const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows])
+    : await loadNflRolloverAuthorityRows([...scheduleRows, ...slateRows, ...allGameTrends], sourceRows);
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   // Index once instead of rebuilding every row's normalized identity for every
@@ -3585,8 +3625,9 @@ export async function readWeeklyFootballMarket(
         }
         trendPlays.push({
           ...play,
-          week: correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
-          String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
+          week: sport === "NFL" && row["Snapshot Status"] === "FINAL_PREGAME" ? String(row.Week || play.week)
+            : correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
+              String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
           movementHistory: Array.isArray(play.movementHistory) ? play.movementHistory : [],
         });
         continue;
@@ -3623,8 +3664,9 @@ export async function readWeeklyFootballMarket(
       const correctedMove = movement(storedSplit, row, sideHistory);
       trendPlays.push({
         ...play,
-        week: correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
-          String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
+        week: sport === "NFL" && row["Snapshot Status"] === "FINAL_PREGAME" ? String(row.Week || play.week)
+            : correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
+              String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
         openingBetsPct: correctedMove.openingBetsPct,
         openingMoneyPct: correctedMove.openingMoneyPct,
         publicMovementPct: correctedMove.publicMovementPct,
@@ -4380,8 +4422,9 @@ export async function readExternalFootballMarket(
       if (!validFootballMarketSplit(storedSplit, sport, canonicalRows)) continue;
       trendPlays.push({
         ...play,
-        week: correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
-          String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
+        week: sport === "NFL" && row["Snapshot Status"] === "FINAL_PREGAME" ? String(row.Week || play.week)
+            : correctUpcomingFootballWeek(sport, { ...storedSplit, sourceKickoff: play.sourceKickoff },
+              String(row.Week || play.week || storedFootballWeek(sport, play, canonicalRows)), canonicalRows),
         odds: String(play.odds || "").trim() || "-110",
       });
     } catch { }
