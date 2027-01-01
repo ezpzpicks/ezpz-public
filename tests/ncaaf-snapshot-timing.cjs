@@ -913,7 +913,10 @@ test('NFL rollover read verifies exact future ESPN fixture despite conflicting s
   const saved={...play(kickoff),date,gameKey:`${date}|lar|tb`,game:'LAR @ TB',week:'Preseason',awayTeam:'LAR',homeTeam:'TB',
     snapshotStatus:'LIVE',frozenAt:undefined,updatedAt:'2027-01-01T17:27:04Z'};
   const old={...official,'Game Time':'4:25 PM','Source Game Time':'2027-01-03T21:25:00Z'};
-  h.tables.schedule=[official,old];
+  h.tables.schedule=[{...official,'Game ID':'2026_17_LA_TB'},old];
+  h.tables.daily_slate=[{Date:date,'Game ID':'401873159','Away Team':'LAR','Home Team':'TB',Season:'2027',Week:'',
+    Notes:'Schedule-only shell recovered from football trend tracking; model projections populate when the matchup is built.',
+    'Model Version':'','Projected Away':'','Projected Home':'','Projected Margin':'','Projected Total':''}];
   h.tables.weekly_market_trends=[h.timing.weeklyRow(saved)];
   h.tables.posted_games=[{Date:date,Week:'Preseason','Game Key':saved.gameKey,'Game Time':kickoff,
     Game:saved.game,'Away Team':'LAR','Home Team':'TB',Source:'ScoresAndOdds'}];
@@ -926,6 +929,10 @@ test('NFL rollover read verifies exact future ESPN fixture despite conflicting s
   const conflicting=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
   assert.equal(conflicting.trendPlays[0].week,'Preseason');
   h.tables.schedule=[official,old];
+  h.tables.daily_slate[0]['Model Version']='real-saved-model';
+  const actualModel=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
+  assert.equal(actualModel.trendPlays[0].week,'Preseason','genuine conflicting model season is never ignored');
+  h.tables.daily_slate[0]['Model Version']='';
   h.tables.weekly_market_trends=[h.timing.weeklyRow({...saved,snapshotStatus:'FINAL_PREGAME',frozenAt:saved.updatedAt})];
   const locked=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
   assert.equal(locked.trendPlays[0].week,'Preseason');

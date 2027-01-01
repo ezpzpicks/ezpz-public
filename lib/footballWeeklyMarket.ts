@@ -687,11 +687,24 @@ async function loadNflRolloverAuthorityRows(canonicalRows: SheetRow[], marketRow
     const same = (v: SheetRow) => canonicalScheduleDate(v) === date &&
       nflMarketTeamCode(v["Away Team"]) === away && nflMarketTeamCode(v["Home Team"]) === home;
     if (!affected.some(same) || official.filter(same).length !== 1) continue;
-    const old = canonicalRows.filter(same), nativeId = `${season}_${row.Week}_${away}_${home}`;
-    if (!old.some(v => v["Game ID"] === row["Game ID"] || v["Game ID"] === nativeId) ||
-        old.some(v => (v["Game ID"] && v["Game ID"] !== row["Game ID"] && v["Game ID"] !== nativeId) ||
+    const old = canonicalRows.filter(same);
+    const exactId = (v: SheetRow) => {
+      if (v["Game ID"] === row["Game ID"]) return true;
+      const native = String(v["Game ID"] || "").match(/^(\d{4})_(\d+)_([A-Z]+)_([A-Z]+)$/);
+      const team = (value: string) => value === "LA" ? "LAR" : nflMarketTeamCode(value);
+      return Boolean(native && native[1] === season && native[2] === row.Week &&
+        team(native[3]) === away && team(native[4]) === home);
+    };
+    // The dated public slate exposed these exact-ID fallback shells with the
+    // calendar year 2027 and no model. That known placeholder is not a real
+    // contrary season witness; no other conflicting season is disregarded.
+    const calendarShell = (v: SheetRow) => exactId(v) && v["Game ID"] === row["Game ID"] &&
+      v.Season === date.slice(0,4) && /^Schedule-only shell recovered from (football trend tracking|DraftKings snapshot tracking); model projections populate when the matchup is built\.$/.test(v.Notes || "") &&
+      [v["Model Version"],v["Projected Away"],v["Projected Home"],v["Projected Margin"],v["Projected Total"]].every(x=>!String(x || "").trim());
+    if (!old.some(exactId) ||
+        old.some(v => (v["Game ID"] && !exactId(v)) ||
           v.Completed === "TRUE" || (v.Status && v.Status !== "STATUS_SCHEDULED") ||
-          (v.Season && v.Season !== season) || [v["Actual Away"],v["Actual Home"],v["Away Score"],v["Home Score"]]
+          (v.Season && v.Season !== season && !calendarShell(v)) || [v["Actual Away"],v["Actual Home"],v["Away Score"],v["Home Score"]]
           .some(score => score != null && String(score).trim() !== ""))) continue;
     proven.push({ ...row, "Game Time": new Date(kickoff).toISOString(), "Verified Event ID": row["Game ID"],
       "Verified Pregame": "TRUE", "Kickoff Source": "ESPN" });

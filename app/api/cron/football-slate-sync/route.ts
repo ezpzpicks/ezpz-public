@@ -19,7 +19,10 @@ type EspnEvent = {
   id?: string;
   date?: string;
   season?: { year?: number };
-  competitions?: Array<{ competitors?: EspnCompetitor[] }>;
+  week?: { number?: number };
+  timeValid?: boolean;
+  status?: { type?: { name?: string; completed?: boolean } };
+  competitions?: Array<{ id?: string; date?: string; timeValid?: boolean; status?: { type?: { name?: string; completed?: boolean } }; competitors?: EspnCompetitor[] }>;
 };
 
 const DAILY_SLATE_HEADERS = [
@@ -120,6 +123,10 @@ function slateKey(row: SheetRow) {
   return date && away && home ? `${date}|${away}|${home}` : "";
 }
 
+function fallSeason(date: string) {
+  return String(Number(date.slice(0,4)) - (/^\d{4}-0[12]-/.test(date) ? 1 : 0));
+}
+
 function etDateFromIso(value: string) {
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime()) ? todayET(parsed) : "";
@@ -148,8 +155,16 @@ async function loadEspnGames(date: string): Promise<SheetRow[]> {
     if (!awayTeam || !homeTeam) continue;
     rows.push({
       Date: date,
-      Season: String(event.season?.year || date.slice(0, 4)),
-      Week: "",
+      Season: String(event.season?.year || fallSeason(date)),
+      Week: Number.isInteger(event.week?.number) ? String(event.week!.number) : "",
+      ...(event.id && event.competitions?.length === 1 && String(event.competitions[0].id) === String(event.id) &&
+        (event.competitions[0].timeValid ?? event.timeValid) === true &&
+        (event.competitions[0].status?.type ?? event.status?.type)?.name === "STATUS_SCHEDULED" &&
+        (event.competitions[0].status?.type ?? event.status?.type)?.completed === false &&
+        event.date && event.competitions[0].date && Date.parse(event.date) === Date.parse(event.competitions[0].date) &&
+        Date.parse(event.competitions[0].date) > Date.now() && competitors.length === 2 &&
+        competitors.filter(item=>item.homeAway === "away").length === 1 && competitors.filter(item=>item.homeAway === "home").length === 1 &&
+        event.season?.year === Number(fallSeason(date)) && Number.isInteger(event.week?.number) ? {"Verified Upcoming Season":"TRUE"} : {}),
       "Game ID": String(event.id || `${date}-${awayTeam}-${homeTeam}`),
       Game: `${awayTeam} @ ${homeTeam}`,
       "Away Team": awayTeam,
@@ -170,7 +185,7 @@ function fallbackRows(date: string, trendRows: SheetRow[], snapshots: SheetRow[]
     if (!away || !home) return;
     const shell: SheetRow = {
       Date: date,
-      Season: date.slice(0, 4),
+      Season: fallSeason(date),
       Week: String(row.Week || ""),
       "Game ID": String(row["Game ID"] || row["Game Key"] || `${date}-${away}-${home}`),
       Game: `${away} @ ${home}`,
@@ -251,11 +266,25 @@ export async function GET(request: NextRequest) {
       if (key) merged.set(key, row);
       else passthrough.push(row);
     }
-    let added = 0;
+    let added = 0, correctedShells = 0;
     for (const row of discovered) {
       const key = slateKey(row);
-      if (!key || merged.has(key)) continue;
-      merged.set(key, row);
+      if (!key) continue;
+      const old = merged.get(key);
+      if (old) {
+        // Repair only a previously created, unbuilt calendar-year fallback
+        // shell. The current exact official pregame ID proves season/week;
+        // never overwrite a projection, result, timestamp or locked market.
+        if (row["Verified Upcoming Season"] === "TRUE" && row["Game ID"] === old["Game ID"] &&
+            old.Season === row.Date.slice(0,4) && row.Season === fallSeason(row.Date) && old.Season !== row.Season &&
+            /^Schedule-only shell recovered from (football trend tracking|DraftKings snapshot tracking); model projections populate when the matchup is built\.$/.test(old.Notes || "") &&
+            [old["Model Version"],old["Projected Away"],old["Projected Home"],old["Projected Margin"],old["Projected Total"]].every(x=>!String(x || "").trim())) {
+          merged.set(key,{...old,Season:row.Season,Week:row.Week}); correctedShells++;
+        }
+        continue;
+      }
+      const {"Verified Upcoming Season": _verified, ...shell} = row;
+      merged.set(key, shell);
       added += 1;
     }
 
@@ -273,6 +302,7 @@ export async function GET(request: NextRequest) {
       source,
       discoveredGames: discovered.length,
       addedGames: added,
+      correctedShells,
       slateGamesToday: todayRows.length,
       slateGamesInTrackingWindow: trackingWindowRows.length,
       warning,
