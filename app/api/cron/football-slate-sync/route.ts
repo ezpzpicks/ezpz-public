@@ -293,6 +293,7 @@ export async function GET(request: NextRequest) {
     const trackingWindowRows = [...merged.values()].filter((row) =>
       trackingDateSet.has(isoDate(row.Date)),
     );
+    console.info("[football-slate-sync]", JSON.stringify({date,trackingThrough,source,added,correctedShells,warning}));
     return NextResponse.json({
       ok: true,
       sport: "NFL",

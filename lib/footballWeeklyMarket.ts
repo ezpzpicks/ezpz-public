@@ -666,11 +666,18 @@ function correctUpcomingFootballPostedGame(sport: FootballSport, row: SheetRow, 
 // saved Week 0/Preseason label survives a normal refresh. Require an exact
 // current ESPN fixture and season witness before repairing those live labels.
 // Only consult dates with affected stored upcoming rows; never touch finals.
-async function loadNflRolloverAuthorityRows(canonicalRows: SheetRow[], marketRows: SheetRow[]) {
+async function loadNflRolloverAuthorityRows(canonicalRows: SheetRow[], marketRows: SheetRow[], posted: SheetRow[] = []) {
   const affected = marketRows.filter(row => {
     const date = canonicalScheduleDate(row);
-    return isWithinFootballTrackingWindow(date) && staleFootballRolloverWeek("NFL", date, String(row.Week || ""))
-      && row["Snapshot Status"] !== "FINAL_PREGAME";
+    if (!isWithinFootballTrackingWindow(date) || !isFootballNewYearDate(date) || row["Snapshot Status"] === "FINAL_PREGAME") return false;
+    const key=coverageGameKey("NFL",date,row["Away Team"],row["Home Team"]);
+    const same=(v:SheetRow)=>coverageGameKey("NFL",canonicalScheduleDate(v),v["Away Team"],v["Home Team"])===key;
+    const clock=nflKickoffIso(date,rowEventTime(row));
+    return staleFootballRolloverWeek("NFL", date, String(row.Week || "")) ||
+      // An already-correct label must not hide the exact shell or clock
+      // discrepancy. Independently reverify the official event, not its alias.
+      canonicalRows.some(v=>same(v)&&v.Season===date.slice(0,4)&&/^Schedule-only shell recovered from /.test(v.Notes||"")) ||
+      posted.some(v=>same(v)&&Boolean(clock)&&Boolean(nflKickoffIso(date,rowEventTime(v)))&&clock!==nflKickoffIso(date,rowEventTime(v)));
   });
   const dates = [...new Set(affected.map(canonicalScheduleDate))];
   const official = (await Promise.allSettled(dates.map(date => loadFootballWeekSchedule("NFL", date, date, true))))
@@ -706,7 +713,10 @@ async function loadNflRolloverAuthorityRows(canonicalRows: SheetRow[], marketRow
           v.Completed === "TRUE" || (v.Status && v.Status !== "STATUS_SCHEDULED") ||
           (v.Season && v.Season !== season && !calendarShell(v)) || [v["Actual Away"],v["Actual Home"],v["Away Score"],v["Home Score"]]
           .some(score => score != null && String(score).trim() !== ""))) continue;
-    proven.push({ ...row, "Game Time": new Date(kickoff).toISOString(), "Verified Event ID": row["Game ID"],
+    // Provider labels are identity witnesses, not new storage keys. Keep the
+    // existing stable NFL codes on both sides (including LA -> LAR).
+    proven.push({ ...row, "Away Team":away,"Home Team":home,Game:`${away} @ ${home}`,
+      "Game Time": new Date(kickoff).toISOString(), "Verified Event ID": row["Game ID"],
       "Verified Pregame": "TRUE", "Kickoff Source": "ESPN" });
   }
   return proven;
@@ -2852,7 +2862,7 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
   }
 
   const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows])
-    : await loadNflRolloverAuthorityRows([...scheduleRows, ...slateRows, ...effectiveAllGameTrends], effectiveExistingTrends);
+    : await loadNflRolloverAuthorityRows([...scheduleRows, ...slateRows, ...effectiveAllGameTrends], effectiveExistingTrends, sourceFilteredExistingGames);
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   let canonicalRows = [...kickoffAuthorityRows, ...effectiveAllGameTrends];
   // Isolate incomplete fixtures before writing: a global feed failure or zero
@@ -3218,6 +3228,12 @@ export async function syncPostedFootballMarkets(sport: FootballSport) {
         continue;
       }
       if (saved.snapshotStatus === "FINAL_PREGAME" || saved.date > todayET()) continue;
+      if (isFootballNewYearDate(saved.date)) {
+        const away=nflMarketTeamCode(saved.awayTeam),home=nflMarketTeamCode(saved.homeTeam);
+        const stable=gameKey({date:saved.date,awayTeam:away,homeTeam:home});
+        const stableSide=splitTrendKey({date:saved.date,awayTeam:away,homeTeam:home,market:saved.market,side:saved.side,selectionTeam:nflMarketTeamCode(saved.selectionTeam)} as Split);
+        if(away&&home&&saved.gameKey!==stable&&existingTrendMap.has(stableSide))continue;
+      }
       const dateKey=coverageGameKey("NFL",saved.date,saved.awayTeam,saved.homeTeam);
       if(dk.supersededFixtureKeys?.has(dateKey)||dk.blockedFixtureKeys?.has(dateKey))continue;
       const scheduleRow = canonicalGameRow(saved as unknown as Split, sport, canonicalRows);
@@ -3514,6 +3530,44 @@ function dedupeNcaafReadTrendPlays(
   return [...deduped.values()];
 }
 
+// The rollover authority initially used ESPN display labels as storage keys,
+// producing duplicate live quartets on January 3. Never erase those original
+// quote histories. Display one exact fixture group only when the canonical
+// code group and alias both match a verified schedule, and prefer a complete
+// current quartet; no synthetic mixed-source market or final rewrite.
+function selectNflRolloverLiveKeys(plays: WeeklyTrendPlay[], rows: SheetRow[]) {
+  const byFixture=new Map<string,Map<string,WeeklyTrendPlay[]>>();
+  for(const p of plays){
+    if(!isFootballNewYearDate(p.date)||p.date<"2027-01-01")continue;
+    const exact=canonicalGameRow(p,"NFL",rows), kickoff=Date.parse(nflKickoffIso(p.date,rowEventTime(exact||{})));
+    if(!exact?.["Game ID"]||!Number.isFinite(kickoff))continue;
+    const key=coverageGameKey("NFL",p.date,p.awayTeam,p.homeTeam);
+    if(!key)continue;
+    const groups=byFixture.get(key)||new Map<string,WeeklyTrendPlay[]>();
+    groups.set(p.gameKey,[...(groups.get(p.gameKey)||[]),p]);byFixture.set(key,groups);
+  }
+  const selected=new Map<string,string>();
+  for(const [fixture,groups] of byFixture){
+    if(groups.size<2)continue;
+    const [date,away,home]=fixture.split("|");
+    const standard=gameKey({date,awayTeam:away,homeTeam:home});
+    if(!groups.has(standard))continue;
+    let complete=[...groups].filter(([,ps])=>ps.length===4&&new Set(ps.map(p=>p.market==="Total"?p.side:nflMarketTeamCode(p.selectionTeam||p.selection))).size===4);
+    // Only one full, genuine frozen quartet can supersede a live alias.
+    // Multiple or partial frozen groups are not altered by display dedupe.
+    const finals=[...groups].filter(([,ps])=>ps.some(p=>p.snapshotStatus==="FINAL_PREGAME"));
+    if(finals.length){
+      if(finals.length!==1||!finals[0][1].every(p=>isValidNflFinalSnapshot(p))||!complete.some(([key])=>key===finals[0][0]))continue;
+      complete=finals;
+    }
+    // Never splice two partial/competing groups into a made-up quartet.
+    if(!complete.length)continue;
+    complete.sort(([a,aa],[b,bb])=>Math.min(...bb.map(p=>storedSnapshotEpoch(p.updatedAt)||0))-Math.min(...aa.map(p=>storedSnapshotEpoch(p.updatedAt)||0)) || Number(b===standard)-Number(a===standard));
+    selected.set(fixture,complete[0][0]);
+  }
+  return selected;
+}
+
 export async function readWeeklyFootballMarket(
   sport: FootballSport,
   options: { dateKeys?: string[]; hydrateHistory?: boolean | "missing"; finalSnapshotsOnly?: boolean } = {},
@@ -3564,7 +3618,7 @@ export async function readWeeklyFootballMarket(
         .filter(isScoresAndOddsCutoverRow)
     : [];
   const liveKickoffRows = sport === "NCAAF" ? await loadNcaafLiveKickoffAuthorityRows([...scheduleRows,...slateRows])
-    : await loadNflRolloverAuthorityRows([...scheduleRows, ...slateRows, ...allGameTrends], sourceRows);
+    : await loadNflRolloverAuthorityRows([...scheduleRows, ...slateRows, ...allGameTrends], sourceRows, sourceGames);
   const kickoffAuthorityRows = [...liveKickoffRows, ...scheduleRows, ...slateRows];
   const canonicalRows = [...kickoffAuthorityRows, ...allGameTrends];
   // Index once instead of rebuilding every row's normalized identity for every
@@ -3906,9 +3960,10 @@ export async function readWeeklyFootballMarket(
   // team-name row and the richer/newer movement history.
   // Apply the display/selection price only after classifying the actual snapshots.
   // A missing price must not manufacture an implied-probability line movement.
+  const liveKeys=sport==="NFL"?selectNflRolloverLiveKeys(trendPlays,canonicalRows):new Map<string,string>();
   const displayTrendPlays = (sport === "NCAAF"
     ? dedupeNcaafReadTrendPlays(trendPlays, canonicalRows)
-    : trendPlays).filter(play => !options.finalSnapshotsOnly || sport !== "NFL" || isValidNflFinalSnapshot(play))
+    : trendPlays.filter(p=>{const selected=liveKeys.get(coverageGameKey("NFL",p.date,p.awayTeam,p.homeTeam));return !selected||p.gameKey===selected;})).filter(play => !options.finalSnapshotsOnly || sport !== "NFL" || isValidNflFinalSnapshot(play))
     .map(play => ({ ...play, odds: String(play.odds || "").trim() || "-110" }));
 
   const splits = displayTrendPlays.map((play) => ({
@@ -3930,7 +3985,10 @@ export async function readWeeklyFootballMarket(
       date: canonicalScheduleDate(row), awayTeam: String(row["Away Team"] || ""), homeTeam: String(row["Home Team"] || ""),
     };
     return !!probe.date && !!canonicalGameRow(probe, sport, canonicalRows);
-  }).map(row => correctUpcomingFootballPostedGame(sport, row, canonicalRows));
+  }).map(row => correctUpcomingFootballPostedGame(sport, row, canonicalRows)).filter(row=>{
+    const selected=liveKeys.get(coverageGameKey("NFL",canonicalScheduleDate(row),row["Away Team"],row["Home Team"]));
+    return !selected||row["Game Key"]===selected;
+  });
   return { ok: true, sport, games: validGames, trendPlays: displayTrendPlays, splits, updatedAt: nowET() };
 }
 
