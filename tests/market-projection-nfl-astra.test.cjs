@@ -607,3 +607,22 @@ test("prospective Astra lock at T-29 publishes immediately and only recovers lat
   }finally{[Date.now,db.runTursoSql,db.runTursoAtomicSql,schedule.loadFootballWeekSchedule,pending.readNflBoardForPending]=original;
     keys.forEach((k,i)=>{if(prior[i]==null)delete process.env[k];else process.env[k]=prior[i]});conn.close();}
 });
+
+test("verified regular-season rest correction replays native original before using independently verified schedule rest",()=>{
+  const date="2026-12-31",cutoff=date,week=17;
+  const actual={...evidence.week.games[0],id:"401873156",away:"BAL",home:"CIN",tip:"2027-01-01T01:15:00Z",home_rest:5,away_rest:4};
+  const stale={...actual,home_rest:4};
+  const ctx={...evidence.week,date,cutoff,week,priorThrough:"2026-12-27",games:[actual]};
+  const old=fixture(stale,3,false,0,date,week,cutoff), fresh=fixture(actual,3,false,0,date,week,cutoff);
+  const corrected=evidence.assemble(actual,old.native,old.run,old.raw,old.board,old.event,old.obs+1000,true,ctx,"a".repeat(64));
+  const baseline=evidence.assemble(actual,fresh.native,fresh.run,fresh.raw,fresh.board,fresh.event,fresh.obs+1000,true,ctx,"a".repeat(64));
+  assert.deepEqual(corrected.projections,baseline.projections);
+  assert.deepEqual(corrected.markets,baseline.markets);
+  assert.deepEqual(corrected.evidence.features,baseline.evidence.features);
+  assert.deepEqual(corrected.evidence.restCorrection,{source:"verified frozen NFL schedule context",nativeHomeRest:4,nativeAwayRest:4,verifiedHomeRest:5,verifiedAwayRest:4});
+  assert.equal(baseline.evidence.restCorrection,undefined);
+  assert.throws(()=>evidence.reprice(actual,old.native,3,45,{...ctx,games:[]}),/Missing or inconsistent weekly model features/);
+  assert.throws(()=>evidence.reprice(actual,old.native,3,45,{...ctx,date:"2026-12-30"}),/Missing or inconsistent weekly model features/);
+  const corrupted={...old.native}; const c=JSON.parse(corrupted["Spread Model JSON"]); c.margin+=1; corrupted["Spread Model JSON"]=JSON.stringify(c);
+  assert.throws(()=>evidence.reprice(actual,corrupted,3,45,ctx),/Native replay failed/);
+});
