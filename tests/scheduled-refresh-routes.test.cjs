@@ -130,3 +130,22 @@ test('NFL response and market commit precede a failed or actually expired checkp
   if(scenario==='timeout')assert.equal(calls[0].signal.reason.name,'TimeoutError');
  }
 });
+
+test('NFL slate sync anchors fallback shells to fall season and repairs only exact verified unbuilt January placeholders',async()=>{
+ const date='2027-01-03',kickoff='2027-01-03T18:00:00Z',note='Schedule-only shell recovered from football trend tracking; model projections populate when the matchup is built.';
+ const base={Date:date,Season:'2027',Week:'','Game ID':'401873159','Away Team':'LAR','Home Team':'TB',Notes:note};
+ const model={...base,'Game ID':'401873162','Away Team':'IND','Home Team':'CLE','Model Version':'astra','Projected Away':'23'};
+ const wrong={...base,'Game ID':'401999999','Away Team':'NO','Home Team':'ATL'};
+ const tables={daily_slate:[base,model,wrong],all_game_trends:[{Date:'2027-01-06','Game ID':'401999998','Away Team':'BAL','Home Team':'CIN'}],public_split_snapshots:[]};
+ const events=[['401873159','LAR','TB'],['401873162','IND','CLE'],['401873164','NO','ATL']].map(([id,away,home])=>({id,date:kickoff,season:{year:2026},week:{number:17},competitions:[{id,date:kickoff,timeValid:true,status:{type:{name:'STATUS_SCHEDULED',completed:false}},competitors:[{homeAway:'away',team:{abbreviation:away}},{homeAway:'home',team:{abbreviation:home}}]}]}));
+ const now=Date.parse('2027-01-01T17:50:00Z'); class Clock extends Date{constructor(...args){super(...(args.length?args:[now]));}static now(){return now;}}
+ const api={},source=ts.transpileModule(fs.readFileSync(path.join(root,'app/api/cron/football-slate-sync/route.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+ vm.runInNewContext(source,{exports:api,Date:Clock,Intl,URL,AbortSignal,console,process:{env:{CRON_SECRET:'test'}},
+  fetch:async u=>({ok:true,json:async()=>({events:u.searchParams.get('dates')==='20270103'?events:[]})}),
+  require:id=>id==='next/server'?require('next/server'):id==='../../../../lib/sportSheets'?{readSportWorksheet:async(_,tab)=>tables[tab],writeSportWorksheet:async(_,tab,headers,rows)=>{tables[tab]=rows;}}:{}});
+ const response=await api.GET(new NextRequest('https://example.test/api/cron/football-slate-sync',{headers:{authorization:'Bearer test'}}));
+ assert.equal(response.status,200);const result=await response.json();assert.equal(result.correctedShells,1);
+ const rows=tables.daily_slate;assert.equal(rows.find(r=>r['Game ID']==='401873159').Season,'2026');assert.equal(rows.find(r=>r['Game ID']==='401873159').Week,'17');
+ assert.equal(rows.find(r=>r['Game ID']==='401873162').Season,'2027');assert.equal(rows.find(r=>r['Game ID']==='401873162')['Projected Away'],'23');
+ assert.equal(rows.find(r=>r['Game ID']==='401999999').Season,'2027');assert.equal(rows.find(r=>r['Game ID']==='401999998').Season,'2026');
+});
