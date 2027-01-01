@@ -82,8 +82,32 @@ function buildProof(g:Fixture,n:Row,run:Row,quote:number,final:boolean,week=pilo
      ...(!pre&&final?{availabilityUnconfirmed:true as const}:{})};
 }
 
-// Verify the stored component pair on its own lines before evaluating on the
-// synchronized current lines. The upstream scores and odds are never substituted.
+// The frozen daily NFL context already proves each team's last completed game
+// and calendar rest against the current official fixture. Correct only those
+// two model inputs when a native schedule row retained the former rest count.
+// Native component replay still uses its original, immutable feature vector.
+function verifiedRestCorrection(g:Fixture,s:Row,v:Row,week=pilot) {
+  const nativeDiff=s.features?.rest_diff,nativeSum=v.features?.rest_sum;
+  const expectedDiff=g.home_rest-g.away_rest,expectedSum=g.home_rest+g.away_rest;
+  if(nativeDiff===expectedDiff&&nativeSum===expectedSum)return null;
+  const home=(nativeSum+nativeDiff)/2,away=(nativeSum-nativeDiff)/2;
+  const valid=(n:number)=>Number.isInteger(n)&&n>=1&&n<=20;
+  check(week.date>="2026-12-31"&&week.games.some(f=>f.id===g.id&&f.home===g.home&&f.away===g.away
+    &&clock(f.tip)===clock(g.tip)&&f.home_rest===g.home_rest&&f.away_rest===g.away_rest)
+    &&valid(home)&&valid(away)&&valid(g.home_rest)&&valid(g.away_rest)
+    &&Math.abs(expectedDiff)<=14&&expectedSum<=40,
+  "Missing or inconsistent weekly model features");
+  return {source:"verified frozen NFL schedule context",nativeHomeRest:home,nativeAwayRest:away,
+    verifiedHomeRest:g.home_rest,verifiedAwayRest:g.away_rest};
+}
+function restCorrectionEvidence(g:Fixture,n:Row,week=pilot) {
+  const correction=verifiedRestCorrection(g,JSON.parse(n["Spread Model JSON"]),JSON.parse(n["Total Model JSON"]),week);
+  return correction?{restCorrection:correction}:{};
+}
+
+// Verify the stored component pair on its own lines and original rest values
+// before evaluating on synchronized current lines and verified schedule rest.
+
 export function reprice(g:Fixture,n:Row,mm:number,t:number,week=pilot) {
   const s=JSON.parse(n["Spread Model JSON"]),v=JSON.parse(n["Total Model JSON"]);
   const native=-numeric(n["Market Home Spread"]),line=numeric(n["Market Total"]);
@@ -91,15 +115,16 @@ export function reprice(g:Fixture,n:Row,mm:number,t:number,week=pilot) {
     && [s,v].every(c=>c.ready===true && c.season===week.season && c.week===week.week && c.input_cutoff===week.cutoff
       && c.features.neutral===g.neutral && c.features.market_margin===native && c.features.absolute_line===Math.abs(native)
       && c.features.market_total_centered===line-45 && Object.values(c.features).every(Number.isFinite))
-    && s.features.rest_diff===g.home_rest-g.away_rest && v.features.rest_sum===g.home_rest+g.away_rest
     && Object.keys(s.features).every(k=>!(k in v.features)||v.features[k]===s.features[k]),
     "Missing or inconsistent weekly model features");
+  const correction=verifiedRestCorrection(g,s,v,week);
   const margin=(f:Row,h:number)=>Math.min(31,Math.max(-31,h+regression(spread,f)));
   const confirm=(f:Row,k:number)=>Math.min(75,Math.max(25,k+regression(total.regression,f)));
   check(close(s.margin,margin(s.features,native)) && close(v.tree_total,treeTotal(v.features,line))
     && close(v.regression_total,confirm(v.features,line)) && close(s.edge,s.margin-native)
     && close(v.edge,v.tree_total-line) && close(v.regression_edge,v.regression_total-line),"Native replay failed");
-  const f:Inputs={...s.features,...v.features,market_margin:mm,absolute_line:Math.abs(mm),market_total_centered:t-45};
+  const f:Inputs={...s.features,...v.features,market_margin:mm,absolute_line:Math.abs(mm),market_total_centered:t-45,
+    ...(correction?{rest_diff:g.home_rest-g.away_rest,rest_sum:g.home_rest+g.away_rest}:{})};
   const x:Inputs={...g.lag,mm,t,week:week.week,div:g.div,neutral:g.neutral,home_rest:g.home_rest,away_rest:g.away_rest,
     bs:margin(f,mm)-mm,be:treeTotal(f,t)-t,re:confirm(f,t)-t,rest:f.rest_diff,busy:f.rest_sum,
     s_rate:f.off_scoring_diff-f.def_scoring_allowed_diff+f.hfa-mm,t_rate:(f.off_scoring_sum+f.def_scoring_allowed_sum)/2-t,
@@ -268,7 +293,7 @@ export function assemble(g:Fixture,n:Row,run:Row,raw:Row[],board:Row,event:Row,n
   return {gameId:g.id,nativeId:n["Game ID"],date:week.date,away:n["Away Team"],home:n["Home Team"],tipoff:iso(clock(g.tip)),
     policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash,confirmedAt:iso(q.at),projections,markets,
     evidence:{builder,market:q.evidence,features:x,cutoff:week.cutoff,priorThrough:week.priorThrough,
-      homeLine:-q.mm,total:q.t,componentHashes:[S_HASH,T_HASH],event}};
+      homeLine:-q.mm,total:q.t,componentHashes:[S_HASH,T_HASH],event,...restCorrectionEvidence(g,n,week)}};
 }
 export type Packet=ReturnType<typeof assemble>;
 
@@ -283,5 +308,5 @@ export function assembleArchived(g:Fixture,n:Row,run:Row,raw:Row[],event:Row,now
   return {gameId:g.id,nativeId:n["Game ID"],date:week.date,away:n["Away Team"],home:n["Home Team"],tipoff:iso(clock(g.tip)),
     policy:NFL_ASTRA,hash:NFL_ASTRA_HASH,contextHash,confirmedAt:iso(q.at),projections,markets:primaryMarkets(projections),
     evidence:{builder,market:q.evidence,features:x,cutoff:week.cutoff,priorThrough:week.priorThrough,homeLine:-q.mm,total:q.t,
-      componentHashes:[S_HASH,T_HASH],event,archiveRecovered:true}};
+      componentHashes:[S_HASH,T_HASH],event,archiveRecovered:true,...restCorrectionEvidence(g,n,week)}};
 }
