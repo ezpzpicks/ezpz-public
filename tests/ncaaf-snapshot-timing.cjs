@@ -903,3 +903,30 @@ test('actual Jan 1 bowl identities: read and collector correct both future games
   }
   for(const r of h.tables.posted_games.filter(r=>r['Away Team']!=='Iowa')) assert.equal(r.Week,'Week 18');
 });
+
+test('NFL rollover read verifies exact future ESPN fixture despite conflicting saved clocks; preserves finals and refuses conflicting IDs', async () => {
+  const date='2027-01-03', kickoff='2027-01-03T18:00:00Z';
+  const official={Date:date,'Game Date':date,'Game ID':'401873159','Away Team':'Los Angeles Rams','Home Team':'Tampa Bay Buccaneers',
+    'Game Time':'1:00 PM','Source Game Time':kickoff,'Time Valid':'TRUE',Season:'2026','Season Type':'2',Week:'17',
+    Completed:'FALSE',Status:'STATUS_SCHEDULED'};
+  const h=harness('2027-01-01T17:36:00Z',false,undefined,{rows:[official]});
+  const saved={...play(kickoff),date,gameKey:`${date}|lar|tb`,game:'LAR @ TB',week:'Preseason',awayTeam:'LAR',homeTeam:'TB',
+    snapshotStatus:'LIVE',frozenAt:undefined,updatedAt:'2027-01-01T17:27:04Z'};
+  const old={...official,'Game Time':'4:25 PM','Source Game Time':'2027-01-03T21:25:00Z'};
+  h.tables.schedule=[official,old];
+  h.tables.weekly_market_trends=[h.timing.weeklyRow(saved)];
+  h.tables.posted_games=[{Date:date,Week:'Preseason','Game Key':saved.gameKey,'Game Time':kickoff,
+    Game:saved.game,'Away Team':'LAR','Home Team':'TB',Source:'ScoresAndOdds'}];
+  const read=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
+  assert.equal(read.trendPlays.length,1);assert.equal(read.trendPlays[0].week,'Week 17');
+  assert.equal(read.trendPlays[0].gameTime,'2027-01-03T18:00:00.000Z');
+  assert.equal(read.trendPlays[0].line,saved.line);assert.equal(read.trendPlays[0].updatedAt,saved.updatedAt);
+  assert.equal(h.writes.length,0);
+  h.tables.schedule=[official,{...old,'Game ID':'401999999'}];
+  const conflicting=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
+  assert.equal(conflicting.trendPlays[0].week,'Preseason');
+  h.tables.schedule=[official,old];
+  h.tables.weekly_market_trends=[h.timing.weeklyRow({...saved,snapshotStatus:'FINAL_PREGAME',frozenAt:saved.updatedAt})];
+  const locked=await h.readWeeklyFootballMarket('NFL',{dateKeys:[date],hydrateHistory:false});
+  assert.equal(locked.trendPlays[0].week,'Preseason');
+});
